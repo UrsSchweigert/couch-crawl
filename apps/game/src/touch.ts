@@ -1,0 +1,46 @@
+/**
+ * Whether this is the phone page (playphone.html, docs/specs/phone.md): solo, played with the
+ * fingers, on a small screen with little graphics memory. Everything that is different there asks
+ * this, so that the game on a computer stays as it is. False in Node.
+ */
+export const TOUCH =
+  typeof document !== "undefined" && !!document.documentElement?.classList?.contains("playphone");
+
+/**
+ * What texts say of keys and clicks, for fingers. The first that fits counts, so the longer ones
+ * come first; the test goes through every such text of the game.
+ */
+const FOR_FINGERS: readonly (readonly [RegExp, string])[] = [
+  [/click them or press \{use\}/g, "tap them"],
+  [/click or press \{use\}/g, "tap them"],
+  [/[Pp]ress \{use\} or click to talk/g, "Tap to talk"],
+  [/Press \{use\} or click/g, "Tap it"],
+  [/\{use\} or click: /g, "tap: "],
+  [/walk up and press \{use\}/g, "tap it"],
+  [/, then click the stairs/g, ", then tap the stairs"],
+  [/klickt sie an oder drückt \{use\}/g, "tippt sie an"],
+  [/klick oder drück \{use\}/g, "tipp sie an"],
+  [/Zum Reden \{use\} drücken oder klicken/g, "Zum Reden antippen"],
+  [/Drück \{use\} oder klick/g, "Tipp ihn an"],
+  [/\{use\} oder Klick: /g, "tippen: "],
+  [/geh hin und drück \{use\}/g, "tipp ihn an"],
+  // "Close ({close})", "Drink ({potion})".
+  [/ \(\{\w+\}\)/g, ""],
+];
+
+/** What a phone's notch and round corners take on either side, whichever way it is held, in CSS pixels. */
+export function notch(): number {
+  if (!TOUCH) return 0;
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;visibility:hidden;width:var(--notch)";
+  document.body.append(probe);
+  const { width } = probe.getBoundingClientRect();
+  probe.remove();
+  return width;
+}
+
+/** The phone is held upright, and only the note to turn it can be seen. */
+export const upright = (): boolean => TOUCH && window.matchMedia("(orientation: portrait)").matches;
+
+export const forFingers = (text: string): string =>
+  FOR_FINGERS.reduce((words, [from, to]) => words.replace(from, to), text);

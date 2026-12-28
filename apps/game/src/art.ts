@@ -25,6 +25,7 @@ import {
   type HeroFigure,
 } from "./pages";
 import { ArtProgress, readSizes } from "./artProgress";
+import { halfFrames, halfPicture } from "./halfPages";
 import { fetchAhead, loadPage, pageFiles } from "./pageLoader";
 import {
   COMPRESSED,
@@ -33,7 +34,9 @@ import {
   loadingScreen,
   takeOriginals,
 } from "./compressed";
+import { startClass, startHealers } from "./start";
 import { holidayFrames } from "./surprise";
+import { TOUCH } from "./touch";
 import { VIEW_SCALE } from "./view";
 
 /** The room, whose tiles every floor needs. */
@@ -51,6 +54,21 @@ const GEAR: readonly string[] = (
 ).split(" ");
 /** Those of the start. */
 const PLAIN = PLAIN_PAGES.filter((page) => GEAR.includes(page));
+/** Who can be there at the start: on a phone the class is chosen before anything is loaded. */
+const PARTY: readonly HeroFigure[] = TOUCH
+  ? HEROES.filter((figure) => {
+      const own = Object.entries(HeroClass).find(([, value]) => value === startClass())?.[0];
+      return figure === own?.toLowerCase() || (figure === "cleric" && startHealers() > 0);
+    })
+  : HEROES;
+const isOf = (figures: readonly string[], page: string): boolean =>
+  figures.some((figure) => page === figure || page.startsWith(`${figure}_`));
+/** Loaded before there is a game. A phone never begins on the surface. */
+const START = TOUCH
+  ? CORE.filter((page) => !isOf(HEROES, page) || isOf(PARTY, page))
+  : [...CORE, FIRST_PAGE];
+/** A phone has room for the pages of one floor only, compressed or not. */
+const ROOMY = COMPRESSED && !TOUCH;
 /** Every sprite is rendered on a square canvas with its ground point at this place. */
 const ORIGIN = { x: 0.5, y: 204 / 320 };
 /** The canvas a size of 1 stands for. Figures and tiles are rendered on one twice as large. */
@@ -87,9 +105,10 @@ export function preloadArt(
     progress.done(url(file));
     told(progress.share);
   });
-  for (const key of [...CORE, FIRST_PAGE]) {
+  for (const key of START) {
     if (!COMPRESSED) {
       load.atlas({ key, ...pageFiles(key) });
+      if (TOUCH) load.json(`${key}.frames`, pageFiles(key).atlasURL);
       continue;
     }
     const files = compressedFiles(key);
@@ -103,12 +122,25 @@ export function preloadArt(
   });
 }
 
+/** On a phone that does not know the compressed copies: half the size for the original page. */
+function shrink({ textures }: Phaser.Scene, key: string, frames: object): void {
+  const { source, dataSource } = textures.get(key);
+  const [color, normal] = [source[0], dataSource[0]].map((part) =>
+    halfPicture(part!.image as HTMLImageElement),
+  );
+  textures.remove(key);
+  textures.addAtlas(key, color as unknown as HTMLImageElement, halfFrames(frames), normal);
+}
+
 /** The compressed pages loaded at the start become textures here, before anything shows them. */
 export function addStartPages(scene: Phaser.Scene): void {
-  if (!COMPRESSED) return;
   const { binary, json } = scene.cache;
+  if (!COMPRESSED) {
+    if (TOUCH) for (const key of START) shrink(scene, key, json.get(`${key}.frames`) as object);
+    return;
+  }
   try {
-    for (const key of [...CORE, FIRST_PAGE]) {
+    for (const key of START) {
       addCompressedPage(
         scene.textures,
         key,
@@ -135,7 +167,9 @@ const FIGURES = {
 const RETRY_MS = 3000;
 
 /** Pages that come and go, as far as they are loaded or on their way. */
-const asked = new Set<string>([FIRST_PAGE, ...HEROES, ...PLAIN]);
+const asked = new Set<string>(
+  TOUCH ? START.filter((page) => isOf(HEROES, page)) : [FIRST_PAGE, ...HEROES, ...PLAIN],
+);
 
 /** A weapon or armour that nobody has worn for this long gives its memory back. */
 const UNWORN_MS = 10_000;
@@ -173,7 +207,7 @@ export const artIsLoading = (): boolean => loading > 0 || fetching !== undefined
 
 /** Fetches the files of one more page of the floors beside this one, if none is on its way. */
 function fetchNear(level: number): void {
-  const page = nearPages(level, COMPRESSED).find((key) => !fetched.has(key));
+  const page = nearPages(level, ROOMY).find((key) => !fetched.has(key));
   if (fetching || !page) return;
   const stop = new AbortController();
   fetching = stop;
@@ -322,8 +356,8 @@ export function loadFloor(
 ): void {
   const party = classes.map((heroClass) => FIGURES[heroClass]);
   const kept: readonly string[] = [
-    ...keptPages(level, COMPRESSED),
-    ...(level === 0 || !party.length ? [...HEROES, ...PLAIN] : party),
+    ...keptPages(level, ROOMY),
+    ...((level === 0 && !TOUCH) || !party.length ? [...HEROES, ...PLAIN] : party),
   ];
   const drop = (old: string): void => {
     // One still on its way is dropped when it arrives.
@@ -387,7 +421,9 @@ export function heroArt(scene: Phaser.Scene, heroClass: HeroClassValue): HeroArt
   if (!hasPage(scene, own)) request(scene, [own]);
   const figure = [own, ...HEROES].find((page) => hasPage(scene, page));
   if (!figure) return { figure: own, page: ATLAS, canvas: CANVAS };
-  const canvas = scene.textures.getFrame(figure, `${figure}_idle_0_00`)!.realWidth;
+  const { realWidth } = scene.textures.getFrame(figure, `${figure}_idle_0_00`)!;
+  // A phone has them at half their size (halfPages.ts).
+  const canvas = TOUCH ? realWidth * 2 : realWidth;
   return { figure, page: figure, canvas };
 }
 

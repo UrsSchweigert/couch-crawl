@@ -208,6 +208,8 @@ import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap"
 import { RING_COLORS } from "./ringLooks";
 import { RingView, ringWidth } from "./ringView";
 import { type DoorTarget, type Friend, MouseControl, type Target } from "./mouse";
+import { PHONE_MOST } from "./pixelScale";
+import { TOUCH, notch, upright } from "./touch";
 import { inputToWorld, toScreen, toWorld } from "./view";
 
 /** A dungeon floor has been drawn for so long before this computer says how it does. */
@@ -222,8 +224,11 @@ const POINTER = vectors([
   { x: -5, y: 0 },
   { x: -14, y: 14 },
 ]);
-const MINIMAP_X = SCREEN_WIDTH - MINIMAP_WIDTH - 12;
-const MINIMAP_Y = 44;
+const MINIMAP_X =
+  SCREEN_WIDTH - MINIMAP_WIDTH - 12 - notch() * (SCREEN_WIDTH / Math.max(window.innerWidth, 1));
+const MINIMAP_Y = TOUCH ? 8 : 44;
+/** A finger covers more than a pointer: so much further from a thing a tap means it (mouse.ts). */
+const FINGER = 10;
 /** Local play starts over by itself after this long, or at once with Enter. */
 const RESTART_TICKS = 20 * TICK_RATE;
 /** How long the card about new gear stands. */
@@ -382,7 +387,7 @@ class GameScene extends Phaser.Scene {
   private stealthTime!: Phaser.GameObjects.Text;
   /** Big words in the middle: down, or cleared. */
   private banner!: Phaser.GameObjects.Text;
-  private readonly mouse = new MouseControl();
+  private readonly mouse = new MouseControl(TOUCH ? FINGER : 0);
   private overTicks = 0;
   private hall!: HallRenderer;
   private quests!: QuestView;
@@ -442,6 +447,7 @@ class GameScene extends Phaser.Scene {
     }
     addStartPages(this);
     this.sharpness = new Sharpness(this);
+    if (TOUCH) this.sharpness.limit(PHONE_MOST);
     this.oneBatch = new OneBatch(this);
     this.sharpness.sharp = !!measuring || read(browser, SHARP_STORE) !== "0";
     this.audio = new GameAudio();
@@ -545,7 +551,7 @@ class GameScene extends Phaser.Scene {
     this.enemies.setMarks(this.marks);
     this.gear = new HeroGear(this, this.scenery);
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
-      const { figure, page } = heroArt(this, HeroClass.Warrior);
+      const { figure, page } = heroArt(this, TOUCH ? startClass() : HeroClass.Warrior);
       const frame = `${figure}_idle_0_00`;
       const body = this.scenery.figure(frame, HERO_GLOW, 0.6, page).setVisible(false);
       this.bodies.push(body);
@@ -616,7 +622,7 @@ class GameScene extends Phaser.Scene {
       if (watching) watching.follow(slot);
       else this.mendRow(this.friends().find((f) => f.id === slot));
     });
-    this.onboarding = new Onboarding(!watching && !this.stress);
+    this.onboarding = new Onboarding(!watching && !this.stress && !TOUCH);
     this.pointer = this.add
       .graphics()
       .setDepth(HUD_DEPTH - 2)
@@ -629,7 +635,14 @@ class GameScene extends Phaser.Scene {
     this.mic = new MicButton(() => this.voice);
     this.waves = this.add.graphics().setDepth(HUD_DEPTH - 2);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.voice?.stop());
-    this.summary = new SummaryView();
+    this.summary = new SummaryView(
+      TOUCH
+        ? {
+            "Play again": () => (this.overTicks = RESTART_TICKS),
+            "Change class, healers or floor": () => window.location.reload(),
+          }
+        : {},
+    );
     this.trouble = new TroubleView();
     this.camp = new CampView((index) => this.chooseBoon(index));
     this.barrow = new BarrowView((act, ware, target) => this.shop(act, ware, target));
@@ -696,7 +709,7 @@ class GameScene extends Phaser.Scene {
     this.scale.refresh();
     const { around, width } = page.frame;
     this.guide.fit(around === "both" || (around === "none" && width >= SCREEN_WIDTH));
-    this.gearNoteUp = around === "none" ? GEAR_NOTE_UP.covered : GEAR_NOTE_UP.framed;
+    this.gearNoteUp = around === "none" && !TOUCH ? GEAR_NOTE_UP.covered : GEAR_NOTE_UP.framed;
     this.meter.reset();
   }
 
@@ -789,6 +802,13 @@ class GameScene extends Phaser.Scene {
           toggle: () => this.audio.toggleMute(),
         },
         {
+          name: "Change class, healers or floor",
+          state: () => "",
+          // The address has the choice of now: the page asks again.
+          toggle: () => window.location.reload(),
+          shown: () => TOUCH,
+        },
+        {
           key: "voice",
           name: "Microphone",
           state: () => (this.voice ? this.voice.microphone : "off"),
@@ -805,6 +825,7 @@ class GameScene extends Phaser.Scene {
           name: "Play area",
           state: () => page.name,
           toggle: () => page.next(),
+          shown: () => !TOUCH,
         },
         {
           name: "Sharp picture",
@@ -820,7 +841,7 @@ class GameScene extends Phaser.Scene {
           name: "About the classes",
           state: () => (this.guide.visible ? "shown" : "hidden"),
           toggle: () => this.guide.toggle(),
-          shown: surface,
+          shown: () => surface() && !TOUCH,
         },
         {
           name: "Practice again",
@@ -830,7 +851,7 @@ class GameScene extends Phaser.Scene {
             // The card is behind the help.
             if (this.onboarding.practising) this.help.toggle(false);
           },
-          shown: () => !watching && !this.stress,
+          shown: () => !watching && !this.stress && !TOUCH,
         },
       ],
       !this.online,
@@ -1029,6 +1050,8 @@ class GameScene extends Phaser.Scene {
     // The measured fight goes by the clock its parts go by.
     const passed = measuring ? this.game.loop.rawDelta : deltaMs;
     this.accumulator = Math.min(this.accumulator + (passed / 1000) * pace, 0.25 * pace);
+    // Alone on a phone the game waits: while it is held upright, and behind the help.
+    if (upright() || (TOUCH && this.help.open)) this.accumulator = 0;
     const begun = performance.now();
     while (this.accumulator >= TICK_SECONDS) {
       if (this.online && this.net?.bot) {
@@ -1100,6 +1123,8 @@ class GameScene extends Phaser.Scene {
     if (this.world.result === RunResult.None) this.overTicks = 0;
     // Whoever has watched a run to its good end may look at it for as long as they like.
     else if (!watching || this.world.result === RunResult.Wiped) this.overTicks++;
+    // On a phone only the button starts anew (RESTART_TICKS at once).
+    if (TOUCH && this.overTicks < RESTART_TICKS) this.overTicks = 0;
     if (this.overTicks < RESTART_TICKS) return;
     this.overTicks = 0;
     const seed = (this.world.seed + RUN_STEP) >>> 0;
@@ -1277,7 +1302,8 @@ class GameScene extends Phaser.Scene {
     });
     // A staircase is clicked like a door: walk there and use it. A standing shrine too.
     const shrines = this.freeShrines();
-    const stairs = [wayUp(room), room.exit, ...shrines].flatMap((at) =>
+    const up = this.isTop(room) ? undefined : wayUp(room);
+    const stairs = [up, room.exit, ...shrines].flatMap((at) =>
       at && room.level !== undefined
         ? [
             {
@@ -1286,7 +1312,8 @@ class GameScene extends Phaser.Scene {
               y: at.y,
               open: true,
               leaf: { hinge: { x: at.x - 20, y: at.y }, end: { x: at.x + 20, y: at.y } },
-              margin: 30,
+              // A run on a phone begins beside them, and nobody means to go back at once.
+              margin: TOUCH && at === up ? 15 : 30,
               ...(shrines.includes(at) ? { reach: SHRINE_RADIUS } : {}),
             },
           ]
@@ -1298,6 +1325,9 @@ class GameScene extends Phaser.Scene {
     // Unseen one walks through doors and leaves them as they are.
     return this.ownStealth() > 0 ? stairs : [...doors, ...stairs, ...folk];
   }
+
+  /** On a phone the class is chosen before the game: there is nothing to do on the surface. */
+  private readonly isTop = (room: Room): boolean => TOUCH && room.level === 1;
 
   private freeShrines(): Point[] {
     const room = this.room();
@@ -1396,6 +1426,8 @@ class GameScene extends Phaser.Scene {
     const key = (event: KeyboardEvent): void => {
       this.mouse.stand = event.ctrlKey || event.metaKey;
     };
+    // The phone took the finger away: a call, or a swipe from the edge.
+    this.game.canvas.addEventListener("touchcancel", () => this.mouse.leftRelease());
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", key);
     window.addEventListener("blur", () => (this.mouse.stand = false));
@@ -2035,7 +2067,9 @@ class GameScene extends Phaser.Scene {
           ? whatNext(this.net?.summary ?? { won: false, bosses: 0 })
           : watching && this.world.result === RunResult.Won
             ? say("Press {again} to watch another run.")
-            : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press ${keyMap.name("again")}.`,
+            : TOUCH
+              ? ""
+              : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press ${keyMap.name("again")}.`,
       ended && !this.over(),
       namesWebsite(summary?.won === true, {
         ended,
@@ -2359,6 +2393,7 @@ class GameScene extends Phaser.Scene {
 
   private nameOf(slot: number): string {
     if (watching) return watching.nameOf(slot);
+    if (TOUCH) return slot === this.ownSlot() ? "You" : `Healer ${slot}`;
     return (
       this.net?.roster.find((p) => p.slot === slot)?.name ??
       ((slot === this.ownSlot() && this.ownName) || `Player ${slot + 1}`)
@@ -2430,7 +2465,7 @@ class GameScene extends Phaser.Scene {
     this.scenery.openStairs(open);
     const present = heroes.filter((hero) => this.counts(hero.slot));
     for (const way of ["up", "down"] as const) {
-      const at = way === "up" ? room.up : room.exit;
+      const at = way === "down" ? room.exit : this.isTop(room) ? undefined : room.up;
       const sign = this.signs[way];
       const near = at && own && Math.hypot(own.x - at.x, own.y - at.y) < STAIRS_NEAR;
       sign.setVisible(!!near && !fighting);
@@ -2569,6 +2604,8 @@ Promise.all([loadFonts(), loadWatch()])
         backgroundColor: "#050508",
         render: { antialias: true, maxLights: 16 },
         scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+        // On a phone a finger on a button is not one on the floor, which takes one at a time.
+        input: { windowEvents: !TOUCH },
         scene: [GameScene],
       }),
   )

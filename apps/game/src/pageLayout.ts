@@ -1,7 +1,8 @@
 /** Puts the play area and the panels around it in their places; index.html has the styles. */
-import { SIZES, frameIn, isSize, type Frame, type Size } from "./frameSize";
-import { SCREEN_WIDTH } from "./pixelScale";
+import { SIZES, fillWith, frameIn, isSize, type Frame, type Size } from "./frameSize";
+import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./pixelScale";
 import { browser, read, write } from "./profile";
+import { TOUCH } from "./touch";
 
 const SIZE_STORE = "cc.size";
 /** The hero panel, the card of the practice and the open chat side by side. */
@@ -64,7 +65,9 @@ export class PageLayout {
 
   private place(): void {
     const { innerWidth, innerHeight, devicePixelRatio } = window;
-    this.frame = frameIn(innerWidth, innerHeight, devicePixelRatio, this.size);
+    this.frame = TOUCH
+      ? fillWith(innerWidth, innerHeight, SCREEN_WIDTH / SCREEN_HEIGHT)
+      : frameIn(innerWidth, innerHeight, devicePixelRatio, this.size);
     const { x, y, width, height, column, around, low } = this.frame;
     const { style } = document.documentElement;
     for (const [name, value] of Object.entries({ x, y, w: width, h: height, column }))

@@ -197,6 +197,16 @@ describe("clicking an enemy", () => {
     return sent;
   };
 
+  it("means it from further away with a finger", () => {
+    const beside = { x: enemy.x + enemy.radius + 22, y: enemy.y };
+    const mouse = new MouseControl();
+    mouse.leftPress(beside, [enemy]);
+    expect(mouse.target).toBeUndefined();
+    const finger = new MouseControl(10);
+    finger.leftPress(beside, [enemy]);
+    expect(finger.target).toBe(enemy.id);
+  });
+
   it("without auto-attack walks up to it and attacks once", () => {
     const mouse = new MouseControl();
     mouse.leftPress(enemy, [enemy]);

@@ -1,7 +1,29 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { galleryFiles } from "./gallery.vite";
 import { FIRST_PAGE, atlasPages, gearPages } from "./src/pages";
+
+const PHONE = "playphone.html";
+/** The compressed copies a page takes (tools/art/compress.py). */
+const kindFor = (page: string): string => (page.endsWith(PHONE) ? "etc2" : "bc7");
+const here = (file: string): string => fileURLToPath(new URL(file, import.meta.url));
+
+/** Gives the phone page all that the game expects in a page: the body of index.html. */
+function sameBody(): Plugin {
+  return {
+    name: "same-body",
+    transformIndexHtml: {
+      order: "pre",
+      handler: (html, { filename }) => {
+        if (!filename.endsWith(PHONE)) return html;
+        const body = /<body>([\s\S]*?)<script/.exec(readFileSync(here("index.html"), "utf8"))![1]!;
+        if (!/<!-- the game: .*-->/.test(html)) throw new Error(`${PHONE}: no place for the game`);
+        return html.replace(/<!-- the game: .*-->/, () => body);
+      },
+    },
+  };
+}
 
 /**
  * Tells the page which atlas pages there are, so that figures can move to new ones without a change
@@ -36,10 +58,11 @@ function artSizes(): Plugin {
   return {
     name: "art-sizes",
     configResolved: ({ publicDir }) => void (dir = `${publicDir}/assets`),
-    transformIndexHtml: () => {
+    transformIndexHtml: (_, { filename }) => {
+      const kind = kindFor(filename);
       const files = [...atlasPages(readdirSync(`${dir}/atlas`)), FIRST_PAGE].flatMap((page) => [
         ...[".webp", "_n.webp", ".json"].map((end) => `atlas/${page}${end}`),
-        ...[".bc7", "_n.bc7"].map((end) => `bc7/${page}${end}`),
+        ...["", "_n"].map((end) => `${kind}/${page}${end}.${kind}`),
       ]);
       const sizes = files
         .filter((file) => existsSync(`${dir}/${file}`))
@@ -59,8 +82,8 @@ function artSizes(): Plugin {
 function compressedArt(): Plugin {
   let dir = "";
   let build = false;
-  const fresh = (file: string): boolean => {
-    const copy = `${dir}/bc7/${file.replace(".webp", ".bc7")}`;
+  const fresh = (file: string, kind: string): boolean => {
+    const copy = `${dir}/${kind}/${file.replace(".webp", `.${kind}`)}`;
     return existsSync(copy) && statSync(copy).mtimeMs >= statSync(`${dir}/atlas/${file}`).mtimeMs;
   };
   return {
@@ -69,11 +92,11 @@ function compressedArt(): Plugin {
       dir = `${publicDir}/assets`;
       build = command === "build";
     },
-    transformIndexHtml: () => {
+    transformIndexHtml: (_, { filename }) => {
       if (build && process.env.VITE_COMPRESSED !== "1") return [];
       const all = readdirSync(`${dir}/atlas`)
         .filter((file) => file.endsWith(".webp"))
-        .every(fresh);
+        .every((file) => fresh(file, kindFor(filename)));
       if (build && !all) throw new Error("VITE_COMPRESSED=1: run tools/art/compress.py first");
       return all ? [{ tag: "meta", attrs: { name: "compressed-art" }, injectTo: "head" }] : [];
     },
@@ -84,6 +107,10 @@ function compressedArt(): Plugin {
 export default defineConfig({
   base: "./",
   // The gallery's plugin is for the development server; its build is vite.gallery.config.ts.
-  plugins: [pages(), artSizes(), compressedArt(), galleryFiles()],
-  build: { outDir: "dist", chunkSizeWarningLimit: 2500 },
+  plugins: [sameBody(), pages(), artSizes(), compressedArt(), galleryFiles()],
+  build: {
+    outDir: "dist",
+    chunkSizeWarningLimit: 2500,
+    rollupOptions: { input: [here("index.html"), here(PHONE)] },
+  },
 });

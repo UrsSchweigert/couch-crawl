@@ -95,8 +95,13 @@ export function frameIn(
       };
     }
   }
-  const width = Math.floor(Math.min(windowWidth, (windowHeight * 16) / 9));
-  const height = Math.floor((width * 9) / 16);
+  return fillWith(windowWidth, windowHeight, 16 / 9);
+}
+
+/** The whole window, or as much of it as this shape (width by height) allows; the panels lie on it. */
+export function fillWith(windowWidth: number, windowHeight: number, shape: number): Frame {
+  const width = Math.floor(Math.min(windowWidth, windowHeight * shape));
+  const height = Math.floor(width / shape);
   return {
     x: Math.floor((windowWidth - width) / 2),
     y: Math.floor((windowHeight - height) / 2),

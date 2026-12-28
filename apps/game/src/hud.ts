@@ -5,6 +5,7 @@ import { iconImage } from "./effectsIcons";
 import { LOOKS, hudSlots, type IconName, type SlotState } from "./hudState";
 import { cssColor } from "./playerColors";
 import { hide, inPixels, style, write } from "./onPage";
+import { TOUCH } from "./touch";
 
 export interface OwnState extends SlotState {
   health: number;
@@ -44,10 +45,13 @@ export class Hud {
       slot.type = "button";
       // The keyboard has a key for each.
       slot.tabIndex = -1;
-      slot.onclick = () => {
+      const press = (): void => {
         slot.blur();
         use(button);
       };
+      // At once, and also with another finger on the floor: a second one makes no click.
+      if (TOUCH) slot.onpointerdown = press;
+      else slot.onclick = press;
       const part = (name: string): HTMLElement => {
         const element = document.createElement("span");
         element.className = name;

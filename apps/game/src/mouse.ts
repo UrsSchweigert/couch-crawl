@@ -90,6 +90,9 @@ export class MouseControl {
   /** The buttons of the last tick. */
   private sent = 0;
   private readonly ways = new HeroWays();
+  /** `slack`: so much further from a thing a press still means it, for fingers. */
+  constructor(private readonly slack = 0) {}
+
   private leftDown = false;
   private pointer: Point = { x: 0, y: 0 };
   /** The pointer at chest height, where a figure is pointed at. */
@@ -164,7 +167,7 @@ export class MouseControl {
     friends: readonly Friend[] = [],
   ): void {
     this.move(at, body);
-    const hit = pick(body, enemies) ?? pick(at, enemies);
+    const hit = pick(body, enemies, this.slack) ?? pick(at, enemies, this.slack);
     const friend = hit ? undefined : (pick(body, friends) ?? pick(at, friends));
     // A Cleric's click on somebody hurt heals them; the walk or attack under way goes on.
     if (this.heroClass === HeroClass.Cleric && friend?.hurt) {
@@ -187,7 +190,9 @@ export class MouseControl {
     this.door = undefined;
     const door = hit
       ? undefined
-      : doors.find((d) => Math.min(toLeaf(at, d), toLeaf(body, d)) <= (d.margin ?? DOOR_MARGIN));
+      : doors.find(
+          (d) => Math.min(toLeaf(at, d), toLeaf(body, d)) <= (d.margin ?? DOOR_MARGIN) + this.slack,
+        );
     const atHand =
       hero && door && Math.hypot(door.x - hero.x, door.y - hero.y) <= (door.reach ?? DOOR_REACH);
     // Confused one still opens what is at hand, but walks away from what is not.
@@ -454,9 +459,9 @@ function toLeaf(at: Point, { leaf: { hinge, end } }: DoorTarget): number {
 }
 
 /** The nearest figure the click means, if any. */
-function pick<T extends Target>(at: Point, enemies: readonly T[]): T | undefined {
+function pick<T extends Target>(at: Point, enemies: readonly T[], slack = 0): T | undefined {
   let best: T | undefined;
-  let gap = PICK_MARGIN;
+  let gap = PICK_MARGIN + slack;
   for (const enemy of enemies) {
     const edge = Math.hypot(enemy.x - at.x, enemy.y - at.y) - enemy.radius;
     if (edge <= gap) [best, gap] = [enemy, edge];

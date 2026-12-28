@@ -25,6 +25,7 @@ import {
 } from "./soundClips";
 import { SoundWatcher, type SoundFrame } from "./soundEvents";
 import { renderSound, type SoundName } from "./soundSynth";
+import { TOUCH } from "./touch";
 
 const MUTED_STORE = "cc.muted";
 /** How loud the game stays while somebody speaks, and how fast it changes. */
@@ -65,6 +66,8 @@ const VITAL_SOUNDS: readonly CueName[] = [
   "bellWarn",
   "bellFall",
 ];
+/** Unpacked sound takes half the memory of the usual rate; a phone's speaker hardly shows it. */
+const PHONE_RATE = 24_000;
 const GESTURES = ["pointerdown", "keydown", "touchend"];
 /** What a place is heard to do now and then: the Crypt, the Mossworks, the Icehouse. */
 const AMBIENCE: readonly PlaceSound[] = ["drip", "bubble", "wind"];
@@ -116,7 +119,9 @@ export class GameAudio {
 
   constructor(setup: SoundSetup = {}) {
     this.target = setup.target ?? window;
-    this.createContext = setup.createContext ?? (() => new AudioContext());
+    this.createContext =
+      setup.createContext ??
+      (() => new AudioContext(TOUCH ? { sampleRate: PHONE_RATE } : undefined));
     this.storage = setup.storage ?? (() => window.localStorage);
     this.load = setup.load ?? fetchBytes;
     this.random = setup.random ?? Math.random;
@@ -304,7 +309,7 @@ export class GameAudio {
         this.musicSwitch = this.context.createGain();
         this.musicSwitch.gain.value = this.muted ? 0 : 1;
         this.musicSwitch.connect(master);
-        this.music = new Music(this.context, this.musicSwitch, this.load);
+        this.music = new Music(this.context, this.musicSwitch, this.load, TOUCH);
       }
       // Also after the system interrupted it: every gesture tries again.
       if (this.context.state !== "running") void this.context.resume().catch(() => {});

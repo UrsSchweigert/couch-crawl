@@ -5,10 +5,12 @@
  */
 import Phaser from "phaser";
 import { COMPRESSED, addCompressedPage, compressedFiles } from "./compressed";
+import { halfFrames, halfPicture } from "./halfPages";
+import { TOUCH } from "./touch";
 
 interface Picture {
   /** Undecoded: what Phaser keeps, in case the graphics card forgets its textures. */
-  image: HTMLImageElement;
+  image: HTMLImageElement | HTMLCanvasElement;
   /** Decoded, for the upload only. */
   bitmap: ImageBitmap | undefined;
 }
@@ -33,6 +35,7 @@ async function picture(url: string, webgl: boolean): Promise<Picture> {
     image.onload = loaded;
     image.onerror = () => failed(new Error(`${url}: not a picture`));
   }).finally(() => URL.revokeObjectURL(image.src));
+  if (TOUCH) return { image: halfPicture(image), bitmap: undefined };
   // As Phaser would upload the image. An old browser that cannot do it takes the slow way.
   const bitmap = webgl
     ? await createImageBitmap(blob, {
@@ -104,7 +107,12 @@ export async function loadPage(
     const [source, dataSource] = pictures.map(
       ({ image, bitmap }) => (bitmap ?? image) as HTMLImageElement,
     );
-    const texture = scene.textures.addAtlas(key, source!, frames, dataSource);
+    const texture = scene.textures.addAtlas(
+      key,
+      source!,
+      TOUCH ? halfFrames(frames) : frames,
+      dataSource,
+    );
     [texture?.source[0], texture?.dataSource[0]].forEach((part, i) => {
       if (!part) return;
       const { image } = pictures[i]!;

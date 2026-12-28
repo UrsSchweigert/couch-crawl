@@ -3,33 +3,37 @@
  * memory for a larger download. The default wherever the page says it has them (vite.config.ts) and
  * the computer can show them; `?original` takes the original pages, `?stats` says how long a floor
  * took to load and what the art takes of the graphics memory.
+ *
+ * The phone page takes copies at half the size, as ETC2, which phones know instead.
  */
 import Phaser from "phaser";
 import { brazier } from "@couch-crawl/admin/loading";
 import { coverFor } from "./cover";
+import { halfFrames } from "./halfPages";
+import { TOUCH } from "./touch";
 
-/** COMPRESSED_RGBA_BPTC_UNORM: BC7. */
-const BC7 = 0x8e8c;
+/** As WebGL knows them: COMPRESSED_RGBA_BPTC_UNORM and COMPRESSED_RGBA8_ETC2_EAC. */
+const KIND = TOUCH
+  ? { name: "etc2", format: 0x9278, extension: "WEBGL_compressed_texture_etc" }
+  : { name: "bc7", format: 0x8e8c, extension: "EXT_texture_compression_bptc" };
 const NOTE_MS = 8000;
 
 const params = new URLSearchParams(window.location.search);
 
 /** Without it the figures would be black, so such a computer gets the original pages. */
-const canShowBC7 = (): boolean =>
+const canShow = (): boolean =>
   !!document
     .createElement("canvas")
     // The kind of context Phaser draws with.
     .getContext("webgl")
-    ?.getExtension("EXT_texture_compression_bptc");
+    ?.getExtension(KIND.extension);
 
 export const COMPRESSED =
-  !!document.querySelector('meta[name="compressed-art"]') &&
-  !params.has("original") &&
-  canShowBC7();
+  !!document.querySelector('meta[name="compressed-art"]') && !params.has("original") && canShow();
 
 export const compressedFiles = (key: string) => ({
-  color: `assets/bc7/${key}.bc7`,
-  normal: `assets/bc7/${key}_n.bc7`,
+  color: `assets/${KIND.name}/${key}.${KIND.name}`,
+  normal: `assets/${KIND.name}/${key}_n.${KIND.name}`,
 });
 
 /** A file of compress.py as Phaser takes a compressed texture; throws if it is not one. */
@@ -44,8 +48,8 @@ function texture(file: ArrayBuffer): Phaser.Types.Textures.CompressedTextureData
     generateMipmap: false,
     width,
     height,
-    internalFormat: BC7,
-    format: BC7,
+    internalFormat: KIND.format,
+    format: KIND.format,
     mipmaps: [{ data: new Uint8Array(file, 8), width, height }],
   } as Phaser.Types.Textures.CompressedTextureData;
 }
@@ -59,7 +63,7 @@ export function addCompressedPage(
 ): void {
   // Both are checked before anything is added.
   const [colors, normals] = [texture(color), texture(normal)];
-  const page = textures.addCompressedTexture(key, colors, frames);
+  const page = textures.addCompressedTexture(key, colors, TOUCH ? halfFrames(frames) : frames);
   page?.setDataSource(normals as unknown as HTMLImageElement);
 }
 

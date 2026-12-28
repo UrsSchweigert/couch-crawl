@@ -10,6 +10,19 @@ export class SummaryView {
   private shown = "";
   /** What comes next. It counts seconds; the rest stays, or the link would lose the focus. */
   private readonly next = document.createElement("p");
+  private readonly buttons = document.createElement("div");
+
+  /** `ways`: buttons under it, by their words, for who has no keys. */
+  constructor(ways: Readonly<Record<string, () => void>> = {}) {
+    this.buttons.className = "ways";
+    for (const [words, go] of Object.entries(ways)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = words;
+      button.onclick = go;
+      this.buttons.append(button);
+    }
+  }
 
   /**
    * Once per drawn frame: the run that is over, or undefined while one is running. `stopped`: see
@@ -65,6 +78,7 @@ export class SummaryView {
       ...screen.lines.map((line) => element("p", line)),
       list,
       this.next,
+      ...(this.buttons.childElementCount ? [this.buttons] : []),
       ...(website ? [address] : []),
     );
   }

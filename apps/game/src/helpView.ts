@@ -2,12 +2,13 @@
 
 import { KeySettings } from "./keySettings";
 import { keyMap, say, type KeyAction } from "./keymap";
+import { TOUCH } from "./touch";
 
 export interface Option {
   /** None: only to be clicked. */
   key?: KeyAction;
   name: string;
-  /** "on", "off" or whatever it stands at. */
+  /** "on", "off" or whatever it stands at; empty if it only does something. */
   state: () => string;
   toggle: () => void;
   /** Absent: always. */
@@ -33,6 +34,18 @@ const CONTROLS: readonly (readonly [string, string])[] = [
   ["A golden bell over somebody", "get under it with them, all together"],
 ];
 
+/** The same on a phone (touch.ts). */
+const TOUCHES: readonly (readonly [string, string])[] = [
+  ["Tap the ground", "walk there; keep your finger down to steer"],
+  ["Tap a fiend, a barrel or a crate", "attack once; hold to go on until it falls"],
+  ["The windows at the lower right", "skills, potion and dodge; they aim by themselves"],
+  ["Tap a door, stairs or a shrine", "walk there and use it"],
+  ["Tap a hurt friend, or their name", "heal them (Cleric)"],
+  ["Stand beside a fallen friend", "help them up; your healers do it for you"],
+  ["Stand beside a friend with burrs or no light", "take it off them"],
+  ["A golden bell over somebody", "get under it with them, all together"],
+];
+
 export class HelpView {
   private readonly panel = document.querySelector<HTMLElement>("#help")!;
   private readonly hint = document.querySelector<HTMLButtonElement>("#help-hint")!;
@@ -41,7 +54,7 @@ export class HelpView {
 
   constructor(options: readonly Option[], local: boolean) {
     const list = this.panel.querySelector("dl")!;
-    const controls = local
+    const forComputers = local
       ? [...CONTROLS, ["{bot} / {unbot}", "add or remove a bot (local play)"] as const]
       : [
           ...CONTROLS,
@@ -51,6 +64,7 @@ export class HelpView {
             "To me, Rescue needed (to those who can help); again to turn it off",
           ] as const,
         ];
+    const controls = TOUCH ? TOUCHES : forComputers;
     const terms = controls.map(([keys, text]) => {
       const term = document.createElement("dt");
       const what = document.createElement("dd");
@@ -99,8 +113,9 @@ export class HelpView {
   refresh(): void {
     if (!this.open) return;
     for (const { option, button } of this.rows) {
-      const key = option.key ? ` (${keyMap.name(option.key)})` : "";
-      const text = `${option.name}: ${option.state()}${key}`;
+      const key = option.key && !TOUCH ? ` (${keyMap.name(option.key)})` : "";
+      const state = option.state();
+      const text = option.name + (state && `: ${state}`) + key;
       if (button.textContent !== text) button.textContent = text;
       button.hidden = option.shown?.() === false;
     }

@@ -5,7 +5,7 @@
  */
 import { STAIR_GATHER, type Point, type Room } from "@couch-crawl/sim";
 import { STAIRS_DE } from "./german/stairs";
-import { keyMap, say } from "./keymap";
+import { say } from "./keymap";
 import { fill, inLanguage, namedBoss } from "./language";
 
 /** World units per unit of tools/blender/stairs.py, whose sizes the numbers below repeat. */
@@ -97,7 +97,7 @@ export function stairsSign(
   const wait = near < party ? `everyone close: ${near} of ${party}` : "everyone is here";
   const count = `${Math.min(here, needed)} of ${needed}`;
   if (joined) return `Stairs ${way}: you are in (${count}), ${wait}`;
-  return `Stairs ${way}: click them or press ${keyMap.name("use")} to go (${count}), ${wait}`;
+  return `Stairs ${way}: ${say("click them or press {use}")} to go (${count}), ${wait}`;
 }
 
 /** Only this sign has a German version (german/stairs.ts): with the secrets it is a story text. */

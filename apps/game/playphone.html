@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" class="playphone">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Wickwardens on a phone</title>
+    <!-- For the owner to try things out: linked from nowhere, and not to be listed. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0d0b10" />
+    <!-- Opened from the home screen it has the whole screen, also on an iPhone. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" type="image/svg+xml" href="./logo/mark.svg" />
+    <link rel="apple-touch-icon" href="./logo/touch.png" />
+    <link rel="stylesheet" href="/src/theme/game.css" />
+    <link rel="stylesheet" href="/src/theme/playphone.css" />
+  </head>
+  <body>
+    <!-- the game: vite.config.ts puts the parts of index.html here -->
+    <form id="phone-start" hidden>
+      <h1>Wickwardens</h1>
+      <fieldset>
+        <legend>Your class</legend>
+        <div class="class"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Starting floor</legend>
+        <div class="floor"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Healer bots</legend>
+        <div class="healers"></div>
+      </fieldset>
+      <button type="submit">Start</button>
+    </form>
+    <section id="turn" role="status">
+      <div aria-hidden="true"></div>
+      <h1>Turn your phone sideways</h1>
+      <p>The game waits until you do.</p>
+    </section>
+    <script src="/able.js"></script>
+    <script type="module" src="/src/playphone.ts"></script>
+  </body>
+</html>

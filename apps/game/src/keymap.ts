@@ -3,6 +3,7 @@
  * the texts of the game. Keys are physical `KeyboardEvent.code` values. No DOM, so it is tested in
  * Node; choosing them on the page is keySettings.ts.
  */
+import { TOUCH, forFingers } from "./touch";
 
 interface Row {
   /** In the list of keys. */
@@ -208,7 +209,7 @@ export class KeyMap {
 
   /** Puts the keys into a text: "Press {use}". `{walk}`: the four to walk with. */
   say(text: string): string {
-    return text.replace(/\{(\w+)\}/g, (whole, what: string) => {
+    return (TOUCH ? forFingers(text) : text).replace(/\{(\w+)\}/g, (whole, what: string) => {
       if (what === "walk") return this.walk();
       return what in ACTIONS ? this.name(what as KeyAction) : whole;
     });

@@ -57,7 +57,18 @@ class Loop {
     /** The bytes of a file. */
     private readonly load: (path: string) => Promise<ArrayBuffer>,
     private readonly kind: { level: number; crossfade: number; path: (track: string) => string },
+    /** Keeps one track only: unpacked a track takes tens of MB. */
+    private readonly frugal: boolean,
   ) {}
+
+  /** All tracks but this one; what still fades out holds its own. */
+  private forget(track: string): void {
+    for (const old of [...this.buffers.keys()]) {
+      if (old === track) continue;
+      this.buffers.delete(old);
+      this.asked.delete(old);
+    }
+  }
 
   /** Call once per drawn frame with the track to be heard, or undefined for none. */
   play(track: string | undefined): void {
@@ -69,6 +80,7 @@ class Loop {
     if (this.playing?.track !== track) {
       this.fadeOut(now);
       this.playing = { track, rounds: [this.round(buffer, now)] };
+      if (this.frugal) this.forget(track);
     }
     this.keepGoing(now);
   }
@@ -132,9 +144,10 @@ export class Music {
     output: AudioNode,
     /** The bytes of a music file. */
     load: (path: string) => Promise<ArrayBuffer>,
+    frugal = false,
   ) {
-    this.tracks = new Loop(context, output, load, MUSIC);
-    this.beds = new Loop(context, output, load, BED);
+    this.tracks = new Loop(context, output, load, MUSIC, frugal);
+    this.beds = new Loop(context, output, load, BED, frugal);
   }
 
   /** Call once per drawn frame with the floor the party is on and the fight there, if any. */

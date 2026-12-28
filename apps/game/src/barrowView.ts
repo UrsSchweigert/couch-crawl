@@ -15,6 +15,7 @@ import {
 } from "./shopText";
 import { fill } from "./language";
 import { hide, write } from "./onPage";
+import { TOUCH } from "./touch";
 
 const RECEIPT_MS = 4000;
 /** After a card has come to mean something else, a click was still meant for what it was before. */
@@ -74,7 +75,7 @@ class Card {
       this.changed = performance.now();
     }
     this.box.style.order = String(card.ware);
-    write(this.name, `${key}. ${card.name}`);
+    write(this.name, (TOUCH ? "" : `${key}. `) + card.name);
     write(this.text, card.text);
     write(this.status, card.status);
     write(this.label, card.label);
@@ -145,7 +146,7 @@ export class BarrowView {
     write(this.pot, fill(words.pot, { gold: view.gold }));
     write(this.question, words.whom);
     write(this.leave, words.buttons.back);
-    write(this.done, words.buttons.done);
+    write(this.done, TOUCH ? words.buttons.done.replace(" (0)", "") : words.buttons.done);
     hide(this.greeting, !first);
     write(this.greeting, words.greeting);
     const done = (view.shop.shopped & (1 << view.own)) !== 0;

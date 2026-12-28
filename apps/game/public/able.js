@@ -4,8 +4,10 @@
  * plain old JavaScript (ES5, which the linter checks) and depends on nothing else.
  */
 (function () {
-  // A phone gets a page of its own, whatever its browser can do (src/entry.ts).
-  if (/iPhone|iPod|Android.+Mobile/.test(navigator.userAgent)) return;
+  // A phone gets a page of its own, whatever its browser can do (src/entry.ts). But the one for
+  // playing on a phone (playphone.html) needs all of this.
+  var played = /(^| )playphone( |$)/.test(document.documentElement.className);
+  if (!played && /iPhone|iPod|Android.+Mobile/.test(navigator.userAgent)) return;
 
   // The youngest things that the game cannot do without, and the build's own (Vite's target). The
   // connection test asks for the same (isCurrent in apps/admin/src/check/here.ts).

@@ -1,0 +1,112 @@
+/// <reference types="node" />
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { fillWith } from "../src/frameSize";
+import { halfFrames } from "../src/halfPages";
+import { USUAL, addressWith, choiceIn, soloAddress } from "../src/phoneChoice";
+import { phoneScreen } from "../src/pixelScale";
+import { TOUCH, forFingers } from "../src/touch";
+
+const read = (file: string): string => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+const PAGE = "https://wickwardens.com/playphone/";
+
+describe("what is chosen before a game on a phone", () => {
+  it("is a Warrior with two healers on the first floor unless said otherwise", () => {
+    expect(USUAL).toEqual({ heroClass: "warrior", healers: 2, floor: 1 });
+    expect(choiceIn(PAGE)).toEqual(USUAL);
+    expect(choiceIn(`${PAGE}?class=bard&healers=9&floor=0`)).toEqual(USUAL);
+    expect(choiceIn(`${PAGE}?healers=&floor=2.5`)).toEqual(USUAL);
+  });
+
+  it("comes back from the address, no healers too", () => {
+    const choice = { heroClass: "ranger", healers: 0, floor: 10 } as const;
+    expect(choiceIn(addressWith(PAGE, choice))).toEqual(choice);
+  });
+
+  it("never joins a session, whatever the address says", () => {
+    const address = addressWith(`${PAGE}?code=AB12&online&stats#key=secret`, USUAL);
+    expect(address).toBe(`${PAGE}?stats=&class=warrior&healers=2&floor=1`);
+    expect(soloAddress(`${PAGE}?online&code=AB12&watch#key`)).toBe(PAGE);
+  });
+});
+
+describe("the phone page", () => {
+  const html = read("playphone.html");
+
+  it("asks not to be listed, and does not zoom", () => {
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow" />');
+    expect(html).toMatch(/user-scalable=no, viewport-fit=cover/);
+  });
+
+  it("takes its body from the game's page, which is another one", () => {
+    expect(html).toMatch(/<!-- the game: .*-->/);
+    expect(html).toContain('class="playphone"');
+    expect(read("index.html")).not.toMatch(/playphone/);
+    expect(TOUCH).toBe(false);
+  });
+
+  it("is linked from nowhere on the website", () => {
+    for (const page of ["index.html", "story.html", "de/index.html", "de/story.html"])
+      expect(read(`../site/${page}`), page).not.toContain("playphone");
+  });
+});
+
+describe("what texts say to fingers", () => {
+  const files = ["stairs", "shrineText", "villageText", "placeText", "plight"].map(
+    (name) => `src/${name}.ts`,
+  );
+  const german = ["stairs", "shrines", "village"].map((name) => `src/german/${name}.ts`);
+  const texts = [...files, ...german].flatMap((file) =>
+    [...read(file).matchAll(/"((?:[^"\\\n]|\\.)*)"/g)].map(([, text]) => text!),
+  );
+  const KEYS = /\{(use|potion|skill\d|attack|close|help)\}/;
+
+  it.each(texts.filter((text) => KEYS.test(text) || /\bclick\b|\bklick/i.test(text)))(
+    "%s: no key and no click",
+    (text) => {
+      const said = forFingers(text);
+      expect(said).not.toMatch(KEYS);
+      expect(said).not.toMatch(/click|klick|drück|press /i);
+    },
+  );
+
+  it("leaves other braces to who fills them", () => {
+    expect(forFingers("{name}: {offer} ({nth} of {of}. {use} or click: again)")).toBe(
+      "{name}: {offer} ({nth} of {of}. tap: again)",
+    );
+    expect(forFingers("Close ({close})")).toBe("Close");
+  });
+});
+
+describe("the room on a phone", () => {
+  it("is as wide as the phone, however it is held as the game starts", () => {
+    expect(phoneScreen(844, 390)).toEqual({ width: 1168, height: 540 });
+    expect(phoneScreen(390, 844)).toEqual(phoneScreen(844, 390));
+    // Not beyond what makes sense.
+    expect(phoneScreen(1024, 768).width).toBe(960);
+    expect(phoneScreen(2000, 390).width).toBe(1404);
+  });
+
+  it("fills the window, or as much of it as its shape allows", () => {
+    expect(fillWith(800, 400, 2)).toMatchObject({ x: 0, y: 0, width: 800, height: 400 });
+    expect(fillWith(800, 300, 2)).toMatchObject({ x: 100, y: 0, width: 600, height: 300 });
+    expect(fillWith(800, 400, 2).around).toBe("none");
+  });
+});
+
+it("halves the frames of a page and leaves the rest of them", () => {
+  const box = { x: 560, y: 770, w: 117, h: 104 };
+  const page = {
+    frames: { a: { frame: box, sourceSize: { w: 640, h: 640 }, trimmed: true, under: ["a1"] } },
+  };
+  expect(halfFrames(page)).toEqual({
+    frames: {
+      a: {
+        frame: { x: 280, y: 385, w: 58.5, h: 52 },
+        sourceSize: { w: 320, h: 320 },
+        trimmed: true,
+        under: ["a1"],
+      },
+    },
+  });
+});

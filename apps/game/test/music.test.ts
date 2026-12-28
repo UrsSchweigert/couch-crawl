@@ -80,6 +80,26 @@ describe("music", () => {
     expect(stops).toContain(55 + CROSSFADE);
   });
 
+  it("on a phone keeps one track only and fetches the last one again", async () => {
+    const { context } = fake();
+    const asked: string[] = [];
+    const music = new Music(
+      context,
+      {} as AudioNode,
+      (path) => {
+        if (path.includes("music")) asked.push(path);
+        return Promise.resolve(new ArrayBuffer(0));
+      },
+      true,
+    );
+    for (const level of [1, 4, 1]) {
+      music.update(level);
+      await settled();
+      music.update(level);
+    }
+    expect(asked).toEqual([1, 4, 1].map((level) => musicPath(trackFor(level))));
+  });
+
   it("has a quiet sound under it in each place, which stops above ground", async () => {
     expect(new Set([1, 4, 7, 10].map(bedFor)).size).toBe(4);
     expect(bedFor(0)).toBeUndefined();

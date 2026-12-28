@@ -5,6 +5,7 @@
 import { boonList, boonName, boonText, campWords } from "./boonCards";
 import { language } from "./language";
 import { hide, write } from "./onPage";
+import { TOUCH } from "./touch";
 
 export interface CampState {
   boons: readonly number[];
@@ -58,7 +59,7 @@ export class CampView {
         card.disabled = picked >= 0;
         card.setAttribute("aria-pressed", String(i === picked));
         const name = document.createElement("b");
-        name.textContent = `${i + 1}. ${boonName(boon)}`;
+        name.textContent = (TOUCH ? "" : `${i + 1}. `) + boonName(boon);
         const text = document.createElement("span");
         text.textContent = boonText(boon, (boons[boon] ?? 0) - (i === picked ? 1 : 0));
         card.append(name, text);

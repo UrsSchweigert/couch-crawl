@@ -1,6 +1,24 @@
 /** How many pixels the game is drawn with. No Phaser, so it is tested in Node. */
-export const SCREEN_WIDTH = 1280;
-export const SCREEN_HEIGHT = 720;
+import { TOUCH } from "./touch";
+
+const COMPUTER = { width: 1280, height: 720 };
+
+/**
+ * On a phone: less of the room, so that figures and words are larger, and as wide as the phone is
+ * held sideways, between 16 by 9 and what a browser with its bars leaves of a long phone.
+ */
+export function phoneScreen(width: number, height: number): { width: number; height: number } {
+  const shape = Math.max(width, height) / Math.max(Math.min(width, height), 1);
+  const across = 540 * Math.min(Math.max(shape, 16 / 9), 2.6);
+  return { width: 2 * Math.round(across / 2), height: 540 };
+}
+
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = TOUCH
+  ? phoneScreen(window.innerWidth, window.innerHeight)
+  : COMPUTER;
+export { SCREEN_HEIGHT, SCREEN_WIDTH };
+/** The most a phone draws: its pictures have half the detail, and memory and battery are short. */
+export const PHONE_MOST = 1.25;
 /** More costs frame time and shows little: the pictures have no finer detail. */
 const MOST = 2;
 

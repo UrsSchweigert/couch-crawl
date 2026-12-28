@@ -1,6 +1,7 @@
 /** The words in the corner of the game: where the party is and what to do. No DOM. */
 import type { Phase } from "@couch-crawl/protocol";
 import { FINAL_FLOOR } from "@couch-crawl/sim";
+import { say } from "./keymap";
 import { placeLook } from "./places";
 
 export interface Whereabouts {
@@ -35,7 +36,7 @@ export function goal({
   if (leaving) return goingUp ? "Up the stairs" : "Down the stairs";
   if (host && resting) return "The team rests and picks its rewards. It goes on in a moment";
   if (host) return "You are the host: walk along and talk to everybody";
-  if (level === 0) return "Pick your hero, then click the stairs to go down";
+  if (level === 0) return say("Pick your hero, then click the stairs to go down");
   if (boss && !exitOpen) {
     const who = boss.replace(/^The /, "the ");
     return level === FINAL_FLOOR ? `Beat ${who}` : `Find and beat ${who}`;

@@ -1,0 +1,422 @@
+/*
+ * The phone page (playphone.html): the game held sideways, over all of the screen, with large
+ * windows of skills under the right thumb. It comes after game.css, whose rules for panels that lie
+ * over the game (data-around="none") hold here too. Only solo: nothing of a session is shown.
+ */
+:root {
+  /* What a notch takes: on both sides, as the phone may be held either way. touch.ts reads it. */
+  --notch: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  /* The line at the lower edge that sends one home. */
+  --home: env(safe-area-inset-bottom, 0px);
+  --side: calc(var(--notch) + 8px);
+  --low-edge: calc(var(--home) + 8px);
+  /* The windows of the skills: three beside each other. */
+  --window: calc(94px * var(--k, 0.7));
+  --windows: calc(3 * var(--window) + 12px);
+}
+
+/* No scrolling, zooming or selecting: every touch belongs to the game. */
+html,
+body {
+  position: fixed;
+  inset: 0;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+button {
+  touch-action: manipulation;
+}
+canvas {
+  touch-action: none;
+}
+:is(#help, #camp, #summary, #phone-start, #unable) {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  max-width: calc(100vw - 2 * var(--side));
+  max-height: calc(100vh - 12px);
+}
+
+/* What only a session or a keyboard has, and the panel for choosing a class on the surface. */
+:is(#chat, #chat-open, #mic, #calls, #guide, #guide-open, #hero, #host, #keys, #practice) {
+  display: none !important;
+}
+
+/* Upper left: the own health, then the bots, then where one is. */
+body[data-around="none"] #bar,
+body[data-around="none"] #bar > div {
+  display: contents;
+  zoom: 1;
+}
+#bar :is(.health, .resource) {
+  position: fixed;
+  z-index: 0;
+  left: calc(var(--side) + 2px);
+  width: 176px;
+  height: 17px;
+  font-size: 13px;
+  line-height: 17px;
+  pointer-events: none;
+}
+#bar .health {
+  top: 10px;
+}
+#bar .resource {
+  top: 36px;
+}
+#bar :is(.health, .resource) span {
+  text-align: center;
+}
+body[data-around="none"] #left {
+  left: var(--side);
+  top: 60px;
+  bottom: auto;
+}
+body[data-around="none"]:has(#quests:not([hidden])) #left {
+  top: 60px;
+}
+body[data-around="none"] #party {
+  zoom: 1;
+  width: 180px;
+}
+body[data-around="none"] #party li {
+  grid-template-columns: 8px minmax(0, 1fr) 80px;
+  gap: 0 6px;
+  height: 24px;
+}
+/* The own ones are the two tubes. */
+#party .own,
+body[data-around="none"] #party li:not(.plight) small {
+  display: none;
+}
+#party b {
+  font-size: 13px;
+}
+#party div {
+  height: 12px;
+}
+#party div span {
+  font-size: 11px;
+  line-height: 12px;
+}
+body[data-around="none"] #place {
+  zoom: 1;
+  left: var(--side);
+  top: calc(70px + 24px * var(--bots, 2));
+  width: 190px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+#place b {
+  font-size: 19px;
+}
+#quests button {
+  font-size: 13px;
+}
+body[data-around="none"] #purse {
+  zoom: 1;
+  left: var(--side);
+  bottom: var(--low-edge);
+  gap: 0 8px;
+  padding: 3px 7px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+/* Upper right: the map, which is drawn in the game, and the way to help and options below it. */
+body[data-around="none"] #hints {
+  right: var(--side);
+  top: calc(var(--y) + 136px * var(--k) + 4px);
+}
+#help-hint {
+  min-width: 74px;
+  min-height: 38px;
+}
+
+/* Lower right: the skills, potion and dodge above. A finger lands beside them without harm. */
+#bar .slots {
+  position: fixed;
+  right: var(--side);
+  bottom: var(--low-edge);
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  gap: 6px;
+  width: var(--windows);
+}
+#bar .slots button {
+  /* Its shape is a path for 84 by 96 pixels. */
+  zoom: calc(var(--k) * 94 / 84);
+  touch-action: none;
+}
+#bar .slots button:active {
+  filter: brightness(1.5);
+}
+#bar .slots .key {
+  display: none;
+}
+#bar .slots .name {
+  font-size: 17px;
+}
+
+/* In the middle, between the two upper corners. */
+body {
+  --from: calc(var(--side) + 196px);
+  --to: calc(var(--side) + 250px * var(--k));
+}
+#top {
+  top: 8px;
+  gap: 6px;
+}
+#boss {
+  width: calc(100vw - var(--from) - var(--to));
+  margin: 0 var(--to) 0 var(--from);
+}
+#boss b {
+  font-size: 20px;
+}
+#boss div {
+  height: 9px;
+  margin-top: 5px;
+}
+#boss p {
+  margin-top: 8px;
+  padding: 3px 8px;
+  font-size: 14px;
+}
+#story {
+  padding: 4px 8px;
+  font-size: 13px;
+}
+:is(#depart, #mercy, #bought) {
+  padding: 4px 10px;
+  font-size: 15px;
+}
+
+/* What is wrong and what helps, and a deed for a quest: at the lower edge, left of the skills. */
+body[data-around="none"] :is(#plight, #deed) {
+  left: calc((100vw + 100px - var(--windows)) / 2);
+  right: auto;
+  bottom: var(--low-edge);
+  transform: translateX(-50%);
+  width: max-content;
+  min-width: 0;
+  max-width: calc(100vw - 2 * var(--side) - 110px - var(--windows));
+}
+#plight {
+  grid-template-columns: 36px auto;
+  gap: 2px 8px;
+  padding: 4px 10px 5px 6px;
+}
+#plight span {
+  height: 36px;
+}
+#plight span > * {
+  max-width: 36px;
+  max-height: 36px;
+}
+#plight b {
+  font-size: 15px;
+}
+body[data-around="none"] #deed button {
+  min-height: 34px;
+}
+
+/* The panels: everything in them large enough for a finger. */
+#help {
+  width: calc(100vw - 2 * var(--side));
+  font-size: 14px;
+}
+#help :is(.close, .options button) {
+  min-height: 40px;
+}
+#help .close {
+  position: sticky;
+  top: 0;
+}
+#help h1 {
+  font-size: 24px;
+}
+#camp {
+  width: calc(100vw - 2 * var(--side));
+}
+#camp.low {
+  font-size: 14px;
+}
+#camp.low .done {
+  min-height: 40px;
+}
+#camp.low .wares > div > div button {
+  min-height: 30px;
+}
+#camp.low .whom button {
+  min-height: 38px;
+}
+#summary {
+  width: min(600px, 100vw - 2 * var(--side));
+  font-size: 15px;
+}
+#summary h1 {
+  margin-bottom: 4px;
+}
+#summary p {
+  margin: 2px 0;
+}
+#summary ul {
+  margin: 6px 0;
+  padding: 4px 0;
+}
+/* Always to be seen, however long the list above them. */
+#summary .ways {
+  position: sticky;
+  bottom: -10px;
+  background: #1c1719;
+}
+#summary button {
+  min-height: 44px;
+  margin: 4px 6px;
+  padding: 6px 16px;
+  font-weight: 700;
+}
+#intro :is(p, button) {
+  left: var(--side);
+}
+#intro button {
+  min-height: 44px;
+  padding: 6px 20px;
+}
+
+/* Before the game: class, healers and floor, all on one screen. */
+#phone-start {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  box-sizing: border-box;
+  max-width: none;
+  max-height: none;
+  padding: 10px calc(var(--side) + 8px) var(--low-edge);
+  overflow: hidden auto;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: safe center;
+  align-items: end;
+  gap: 10px 16px;
+  background: radial-gradient(ellipse at 50% 35%, #1c1517 0, var(--ink) 70%) var(--ink);
+}
+#phone-start > :is(h1, fieldset:first-of-type, fieldset:nth-of-type(2)) {
+  grid-column: 1 / -1;
+}
+#phone-start h1 {
+  margin: 0;
+  font-size: 30px;
+  text-align: center;
+}
+#phone-start fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#phone-start legend {
+  padding: 0 0 4px;
+  color: var(--dim);
+}
+#phone-start fieldset > div {
+  display: flex;
+  gap: 8px;
+}
+#phone-start label {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-content: center;
+  min-height: 46px;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  background: linear-gradient(#3a2d28, #241b1b);
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+}
+#phone-start .class label {
+  min-height: 60px;
+}
+#phone-start .class b {
+  color: var(--gold);
+}
+#phone-start .class span {
+  font-size: 14px;
+  font-weight: 400;
+}
+#phone-start input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+}
+#phone-start label:has(:checked) {
+  border-color: var(--gold);
+  background: linear-gradient(#5b4522, #3a2a18);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+#phone-start label:has(:focus-visible) {
+  outline: 2px solid var(--bone);
+}
+#phone-start > button {
+  grid-area: 4 / 2;
+  min-width: 220px;
+  min-height: 58px;
+  font-size: 26px;
+  font-weight: 700;
+  color: #1b1208;
+  background: linear-gradient(#e6bb5c, #a87a2f);
+}
+
+/* Held upright. */
+#turn {
+  position: fixed;
+  z-index: 2000;
+  inset: 0;
+  display: none;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  font-size: 18px;
+  background: var(--ink);
+}
+#turn h1 {
+  margin: 0;
+}
+#turn div {
+  width: 46px;
+  height: 82px;
+  border: 4px solid var(--gold);
+  border-radius: 10px;
+  transform: rotate(90deg);
+}
+@media (orientation: portrait) {
+  #turn {
+    display: grid;
+  }
+}
+@media (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+  #turn div {
+    animation: turning 2.4s ease-in-out infinite;
+  }
+}
+@keyframes turning {
+  0%,
+  25% {
+    transform: none;
+  }
+  60%,
+  100% {
+    transform: rotate(90deg);
+  }
+}
