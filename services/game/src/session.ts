@@ -661,6 +661,8 @@ export class Session {
       const { slot, member, peer } = player;
       if (!member.calling.has("help") || !member.forTrouble || this.inTrouble(slot)) continue;
       this.signal(peer, player, "help", false);
+      // Their key works again at once: the next trouble need not wait.
+      delete member.called.help;
     }
   }
 

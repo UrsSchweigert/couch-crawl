@@ -157,6 +157,18 @@ describe("calls in a session", () => {
     }
   });
 
+  it("lets the next call go on at once after one has ended by itself", () => {
+    const { tick, a, hero } = party();
+    inflict(hero, Ailment.Burrs);
+    a.call("help");
+    hero.ailmentTicks = 1;
+    tick();
+    tick();
+    inflict(hero, Ailment.Poisoned);
+    a.call("help");
+    expect(a.got()).toEqual(["0 help on", "0 help off", "0 help on"]);
+  });
+
   it("ends a call made under the bell when the bell is gone", () => {
     const { tick, world, a, c, hero } = party();
     const bell = { bell: true, targetSlot: 0, fuse: 3, power: 1, radius: BELL_RADIUS };
