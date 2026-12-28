@@ -228,10 +228,9 @@ OLD_WOOD = painted("old-wood", 26, (1, 0.18, 1), 0.55, 1.35, 1.9, 0.30, 0.0)
 OLD_IRON = painted("old-iron", 16, None, 0.6, 1.3, 2.0, 0.4, 0.0, 0.15, (0.8, 0.78, 0.8))
 
 
-def strongbox(cover=None, light=False):
+def strongbox(cover=None):
     """A small chest out of a grave: planks gone grey, black iron worn pale at its edges, a heavy hasp. The lid stands
-    a finger open. `cover` is what has grown on it: moss or frost. `light`: what shines out of the gap and of the
-    keyhole, white; the game gives it the colour of the rarity, and nothing else on the chest has one."""
+    a finger open. `cover` is what has grown on it: moss or frost."""
     rng = random.Random(12)
     turn = empty((0, 0, 0))
     turn.rotation_euler = (0, 0, math.radians(24))
@@ -275,13 +274,8 @@ def strongbox(cover=None, light=False):
     # The hasp, bent up, and the plate it was locked to.
     top.append(slab((0.034, 0.010, 0.050), (0, -deep - 0.012, -0.004), iron, OLD_IRON, 50, r=0.004, chip=0.003))
     made.append(slab((0.054, 0.012, 0.050), (0, -deep / 2 - 0.007, base - 0.050), iron, OLD_IRON, 51, r=0.004, chip=0.004))
-    if light:
-        glow = mat((1, 1, 1), emit=3.0)
-        made.append(slab((wide - 0.022, deep - 0.012, gap * 1.3), (0, 0, base + gap * 0.55), (1, 1, 1), glow, 60, r=0.002, chip=0.0))
-        made.append(orb(0.0125, (0, -deep / 2 - 0.013, base - 0.050), (1, 1, 1), glow, (1, 0.5, 1.3)))
-    else:
-        made.append(slab((wide - 0.022, deep - 0.012, gap * 1.3), (0, 0, base + gap * 0.55), (0.01, 0.009, 0.008), DULL, 60, r=0.002, chip=0.0))
-        made.append(orb(0.0125, (0, -deep / 2 - 0.013, base - 0.050), (0.01, 0.01, 0.01), DULL, (1, 0.5, 1.3)))
+    made.append(slab((wide - 0.022, deep - 0.012, gap * 1.3), (0, 0, base + gap * 0.55), (0.01, 0.009, 0.008), DULL, 60, r=0.002, chip=0.0))
+    made.append(orb(0.0125, (0, -deep / 2 - 0.013, base - 0.050), (0.01, 0.01, 0.01), DULL, (1, 0.5, 1.3)))
     if cover:
         color, stuff = ((0.085, 0.165, 0.022), MOSSY) if cover == "moss" else ((0.62, 0.72, 0.82), RIMY)
         # One thick patch to the left of the middle and one at the right end, and scraps between.
@@ -306,8 +300,7 @@ def strongbox(cover=None, light=False):
 
 
 RIMY = painted("rimy", 30, None, 0.85, 1.12, 1.2, 0.7, 0.2, 0.3, (0.9, 0.96, 1.0))
-JOBS += [("strongbox", strongbox), ("strongboxMoss", lambda: strongbox("moss")), ("strongboxIce", lambda: strongbox("ice")),
-         ("strongboxLight", lambda: strongbox(light=True))]
+JOBS += [("strongbox", strongbox), ("strongboxMoss", lambda: strongbox("moss")), ("strongboxIce", lambda: strongbox("ice"))]
 
 
 def render_entry(entry, out, only):

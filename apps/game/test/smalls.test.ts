@@ -52,7 +52,6 @@ describe("the small things", () => {
         "net",
         "strongbox",
         "strongboxIce",
-        "strongboxLight",
         "strongboxMoss",
       ].sort(),
     );

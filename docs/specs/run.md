@@ -155,7 +155,7 @@ Three slots, one number each, so "better" is never a question: **better gear is 
 | Armour | maximum health | +3% | +6% | +9% | +12% | +16% |
 | Charm | shorter skill cooldowns | 4% | 8% | 12% | 16% | 20% |
 
-Rarity colours are white, green, blue, violet and gold, with 1 to 5 pips for colour-blind players.
+In the pickup note and the gear list a rarity is a word in its colour (white, green, blue, violet, gold) with 1 to 5 pips. On the ground it has no colour: the gear lies in a plain chest, and 1 to 5 pips under it, all of the same gold, say how good it is.
 
 | Source | Gear (for each hero within 480) |
 | --- | --- |

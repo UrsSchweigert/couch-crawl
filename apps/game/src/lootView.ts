@@ -1,7 +1,7 @@
 /** Barrels, crates, what lay in them and the traps, on top of the scenery. */
 import Phaser from "phaser";
 import { TrapPhase, TRAP_HALF, type Room } from "@couch-crawl/sim";
-import { RARITY_COLORS } from "./gearText";
+import { MISSILE_FLOOR_DEPTH } from "./depths";
 import { ATLAS, fit, hasPage, pageOf, secretPage, sprite } from "./art";
 import { floorShade } from "./decor";
 import { placeLook } from "./places";
@@ -19,19 +19,22 @@ export interface LootState {
 }
 
 const DROP_FRAMES = ["dropPotion", "dropGold", "dropItem"];
-/**
- * The chest with gear in it: how large it is, and the least light on it, which is that of the floor.
- * What shines out of it has the colour of the rarity and needs no light.
- */
+/** The chest with gear in it: how large it is, and the least light on it, that of the floor. */
 const CHEST_SIZE = 1.2;
 const CHEST_LIGHT = 0x8c867e;
-const SHINING = 0xffffff;
+/**
+ * How good the gear is: one to five pips under it, all of the same gold, with a dark rim for snow. Over
+ * the plates of the last hall, under the warnings.
+ */
+const PIP = { color: 0xffc83d, rim: 0x1c120a, size: 3.2, apart: 10, down: 15 };
+const PIP_DEPTH = MISSILE_FLOOR_DEPTH + 0.05;
 
 export class LootView {
   private containers: Phaser.GameObjects.Image[] = [];
   private traps: Phaser.GameObjects.Image[] = [];
   private drops: Phaser.GameObjects.Image[] = [];
   private readonly chests: Smalls;
+  private readonly pips: Phaser.GameObjects.Graphics;
   private readonly marks: Phaser.GameObjects.Graphics;
   private laid: Room | undefined;
   private wasBroken = new Set<number>();
@@ -45,6 +48,7 @@ export class LootView {
     private readonly stand: (image: Phaser.GameObjects.Image, on: boolean) => void,
   ) {
     this.chests = new Smalls(scene, lit, CHEST_LIGHT);
+    this.pips = scene.add.graphics().setDepth(PIP_DEPTH);
     this.marks = scene.add.graphics().setDepth(LITTER_DEPTH + 0.5);
   }
 
@@ -102,6 +106,7 @@ export class LootView {
       image.setLighting(lit);
     });
     this.marks.clear();
+    this.pips.clear();
     // Spikes stand in while the page of the place is still loading.
     const trapFrames = hasPage(this.scene, look.page) ? look.trap : placeLook(1).trap;
     this.traps.forEach((image, i) => {
@@ -122,29 +127,29 @@ export class LootView {
     state.drops.forEach((drop, i) => {
       const image = (this.drops[i] ??= this.image(DROP_FRAMES[0]!, 0, 0, 0));
       const at = toScreen(drop.x, drop.y);
-      const tint = drop.rarity ? RARITY_COLORS[drop.rarity]! : 0xffffff;
       const depth = drop.x + drop.y;
       const chest = DROP_FRAMES[drop.kind] === "dropItem" && this.chests.ready;
-      if (chest) {
-        this.chests.put(chestFrame(room.level), at.x, at.y, { depth, size: CHEST_SIZE });
-        const look = { depth: depth + 0.0001, size: CHEST_SIZE, tint, least: SHINING };
-        this.chests.put("strongboxLight", at.x, at.y, look);
-      }
+      if (chest) this.chests.put(chestFrame(room.level), at.x, at.y, { depth, size: CHEST_SIZE });
       image
         .setFrame(DROP_FRAMES[drop.kind]!)
         .setPosition(at.x, at.y - 3 + Math.sin(time / 200 + drop.x) * 2)
         .setDepth(depth)
-        .setTint(tint)
         .setVisible(!chest);
-      // As many pips as the rarity counts, for those who cannot tell the colours apart.
-      const rarity = drop.rarity ?? 0;
-      this.marks.fillStyle(RARITY_COLORS[rarity] ?? 0xffffff, 1);
-      for (let pip = 0; pip < rarity; pip++) {
-        this.marks.fillCircle(at.x + (pip - (rarity - 1) / 2) * 9, at.y + 12, 3);
-      }
+      this.pip(at.x, at.y + PIP.down, drop.rarity ?? 0);
     });
     this.chests.done();
     for (let i = state.drops.length; i < this.drops.length; i++) this.drops[i]!.setVisible(false);
+  }
+
+  private pip(x: number, y: number, count: number): void {
+    for (const [color, size] of [
+      [PIP.rim, PIP.size + 1.6],
+      [PIP.color, PIP.size],
+    ] as const) {
+      this.pips.fillStyle(color, 1);
+      for (let i = 0; i < count; i++)
+        this.pips.fillCircle(x + (i - (count - 1) / 2) * PIP.apart, y, size);
+    }
   }
 
   private outline(trap: { x: number; y: number }, color: number, alpha: number): void {
