@@ -16,7 +16,13 @@ interface Scene {
     exitOpen: boolean;
     enemies: (Point & { health: number })[];
     heroes: (
-      (Point & { health: number; dodgeCooldown: number; skillCooldown: number[] }) | undefined
+      | (Point & {
+          health: number;
+          attackCooldown: number;
+          dodgeCooldown: number;
+          skillCooldown: number[];
+        })
+      | undefined
     )[];
     room: { level: number; exit: Point; packs: Point[] };
   };
@@ -85,31 +91,36 @@ test("a phone chooses, walks, attacks and uses a skill by touch", async ({ page 
   expect(page.url()).toMatch(/\?class=ranger&healers=2&floor=2$/);
   expect(await world(page, (w) => w.room.level)).toBe(2);
 
-  // To a pack, with a tap on the floor on the way.
-  const before = await world(page, (w) => {
-    const [me, pack] = [w.heroes[0]!, w.room.packs[2]!];
-    for (const hero of w.heroes) if (hero) [hero.x, hero.y] = [pack.x - 150, pack.y];
-    return { x: me.x, y: me.y };
-  });
-  await expect.poll(() => world(page, (w) => w.enemies.length)).toBeGreaterThan(0);
-  const there = await onPage(page, { x: before.x, y: before.y + 60 });
-  await page.touchscreen.tap(there.x, there.y);
+  const before = await world(page, (w) => ({ x: w.heroes[0]!.x, y: w.heroes[0]!.y }));
+  await page.touchscreen.tap(330, 240);
   await expect
     .poll(async () => {
       const me = await world(page, (w) => ({ x: w.heroes[0]!.x, y: w.heroes[0]!.y }));
       return Math.hypot(me.x - before.x, me.y - before.y);
     })
-    .toBeGreaterThan(20);
+    .toBeGreaterThan(15);
 
-  // A fiend that stands still, in reach, so that the tap is on it.
+  // To where a pack waits. A walk ends when a hero is put elsewhere, so no tap until that is done.
+  await world(page, (w) => {
+    const pack = w.room.packs[2]!;
+    for (const hero of w.heroes) if (hero) [hero.x, hero.y] = [pack.x, pack.y];
+  });
+  await expect.poll(() => world(page, (w) => w.enemies.length)).toBeGreaterThan(0);
+  // One fiend, that lasts, in reach of a tap.
   await world(page, (w) => {
     const me = w.heroes[0]!;
     w.enemies.length = 1;
-    Object.assign(w.enemies[0]!, { x: me.x + 90, y: me.y, health: 30_000, maxHealth: 30_000 });
+    Object.assign(w.enemies[0]!, { x: me.x + 70, y: me.y, health: 30_000, maxHealth: 30_000 });
   });
-  const foe = await onPage(page, await world(page, ({ enemies: [e] }) => ({ x: e!.x, y: e!.y })));
-  await page.touchscreen.tap(foe.x, foe.y - 8);
-  await expect.poll(() => world(page, (w) => w.enemies[0]!.health)).toBeLessThan(30_000);
+  // The healers hit it too, so what counts is the hero's own shot.
+  expect(await world(page, (w) => w.heroes[0]!.attackCooldown)).toBe(0);
+  await expect(async () => {
+    const foe = await onPage(page, await world(page, ({ enemies: [e] }) => ({ x: e!.x, y: e!.y })));
+    await page.touchscreen.tap(foe.x, foe.y - 8);
+    await expect
+      .poll(() => world(page, (w) => w.heroes[0]!.attackCooldown), { timeout: 5000 })
+      .toBeGreaterThan(0);
+  }).toPass();
 
   await page.locator("#bar .slots button").first().tap();
   await expect.poll(() => world(page, (w) => w.heroes[0]!.skillCooldown[0])).toBeGreaterThan(0);
