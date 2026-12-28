@@ -169,6 +169,60 @@ OBSIDIANLIKE = painted("coal", 18, None, 0.6, 1.4, 2.6, 0.80, 0.0, 0.85, (1.0, 0
 JOBS += [(f"coal{k}", lambda k=k: coal(k)) for k in range(2)]
 
 
+# ---------------------------------------------------------------- what fiends spit, by place
+def tumbled(turn, made):
+    joint = empty((0, 0, 0))
+    joint.rotation_mode = "QUATERNION"
+    joint.rotation_quaternion = Quaternion((Vector(VIEW) * 0.7 + RIGHT * 0.5 + Vector((0, 0, 0.4))).normalized(), math.radians(turn))
+    for o in made:
+        if not o.parent:
+            o.parent = joint
+
+
+def crypt_spore():
+    """A pod with a mouth: violet skin over black, ribs, spines, and the glow of what is in it."""
+    made = [orb(0.085, (0, 0, 0), (0.115, 0.022, 0.20), SKIN, lumps=0.022)]
+    for k in range(7):
+        a = 2 * math.pi * k / 7
+        rib = [Vector((0.092 * math.cos(a) * math.sin(t), 0.092 * math.sin(a) * math.sin(t), 0.094 * math.cos(t))) for t in (0.55 + 0.32 * i for i in range(8))]
+        made.append(pipe(rib, lambda t: 0.013 * math.sin(math.pi * (0.12 + 0.8 * t)) + 0.003, (0.075, 0.018, 0.12), SKIN, seg=6))
+        made.append(spike(rib[4], rib[4] * 1.62 + Vector((0, 0, -0.012)), 0.016, (0.34, 0.20, 0.36), HORN, k, tip=0.002, seg=6))
+        made.append(spike(rib[0], rib[0] * 1.34 + Vector((0.02 * math.cos(a), 0.02 * math.sin(a), 0.01)), 0.014, (0.46, 0.28, 0.46), HORN, k, tip=0.002, seg=6))
+    made.append(ball(0.040, (0, 0, 0.066), (0.62, 0.07, 1.0), emit=1.3))
+    return made
+
+
+def moss_gob():
+    """Peat and rotten moss held together by slime, with roots and stones in it."""
+    rng = random.Random(4)
+    made = [orb(0.080, (0, 0, 0), (0.026, 0.016, 0.010), BARK_, (1.1, 0.95, 0.9), lumps=0.05)]
+    for i in range(16):
+        out = way_to(i * 137.5, math.degrees(math.asin(1 - 2 * (i + 0.5) / 16)))
+        made.append(orb(rng.uniform(0.026, 0.040), out * 0.074, hue(rng, (0.060, 0.090, 0.018), 0.6, 1.4), MOSSY, (1, 1, 0.8), i, 0.02))
+        if i % 3 == 0:
+            aside = out.cross(Vector((0.2, 0.4, 1))).normalized()
+            made.append(pipe(curve([out * 0.07, out * 0.125, out * 0.15 + aside * 0.03, out * 0.145 + aside * 0.06], 8), lambda t: 0.010 * (1 - 0.8 * t), (0.46, 0.31, 0.16), BARK_, seg=5))
+        if i % 5 in (1, 3):
+            made.append(orb(0.030, out * 0.098, (0.50, 0.68, 0.03), SLIMY, (1, 1, 1.2), i))
+    return made
+
+
+def rime_ball():
+    """Spat ice: a clot of splinters, all points."""
+    rng = random.Random(8)
+    made = [orb(0.055, (0, 0, 0), (0.16, 0.36, 0.60), ICE, lumps=0.02)]
+    for i in range(15):
+        out = way_to(i * 137.5 + 20, math.degrees(math.asin(1 - 2 * (i + 0.5) / 15)))
+        made.append(ice_shard(out * 0.02, out * rng.uniform(0.105, 0.165), 0.030, i, (0.16, 0.38, 0.66) if i % 3 else (0.46, 0.74, 0.92)))
+    return made
+
+
+MOSSY = painted("moss-gob", 44, None, 0.6, 1.35, 1.7, 0.35, 0.0, 0.4, (0.85, 1.0, 0.6))
+SLIMY = painted("slimy", 12, None, 0.8, 1.2, 1.4, 0.6, 0.8, 0.5, (0.9, 1.0, 0.6))
+SPAT = (("Crypt", crypt_spore), ("Moss", moss_gob), ("Ice", rime_ball))
+JOBS += [(f"spat{name}{k}", lambda make=make, k=k: tumbled(90 * k, make())) for name, make in SPAT for k in range(4)]
+
+
 def render_entry(entry, out, only):
     scene.render.use_persistent_data = False
     pictures(JOBS, out, only, entry["samples"])

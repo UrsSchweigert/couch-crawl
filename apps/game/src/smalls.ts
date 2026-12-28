@@ -10,6 +10,16 @@ import { Pool } from "./imagePool";
 /** They are small, and most are to be noticed: never darker than this in the dark. */
 const LEAST_LIGHT = 0xa8a29c;
 
+/** What fiends spit, by the place (`EffectFrame.place`): a spore, moss and peat, ice. */
+const SPAT = ["Crypt", "Moss", "Ice"] as const;
+/** Pictures of each as it tumbles, how many of them it shows in a flight, and how large it is. */
+const SPAT_FRAMES = 4;
+export const SPAT_TURNS = 9;
+export const SPAT_SIZE = 1.15;
+
+export const spatFrame = (place: number, step: number): string =>
+  `spat${SPAT[place] ?? SPAT[0]}${step % SPAT_FRAMES}`;
+
 export interface SmallLook {
   depth: number;
   /** Radians, clockwise. */

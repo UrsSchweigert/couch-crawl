@@ -4,6 +4,7 @@
  * stays under the warnings (enemyView.ts), which must remain the clearest thing on screen.
  */
 import { isCalm } from "./calm";
+import { SPAT_SIZE, SPAT_TURNS, Smalls, spatFrame } from "./smalls";
 import Phaser from "phaser";
 import { colorOf } from "./playerColors";
 import { EnemyState, EnemyType, HAMMER_RADIUS, SHOT_RADIUS, fuseOf } from "@couch-crawl/sim";
@@ -38,6 +39,8 @@ const OFF_SCREEN = 480;
 const LOB = 90;
 const MOUTH = 44;
 const MAX_BALLS = 8;
+/** What is spat is to be seen coming, however dark it is. */
+const SPAT_LIGHT = 0xe0d8e8;
 /** These point the way they fly. */
 const FLYING: ReadonlySet<SpriteName> = new Set(["streak", "feather", "cloth"]);
 /** These stand still. */
@@ -64,12 +67,14 @@ export class Effects {
   private layout: unknown;
   private readonly shown = { solid: 0, shining: 0 };
   private trailAt = 0;
+  private readonly spat: Smalls;
 
   constructor(
     private readonly scene: Phaser.Scene,
     lit: () => boolean,
   ) {
     this.throws = new ThrowView(scene, lit);
+    this.spat = new Smalls(scene, lit, SPAT_LIGHT);
     makeTexture(scene);
     const layer = (depth: number): Phaser.GameObjects.Graphics =>
       scene.add.graphics().setDepth(depth);
@@ -157,10 +162,9 @@ export class Effects {
   }
 
   /**
-   * What is on its way to where it bursts, with a trail: a spore from the Puffcap that spat it, a
-   * boss's lob, the King's hammer from high above. A slam has nothing that flies.
+   * What is on its way to where it bursts, with a trail: what a fiend spat, by the place, and what
+   * bosses throw until its pictures are there (throwView.ts). A slam has nothing that flies.
    */
-  /** What fiends spit, and what bosses throw until its pictures are there (throwView.ts). */
   private drawBalls(frame: EffectFrame, own: Ball | undefined, time: number): void {
     const present = new Set<number>();
     const trail = time - this.trailAt >= TRAIL_MS;
@@ -186,9 +190,6 @@ export class Effects {
       const origin = this.origins.get(shot.id)!;
       if ((shot.radius ?? 0) >= SLAM_RADIUS) continue;
       if (drawn && thrown.some((s) => s.id === shot.id)) continue;
-      const ball = this.balls[used];
-      if (!ball) continue;
-      used++;
       const hammer = boss === EnemyType.King && shot.radius === HAMMER_RADIUS;
       const t = Phaser.Math.Clamp(1 - shot.fuse / fuseOf(shot.radius ?? SHOT_RADIUS), 0, 1);
       const x = origin.x + (shot.x - origin.x) * t;
@@ -196,6 +197,22 @@ export class Effects {
       const lob = LOB * (hammer ? 2.5 : 1) * Math.sin(Math.PI * t);
       const z = MOUTH * (1 - t) + lob;
       const at = toScreen(x, y);
+      const width = hammer ? 26 : 14;
+      if (trail) this.store.trail(x, y, z, tint, width);
+      if (!origin.boss && this.spat.ready) {
+        // It tumbles through its pictures, turning a little between them.
+        const turns = isCalm() ? 0 : t * SPAT_TURNS;
+        const step = Math.floor(turns);
+        this.spat.put(spatFrame(frame.place ?? 0, step + shot.id), at.x, at.y - z, {
+          depth: EFFECT_AIR_DEPTH + 0.1,
+          turn: (turns - step) * 0.5 + shot.id,
+          size: SPAT_SIZE,
+        });
+        continue;
+      }
+      const ball = this.balls[used];
+      if (!ball) continue;
+      used++;
       ball
         .setFrame(hammer ? "chip" : boss === EnemyType.Hog ? "shard" : "bead")
         .setPosition(at.x, at.y - z)
@@ -203,8 +220,8 @@ export class Effects {
         .setRotation(t * (hammer ? 14 : 6))
         .setTint(tint)
         .setVisible(true);
-      if (trail) this.store.trail(x, y, z, tint, hammer ? 26 : 14);
     }
+    this.spat.done();
     for (let i = used; i < MAX_BALLS; i++) this.balls[i]!.setVisible(false);
     for (const id of this.origins.keys()) if (!present.has(id)) this.origins.delete(id);
   }

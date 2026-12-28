@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NET_RADIUS } from "../src/missiles";
 import { SMALLS_PAGE, atlasPages } from "../src/pages";
 import { BURRS } from "../src/plightView";
-import { Smalls } from "../src/smalls";
+import { Smalls, spatFrame } from "../src/smalls";
 import { toScreen } from "../src/view";
 
 const shown: Record<string, unknown>[] = [];
@@ -48,6 +48,7 @@ describe("the small things", () => {
         ...numbered("coal", 2),
         "deadLamp",
         "lampHook",
+        ...["Crypt", "Moss", "Ice"].flatMap((place) => numbered(`spat${place}`, 4)),
         "net",
       ].sort(),
     );
@@ -59,6 +60,12 @@ describe("the small things", () => {
     const rim = toScreen(NET_RADIUS, 0).x * Math.SQRT2; // half as wide on the screen
     expect(wide / 2 / rim).toBeGreaterThan(1);
     expect(wide / 2 / rim).toBeLessThan(1.125);
+  });
+
+  it("have a spat thing for every place, and for a place nobody drew one for", () => {
+    for (const place of [0, 1, 2, 3])
+      for (let step = 0; step < 9; step++) expect(frames).toContain(spatFrame(place, step));
+    expect(spatFrame(1, 5)).toBe("spatMoss1");
   });
 
   it("come after the start, once a floor is there", () => {
