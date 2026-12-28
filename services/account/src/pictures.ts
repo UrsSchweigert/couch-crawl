@@ -20,7 +20,7 @@ import { DAY } from "./limits";
 import { MailRefused, toMail, whatText, whenText, type Attachment } from "./mail";
 import type { CustomerMails } from "./mails";
 import { Refusal } from "./refusal";
-import { render } from "./templates";
+import { feedbackNote, insisting, render } from "./templates";
 import { endOf, isLive } from "./times";
 
 /** Where the files are; the list of them is with the booking. */
@@ -100,6 +100,8 @@ export interface PictureOptions {
   /** Without them no pictures are taken. */
   files?: PictureFiles | undefined;
   mails: CustomerMails;
+  /** Where the team lead can say how it was. */
+  accountPage?: string | undefined;
   now: () => number;
 }
 
@@ -363,9 +365,12 @@ export class BookingPictures {
       const time = whenText(booking.start, zone);
       const oldest = Math.min(...list.map(({ at }) => at)) + KEPT_MS;
       const delete_date = new Date(oldest).toISOString().slice(0, 10);
-      const values = { time, pictures: count, what: whatText(booking), delete_date };
+      const values = {
+        ...{ time, pictures: count, what: whatText(booking), delete_date },
+        feedback_note: feedbackNote(this.options.accountPage),
+      };
       const words = draft
-        ? render(tx.templates(), "thanks", values)
+        ? render(insisting(tx.templates(), "thanks", "feedback_note"), "thanks", values)
         : { subject: (subject as string).trim(), body: (body as string).trim() };
       // Taken before it goes, so that two clicks send one.
       if (!draft) tx.putBooking({ ...booking, thanked: now(), thanksUnsure: true });

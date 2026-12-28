@@ -1212,6 +1212,8 @@ export class Bookings {
       }
       // Theirs too; an operator who still wants to give it enters it again.
       tx.deleteDiscount(email);
+      // What they wrote to us. A discount they gave to another address stays with that one.
+      for (const { id, email: whose } of tx.feedback()) if (whose === email) tx.deleteFeedback(id);
       tx.deleteAccount(email);
       return gone;
     });

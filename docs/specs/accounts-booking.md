@@ -32,7 +32,7 @@ Owner's wish of 2026-12-23: whoever asks for a session needs an account; an oper
 
 ## Data
 
-Email address, time zone, credits, bookings (time, kind, state, the date and time of each step, for paid ones whom the invoice goes to), sign-in records; the operator's invoice details and texts; issued invoices; for 30 days up to ten pictures of a session (`pictures.md`), files in a private bucket, their number and time with the booking, and when the thank-you mail went out; for 90 days the mails with the team lead, as text ("Mails kept", below). No player names or addresses (whom the lead has invited is in the lead's own browser, at the latest until the booked time is over or the lead's next page after that: `docs/03-system-design.md`, "Sending again"). Deleting an account removes all of it but the monthly totals of the reports, which name nobody (`reports.md`); nothing of a trial stays (#86). Counts of requests and sign-in codes, under a keyed hash of the address, stay for about a day and are named in the privacy texts. Fingerprints of spent trials kept before that are dropped at the first write; invoices, once there is payment, are kept as the law asks. The website's privacy text and IT section are updated when accounts go live.
+Email address, time zone, credits, bookings (time, kind, state, the date and time of each step, for paid ones whom the invoice goes to), sign-in records; the operator's invoice details and texts; issued invoices; for 30 days up to ten pictures of a session (`pictures.md`), files in a private bucket, their number and time with the booking, and when the thank-you mail went out; for 90 days the mails with the team lead, as text ("Mails kept", below); for two years at most what the lead wrote about a session ("Feedback and testimonials", below). No player names or addresses (whom the lead has invited is in the lead's own browser, at the latest until the booked time is over or the lead's next page after that: `docs/03-system-design.md`, "Sending again"). Deleting an account removes all of it but the monthly totals of the reports, which name nobody (`reports.md`); nothing of a trial stays (#86). Counts of requests and sign-in codes, under a keyed hash of the address, stay for about a day and are named in the privacy texts. Fingerprints of spent trials kept before that are dropped at the first write; invoices, once there is payment, are kept as the law asks. The website's privacy text and IT section are updated when accounts go live.
 
 ## Not now
 
@@ -216,6 +216,20 @@ The rules are in `pricing.md`, "Discounts".
 - **Data:** `discounts` in the one item (`Discount` in `database.ts`); a booking has its reduced `prices` and `discount: {percent, normal}`. Nothing new on AWS: no table, no permission.
 - **Calls:** `GET /operator/discounts`; `PUT /operator/discounts {email, percent, until?}` enters or changes, `{email, remove: true}` removes. The address is never in the path, so in no access log. `GET /account` has `discount` while one is valid; a booking has `discount: {percent, normal, price}` for what no credit paid.
 - **Shown:** the request form, the booking, the mails about price and payment, the operator's mails and table, the invoice. The app shows no prices and is unchanged.
+
+## As built: feedback and testimonials (owner, 2026-12-28)
+
+The team lead is asked how it was. Nobody buys a testimonial: a thank-you follows one, and is not announced.
+
+- **Asked:** in the thank-you mail that a person sends (`pictures.md`), and in no other mail. It links to `account.html#feedback`; the sign-in leads on to it. The account page has a quiet line, "How was it?", for every lead whose session was played, which is also the way back.
+- **The form:** feedback (2,000 characters, for us alone), testimonial (1,000), name, role and company as they want them shown (80 each), and an unticked box that allows publishing. One of the two texts is enough. Name and consent are kept only with a testimonial.
+- **The thank-you:** only after a testimonial was sent, whatever it says and whether or not it may be published, the page thanks and asks which address should get 20% off for six months (`GIFT_PERCENT`, `GIFT_MONTHS`), the lead's own by default. It waits on the first screen until an address is chosen; skipping is fine. Once for each account. Feedback alone gets a plain thank you.
+- **Never told before:** not by the mail, the form, the privacy texts, a refusal or `GET /account`; tests hold the texts to that. Whoever adds words for leads keeps it so. (The repository is public, and these notes are in it.)
+- **Nothing leaks:** the answer to choosing an address is the same whatever that address has. The address gets one mail; somebody else's says who gave it, and nothing of the testimonial. The service does not keep who gave a discount to whom.
+- **Operator panel**, settings: each entry, whether it may be published, whether it was written before the account page had told of the discount (the first one) or after (any later one; `knew`), and that a published one has to say that its author got a discount. An entry can be deleted. Nothing is published by itself.
+- **Kept:** in the one table item (`feedback` in `database.ts`), two years or until the account goes, at most 5 for an account and 200,000 characters in all; then a new one is refused. A discount given to another address outlives the giver's account. After deleting the account, a new one with a newly played session can get the thank-you again. Nothing new on AWS: no table, no permission, no cost.
+- **Calls:** `POST /feedback`, `POST /gift`, `GET` and `POST /operator/feedback` (`api.ts`). Code: `services/account/src/feedback.ts`, `apps/admin/src/account/feedback.ts`, `apps/admin/src/operator/feedback.ts`.
+- **The app** shows none of it (D16).
 
 ## As built: how-to guides (#112)
 

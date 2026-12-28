@@ -18,6 +18,7 @@ import type { Looks, Signs } from "./faults";
 import {
   DAY,
   DISCOUNT_KEPT_DAYS,
+  FEEDBACK_DAYS,
   MAIL_DAYS,
   MAX_KEPT_MAILS,
   MAX_KEPT_MAIL_TEXT,
@@ -46,6 +47,28 @@ export interface Account {
   mode?: "live";
   /** Credits of the test mode, from before payments were live. Nothing can be paid with them. */
   tried?: { credits: Credits; worth?: Partial<Record<Product, number[]>> };
+  /** When they first sent a testimonial, and were offered the thank-you for it (`feedback.ts`). */
+  offered?: number;
+  /** When they chose the address that got it: once. Not which one. */
+  gifted?: number;
+}
+
+/** What a team lead wrote after a session (`feedback.ts`). One of the two texts is there. */
+export interface Feedback {
+  id: string;
+  email: string;
+  at: number;
+  /** For us alone. */
+  feedback?: string;
+  testimonial?: string;
+  /** Who it is from, as they want it shown. */
+  name?: string;
+  role?: string;
+  company?: string;
+  /** They have allowed us to publish the testimonial. */
+  publish?: true;
+  /** An earlier testimonial of this account had already shown them the thank-you. */
+  knew?: true;
 }
 
 export type Kind = "trial" | "play";
@@ -218,7 +241,10 @@ export interface Booking {
   history?: Step[];
 }
 
-/** What the operator has entered for an address, which need not have an account. */
+/**
+ * What an address gets taken off, which need not have an account. It can have two: the operator's, and
+ * the thank-you for a testimonial. The larger one counts.
+ */
 export interface Discount {
   /** As accounts have it: `address` in `api.ts`. */
   email: string;
@@ -226,7 +252,12 @@ export interface Discount {
   percent: number;
   /** The last day on which a request gets it, in Germany: "2027-01-31". Missing: no end. */
   until?: string;
+  /** Chosen by a team lead after a testimonial (`feedback.ts`), not entered by the operator. */
+  thanks?: true;
 }
+
+const discountKey = (email: string, thanks?: boolean): string =>
+  thanks ? `thanks:${email}` : email;
 
 /** A session that an operator made to try something out. It is no booking (`testSessions.ts`). */
 export interface TestSession {
@@ -453,7 +484,11 @@ export interface Tx {
   count(at: number, key: TotalKey, by: number): void;
   discounts(): Discount[];
   putDiscount(discount: Discount): void;
-  deleteDiscount(email: string): void;
+  /** `thanks`: only the thank-you, or only the operator's; without it both. */
+  deleteDiscount(email: string, thanks?: boolean): void;
+  feedback(): Feedback[];
+  putFeedback(entry: Feedback): void;
+  deleteFeedback(id: string): void;
   opening(): Opening;
   putOpening(opening: Opening): void;
   /** Whether requests without a host are confirmed without the operator; undefined until they have said. */
@@ -517,6 +552,7 @@ export interface Data {
   bookings: Map<string, Booking>;
   tests: Map<string, TestSession>;
   discounts: Map<string, Discount>;
+  feedback: Map<string, Feedback>;
   opening: Opening;
   autoConfirm?: boolean;
   challenges: Map<string, Challenge>;
@@ -540,6 +576,7 @@ export const emptyData = (): Data => ({
   bookings: new Map(),
   tests: new Map(),
   discounts: new Map(),
+  feedback: new Map(),
   // Closed until the operator sets opening times.
   opening: { windows: [], hosting: [], closed: [], capacity: 1 },
   challenges: new Map(),
@@ -557,7 +594,7 @@ export const emptyData = (): Data => ({
 
 const MAPS = [
   ...["accounts", "bookings", "challenges", "counters", "tokens", "invoices", "doomed", "mails"],
-  ...["tests", "bills", "refunds", "discounts"],
+  ...["tests", "bills", "refunds", "discounts", "feedback"],
 ] as const;
 
 export const encodeData = (data: Data): string =>
@@ -597,7 +634,8 @@ function forgetOld(data: Data, now: number): void {
   }
   // The first of them first, so that the later ones know that they had one before.
   for (const id of old.reverse()) retire(data.bookings, data.reports, id, now);
-  const used = new Set([...data.bookings.values(), ...data.tokens.values()].map((x) => x.email));
+  const holding = [data.bookings, data.tokens, data.feedback].flatMap((map) => [...map.values()]);
+  const used = new Set(holding.map((x) => x.email));
   for (const { email, credits, created } of data.accounts.values()) {
     const empty = Object.values(credits).every((count) => !count);
     if (empty && !used.has(email) && created < now - KEPT_MS) data.accounts.delete(email);
@@ -707,8 +745,16 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
     },
     deleteTest: (id) => void data.tests.delete(id),
     discounts: () => copy([...data.discounts.values()]),
-    putDiscount: (discount) => void data.discounts.set(discount.email, copy(discount)),
-    deleteDiscount: (email) => void data.discounts.delete(email),
+    putDiscount: (discount) =>
+      void data.discounts.set(discountKey(discount.email, discount.thanks), copy(discount)),
+    deleteDiscount: (email, thanks) => {
+      for (const which of thanks === undefined ? [false, true] : [thanks]) {
+        data.discounts.delete(discountKey(email, which));
+      }
+    },
+    feedback: () => copy([...data.feedback.values()]),
+    putFeedback: (entry) => void data.feedback.set(entry.id, copy(entry)),
+    deleteFeedback: (id) => void data.feedback.delete(id),
     reports: () => copy(data.reports),
     putReports: (reports) => void (data.reports = copy(reports)),
     count: (at, key, by) => countInto(data.reports.months)(at, key, by),
@@ -747,8 +793,11 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
         if (start + TEST_SESSION_MS <= now) data.tests.delete(id);
       }
       const ended = germanDayAfter(now, -DISCOUNT_KEPT_DAYS);
-      for (const { email, until } of data.discounts.values()) {
-        if (until && until < ended) data.discounts.delete(email);
+      for (const [key, { until }] of data.discounts) {
+        if (until && until < ended) data.discounts.delete(key);
+      }
+      for (const { id, at } of data.feedback.values()) {
+        if (at < now - FEEDBACK_DAYS * DAY) data.feedback.delete(id);
       }
       retireStays(data.reports, now);
       data.reports.since ??= now;

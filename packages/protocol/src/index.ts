@@ -145,5 +145,6 @@ export function isNewerSeq(candidate: number, current: number): boolean {
   return diff !== 0 && diff < 0x80000000;
 }
 export * from "./billing";
+export * from "./feedback";
 export * from "./mailTemplate";
 export * from "./signals";

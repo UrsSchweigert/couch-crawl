@@ -112,6 +112,18 @@ export const momentOn = (day: string): number => Date.parse(`${day}T12:00:00Z`);
 /** The calendar day in Germany so many days after that of `time`: a day there can have 23 or 25 hours. */
 export const germanDayAfter = (time: number, days: number): string =>
   new Date(momentOn(germanDay(time)) + days * DAY).toISOString().slice(0, 10);
+/** The same day of the month so many months later, or the last one of a shorter month. */
+export function germanMonthsAfter(time: number, months: number): string {
+  const [year, month, day] = germanDay(time).split("-").map(Number) as [number, number, number];
+  const last = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  const then = Date.UTC(year, month - 1 + months, Math.min(day, last));
+  return new Date(then).toISOString().slice(0, 10);
+}
+/** "4 July 2027" */
+export const dayText = (day: string): string =>
+  new Date(momentOn(day)).toLocaleDateString("en-GB", {
+    ...{ day: "numeric", month: "long", year: "numeric", timeZone: "UTC" },
+  });
 /** The last moment of that day in Germany: midnight there is at 22:00 or 23:00 UTC. */
 export function endOfDay(day: string): number {
   const early = momentOn(day) + 10 * HOUR;

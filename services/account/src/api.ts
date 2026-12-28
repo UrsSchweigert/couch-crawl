@@ -27,9 +27,16 @@
  * Everybody signed in:
  *   POST   /signout                        -> 204
  *   GET    /account?zone=<time zone>       -> 200 {email, credits, trialAvailable, bookings, operator,
- *                                             known}
+ *                                             known, feedback?}; `feedback`: `FeedbackView`
+ *                                             (feedback.ts), once there is something to write about
  *   DELETE /account?credit=none            -> 204; `credit` as for a booking, needed if one of them
  *                                             is too late to be cancelled for a credit
+ *   POST   /feedback {feedback?, testimonial?, name?, role?, company?, publish?} -> 204; after a
+ *                                             session that was played, one of the two texts at least.
+ *                                             409 "not-played", 429 "feedback-used"
+ *   POST   /gift {email}                   -> 200 {until}; once, while `feedback.gift` of the account
+ *                                             is there: the discount for that address, which gets a mail.
+ *                                             The same answer whatever the address has. 409 "no-gift"
  *   GET    /starts?kind=&from=&to=         -> 200 {starts}; `&booking=<id>`: for moving that one;
  *                                             `&host=`: only where the host is free too
  *   POST   /bookings {kind, start, size?, host?, billing?, prices?, freeHours?} -> 201 booking, requested;
@@ -105,7 +112,10 @@
  *   GET    /operator/discounts             -> 200 {discounts}: `DiscountView` (discounts.ts)
  *   PUT    /operator/discounts {email, percent, until?} -> 204; enters or changes the one of that
  *                                             address, for its requests from now on. `until`: the last
- *                                             day in Germany. With `remove: true` it is deleted
+ *                                             day in Germany. With `remove: true` it is deleted;
+ *                                             `thanks: true`: the one that a team lead gave it
+ *   GET    /operator/feedback              -> 200 {feedback}: `FeedbackEntry` (feedback.ts)
+ *   POST   /operator/feedback {id, remove: true} -> 204; deletes that entry
  *   POST   /operator/alerts                -> 204; mails the operators a sample of the mails about
  *                                             trouble. 502 "no-mail", 429 "samples-used"
  *   GET    /operator/reports               -> 200 `Report` (packages/protocol/src/reports.ts)
@@ -122,6 +132,7 @@ import { Bookings } from "./bookings";
 import { ConnectionChecks } from "./checks";
 import type { Database } from "./database";
 import { Discounts } from "./discounts";
+import { FeedbackBox } from "./feedback";
 import { GUIDES, isGuideId, loadGuides, type Guides } from "./guides";
 import { loadFonts } from "./invoice/fonts";
 import type { Fonts } from "./invoice/pdf";
@@ -265,7 +276,7 @@ export function createApi(options: ApiOptions): Api {
     operators: [...operators],
   });
   const files = options.pictures;
-  const pictures = new BookingPictures({ database, files, mails, now });
+  const pictures = new BookingPictures({ database, files, mails, now, accountPage });
   const payments = options.stripe && new Payments(database, options.stripe, now);
   const guides = options.guides ?? loadGuides();
   const bookings = new Bookings({
@@ -276,6 +287,9 @@ export function createApi(options: ApiOptions): Api {
   });
   const tests = new TestSessions({ database, key, secrets, now, site, wake: options.wake });
   const discounts = new Discounts(database, now);
+  const feedback = new FeedbackBox({
+    ...{ database, mail, secrets, now, accountPage },
+  });
   const { serverKey, wake, answers } = options;
   const checks = new ConnectionChecks({ database, key, serverKey, now, wake, answers });
   const overview = new Now({
@@ -531,9 +545,16 @@ export function createApi(options: ApiOptions): Api {
           return [200, { discounts: await discounts.list() }];
         }
         if (what === "PUT /operator/discounts") {
-          const { email: whose, percent, until, remove } = await body(request);
-          if (remove === true) await discounts.remove(address(whose));
+          const { email: whose, percent, until, remove, thanks } = await body(request);
+          if (remove === true) await discounts.remove(address(whose), thanks === true);
           else await discounts.put(address(whose), percent, until);
+          return [204];
+        }
+        if (what === "GET /operator/feedback") return [200, { feedback: await feedback.list() }];
+        if (what === "POST /operator/feedback") {
+          const { id, remove } = await body(request);
+          if (remove !== true) throw new Refusal(400, "bad-request");
+          await feedback.remove(id);
           return [204];
         }
         if (what === "POST /operator/credits") {
@@ -554,13 +575,22 @@ export function createApi(options: ApiOptions): Api {
         // `known` also for who signed in before there was such a thing.
         const known = signIn.proof(email);
         const found = await bookings.account(email, zone);
-        return [200, { ...found, operator: operators.has(email), known }];
+        const said = await feedback.view(email);
+        const more = said ? { feedback: said } : {};
+        return [200, { ...found, ...more, operator: operators.has(email), known }];
       }
       if (what === "DELETE /account") {
         await bookings.checkDelete(email, told);
         await pictures.deleteAll(email, () => bookings.delete(email));
         await signIn.forget(email);
         return [204];
+      }
+      if (what === "POST /feedback") {
+        await feedback.send(email, await body(request));
+        return [204];
+      }
+      if (what === "POST /gift") {
+        return [200, await feedback.give(email, address((await body(request)).email))];
       }
       if (what === "GET /check") return [200, await checks.state(email)];
       if (what === "POST /check") return [201, await checks.start(email)];

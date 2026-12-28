@@ -183,6 +183,19 @@ export const MAX_CREDITS = 100;
 /** Addresses with a discount, and how long one is kept after its last day. */
 export const MAX_DISCOUNTS = 500;
 export const DISCOUNT_KEPT_DAYS = 30;
+
+/**
+ * What team leads write after a session (`feedback.ts`), in characters all together: the store has
+ * room for a few hundred KB. Each text goes after so many days, or with the account.
+ */
+export const MAX_FEEDBACK_TEXT = 200_000;
+export const MAX_FEEDBACK_PER_ACCOUNT = 5;
+export const FEEDBACK_DAYS = 730;
+export const FEEDBACK_IN_ALL: Rule[] = [{ ms: DAY, max: 50 }];
+/** The thank-you for a testimonial, once for each account (the owner's word of 2026-12-28). */
+export const GIFT_PERCENT = 20;
+export const GIFT_MONTHS = 6;
+
 export const MAX_CAPACITY = 20;
 export const MAX_WINDOWS = 50;
 export const MAX_CLOSED_DATES = 366;

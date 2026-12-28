@@ -53,6 +53,7 @@ Owner, 2026-12-27: an email address can be registered, and what it requests then
 - **100%:** nothing to pay, so no invoice and no credit used. It is confirmed like any other request (by the operator, or automatically without a host) and the link goes out at once. Automatically only while the account has fewer than 2 such sessions confirmed and still to come (`AUTOMATIC_FREE_AHEAD`), because no invoice limits them; the next one waits for the operator. Cancelling is free until the start, and nothing comes back, as nothing was paid.
 - **Stripe's smallest charge** is 0.50 EUR. The smallest amount there can be is 0.50 EUR (the kick-off host at 99%, the size paid by credit), so none is refused. A test over all products and percentages fails if a lower price ever changes that.
 - **Kept and deleted:** address, percentage and last day, in the account service's one table item. Deleted when the operator removes it, 30 days after the last day, and when the team lead deletes the account; not when an unused account goes by itself. A booking keeps its percentage as long as the booking is kept. The privacy texts say so.
+- **Two for one address:** besides the operator's entry an address can have a thank-you for a testimonial (20%, six months; `accounts-booking.md`, "As built: feedback and testimonials"). Discounts never add up: of those that are valid the largest counts, of two as large the one that lasts longer. When the larger one ends, the other is still there. The operator changes only their own, and can remove either.
 
 ## Still open
 

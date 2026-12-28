@@ -102,7 +102,7 @@ export class Texts {
     const own = { [which]: template };
     // As it is mailed: with the sentence about cancelling that these words may lack.
     if (which !== "cancelled") {
-      const notes = ["cancel_note", "next_step", "lead_note"];
+      const notes = ["cancel_note", "next_step", "lead_note", "feedback_note"];
       const noted = notes.reduce<Templates>((all, note) => insisting(all, which, note), own);
       const waits = which === "received" || which === "changed";
       return render(noted, which, waits ? { ...SAMPLES, lead_note: LINKS_SAMPLE } : SAMPLES);

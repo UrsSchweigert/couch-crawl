@@ -61,6 +61,20 @@ const FAILED_ANSWER =
   "If you saw it differently, or want to tell us more, please answer this mail.";
 const WAIT = "You do not need to do anything now: we will confirm or decline";
 
+const GIFT_RULE =
+  "It does not add up with other discounts: if there is more than one for an address, the largest counts.";
+const GIFT_KEPT =
+  "This is the only mail about it. We keep this address with the discount until 30 days after that day.";
+
+/** In the thank-you mail: it asks, and says nothing of what may follow. */
+export const feedbackNote = (accountPage: string | undefined): string =>
+  accountPage
+    ? "If you have a minute, tell us how it was: what your team liked and what it missed. If you " +
+      "like, add a few words about the game that we may quote. Both are up to you:\n" +
+      `${accountPage}#feedback\nWithout your written yes we quote nothing.`
+    : "If you have a minute, reply and tell us what your team liked and what it missed. If we may " +
+      "quote you, please say so, and with which name. Without your written yes we quote nothing.";
+
 /** `text` with a paragraph more: before the thanks if the mail ends as ours do, else at its end. */
 export function withParagraph(text: string, more: string): string {
   const parts = text.split("\n\n");
@@ -367,14 +381,40 @@ export const DEFINITIONS = {
   thanks: mail(
     "Thank you, with the pictures (sent by hand)",
     ["pictures"],
-    ["time", "what", "delete_date"],
+    ["time", "what", "delete_date", "feedback_note"],
     "Thank you for playing Wickwardens",
     HELLO,
     `${WHY} you played Wickwardens with your team on {time}. It brings you pictures of that.`,
     "Attached: {pictures} of your session.",
     "The pictures show the game only. Our copies are deleted from {delete_date} on.",
-    "If you have a minute, reply and tell us what your team liked and what it missed. If we may quote you, please say so, and with which name. Without your written yes we quote nothing.",
+    "{feedback_note}",
     bye("Thank you for playing Wickwardens."),
+  ),
+  gift: mail(
+    "Discount chosen on the account page (to the team lead's own address)",
+    ["percent", "until"],
+    ["account_page"],
+    "Your Wickwardens discount",
+    HELLO,
+    `${WHY} you chose this address for a discount on Wickwardens.`,
+    "You get {percent}% off every paid session, host included, that you request until {until}.",
+    GIFT_RULE,
+    "It counts by itself when you sign in with this address:\n{account_page}",
+    GIFT_KEPT,
+    bye("Thank you for telling us about your session."),
+  ),
+  gift_other: mail(
+    "Discount chosen on the account page (to somebody else's address)",
+    ["percent", "until", "from"],
+    ["account_page"],
+    "A Wickwardens discount for you",
+    HELLO,
+    `${WHY} {from} gave us your address, so that you get a discount on Wickwardens, an online game for teams.`,
+    "You get {percent}% off every paid session, host included, that you request until {until}.",
+    GIFT_RULE,
+    "It counts by itself when you sign in with this address:\n{account_page}",
+    `If you do not want it, you do not need to do anything. If we should delete your address now, answer this mail. ${GIFT_KEPT}`,
+    bye("Thank you for reading."),
   ),
   invoice_intro: words(
     "Invoice: introduction",
@@ -517,4 +557,7 @@ export const SAMPLES: Record<string, string> = {
   from: "Sam",
   pictures: "3 pictures",
   delete_date: "2027-02-03",
+  feedback_note: feedbackNote("https://example.com/account"),
+  percent: "20",
+  until: "4 July 2027",
 };

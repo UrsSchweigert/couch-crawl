@@ -15,10 +15,30 @@ export interface DiscountView extends Discount {
 const hasEnded = ({ until }: Discount, now: number): boolean =>
   until !== undefined && germanDay(now) > until;
 
-/** What a request of that address gets now. */
+const lastDay = ({ until }: Discount): string => until ?? "9999";
+
+/**
+ * What a request of that address gets now: of what is valid the largest, never a sum. Of two that are
+ * as large, the one that lasts longer.
+ */
 export function discountFor(tx: Tx, email: string, now: number): Discount | undefined {
-  const found = tx.discounts().find((discount) => discount.email === email);
-  return found && !hasEnded(found, now) ? found : undefined;
+  const [found] = tx
+    .discounts()
+    .filter((entry) => entry.email === email && !hasEnded(entry, now))
+    .sort((a, b) => b.percent - a.percent || lastDay(b).localeCompare(lastDay(a)));
+  return found;
+}
+
+/**
+ * The thank-you for a testimonial (`feedback.ts`), beside what the operator has entered for that
+ * address: only the larger one counts (`discountFor`). One that is there already is never shortened.
+ */
+export function giveThanks(tx: Tx, email: string, percent: number, until: string): void {
+  const all = tx.discounts();
+  // Whether the address has one makes no difference, or the refusal would tell.
+  if (all.length >= MAX_DISCOUNTS) throw new Refusal(503, "feedback-full");
+  const last = all.find((entry) => entry.email === email && entry.thanks)?.until ?? until;
+  tx.putDiscount({ email, percent, until: last > until ? last : until, thanks: true });
 }
 
 export class Discounts {
@@ -46,15 +66,15 @@ export class Discounts {
     }
     await this.database.atomically((tx) => {
       const all = tx.discounts();
-      if (all.length >= MAX_DISCOUNTS && !all.some((entry) => entry.email === email)) {
+      if (all.length >= MAX_DISCOUNTS && !all.some((e) => e.email === email && !e.thanks)) {
         throw new Refusal(409, "too-many-discounts");
       }
       tx.putDiscount({ email, percent: percent as number, ...(until ? { until } : {}) });
     });
   }
 
-  /** Nothing of it is kept. Bookings that have it keep it. */
-  remove(email: string): Promise<void> {
-    return this.database.atomically((tx) => tx.deleteDiscount(email));
+  /** The operator's own, or the thank-you. Nothing of it is kept. Bookings that have it keep it. */
+  remove(email: string, thanks: boolean): Promise<void> {
+    return this.database.atomically((tx) => tx.deleteDiscount(email, thanks));
   }
 }
