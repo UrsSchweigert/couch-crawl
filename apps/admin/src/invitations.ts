@@ -1,8 +1,7 @@
 /**
  * Invitation mails: the team lead enters names and addresses, the server sends and keeps none of
- * them. Whom a mail went to is kept in this browser until the session of that link is over (at the
- * latest the lead's next page after that deletes it), so that it can
- * be sent again.
+ * them. Whom a mail went to is kept in this browser until the time of that session is over at the
+ * latest (or the lead's next page after that), so that it can be sent again.
  */
 import {
   INVITE_OUTCOMES,
@@ -89,7 +88,7 @@ const LOOK_MS = 60_000;
 export interface Invited {
   /** The session whose link they were sent. */
   code: string;
-  /** When that session is over; always there in what is stored. */
+  /** When the time of that session is over; always there in what is stored. */
   ends?: number | undefined;
   from: string;
   players: Invitee[];
@@ -107,7 +106,7 @@ function stored(store: Store): Invited | undefined {
 }
 
 /**
- * Deletes the list if its session is over. Also one that does not say when that is: it is from
+ * Deletes the list if the time of its session is over. Also one that does not say when that is: it is from
  * before 2026-12-28, or not ours.
  */
 export function forgetOver(store: Store, now = Date.now()): void {
@@ -170,7 +169,10 @@ export interface SessionEnd {
 /** The server tells the seconds left, so the same end differs a little each time. */
 const SAME_END_MS = 5000;
 
-/** The list after such news, stored if it has changed. */
+/**
+ * The list after such news. What is stored may be newer, from another tab: only its end is changed,
+ * and what was deleted there stays deleted.
+ */
 export function invitedUntil(
   store: Store,
   invited: Invited,
@@ -184,9 +186,11 @@ export function invitedUntil(
     return { code: invited.code, from: "", players: [] };
   }
   if (endsAt === undefined || Math.abs(endsAt - (invited.ends ?? 0)) < SAME_END_MS) return invited;
-  const next = { ...invited, ends: endsAt };
-  if (next.players.length > 0) store.setItem(INVITED_KEY, JSON.stringify(next));
-  return next;
+  const kept = stored(store);
+  if (kept?.code === invited.code) {
+    store.setItem(INVITED_KEY, JSON.stringify({ ...kept, ends: endsAt }));
+  }
+  return { ...invited, ends: endsAt };
 }
 
 /** The server takes so many in one request. */
@@ -333,8 +337,8 @@ export function mountInvitations(
         "is over or the game server is started again. Whether you have muted or removed this link " +
         "it keeps until the booked time is over. With the shared link the same person can still join as a new player, " +
         "unless you switch it off. This browser keeps those you invited, to send the same link " +
-        "again, until you forget them, open another session or this one is over. If no page of " +
-        "yours is open then, it deletes them when you next open your account page or the controls.",
+        "again, until you forget them or open another session, at the latest until the time of " +
+        "this session is over. If no page of yours is open then, it deletes them when you next open your account page or the controls.",
     ),
   );
 

@@ -148,6 +148,26 @@ describe("sending the link again", () => {
     expect(left(kept)).toBeNull();
   });
 
+  it("changes only the end of what is stored, which another tab may have changed", () => {
+    const kept = store();
+    const news = { endsAt: NOW + 2 * HOUR, over: false };
+    const old = invite(kept, NOW + HOUR);
+    const [ada] = PLAYERS;
+    const newer = { code: "ABCDEFGH", ends: NOW + HOUR, from: "Eva", players: [ada] };
+    kept.setItem("cc.lead.invited", JSON.stringify(newer));
+    expect(invitedUntil(kept, old, news, NOW).ends).toBe(NOW + 2 * HOUR);
+    expect(JSON.parse(left(kept)!)).toEqual({ ...newer, ends: NOW + 2 * HOUR });
+
+    const other = JSON.stringify({ ...newer, code: "OTHER" });
+    kept.setItem("cc.lead.invited", other);
+    invitedUntil(kept, old, news, NOW);
+    expect(left(kept)).toBe(other);
+
+    kept.removeItem("cc.lead.invited");
+    invitedUntil(kept, old, news, NOW);
+    expect(left(kept)).toBeNull();
+  });
+
   it("deletes a list from before that does not say when its session ends, or is not readable", () => {
     for (const old of [
       JSON.stringify({ code: "ABCDEFGH", from: "Urs", players: PLAYERS }),

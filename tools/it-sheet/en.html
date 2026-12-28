@@ -161,7 +161,8 @@
           <td>IP addresses</td>
           <td>
             Processed to deliver website, game and voice chat; other players do not see them.
-            Against misuse, a keyed hash is kept for about a day
+            Against misuse, a keyed hash is kept for about a day. If the game server does not answer
+            a request, its log holds the address and the browser of that request
           </td>
         </tr>
         <tr>
@@ -178,8 +179,8 @@
       * If the server is off then, deleted when it is started the next time. No cookies, no
       analytics service, no advertising. The browser’s local storage holds name, settings and the
       team lead’s sign-in.<br />** Names and addresses of those invited, in local storage. They are
-      deleted when the session is over or, if the page is closed then, the next time the team lead
-      opens the account page or the controls.
+      deleted at the latest when the booked time is over or, if the page is closed then, the next
+      time the team lead opens the account page or the controls.
     </p>
 
     <h2>Hosting</h2>
