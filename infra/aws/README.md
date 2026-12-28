@@ -56,7 +56,7 @@ python3 -I infra/aws/create.py --replace             # after a change to server/
 - What team leads have decided about players of booked sessions is in `/var/lib/crawl-game/decisions.json` on the server's disk until the booked time is over (`docs/03-system-design.md`, "What outlives a restart"). The run of each booked session is beside it, `runs/<code>.json`, for as long. Both outlive a stop; `--replace` loses them.
 - Logs are in CloudWatch, `/crawl/game` and `/crawl/start`, kept 14 days. The copy of the game's log on the server's disk is emptied at every start, once the CloudWatch agent has sent it (it is waited for 10 seconds at most). There is no shell access.
 - At every boot the server tries two forbidden DNS changes and logs `dns guard: ... is refused`. A line with `DNS GUARD FAILED` means its permission is too wide. The batches cannot change anything either way.
-- `/play/`, `/admin/` and `/de/` (the German website) are S3 objects with those names, because `crawl-agent` may not create a CloudFront function for index pages; `/admin` without the slash does not work, nor does `/de`.
+- `/play/`, `/playphone/` (the solo game on a phone, `docs/specs/phone.md`), `/admin/` and `/de/` (the German website) are S3 objects with those names, because `crawl-agent` may not create a CloudFront function for index pages; `/admin` without the slash does not work, nor does `/de`.
 
 What `crawl-agent` cannot do, so it is not automated: anything in Route 53; sending mail or changing SES; the server's console output; SSM commands or sessions; CloudFront functions; reading or changing the `crawl-pass-*` role policies and the deploy role.
 

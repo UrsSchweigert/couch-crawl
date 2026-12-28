@@ -50,6 +50,10 @@ The game opens on a tablet, but the page says first that a computer is needed to
 - Told as tablets: iPads, also when they call themselves Macs, and Android tablets. An Android tablet that asks for desktop pages looks like a Linux laptop and gets the game at once; so does a Windows computer without its keyboard.
 - The pages of the team lead and the operator work on an iPad: tested in Chromium at 820 x 1180 and 1180 x 820 with touch, not on a real one.
 
+## Phones
+
+`/play/` tells a phone to use a computer. The owner's solo page `/playphone/` is the exception, with limits of its own: `phone.md`.
+
 ## Sessions at once
 
 Measured on 2026-12-26 on a t4g.small of its own, credit mode "standard" as the game server had then, starting with no credits (#120, run 51988478389; voice not included). **Not passed.** One session of ten bots, two hours: all ten in the whole time, 20 snapshots a second, but the tick took 6.1 ms at p95 (limit 4), one tick in ten was late and the worst second had 47 ticks of 60. The machine used 35 % of one processor and was refused 55 %: it wants more than the 40 % it may use for good, and is held back once its credits are gone (worst from minute 40 on). Two sessions at once: 59.3 ticks a second; three: 54.3, and 31 in the worst second. So the "Capacity" setting in the operator panel stays at 1, its default. The same run with the credit mode "unlimited" (run 52008770649) held 60 ticks a second throughout, with 58 late ticks in 432,029 and 1 % refused; the tick took 4.03 ms at p95, 0.03 over the limit, so by the letter still not passed. It used 53 % of one processor. Two sessions at once passed (p95 2.5 ms); three held 60 ticks a second with p95 up to 3.4 ms and used 75 %. The live server has the credit mode "unlimited" since 2026-12-27: the owner approved it and switched the running server themselves, and `infra/aws/create.py` gives it to a new or replaced one. It costs what is used above 40 % of one processor, by AWS's list price about a cent or two for a session of ten (not yet seen on a bill). Not measured on the live server itself, nor with voice. On 2026-12-27 the owner set "Capacity" to 2 in the operator panel.
