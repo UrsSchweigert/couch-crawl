@@ -12,6 +12,7 @@ test-results/
 .agent-runs/
 .claude/worktrees/
 apps/game/public/assets/bc7/
+apps/game/public/assets/etc2/
 __pycache__/
 # Keys that sign the team lead's app, wherever they land.
 *.jks
