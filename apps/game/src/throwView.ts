@@ -11,6 +11,7 @@ import { isCalm } from "./calm";
 import { EFFECT_AIR_DEPTH, SHADE_DEPTH } from "./depths";
 import { BURST_FUSE } from "./effectsEvents";
 import { Pool } from "./imagePool";
+import { THROWS_PAGES } from "./pages";
 import {
   FLOOR,
   HANDLE_END,
@@ -18,17 +19,18 @@ import {
   type ThrowKind,
   type ThrowPose,
   flying,
+  hammerCovers,
   lying,
   throwKind,
+  under,
 } from "./throwMotion";
 import { type Point, toScreen } from "./view";
 
 /** Never darker: they are to be dodged. */
 const LEAST_LIGHT = 0xdcd4cc;
-/** The own hero can be seen through the hammer from so long after its blow, in ms, and so near it. */
-const SEEN_AFTER = 140;
-const SEEN_WITHIN = 60;
+/** The own hero can be seen through the hammer, which turns so thin, and back, in so many ms. */
 const SEEN_ALPHA = 0.5;
+const THINS_MS = 120;
 
 interface Thrown {
   kind: ThrowKind;
@@ -53,9 +55,15 @@ export class ThrowView {
   private lies: { kind: ThrowKind; at: Point; time: number }[] = [];
   private things: Pool | undefined;
   private shades: Pool | undefined;
-  private page: string | undefined;
+  /** Of this floor's boss, there or still on its way. */
+  private wanted: string | undefined;
+  /** 0 to 1: how far the hammer has thinned. */
+  private thin = 0;
+  private drawn = 0;
   /** The hammer is in the room: names and health bars go over it. */
   hammer = false;
+  /** It is before the own hero. */
+  private hides = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -78,8 +86,10 @@ export class ThrowView {
     own: Point | undefined,
     time: number,
   ): boolean {
+    // Also of a page that is still loading, which is then not kept.
+    const wanted = THROWS_PAGES[boss ?? -1];
+    if (wanted !== this.wanted) this.leave(wanted);
     const page = throwsPage(this.scene, boss);
-    if (page !== this.page) this.leave(page);
     if (!page || boss === undefined) return false;
     const before = this.flies;
     this.flies = new Map();
@@ -95,22 +105,21 @@ export class ThrowView {
       if (!this.flies.has(id) && told <= BURST_FUSE) this.lies.push({ kind, at, time });
     }
     this.hammer = false;
+    this.hides = false;
     const calm = isCalm();
     for (const { kind, id, from, at, radius, left } of this.flies.values()) {
       const t = Math.min(Math.max(1 - left / fuseOf(radius), 0), 1);
-      this.show(page, kind, flying(kind, t, id, calm), from, at, 1);
+      this.show(page, kind, flying(kind, t, id, calm), from, at, own);
     }
     this.lies = this.lies.filter(({ kind, at, time: since }) => {
       const pose = lying(kind, time - since, calm);
       if (!pose) return false;
-      const hides =
-        kind === "hammer" &&
-        time - since > SEEN_AFTER &&
-        !!own &&
-        Math.hypot(own.x - at.x, own.y - at.y) < SEEN_WITHIN;
-      this.show(page, kind, pose, at, at, hides ? SEEN_ALPHA : 1);
+      this.show(page, kind, pose, at, at, own);
       return true;
     });
+    const step = (time - this.drawn) / THINS_MS;
+    this.drawn = time;
+    this.thin = this.hammer ? Math.min(Math.max(this.thin + (this.hides ? step : -step), 0), 1) : 0;
     this.things?.done();
     this.shades?.done();
     return true;
@@ -122,22 +131,26 @@ export class ThrowView {
     pose: ThrowPose,
     from: Point,
     to: Point,
-    share: number,
+    own: Point | undefined,
   ): void {
-    if (kind === "hammer") this.hammer = true;
     this.things ??= new Pool(() =>
       sprite(this.scene, pose.frame, 0, 0, page).setTint2(LEAST_LIGHT),
     );
     this.shades ??= new Pool(() => sprite(this.scene, "shade").setDepth(SHADE_DEPTH + 0.02));
-    const x = from.x + (to.x - from.x) * pose.along;
-    const y = from.y + (to.y - from.y) * pose.along;
-    const floor = toScreen(x, y);
+    const at = under(pose, from, to);
+    const floor = toScreen(at.x, at.y);
+    let share = 1;
+    if (kind === "hammer") {
+      this.hammer = true;
+      this.hides ||= !!own && hammerCovers(pose, at, own);
+      share = 1 - (1 - SEEN_ALPHA) * this.thin;
+    }
     const about = kind === "hammer" ? HANDLE_END : pose.over ? MIDDLE : FLOOR;
     fit(this.things.next().setTexture(page, pose.frame), pose.size)
       .setOrigin(about.x, about.y)
       .setPosition(floor.x + pose.aside, floor.y - pose.up)
       .setRotation(pose.turn)
-      .setDepth(pose.over ? EFFECT_AIR_DEPTH - 0.5 : x + y)
+      .setDepth(pose.over ? EFFECT_AIR_DEPTH - 0.5 : at.x + at.y)
       .setAlpha(pose.alpha * share)
       .setLighting(this.lit());
     const low = 1 - Math.min(Math.abs(pose.up) / 260, 1);
@@ -149,7 +162,9 @@ export class ThrowView {
   /** Nothing may show a page any more before it gives its memory back. */
   private leave(page: string | undefined): void {
     this.things?.clear();
-    this.page = page;
+    // Its images are made with a picture of the page that goes.
+    this.things = undefined;
+    this.wanted = page;
     this.hammer = false;
     this.forget();
     this.shades?.clear();

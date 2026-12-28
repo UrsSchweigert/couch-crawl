@@ -2,7 +2,15 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { EnemyType, HAMMER_RADIUS, SHOT_RADIUS } from "@couch-crawl/sim";
 import { THROWS_PAGES, atlasPages } from "../src/pages";
-import { type ThrowKind, flying, lying, throwKind } from "../src/throwMotion";
+import {
+  HAMMER_BOXES,
+  HANDLE_END,
+  type ThrowKind,
+  flying,
+  hammerCovers,
+  lying,
+  throwKind,
+} from "../src/throwMotion";
 
 const frames = (page: string): string[] =>
   Object.keys(
@@ -119,5 +127,34 @@ describe("what the bosses throw", () => {
     }
     // The hammer comes without the turn in the air; its blow says when it hits.
     for (const t of WAY) expect(Math.abs(flying("hammer", t, 0, true).turn)).toBeLessThan(0.2);
+  });
+
+  it("knows what each picture of the hammer fills", () => {
+    const { frames: all } = JSON.parse(
+      readFileSync(new URL("../public/assets/atlas/throws-king.json", import.meta.url), "utf8"),
+    ) as { frames: Record<string, { spriteSourceSize: Record<"x" | "y" | "w" | "h", number> }> };
+    HAMMER_BOXES.forEach((box, i) => {
+      const { x, y, w, h } = all[`throwHammer${i}`]!.spriteSourceSize;
+      const [endX, endY] = [HANDLE_END.x * 320, HANDLE_END.y * 320];
+      const real = [x / 1.5 - endX, y / 1.5 - endY, (x + w) / 1.5 - endX, (y + h) / 1.5 - endY];
+      box.forEach((side, k) => expect(Math.abs(side - real[k]!), `${i} ${k}`).toBeLessThan(4));
+    });
+  });
+
+  it("knows whom the hammer hides, in the air and on the floor", () => {
+    const at = { x: 500, y: 500 };
+    const back = (d: number) => ({ x: 500 - d, y: 500 - d });
+    const held = flying("hammer", 0.6, 0);
+    // Clear over the head of whoever it is meant for, but before those further up the screen.
+    expect(hammerCovers(held, at, at)).toBe(false);
+    expect(hammerCovers(held, at, back(60))).toBe(true);
+    expect(hammerCovers(held, at, back(250))).toBe(false);
+    expect(hammerCovers(held, at, { x: 620, y: 380 })).toBe(false);
+    const down = lying("hammer", 200)!;
+    expect(hammerCovers(down, at, at)).toBe(true);
+    expect(hammerCovers(down, at, back(40))).toBe(true);
+    // Under the handle, further off than the head is wide.
+    expect(hammerCovers(down, at, { x: 460, y: 500 })).toBe(true);
+    expect(hammerCovers(down, at, { x: 520, y: 520 })).toBe(false);
   });
 });

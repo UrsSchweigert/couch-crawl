@@ -38,8 +38,8 @@ export const GONE_MS = STANDS_MS + HAULED_MS;
 /** After its fall it is solid for so long, whoever is under it. */
 const SOLID_MS = 140;
 /** Screen pixels: a figure up to its hat, half its width, and half the width of the bell's lip. */
-const FIGURE_UP = 100;
-const FIGURE_HALF = 16;
+export const FIGURE_UP = 100;
+export const FIGURE_HALF = 16;
 const LIP_HALF = 52;
 /** It stands before whoever is under it, in world units down the screen. */
 export const BEFORE = 14;

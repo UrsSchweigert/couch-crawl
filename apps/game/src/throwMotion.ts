@@ -5,6 +5,8 @@
  * than that and come down in its middle as it is full. No Phaser, so it is tested in Node.
  */
 import { EnemyType, HAMMER_RADIUS, SHOT_RADIUS } from "@couch-crawl/sim";
+import { FIGURE_HALF, FIGURE_UP } from "./bellMotion";
+import { type Point, toScreen } from "./view";
 
 export type ThrowKind = "bell" | "spore" | "ice" | "lantern" | "hammer";
 
@@ -55,6 +57,14 @@ const HAMMER_SIZE = 1.15;
 /** Degrees between its pictures, and how many there are above the first. */
 const STEP = 20;
 const RAISED = 4;
+/** What `throwHammer0` to `4` fill, from the end of the handle: left, top, right, bottom. */
+export const HAMMER_BOXES = [
+  [-15, -41, 177, 95],
+  [-14, -96, 177, 51],
+  [-12, -139, 157, 23],
+  [-8, -167, 124, 17],
+  [-55, -173, 84, 14],
+] as const;
 
 const clamp = (x: number): number => Math.min(Math.max(x, 0), 1);
 const ease = (x: number): number => clamp(x) ** 2 * (3 - 2 * clamp(x));
@@ -134,4 +144,29 @@ export function lying(kind: ThrowKind, ms: number, calm = false): ThrowPose | un
   const { frame, turn } = raised(34 * lift);
   const [aside, up] = [-REACH.x * HAMMER_SIZE, REACH.y * HAMMER_SIZE + 60 * lift];
   return { ...still, frame, aside, up, turn: turn + 0.03 * rock, size: HAMMER_SIZE };
+}
+
+/** The place on the floor under it, on its way from one to the other. */
+export const under = ({ along }: ThrowPose, from: Point, to: Point): Point => ({
+  x: from.x + (to.x - from.x) * along,
+  y: from.y + (to.y - from.y) * along,
+});
+
+/** Whether the hammer over the place `at` on the floor hides some of the figure at `hero`. */
+export function hammerCovers(pose: ThrowPose, at: Point, hero: Point): boolean {
+  // Once it is down, whoever stands nearer to the viewer is drawn over it.
+  if (!pose.over && hero.x + hero.y > at.x + at.y) return false;
+  const [left, top, right, bottom] = HAMMER_BOXES[Number(pose.frame.at(-1))]!;
+  const [cos, sin] = [Math.cos(pose.turn) * pose.size, Math.sin(pose.turn) * pose.size];
+  const [floor, feet] = [toScreen(at.x, at.y), toScreen(hero.x, hero.y)];
+  const [endX, endY] = [floor.x + pose.aside, floor.y - pose.up];
+  const corners = [left, right].flatMap((x) => [top, bottom].map((y) => [x, y] as const));
+  const xs = corners.map(([x, y]) => endX + x * cos - y * sin);
+  const ys = corners.map(([x, y]) => endY + x * sin + y * cos);
+  return (
+    Math.max(...xs) > feet.x - FIGURE_HALF &&
+    Math.min(...xs) < feet.x + FIGURE_HALF &&
+    Math.max(...ys) > feet.y - FIGURE_UP &&
+    Math.min(...ys) < feet.y
+  );
 }
