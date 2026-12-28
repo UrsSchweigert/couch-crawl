@@ -56,6 +56,10 @@ goes with them for 2 s, then stands still for 1 s and falls on a ring of 80.
   would otherwise be the best answer, and the opposite of gathering.
 - Picked at random, never the same hero twice running. With fewer than two heroes in the arena, or
   nobody else to pick, he rings the Little bells instead.
+- What is seen: an old bronze bell with iron teeth round its mouth, let down on a chain. It swings wider and faster as
+  the time runs out, is pulled up a little, and falls in the last 11 ticks. It stands for half a second in dust and
+  light and is hauled up again; the own hero is seen through it. Rendered (`tools/blender/bell.py`); its motion is in
+  `apps/game/src/bellMotion.ts`. The simulation knows none of this. The small picture on the card is still a sign.
 - If the marked hero falls or leaves, the bell is gone. His next attack begins as it falls.
 
 ## What the players see

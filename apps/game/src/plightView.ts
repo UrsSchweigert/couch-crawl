@@ -1,15 +1,16 @@
 /**
  * Burrs, a dark lamp, poison, confusion, the Supper bell and "slowed" in the room: on the body of the hero, as one
- * picture over the head, and on the elites that carry them. All drawn in code
- * (docs/specs/ailments.md).
+ * picture over the head, and on the elites that carry them. Drawn in code but for the bell,
+ * which is rendered (bellView.ts; docs/specs/ailments.md).
  */
 import type Phaser from "phaser";
-import { Ailment, BELL_STILL_TICKS, BELL_TICKS } from "@couch-crawl/sim";
+import { Ailment, BELL_STILL_TICKS } from "@couch-crawl/sim";
+import { BellView } from "./bellView";
 import type { BellSight, Plight } from "./plight";
 import { BELL, BUBBLES, BURR, DEAD_LAMP, PLIGHT_ICONS, SWIRL, type Shape } from "./plightIcons";
 import { RING_COLORS } from "./ringLooks";
 import { RingView } from "./ringView";
-import { toScreen } from "./view";
+import { type Point, toScreen } from "./view";
 
 type Graphics = Phaser.GameObjects.Graphics;
 
@@ -31,11 +32,9 @@ const ONE_BUBBLE: readonly Shape[] = BUBBLES.slice(0, 3).map(({ color, points })
   color,
   points: points.map(([x, y]) => [((x + 3) * 10) / 6.4, ((y - 3.4) * 10) / 6.4] as const),
 }));
-/** Over the marked hero, and when it has come down. */
-const BELL_UP = 235;
-const BELL_SIZE = 38;
-/** The last ticks, in which it falls. */
-const FALL_TICKS = 9;
+/** The bell as a sign, until its pictures are there. */
+const SIGN_UP = 235;
+const SIGN_SIZE = 38;
 
 function draw(g: Graphics, shapes: readonly Shape[], x: number, y: number, size: number, turn = 0) {
   const [cos, sin] = [(Math.cos(turn) * size) / 10, (Math.sin(turn) * size) / 10];
@@ -67,6 +66,7 @@ export class PlightView {
   private readonly air: Graphics;
 
   private readonly help: RingView;
+  private readonly supper: BellView;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -78,6 +78,7 @@ export class PlightView {
   ) {
     this.air = scene.add.graphics().setDepth(AIR_DEPTH);
     this.help = new RingView(scene, AIR_DEPTH + 0.02, lit, possible);
+    this.supper = new BellView(scene, lit);
   }
 
   /** Before the figures of a frame. */
@@ -178,18 +179,21 @@ export class PlightView {
     );
   }
 
-  /** The bell over its hero, who is at `hero` as drawn; then over the ring, and down. */
-  bell(bell: BellSight | undefined, hero: { x: number; y: number } | undefined, time: number) {
-    if (!bell) return;
-    const hangs = bell.fuse > BELL_STILL_TICKS && hero ? hero : bell;
-    const { x, y } = toScreen(hangs.x, hangs.y);
-    const fallen = Math.min(Math.max(1 - bell.fuse / FALL_TICKS, 0), 1) ** 2;
-    const up = BELL_UP * (1 - fallen) + BELL_SIZE * 0.6 * fallen;
-    // The nearer the fall, the wilder.
-    const near = 1 - bell.fuse / BELL_TICKS;
-    const swing = fallen ? 0 : Math.sin(time / (150 - 70 * near)) * (0.2 + 0.25 * near);
-    this.air.lineStyle(3, 0x5a3c08, 1);
-    this.air.lineBetween(x, y - up - BELL_SIZE, x, y - up - BELL_SIZE - 60);
-    draw(this.air, BELL, x, y - up, BELL_SIZE, swing);
+  /**
+   * The bell over its hero, who is at `hero` as drawn; then over the ring, and down. `here`: this
+   * floor's boss has it.
+   */
+  bell(
+    here: boolean,
+    bell: BellSight | undefined,
+    hero: Point | undefined,
+    own: Point | undefined,
+    time: number,
+  ): void {
+    const follows = bell && bell.fuse > BELL_STILL_TICKS ? hero : undefined;
+    if (this.supper.draw(here, bell, follows, own, time) || !bell) return;
+    // Its pictures are still on their way: a sign in its place, for it has to be seen.
+    const { x, y } = toScreen((follows ?? bell).x, (follows ?? bell).y);
+    draw(this.air, BELL, x, y - SIGN_UP, SIGN_SIZE);
   }
 }

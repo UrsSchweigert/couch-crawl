@@ -68,6 +68,7 @@ The game always has `atlas` (what every floor uses), `living` (small plants and 
 | Of that, the quest page (`quests`), only with a quest on; not in the 462 | under 4 MiB | 2.1 MiB (1.8 until the new cage, #117; the new gates, #118, take no more) |
 | Of that, the things of the King's Staff (`staff1` to `staff9`, #74 to #76), only with that quest on, one page at a time, that of the floor the party is on; not in the 462 | under 2 MiB each (3.5 for one page until #75), under 0.12 MB of download each | 1.1 to 1.9 MiB, 0.05 to 0.10 MB; all nine 0.65 MB |
 | Of that, the shrine page (`shrines`, #83), on floors with a shrine; not in the 462 | under 1.5 MiB, under 0.2 MB of download | 1.3 MiB, 0.08 MB |
+| Of that, the Supper bell (`bell`), on floor 3 only; not in the 462 | under 1.5 MiB, under 0.1 MB of download | 1.2 MiB, 0.08 MB |
 | Of that, the things of a place's secrets (`secrets-...`, #78), one page at a time on floors 1 to 9; not in the 462 | under 3 MiB, under 0.3 MB of download | 2.9 MiB, 0.25 MB |
 | Of that, the ghost of a kick-off's host (`hostghost`), only with a host; not in the 462 | | 2 MiB, 0.1 MB |
 | Of that, the village (`village`, #94), on floor 0 only and never kept for another floor; loaded after the start download, under the loading screen | under 2 MB of download | 30 MiB, 1.1 MB |
@@ -81,12 +82,12 @@ In MiB of original pages, normals at half size included, with all three heroes; 
 | Three floors, on floor 9 two and on floor 10 one (kept if compressed, at a quarter of this) | 248 | 242 | 368 | 409 | 436 | 403 | 444 | 470 | 462 | 462 | 310 |
 | The floor alone (kept of the original pages) | 209 | 204 | 229 | 368 | 206 | 234 | 403 | 206 | 232 | 462 | 310 |
 
-With every extra page at once (quests, the King's Staff, secrets, shrines, host's ghost and the largest holiday), worked out from the files, 2026-12-26 (#118). Floor 7 has 0.9 MiB left:
+With every extra page at once (quests, the King's Staff, secrets, shrines, host's ghost and the largest holiday), worked out from the files, 2026-12-26 (#118); floor 3 with the Supper bell since 2026-12-28. Floor 7 has 0.9 MiB left:
 
 | Floor | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Three floors | 255 | 252 | 377 | 419 | 446 | 412 | 454 | 479 | 471 | 472 | 315 |
-| The floor alone | 215 | 213 | 238 | 377 | 216 | 243 | 412 | 215 | 241 | 472 | 315 |
+| Three floors | 255 | 252 | 377 | 420 | 446 | 412 | 454 | 479 | 471 | 472 | 315 |
+| The floor alone | 215 | 213 | 238 | 378 | 216 | 243 | 412 | 215 | 241 | 472 | 315 |
 | Of that, the King's Staff | 1.1 | 1.1 | 1.3 | 1.3 | 1.8 | 1.2 | 1.2 | 1.4 | 1.4 | 1.9 | 0 |
 
 Measured in headless Chromium with the original pages, three heroes of three classes and the look of each floor's start gear, 2026-12-24 (#93): 181, 186, 226, 366, 207, 234, 406, 213, 233, 470 and 313 MiB for floors 0 to 10.

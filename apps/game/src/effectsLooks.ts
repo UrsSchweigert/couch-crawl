@@ -27,6 +27,7 @@ const BOSS_JOLT: Partial<Record<EffectKind, number>> = {
   wake: 0.005,
   shieldBreak: 0.007,
   bossDeath: 0.011,
+  bellLands: 0.009,
 };
 
 export function joltOf(e: Effect): number {
@@ -534,6 +535,17 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       if (e.kind === "hammer") s.mark(e, "scorch", radius * 0.6, DARK, 3.2, 0.5);
       break;
     }
+    case "bellLands":
+      // Heavy bronze on stone: dust driven out to the ring, chips, and the toll as rings of brass.
+      s.flash(e, COLORS.lantern, 340, 16, 0.3);
+      s.shape(e, "brass", e.radius || 80, Math.PI, 0, COLORS.shout, 0.6);
+      s.shape(e, "brass", (e.radius || 80) * 0.6, Math.PI, 0, COLORS.shout, 0.7);
+      s.dust(e, 20, 105, 36, 20);
+      s.smoke(e, 3, 34, 10);
+      s.debris(e, "chip", COLORS.stone, 14, 11, 6);
+      s.sparks(e, COLORS.spark, 14, { speed: 230, ring: 22, up: 90, z: 4, life: 0.4 });
+      s.mark(e, "cracks", 52, DARK, 3.2, 0.6);
+      break;
     case "wake":
       s.shape(e, "wave", 150, Math.PI, 0, boss?.glow ?? COLORS.dust, 0.6);
       s.dust(e, 16, 150, 34, 30);

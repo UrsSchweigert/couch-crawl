@@ -255,6 +255,13 @@ describe("impacts", () => {
     }
   });
 
+  it("raises dust where the Supper bell came down, not where its hero fell or left", () => {
+    const bell = { id: 9, x: 40, y: 20, fuse: 2 };
+    expect(after({ bell: undefined }, { bell })).toEqual(["bellLands"]);
+    expect(after({ bell: undefined }, { bell: { ...bell, fuse: 90 } })).toEqual([]);
+    expect(after({ bell: { ...bell, fuse: 1 } }, { bell })).toEqual([]);
+  });
+
   it("tells a boss's slam and hammer from a spore", () => {
     const land = (radius: number, enemy: typeof king): EffectKind[] => {
       const shot = { id: 9, x: 0, y: 0, fuse: 2, radius };

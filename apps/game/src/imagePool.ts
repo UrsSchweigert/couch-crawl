@@ -15,6 +15,13 @@ export class Pool {
     return (this.images[this.used++] ??= this.make()).setVisible(true);
   }
 
+  /** Lets go of them all. */
+  clear(): void {
+    for (const image of this.images.splice(0)) image.destroy();
+    this.used = 0;
+    this.shown = 0;
+  }
+
   done(): void {
     for (let i = this.used; i < this.shown; i++) this.images[i]!.setVisible(false);
     this.shown = this.used;

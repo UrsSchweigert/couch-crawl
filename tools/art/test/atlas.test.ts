@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { CLIPS, type Figure, fiend } from "../../../apps/game/src/anim";
 import { BOSS_LOOKS } from "../../../apps/game/src/bossArt";
 import {
+  BELL_PAGE,
   FIGURE_PAGES,
   FLOOR_PAGES,
   GEAR_PAGES,
@@ -76,6 +77,7 @@ const PAGES = [
   ...STAFF_PAGES,
   HOST_PAGE,
   SHRINE_PAGE,
+  BELL_PAGE,
   ...SECRET_PAGES,
 ];
 const frames: Record<string, Frame> = Object.assign({}, ...PAGES.map(read));
@@ -100,9 +102,9 @@ const figures = manifest.assets.flatMap((entry) =>
     : [],
 );
 
-/** Landmarks, shrines and secrets are rendered less fine than the rest of the room, to spare graphics memory. */
+/** Landmarks, shrines, secrets and the Supper bell are rendered less fine than the rest of the room, to spare graphics memory. */
 const LANDMARK =
-  /^(cask|statue|sheet\d|rug|gardenTree|tableShrooms|pool|bed[xy]\d|iceStack|stall|drift|flags[xy]|wallLamps[xy]|shrine[A-Z]\w+|staff[A-Z]\w+|secret[A-Z]\w+)$/;
+  /^(cask|statue|sheet\d|rug|gardenTree|tableShrooms|pool|bed[xy]\d|iceStack|stall|drift|flags[xy]|wallLamps[xy]|shrine[A-Z]\w+|staff[A-Z]\w+|secret[A-Z]\w+|bell[A-Z]\w+)$/;
 const sharpOf = (id: string): number => manifest.assets.find((entry) => entry.id === id)!.sharp!;
 /** Everything is rendered `sharp` times as fine but what pack.py draws, which is soft anyway. */
 const canvasOf = (name: string): number => {
@@ -157,6 +159,7 @@ describe("the atlas", () => {
         memory(HOST_PAGE) +
         memory(SHRINE_PAGE) +
         (staff ? memory(staff) : 0) +
+        (floorPages(level).includes("clapper") ? memory(BELL_PAGE) : 0) +
         (secrets ? memory(secrets) : 0);
       expect(sum(pages.map(memory)) + besides, `floor ${level}`).toBeLessThan(most * 2 ** 20);
     }
@@ -201,6 +204,11 @@ describe("the atlas", () => {
     expect(Object.keys(read(SHRINE_PAGE)).sort()).toEqual(names.sort());
     expect(memory(SHRINE_PAGE)).toBeLessThan(1.5 * 2 ** 20);
     expect(download(SHRINE_PAGE)).toBeLessThan(200 * 2 ** 10);
+  });
+
+  it("has the Supper bell on a small page", () => {
+    expect(memory(BELL_PAGE)).toBeLessThan(1.5 * 2 ** 20);
+    expect(download(BELL_PAGE)).toBeLessThan(100 * 2 ** 10);
   });
 
   it("has every thing of the King's Staff, to be done and done, on the floors that have them", () => {

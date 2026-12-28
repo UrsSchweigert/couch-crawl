@@ -4,6 +4,7 @@
  */
 import {
   Action,
+  BELL_RADIUS,
   ENEMY_KINDS,
   EnemyState,
   EnemyType,
@@ -77,6 +78,8 @@ export interface EffectFrame {
   heroes: readonly EffectHero[];
   enemies: readonly EffectEnemy[];
   shots: readonly EffectShot[];
+  /** The Supper bell, which is no shot of these. */
+  bell?: (Place & { id: number; fuse: number }) | undefined;
   over: boolean;
   /** Of the run: the colours of its fiends. Left out: the Crypt. */
   place?: number;
@@ -144,6 +147,7 @@ export type EffectKind =
   | "slam"
   | "hammer"
   | "wake"
+  | "bellLands"
   | "shieldBreak"
   | "bossDeath"
   // The room.
@@ -248,6 +252,7 @@ export class EffectWatcher {
       heroes: frame.heroes.map((h) => ({ ...h })),
       enemies: frame.enemies.map((e) => ({ ...e })),
       shots: frame.shots.map((s) => ({ ...s })),
+      bell: frame.bell && { ...frame.bell },
     };
     if (!before || before.floor !== frame.floor || before.ownSlot !== frame.ownSlot) {
       this.windups.clear();
@@ -506,6 +511,10 @@ export class EffectWatcher {
     }
     for (const shot of frame.shots) {
       if (!old.has(shot.id)) add("spit", { ...shot, ...spitter(frame, shot) });
+    }
+    const { bell } = before;
+    if (bell && bell.id !== frame.bell?.id && bell.fuse <= BURST_FUSE) {
+      add("bellLands", { ...bell, radius: BELL_RADIUS });
     }
   }
 

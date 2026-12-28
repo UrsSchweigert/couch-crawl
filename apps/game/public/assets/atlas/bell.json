@@ -1,0 +1,137 @@
+{
+  "frames": {
+    "bellChain": {
+      "frame": {
+        "h": 108,
+        "w": 22,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 108,
+        "w": 22,
+        "x": 229,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "bellDown": {
+      "frame": {
+        "h": 212,
+        "w": 167,
+        "x": 28,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 212,
+        "w": 167,
+        "x": 157,
+        "y": 134
+      },
+      "trimmed": true
+    },
+    "bellSwing0": {
+      "frame": {
+        "h": 205,
+        "w": 185,
+        "x": 170,
+        "y": 476
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 185,
+        "x": 84,
+        "y": 96
+      },
+      "trimmed": true
+    },
+    "bellSwing1": {
+      "frame": {
+        "h": 223,
+        "w": 163,
+        "x": 2,
+        "y": 456
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 223,
+        "w": 163,
+        "x": 119,
+        "y": 98
+      },
+      "trimmed": true
+    },
+    "bellSwing2": {
+      "frame": {
+        "h": 233,
+        "w": 167,
+        "x": 2,
+        "y": 218
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 233,
+        "w": 167,
+        "x": 156,
+        "y": 99
+      },
+      "trimmed": true
+    },
+    "bellSwing3": {
+      "frame": {
+        "h": 234,
+        "w": 163,
+        "x": 200,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 234,
+        "w": 163,
+        "x": 198,
+        "y": 99
+      },
+      "trimmed": true
+    },
+    "bellSwing4": {
+      "frame": {
+        "h": 232,
+        "w": 184,
+        "x": 174,
+        "y": 240
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 232,
+        "w": 184,
+        "x": 210,
+        "y": 99
+      },
+      "trimmed": true
+    }
+  }
+}

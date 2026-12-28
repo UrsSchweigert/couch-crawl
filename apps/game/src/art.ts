@@ -2,6 +2,7 @@
 import Phaser from "phaser";
 import { HeroClass, type HeroClassValue, type Holiday } from "@couch-crawl/protocol";
 import {
+  BELL_PAGE,
   FIRST_PAGE,
   GEAR_PAGES,
   HERO_FIGURES as HEROES,
@@ -254,6 +255,15 @@ export function shrinePage(scene: Phaser.Scene): string | undefined {
   return hasPage(scene, SHRINE_PAGE) ? SHRINE_PAGE : undefined;
 }
 
+/** The page of the Supper bell, once it is there. */
+export function bellPage(scene: Phaser.Scene): string | undefined {
+  if (!hasPage(scene, BELL_PAGE)) request(scene, [BELL_PAGE]);
+  return hasPage(scene, BELL_PAGE) ? BELL_PAGE : undefined;
+}
+
+/** Gives it back, once nothing shows it any more. */
+export const leaveBell = (scene: Phaser.Scene): void => only(scene, BELL_PAGE, undefined);
+
 /** The page of the host's ghost, once it is there; it stays, for it is small. */
 export function hostPage(scene: Phaser.Scene): string | undefined {
   if (!hasPage(scene, HOST_PAGE)) request(scene, [HOST_PAGE]);
@@ -307,7 +317,7 @@ export function loadFloor(
   for (const old of asked) {
     const stays =
       kept.includes(old) ||
-      [QUEST_PAGE, HOST_PAGE, SHRINE_PAGE].includes(old) ||
+      [QUEST_PAGE, HOST_PAGE, SHRINE_PAGE, BELL_PAGE].includes(old) ||
       // These see to themselves: what shows them lets go of them first.
       old.startsWith(STAFF_PAGE) ||
       old.startsWith(HOLIDAY_PAGE) ||

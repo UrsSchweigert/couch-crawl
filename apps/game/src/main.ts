@@ -1902,6 +1902,7 @@ class GameScene extends Phaser.Scene {
         enemies: voices,
         // A shake and the bell are thrown by nobody.
         shots: shots.filter((s) => s.kind !== Marked.Burrs && s.kind !== Marked.Bell),
+        bell: this.bell,
         over: this.over(),
         place: this.room().level === FINAL_FLOOR ? 0 : placeOf(this.room().level),
         missiles,
@@ -2313,7 +2314,8 @@ class GameScene extends Phaser.Scene {
   /** The bell in the air, and the card that says what is wrong and what helps. */
   private drawPlights(views: readonly HeroView[], own: HeroView | undefined, time: number): void {
     const marked = views.find((hero) => hero.slot === this.bell?.slot);
-    this.plights.bell(this.bell, marked, time);
+    const here = this.room().arena?.boss === EnemyType.Clapper;
+    this.plights.bell(here, this.bell, marked, own, time);
     this.plights.end();
     const left = this.online
       ? (this.net?.self?.ailmentUntil ?? 0) - (this.net?.timerTick() ?? 0)

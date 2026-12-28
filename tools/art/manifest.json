@@ -345,6 +345,16 @@
       "status": "done"
     },
     {
+      "id": "bell",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "bell.py",
+      "prompt": "the Supper bell that Old Clapper lets down on a hero: a heavy old church bell, wide at the mouth, of warm bronze gone green where water ran, with gold bands, pointed panels, a riveted iron patch, a crack that glows like embers and a jaw of iron teeth round its mouth, a heavy clapper under it, on a black iron yoke with a hook at each end; five pictures of its swing, one standing on the floor, and a piece of its chain",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
       "id": "staff1",
       "kind": "tile",
       "milestone": "M2",
