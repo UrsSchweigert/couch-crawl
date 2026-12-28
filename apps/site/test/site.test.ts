@@ -239,6 +239,13 @@ describe("what a buyer copies into a mail to get it approved", () => {
     for (const [said, price] of prices) expect(said).toBe(price);
     expect(all(text, /(\d+) EUR/g)).toHaveLength(prices.length);
     expect(text).toContain(people);
+    // Stripe is told so (services/account/src/stripe/payments.ts).
+    const stripe = readFileSync(
+      join(SITE, "../../services/account/src/stripe/payments.ts"),
+      "utf8",
+    );
+    expect(stripe).toContain('payment_method_types: ["card"]');
+    expect(text).toMatch(/by card|mit Karte/);
     expect(text).toContain(tax);
   });
 

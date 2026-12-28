@@ -71,6 +71,8 @@ describe.each(Object.entries(SHEETS))("the sheet in %s", (language, name) => {
     const said = [...html(language).matchAll(/<span data-fact="(\w+)">(\d+)<\/span>/g)];
     expect(new Set(said.map(([, fact]) => fact))).toEqual(new Set(Object.keys(facts)));
     for (const [, fact, value] of said) expect(Number(value), fact).toBe(facts[fact!]);
+    const page = file(`apps/site/${language === "de" ? "de/" : ""}index.html`);
+    expect(page).toMatch(new RegExp(`<b>Download:</b> \\w+ ${facts.megabytes} MB`));
   });
 
   it("names only browsers that were tried, or says that they were not", () => {
