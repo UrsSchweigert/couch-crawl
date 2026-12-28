@@ -245,4 +245,4 @@ Done and approved by the owner from a screenshot: large by default, the party ab
 
 **A release never disturbs a session (#130, 2026-12-26, not released):** the deploy waits while a session is running or due within two hours, the empty game server takes the new program by itself, and a last step compares pages, account service and server (`infra/aws/README.md`, "Deploy and render from GitHub"). No new AWS permission. Open: going back tried once on AWS (`ops/HUMAN_TODO.md`).
 
-**Meaner fiends (2026-12-27):** the nine fiend models are remodelled (owner: "fiends should not feel so cute"), the Rime Spitter as a frost vulture. Pending: render the nine ids on the render server, pack them into the atlases, then release.
+**Meaner fiends (2026-12-27):** the nine fiend models are remodelled (owner: "fiends should not feel so cute"), the Rime Spitter as a frost vulture. Rendered, trimmed to the graphics memory limit and in the atlases (2026-12-28); waits for a release.
