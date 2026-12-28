@@ -19,7 +19,7 @@ import { plainText } from "./mime";
 import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
 import type { Secrets } from "./secrets";
-import { render } from "./templates";
+import { FORWARD_NOTE, render } from "./templates";
 import { dayText, endOf, germanMonthsAfter } from "./times";
 import { playedOf } from "./totals";
 
@@ -34,6 +34,12 @@ export interface FeedbackView {
 /** For the operator. */
 export interface FeedbackEntry extends Omit<Feedback, "at"> {
   at: string;
+}
+
+export interface Untold {
+  email: string;
+  to: string;
+  until: string;
 }
 
 export interface FeedbackOptions {
@@ -63,6 +69,14 @@ function words(value: unknown, most: number, lines: boolean): string | undefined
 export class FeedbackBox {
   constructor(private readonly options: FeedbackOptions) {}
 
+  /** Also once the session itself is forgotten, for whoever wrote about one before. */
+  private mayWrite(tx: Tx, email: string): boolean {
+    return (
+      tx.bookings().some((b) => b.email === email && wasPlayed(b, this.options.now())) ||
+      tx.feedback().some((entry) => entry.email === email)
+    );
+  }
+
   private accountOf(tx: Tx, email: string): Account {
     const account = tx.account(email);
     if (!account) throw new Refusal(404, "no-account");
@@ -70,16 +84,15 @@ export class FeedbackBox {
   }
 
   view(email: string): Promise<FeedbackView | undefined> {
-    const { database, now } = this.options;
-    return database.atomically((tx) => {
+    return this.options.database.atomically((tx) => {
       const own = tx.feedback().filter((entry) => entry.email === email);
       const { offered, gifted } = this.accountOf(tx, email);
-      const played = tx.bookings().some((b) => b.email === email && wasPlayed(b, now()));
-      if (!played && own.length === 0 && !offered) return undefined;
+      const open = !!offered && !gifted;
+      if (!open && !this.mayWrite(tx, email)) return undefined;
       const last = Math.max(0, ...own.map(({ at }) => at));
       return {
         ...(last ? { sent: new Date(last).toISOString() } : {}),
-        ...(offered && !gifted ? { gift: { percent: GIFT_PERCENT, months: GIFT_MONTHS } } : {}),
+        ...(open ? { gift: { percent: GIFT_PERCENT, months: GIFT_MONTHS } } : {}),
       };
     });
   }
@@ -101,9 +114,7 @@ export class FeedbackBox {
       const account = this.accountOf(tx, email);
       const all = tx.feedback();
       const own = all.filter((entry) => entry.email === email);
-      if (!tx.bookings().some((b) => b.email === email && wasPlayed(b, now()))) {
-        throw new Refusal(409, "not-played");
-      }
+      if (!this.mayWrite(tx, email)) throw new Refusal(409, "not-played");
       const entry: Feedback = {
         ...{ id: secrets.token().slice(0, 32), email, at: now() },
         ...(feedback ? { feedback } : {}),
@@ -130,31 +141,60 @@ export class FeedbackBox {
 
   /**
    * The thank-you for a testimonial: a discount for an address that the lead chooses, once for each
-   * account. The answer is the same whatever that address has already.
+   * account. The answer is the same whatever that address has already. We never write to it: the lead
+   * gets a mail to forward. `mailed`: whether that one went out.
    */
-  async give(email: string, to: string): Promise<{ until: string }> {
+  async give(email: string, to: string): Promise<{ until: string; mailed: boolean }> {
     const { database, mail, now, accountPage } = this.options;
     const until = germanMonthsAfter(now(), GIFT_MONTHS);
     const sent = await database.atomically((tx) => {
       const account = this.accountOf(tx, email);
       if (!account.offered || account.gifted) throw new Refusal(409, "no-gift");
       giveThanks(tx, to, GIFT_PERCENT, until);
-      tx.putAccount({ ...account, gifted: now() });
+      // Marked before the mail goes, so that a cut-off in between is seen too.
+      tx.putAccount({ ...account, gifted: now(), untold: { to, until } });
       const values = {
-        ...{ percent: String(GIFT_PERCENT), until: dayText(until), from: email },
+        ...{ address: to, percent: String(GIFT_PERCENT), until: dayText(until) },
+        forward_note: to === email ? "" : FORWARD_NOTE,
         account_page: accountPage ?? "",
+        privacy_page: accountPage ? new URL("../#privacy", accountPage).href : "",
       };
       const replyTo = tx.settings()?.replyTo;
-      const id = to === email ? "gift" : "gift_other";
-      return toMail(render(tx.templates(), id, values), replyTo ? { replyTo } : {});
+      return toMail(render(tx.templates(), "gift", values), replyTo ? { replyTo } : {});
     });
     try {
-      await mail.send(to, sent);
+      await mail.send(email, sent);
     } catch {
-      // The discount counts all the same, and the page says until when.
+      // The discount counts all the same. The page says so, and the operator sees whom to tell.
       console.error("account: a mail about a discount could not be sent");
+      return { until, mailed: false };
     }
-    return { until };
+    try {
+      await this.markTold(email);
+    } catch {
+      // It went out all the same.
+      console.error(
+        "account: a mail about a discount was sent, but that could not be written down",
+      );
+    }
+    return { until, mailed: true };
+  }
+
+  /** The mail went out, or the operator has told them. */
+  markTold(email: string): Promise<void> {
+    return this.options.database.atomically((tx) => {
+      const account = tx.account(email);
+      if (!account?.untold) return;
+      delete account.untold;
+      tx.putAccount(account);
+    });
+  }
+
+  /** Team leads whose mail about the discount did not go out, or may not have. */
+  untold(): Promise<Untold[]> {
+    return this.options.database.atomically((tx) =>
+      tx.accounts().flatMap(({ email, untold }) => (untold ? [{ email, ...untold }] : [])),
+    );
   }
 
   /** The newest first. */

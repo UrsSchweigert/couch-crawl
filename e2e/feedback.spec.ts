@@ -7,7 +7,7 @@ import { nothingPlayed } from "@couch-crawl/protocol";
 import { accessible, reachable } from "./access";
 import { jpeg } from "../packages/protocol/test/jpeg";
 import { MemoryDatabase } from "../services/account/src/database";
-import type { Mail } from "../services/account/src/mail";
+import { MailRefused, type Mail } from "../services/account/src/mail";
 import { MemoryPictures } from "../services/account/src/pictures";
 import { startAccountServer, type AccountServer } from "../services/account/src/server";
 
@@ -18,6 +18,8 @@ const OTHER = "jo.beispiel@example.test";
 const PICTURE = "0".repeat(32);
 const HINT = /discount|gift|reward|thank-you|\d ?%/i;
 const mails: { address: string; mail: Mail }[] = [];
+/** The mail service refuses every mail. */
+let mailDown = false;
 let accounts: AccountServer;
 let ports: { account: number; admin: number };
 
@@ -25,6 +27,7 @@ let ports: { account: number; admin: number };
 test.beforeEach(async ({}, info) => {
   ports = info.config.metadata as typeof ports;
   mails.length = 0;
+  mailDown = false;
   const database = new MemoryDatabase();
   const start = Date.now() - 6 * HOUR;
   await database.atomically((tx) => {
@@ -45,7 +48,12 @@ test.beforeEach(async ({}, info) => {
   await pictures.put(`b0/${PICTURE}.jpg`, Buffer.from(jpeg([], undefined, 1)));
   accounts = await startAccountServer({
     ...{ port: ports.account, database, pictures, key: "test key", operators: [OPERATOR] },
-    mail: { send: async (address, mail) => void mails.push({ address, mail }) },
+    mail: {
+      send: async (address, mail) => {
+        if (mailDown) throw new MailRefused("refused");
+        mails.push({ address, mail });
+      },
+    },
     site: "http://game.example.test/",
     accountPage: `http://localhost:${ports.admin}/account.html`,
   });
@@ -150,7 +158,8 @@ for (const [size, viewport] of [
     await screen.getByRole("button", { name: "Give it to this address" }).click();
     await expect(screen).toContainText(`${OTHER} gets the discount`);
     await shot(lead, `${size}-given`);
-    expect(mails.at(-1)!.address).toBe(OTHER);
+    expect(mails.at(-1)!.address).toBe(LEAD);
+    expect(mails.some(({ address }) => address === OTHER)).toBe(false);
     await mailShot(await open(), mails.at(-1)!, `${size}-mail-other`);
     await screen.getByRole("button", { name: "Your bookings", exact: true }).click();
     await expect(lead.getByRole("button", { name: /^How was it\?/ })).toBeVisible();
@@ -163,16 +172,19 @@ for (const [size, viewport] of [
     const theirs = second.locator('[data-screen="feedback"]');
     await theirs.getByLabel(/^Testimonial/).fill("Good fun.");
     await theirs.getByRole("button", { name: "Send", exact: true }).click();
+    // This mail does not go out.
+    mailDown = true;
     await theirs.getByRole("button", { name: "Give it to this address" }).click();
     await expect(theirs).toContainText("sam@example.test gets the discount");
-    await mailShot(await open(), mails.at(-1)!, `${size}-mail-own`);
+    await expect(theirs).toContainText("We could not mail you the confirmation");
+    mailDown = false;
     await second.goto(`http://localhost:${ports.admin}/account.html#request`);
     await expect(second.locator("#offer")).toContainText("You get a 20% discount");
 
     await operator.reload();
     await operator.getByRole("button", { name: "Settings" }).click();
     const list = operator.locator("#feedback");
-    await expect(list.locator("li")).toHaveCount(3);
+    await expect(list.locator("li")).toHaveCount(4);
     const allowed = list.locator("li", { hasText: "one lamp" });
     await expect(allowed).toContainText("Kim Muster, Team lead, Muster Testfirma GmbH");
     await expect(allowed).toContainText("May be published. Written before their account page");
@@ -184,9 +196,30 @@ for (const [size, viewport] of [
     if (process.env.SHOTS) {
       await list.screenshot({ path: `${process.env.SHOTS}/${size}-operator-feedback.png` });
     }
+    const untold = list.locator("li", { hasText: "Please tell them" });
+    await expect(untold).toContainText("20% off for sam@example.test");
+    await untold.getByRole("button", { name: "They know now" }).click();
+    await expect(list.locator("li")).toHaveCount(3);
+    // Signed out: nothing of it stays on the page.
+    await second.goto(`http://localhost:${ports.admin}/account.html#account`);
+    await second.getByRole("button", { name: "Sign out" }).click();
+    await expect(second.locator("#feedback-after")).toHaveAttribute("hidden", "");
     const gone = list.locator("li", { hasText: "The bell fight" });
     await gone.getByRole("button", { name: "Delete" }).click();
     await gone.getByRole("button", { name: "Confirm: delete" }).click();
     await expect(list.locator("li")).toHaveCount(2);
   });
 }
+
+test("the mail for the lead's own address says nothing of forwarding", async ({ page }) => {
+  await page.goto(`http://localhost:${ports.admin}/account.html#feedback`);
+  await signIn(page, LEAD);
+  await page.getByLabel(/^Testimonial/).fill("Good fun.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.getByRole("button", { name: "Give it to this address" }).click();
+  await expect(page.locator("#feedback-after")).toContainText("We mailed you a confirmation.");
+  const own = mails.at(-1)!;
+  expect(own.address).toBe(LEAD);
+  expect(own.mail.text).not.toContain("forward");
+  await mailShot(page, own, "desktop-mail-own");
+});

@@ -344,8 +344,8 @@ export class AccountApi {
     await this.call("POST", "/feedback", given);
   }
 
-  /** Once, after a testimonial. `until`: the last day of the discount. */
-  gift(email: string): Promise<{ until: string }> {
+  /** Once, after a testimonial. `until`: the last day of the discount. `mailed`: to the lead. */
+  gift(email: string): Promise<{ until: string; mailed: boolean }> {
     return this.call("POST", "/gift", { email });
   }
 

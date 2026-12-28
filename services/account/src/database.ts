@@ -51,6 +51,8 @@ export interface Account {
   offered?: number;
   /** When they chose the address that got it: once. Not which one. */
   gifted?: number;
+  /** What the mail that confirms it has to say, while it is not known to have gone out. */
+  untold?: { to: string; until: string };
 }
 
 /** What a team lead wrote after a session (`feedback.ts`). One of the two texts is there. */

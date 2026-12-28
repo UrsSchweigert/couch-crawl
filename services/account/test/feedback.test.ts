@@ -107,6 +107,24 @@ describe("feedback", () => {
     expect(await listed()).toEqual([]);
   });
 
+  it("can be sent again once the session is forgotten, not by who never wrote", async () => {
+    await service.open(2);
+    const one = await ready();
+    await ready("silent@example.test", 4);
+    await one.send({ feedback: "Fine." });
+    service.time += 91 * DAY;
+    await service.sweep();
+    // The sign-ins are over by then too.
+    const ask = async (email: string, method: string, path: string, given?: object) =>
+      service.ask(method, path, given, await service.signIn(email));
+    expect((await ask(LEAD, "GET", "/account")).body).toMatchObject({
+      ...{ bookings: [], feedback: { sent: expect.any(String) } },
+    });
+    expect((await ask(LEAD, "POST", "/feedback", WORDS)).status).toBe(204);
+    const other = await ask("silent@example.test", "POST", "/feedback", WORDS);
+    expect(other.body).toEqual({ error: "not-played" });
+  });
+
   it("goes with the account, and by itself after two years", async () => {
     await service.open();
     const one = await ready();
@@ -160,11 +178,15 @@ describe("the thank-you for a testimonial", () => {
     expect((await one.account()).feedback.gift).toEqual(gift);
     expect((await one.give("nonsense")).body).toEqual({ error: "bad-email" });
     const until = germanMonthsAfter(service.time, 6);
-    expect(await one.give(" Lead@Example.test ")).toEqual({ status: 200, body: { until } });
+    expect(await one.give(" Lead@Example.test ")).toEqual({
+      status: 200,
+      body: { until, mailed: true },
+    });
     const { address, mail } = service.mails.at(-1)!;
     expect(address).toBe(LEAD);
-    expect(mail.subject).toBe("Your Wickwardens discount");
-    expect(mail.text).toContain(`20% off every paid session, host included, that you request until ${dayText(until)}.`); // prettier-ignore
+    expect(mail.subject).toBe("Confirmed: a Wickwardens discount");
+    expect(mail.text).not.toContain("forward");
+    expect(mail.text).toContain(`20% off every paid session, host included, requested until ${dayText(until)}.`); // prettier-ignore
     const account = await one.account();
     expect(account.discount).toEqual({ percent: 20, until });
     expect(account.feedback.gift).toBeUndefined();
@@ -194,39 +216,65 @@ describe("the thank-you for a testimonial", () => {
     expect(second).toMatchObject({ email: "two@example.test", publish: true });
   });
 
-  it("tells somebody else who gave the address, and nothing of the testimonial", async () => {
+  it("never writes to another address: the lead gets a mail that can be forwarded", async () => {
     await service.open();
     const one = await ready();
     await one.send(WORDS);
-    await one.give(OTHER);
+    const before = service.mails.length;
+    const { until } = (await one.give(OTHER)).body;
+    expect(service.mails).toHaveLength(before + 1);
     const { address, mail } = service.mails.at(-1)!;
-    expect(address).toBe(OTHER);
-    expect(mail.text).toContain(`${LEAD} gave us your address`);
-    expect(mail.text).not.toMatch(/testimonial|feedback|laughed/i);
+    expect(address).toBe(LEAD);
+    expect(mail.text).toContain(`there is now a discount for ${OTHER}`);
+    expect(mail.text).toContain(`requested until ${dayText(until)}`);
+    expect(mail.text).toContain("https://admin.example.test/account.html");
+    expect(mail.text).toContain("https://admin.example.test/#privacy");
+    expect(mail.text).toContain("can be forwarded, as it is");
+    // Whoever gets it learns nothing of what the lead wrote, and is not asked to answer.
+    expect(mail.text).not.toMatch(/testimonial|feedback|laughed|answer|reply/i);
     const token = await service.signIn(OTHER);
     const theirs = await service.ask("GET", "/account", undefined, token);
     expect(theirs.body.discount).toMatchObject({ percent: 20 });
     expect((await one.account()).discount).toBeUndefined();
+    // Nothing keeps who gave it to whom once the mail is out.
+    expect(service.database.dump()).not.toContain("untold");
   });
 
-  it("answers the same whatever the address has, also if the mail does not go", async () => {
+  it("answers the same whatever the address has", async () => {
     await service.open(4);
     await enter("rich@example.test", 50);
     await service.signIn("known@example.test");
     const leads = [];
     for (const day of [2, 4, 6]) leads.push(await ready(`${day}@example.test`, day));
-    const until = new Set<string>();
+    const answers = new Set<string>();
     for (const to of ["rich@example.test", "known@example.test", "new@example.test"]) {
       const one = leads.pop()!;
       await one.send(WORDS);
-      service.mailDown = to.startsWith("new");
-      const { status, body } = await one.give(to);
-      service.mailDown = false;
-      expect([status, Object.keys(body)]).toEqual([200, ["until"]]);
-      until.add(body.until);
+      answers.add(JSON.stringify(await one.give(to)));
     }
-    expect(until.size).toBe(1);
+    expect([...answers]).toEqual([expect.stringContaining('"mailed":true')]);
   });
+
+  for (const how of ["mailDown", "mailSilent"] as const) {
+    it(`counts without its mail, and the operator sees whom to tell (${how})`, async () => {
+      await service.open();
+      const one = await ready();
+      await one.send(WORDS);
+      service[how] = true;
+      const { status, body } = await one.give(OTHER);
+      service[how] = false;
+      expect([status, body.mailed]).toEqual([200, false]);
+      expect(await discounts()).toMatchObject([{ email: OTHER, percent: 20 }]);
+      const untold = async () =>
+        (await service.asOperator("GET", "/operator/feedback")).body.untold;
+      expect(await untold()).toEqual([{ email: LEAD, to: OTHER, until: body.until }]);
+      const told = { told: LEAD };
+      expect((await one.ask("POST", "/operator/feedback", told)).status).toBe(403);
+      expect((await service.asOperator("POST", "/operator/feedback", told)).status).toBe(204);
+      expect(await untold()).toEqual([]);
+      expect((await one.give(OTHER)).body).toEqual({ error: "no-gift" });
+    });
+  }
 
   it("never adds up: the larger one that is valid counts", async () => {
     await service.open();

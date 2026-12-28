@@ -21,9 +21,13 @@ export const giftText = ({ percent, months }: NonNullable<Said["gift"]>): string
   `Thank you for your testimonial. We would like to thank you with a discount: ${percent}% off every ` +
   `paid session, host included, for ${months} months from today. Which email address should get it?`;
 
-export const givenText = (address: string, until: string): string =>
+export const givenText = (address: string, until: string, own: boolean, mailed: boolean): string =>
   `${address} gets the discount on paid sessions requested until ${dayName(until)}. It counts by ` +
-  "itself for whoever signs in with that address. We tell it to that address in one short mail.";
+  "itself after a sign-in with that address. " +
+  (mailed
+    ? `We mailed you a confirmation${own ? "" : ", which you can forward: we do not write to that address"}.`
+    : `We could not mail you the confirmation${own ? "" : ", and we do not write to that address"}. ` +
+      "Please note this down; the discount counts all the same.");
 
 /** On the first screen; undefined where there is nothing to write about. */
 export function feedbackLine({ feedback }: Account): HTMLButtonElement | undefined {
@@ -81,8 +85,9 @@ export function feedbackScreen(options: {
       event.preventDefault();
       void act(button, async () => {
         const address = email.value.trim();
-        const { until } = await api.gift(address);
-        done = givenText(address, until);
+        const { until, mailed } = await api.gift(address);
+        const own = address.toLowerCase() === account.email;
+        done = givenText(address, until, own, mailed);
         await load();
       });
     };
@@ -91,9 +96,9 @@ export function feedbackScreen(options: {
       element(
         "p",
         "It can be yours or somebody else's. You choose once. It does not add up with other " +
-          "discounts: the largest one of an address counts. To somebody else we say that the " +
-          "address came from you. We keep it with the discount until 30 days after its end. If " +
-          "you would rather decide later, you find this on your first screen.",
+          "discounts: the largest one of an address counts. We do not write to the address: we mail you " +
+          "a confirmation that you can forward. We keep the address with the discount until 30 days " +
+          "after its end. If you would rather decide later, you find this on your first screen.",
         "about",
       ),
       choose,
@@ -155,6 +160,7 @@ export function feedbackScreen(options: {
     forget(): void {
       done = drawn = "";
       clear();
+      after.hidden = true;
       after.replaceChildren();
     },
   };

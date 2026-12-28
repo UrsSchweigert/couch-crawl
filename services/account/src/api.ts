@@ -34,8 +34,9 @@
  *   POST   /feedback {feedback?, testimonial?, name?, role?, company?, publish?} -> 204; after a
  *                                             session that was played, one of the two texts at least.
  *                                             409 "not-played", 429 "feedback-used"
- *   POST   /gift {email}                   -> 200 {until}; once, while `feedback.gift` of the account
- *                                             is there: the discount for that address, which gets a mail.
+ *   POST   /gift {email}                   -> 200 {until, mailed}; once, while `feedback.gift` of the account
+ *                                             is there: the discount for that address. The lead
+ *                                             gets a mail about it (`mailed`), the address never.
  *                                             The same answer whatever the address has. 409 "no-gift"
  *   GET    /starts?kind=&from=&to=         -> 200 {starts}; `&booking=<id>`: for moving that one;
  *                                             `&host=`: only where the host is free too
@@ -114,8 +115,10 @@
  *                                             address, for its requests from now on. `until`: the last
  *                                             day in Germany. With `remove: true` it is deleted;
  *                                             `thanks: true`: the one that a team lead gave it
- *   GET    /operator/feedback              -> 200 {feedback}: `FeedbackEntry` (feedback.ts)
- *   POST   /operator/feedback {id, remove: true} -> 204; deletes that entry
+ *   GET    /operator/feedback              -> 200 {feedback, untold}: `FeedbackEntry`, `Untold`
+ *                                             (feedback.ts)
+ *   POST   /operator/feedback {id, remove: true} -> 204; deletes that entry. With
+ *                                             {told: <email>} instead: that lead knows by now
  *   POST   /operator/alerts                -> 204; mails the operators a sample of the mails about
  *                                             trouble. 502 "no-mail", 429 "samples-used"
  *   GET    /operator/reports               -> 200 `Report` (packages/protocol/src/reports.ts)
@@ -550,11 +553,14 @@ export function createApi(options: ApiOptions): Api {
           else await discounts.put(address(whose), percent, until);
           return [204];
         }
-        if (what === "GET /operator/feedback") return [200, { feedback: await feedback.list() }];
+        if (what === "GET /operator/feedback") {
+          return [200, { feedback: await feedback.list(), untold: await feedback.untold() }];
+        }
         if (what === "POST /operator/feedback") {
-          const { id, remove } = await body(request);
-          if (remove !== true) throw new Refusal(400, "bad-request");
-          await feedback.remove(id);
+          const { id, remove, told } = await body(request);
+          if (told !== undefined) await feedback.markTold(address(told));
+          else if (remove === true) await feedback.remove(id);
+          else throw new Refusal(400, "bad-request");
           return [204];
         }
         if (what === "POST /operator/credits") {

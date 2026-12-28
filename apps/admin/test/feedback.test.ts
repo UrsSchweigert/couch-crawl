@@ -5,7 +5,7 @@ import { beforeText, giftText, givenText } from "../src/account/feedback";
 import { problemText } from "../src/account/words";
 import type { Feedback } from "../src/operator/api";
 import { discountLine } from "../src/operator/discounts";
-import { shownAs, useText } from "../src/operator/feedback";
+import { shownAs, untoldText, useText } from "../src/operator/feedback";
 
 const entry = (more: Partial<Feedback>): Feedback => ({
   ...{ id: "a", email: "lead@example.test", at: "2027-01-05T12:00:00Z", testimonial: "Fun." },
@@ -29,9 +29,12 @@ describe("the screen for feedback", () => {
   it("says after one how much, for how long, and for whom", () => {
     expect(giftText({ percent: 20, months: 6 })).toContain("20% off every paid session");
     expect(giftText({ percent: 20, months: 6 })).toContain("for 6 months from today");
-    expect(givenText("kim@example.test", "2027-07-05")).toMatch(
+    expect(givenText("kim@example.test", "2027-07-05", true, true)).toMatch(
       /^kim@example.test gets the discount on paid sessions requested until 5 Jul 2027\./,
     );
+    const other = (mailed: boolean) => givenText("jo@example.test", "2027-07-05", false, mailed);
+    expect(other(true)).toContain("you can forward: we do not write to that address");
+    expect(other(false)).toContain("could not mail you");
   });
 });
 
@@ -42,6 +45,12 @@ describe("the operator's list", () => {
     const allowed = useText(entry({ publish: true, knew: true }));
     expect(allowed).toMatch(/^May be published\. Written after they knew of the discount/);
     expect(allowed).toContain("say so beside it if you publish it");
+    expect(allowed).toContain("Save a copy of this entry");
+  });
+
+  it("says what to tell a lead whose mail did not go out", () => {
+    const untold = { email: "lead@example.test", to: "jo@example.test", until: "2027-07-05" };
+    expect(untoldText(untold)).toContain("20% off for jo@example.test, until 5 Jul 2027.");
   });
 
   it("names people as they want it", () => {

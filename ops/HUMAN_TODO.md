@@ -100,8 +100,10 @@ In this order. Switch it on only while no real customer has to pay: they would g
 - [ ] Have the privacy note checked (account page, "Privacy"; and the site's privacy text) and the imprint link
 
 - [ ] Have the text about pictures checked too (#66; same two places), and whether the thank-you mail with its question for feedback may be sent without consent: German law (§ 7 UWG) may treat it as advertising
-- [x] The thank-you discount after a testimonial, which nobody is told of before: owner reports their lawyer's OK for the unannounced discount (2026-12-28). Nothing to do
-- [ ] Read and approve the new privacy sentences about feedback, testimonials and a discount address (account page; website, English and German) before they are pushed. For the lawyer, with the item above: the mail with a discount goes to an address that a team lead names, which can be somebody else's who has not agreed to it (§ 7 UWG)
+- [x] The thank-you discount after a testimonial: the owner reports that a lawyer with them finds the design (discount not announced) acceptable (2026-12-28)
+- [ ] Read and approve the new privacy sentences about feedback, testimonials and a discount address (account page; website, English and German) before they are pushed
+- [x] Whether a mail about the discount may go to an address that a team lead names (§ 7 UWG): owner: we do not mail that address (2026-12-28)
+- [ ] Whenever you publish a testimonial: save a copy of its entry in the operator panel as proof of the permission, keep it as long as it is published, and say beside the testimonial that its author got a discount
 - [ ] Switch pictures on for AWS (#66), after the release that contains them, from an up-to-date `main` after `npm ci`. Until then none are taken. First `python3 -I infra/aws/setup_cloud.py --profile <admin profile>`, then `python3 -I infra/aws/create.py --account`; the second also puts the pages and the function of that checkout live. Check with `--check` on both
 - [ ] Enter "Replies to mails go to" under "Invoice details" in the operator panel: without it the thank-you mail cannot be sent
 

@@ -59,6 +59,13 @@ export interface Discount {
   thanks?: true;
 }
 
+/** A team lead whose mail about a discount they gave to the address `to` may not have gone out. */
+export interface Untold {
+  email: string;
+  to: string;
+  until: string;
+}
+
 /** What a team lead wrote after a session; one of the two texts is there. */
 export interface Feedback {
   id: string;
@@ -455,8 +462,13 @@ export class OperatorApi extends AccountApi {
   }
 
   /** The newest first. */
-  async feedback(): Promise<Feedback[]> {
-    return (await this.call<{ feedback: Feedback[] }>("GET", "/operator/feedback")).feedback;
+  feedback(): Promise<{ feedback: Feedback[]; untold: Untold[] }> {
+    return this.call("GET", "/operator/feedback");
+  }
+
+  /** The operator has told that team lead of the discount. */
+  async markTold(email: string): Promise<void> {
+    await this.call("POST", "/operator/feedback", { told: email });
   }
 
   async removeFeedback(id: string): Promise<void> {

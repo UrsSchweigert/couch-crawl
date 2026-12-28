@@ -61,10 +61,9 @@ const FAILED_ANSWER =
   "If you saw it differently, or want to tell us more, please answer this mail.";
 const WAIT = "You do not need to do anything now: we will confirm or decline";
 
-const GIFT_RULE =
-  "It does not add up with other discounts: if there is more than one for an address, the largest counts.";
-const GIFT_KEPT =
-  "This is the only mail about it. We keep this address with the discount until 30 days after that day.";
+/** Only where the discount is for somebody else's address: we never write to that one ourselves. */
+export const FORWARD_NOTE =
+  "We do not write to that address. This mail can be forwarded, as it is, to the person who uses it.";
 
 /** In the thank-you mail: it asks, and says nothing of what may follow. */
 export const feedbackNote = (accountPage: string | undefined): string =>
@@ -391,30 +390,18 @@ export const DEFINITIONS = {
     bye("Thank you for playing Wickwardens."),
   ),
   gift: mail(
-    "Discount chosen on the account page (to the team lead's own address)",
-    ["percent", "until"],
-    ["account_page"],
-    "Your Wickwardens discount",
+    "Discount chosen on the account page (always to the team lead, who can forward it)",
+    ["address", "percent", "until"],
+    ["forward_note", "account_page", "privacy_page"],
+    "Confirmed: a Wickwardens discount",
     HELLO,
-    `${WHY} you chose this address for a discount on Wickwardens.`,
-    "You get {percent}% off every paid session, host included, that you request until {until}.",
-    GIFT_RULE,
-    "It counts by itself when you sign in with this address:\n{account_page}",
-    GIFT_KEPT,
-    bye("Thank you for telling us about your session."),
-  ),
-  gift_other: mail(
-    "Discount chosen on the account page (to somebody else's address)",
-    ["percent", "until", "from"],
-    ["account_page"],
-    "A Wickwardens discount for you",
-    HELLO,
-    `${WHY} {from} gave us your address, so that you get a discount on Wickwardens, an online game for teams.`,
-    "You get {percent}% off every paid session, host included, that you request until {until}.",
-    GIFT_RULE,
-    "It counts by itself when you sign in with this address:\n{account_page}",
-    `If you do not want it, you do not need to do anything. If we should delete your address now, answer this mail. ${GIFT_KEPT}`,
-    bye("Thank you for reading."),
+    `${WHY} there is now a discount for {address} on Wickwardens, a game that teams play together in the browser.`,
+    "{percent}% off every paid session, host included, requested until {until}.",
+    "To use it, sign in with {address} and request a session. The lower price shows by itself:\n{account_page}",
+    "It does not add up with other discounts: if there is more than one for an address, the largest counts.",
+    "{forward_note}",
+    "We keep that address with the discount until 30 days after its last day. What else we store, and your rights:\n{privacy_page}",
+    bye("Thank you, and have fun."),
   ),
   invoice_intro: words(
     "Invoice: introduction",
@@ -558,6 +545,9 @@ export const SAMPLES: Record<string, string> = {
   pictures: "3 pictures",
   delete_date: "2027-02-03",
   feedback_note: feedbackNote("https://example.com/account"),
+  address: "colleague@example.com",
+  forward_note: FORWARD_NOTE,
+  privacy_page: "https://example.com/#privacy",
   percent: "20",
   until: "4 July 2027",
 };
