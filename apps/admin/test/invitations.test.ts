@@ -107,6 +107,14 @@ describe("sending the link again", () => {
   };
   const left = (kept: ReturnType<typeof store>): string | null => kept.getItem("cc.lead.invited");
 
+  it("does not bring back somebody another tab has forgotten", () => {
+    const kept = store();
+    const old = invite(kept, NOW + HOUR);
+    kept.removeItem("cc.lead.invited");
+    const [, second] = PLAYERS;
+    expect(keepInvited(kept, old, "Urs", [second!], ["sent"], NOW).players).toEqual([second]);
+  });
+
   it("deletes the list on the next page after the session", () => {
     const kept = store();
     invite(kept, NOW + HOUR);

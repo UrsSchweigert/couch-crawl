@@ -151,7 +151,10 @@ export function keepInvited(
   const reached = players.filter((_, i) => results[i] === "sent" || results[i] === "unsure");
   if (reached.length === 0) return invited;
   const same = (a: Invitee, b: Invitee) => a.address.toLowerCase() === b.address.toLowerCase();
-  const others = invited.players.filter((old) => !reached.some((p) => same(p, old)));
+  // From storage, so that somebody forgotten in another tab does not come back with this one.
+  const kept = stored(store);
+  const before = kept?.code === invited.code ? kept.players : [];
+  const others = before.filter((old) => !reached.some((p) => same(p, old)));
   const ends = invited.ends ?? now + LONGEST_MS;
   const next = { code: invited.code, ends, from, players: [...others, ...reached] };
   store.setItem(INVITED_KEY, JSON.stringify(next));

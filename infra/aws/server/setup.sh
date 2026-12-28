@@ -147,17 +147,23 @@ start_with_voice() { # starts the game and Caddy (again), and always leaves them
 # Again, now that the slow part is done: from here on the game is interrupted.
 if bash "$here/crawl-stay"; then exit 0; fi
 systemctl daemon-reload
-# What the game writes is in CloudWatch, for 14 days. The copy on this disk is emptied at every start,
-# once the agent has sent it: it notes on the first line of its state how far it has read.
-log=/var/log/crawl/game.log
-state=/opt/aws/amazon-cloudwatch-agent/logs/state/_var_log_crawl_game.log
-for _ in 1 2 3 4 5 6 7 8 9 10; do
-  sent=$(head -n 1 "$state" 2>/dev/null || true)
-  size=$(stat -c %s "$log" 2>/dev/null || echo 0)
-  if ! [[ $sent =~ ^[0-9]+$ ]] || [ "$sent" -ge "$size" ]; then break; fi
-  sleep 1
+# What the game and Caddy write is in CloudWatch, for 14 days. The copies on this disk are emptied at
+# every start, once the agent has sent them: it notes on the first line of its state how far it has read.
+empty_sent() { # log, state
+  local sent size
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    sent=$(head -n 1 "$2" 2>/dev/null || true)
+    size=$(stat -c %s "$1" 2>/dev/null || echo 0)
+    if ! [[ $sent =~ ^[0-9]+$ ]] || [ "$sent" -ge "$size" ]; then break; fi
+    sleep 1
+  done
+  : > "$1" || echo "the old log could not be emptied"
+}
+logs=/var/log/crawl
+states=/opt/aws/amazon-cloudwatch-agent/logs/state
+for name in game caddy; do
+  empty_sent "$logs/$name.log" "$states/_var_log_crawl_$name.log"
 done
-: > "$log" || echo "the old log could not be emptied"
 # From a run before this one; they hold port 443, which Caddy needs without voice.
 systemctl stop crawl-front crawl-voice 2>/dev/null || true
 last_busy() { # in seconds since this script began
