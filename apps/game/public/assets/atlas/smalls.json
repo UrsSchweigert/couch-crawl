@@ -1,5 +1,43 @@
 {
   "frames": {
+    "arrow": {
+      "frame": {
+        "h": 29,
+        "w": 138,
+        "x": 2,
+        "y": 324
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 29,
+        "w": 138,
+        "x": 183,
+        "y": 393
+      },
+      "trimmed": true
+    },
+    "arrowFeathers": {
+      "frame": {
+        "h": 29,
+        "w": 39,
+        "x": 604,
+        "y": 246
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 29,
+        "w": 39,
+        "x": 183,
+        "y": 393
+      },
+      "trimmed": true
+    },
     "burr0": {
       "frame": {
         "h": 52,
@@ -80,8 +118,8 @@
       "frame": {
         "h": 21,
         "w": 57,
-        "x": 604,
-        "y": 246
+        "x": 144,
+        "y": 324
       },
       "sourceSize": {
         "h": 640,

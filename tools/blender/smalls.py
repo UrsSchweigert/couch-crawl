@@ -106,6 +106,45 @@ WOVEN_ROPE = painted("hemp", 60, None, 0.75, 1.25, 1.6, 0.40, 0.0, 0.25, (1.0, 0
 JOBS += [("net", net)]
 
 
+ARROW_LONG = 0.60  # from the tip to the notch
+
+
+def arrow(feathers):
+    """Flies to the right on the screen, its tip at the ground point: a black broadhead with barbs, an ash
+    shaft bound with sinew, three feathers; `feathers` white are coloured by the game."""
+    at = lambda d, side=0.0, up=0.0: -RIGHT * d + NEAR * side + Vector((0, 0, up))
+    rod(at(0.10), at(ARROW_LONG), 0.0125, (0.30, 0.17, 0.075), seg=8)
+    # The head: two blades crossed, so that it is wide from everywhere.
+    for turn in (0.55, 0.55 + math.pi / 2):
+        side = NEAR * math.cos(turn) + Vector((0, 0, 1)) * math.sin(turn)
+        flat = NEAR * -math.sin(turn) + Vector((0, 0, 1)) * math.cos(turn)
+        bm = bmesh.new()
+        rim = [(0, 0), (0.085, 0.040), (0.150, 0.052), (0.115, 0.012), (0.150, 0.0), (0.115, -0.012), (0.150, -0.052), (0.085, -0.040)]
+        for sign in (1, -1):
+            verts = [bm.verts.new(-RIGHT * d + side * s) for d, s in rim]
+            ridge = bm.verts.new(-RIGHT * 0.09 + flat * 0.012 * sign)
+            for a, b in zip(verts, verts[1:] + verts[:1]):
+                bm.faces.new((a, b, ridge))
+        made_of(bm, WROUGHT, (0.34, 0.34, 0.40), smooth=False)
+    for d in (0.135, 0.150, 0.165, 0.425, 0.590):
+        pipe([at(d - 0.005), at(d + 0.005)], 0.018, (0.10, 0.045, 0.03), DULL, seg=8)
+    for k in range(3):
+        turn = math.radians(90 + 120 * k)
+        side = NEAR * math.cos(turn) + Vector((0, 0, 1)) * math.sin(turn)
+        bm = bmesh.new()
+        # Cut at an angle, with a split in it.
+        rim = [(0.435, 0.008), (0.470, 0.050), (0.510, 0.064), (0.518, 0.050), (0.528, 0.066), (0.600, 0.064), (0.580, 0.008)]
+        verts = [bm.verts.new(-RIGHT * d + side * s) for d, s in rim]
+        bm.faces.new(verts)
+        o = made_of(bm, FLAT_WHITE if feathers else DULL, (0.80, 0.80, 0.82) if feathers else (0.03, 0.03, 0.035), smooth=False)
+        solid = o.modifiers.new("t", "SOLIDIFY")
+        solid.thickness = 0.006
+
+
+FLAT_WHITE = painted("feather-white", 40, None, 0.88, 1.12, 1.15, 0.7, 0.0)
+JOBS += [("arrow", lambda: arrow(False)), ("arrowFeathers", lambda: arrow(True))]
+
+
 def render_entry(entry, out, only):
     scene.render.use_persistent_data = False
     pictures(JOBS, out, only, entry["samples"])

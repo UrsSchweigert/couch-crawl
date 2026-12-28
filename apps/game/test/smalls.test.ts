@@ -41,7 +41,7 @@ describe("the small things", () => {
 
   it("have a picture each, and none that nothing shows", () => {
     expect(frames.sort()).toEqual(
-      [...numbered("burr", BURRS), "deadLamp", "lampHook", "net"].sort(),
+      [...numbered("burr", BURRS), "arrow", "arrowFeathers", "deadLamp", "lampHook", "net"].sort(),
     );
   });
 

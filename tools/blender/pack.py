@@ -128,6 +128,9 @@ def shining(color):
     return Image.fromarray(pixels.round().astype(np.uint8))
 
 
+OVERLAYS = {"arrowFeathers": "arrow"}
+
+
 def differing(color, other):
     """A picture without all that is the same in another one."""
     pixels, others = (np.array(p.convert("RGBA")).astype(float) for p in (color, other))
@@ -159,6 +162,9 @@ def rendered(entry):
         if re.fullmatch(r"secret\w+Lamp(Lit|Witch)", name):
             # Only what differs from the cold one, its glass: the game lays it over that.
             color = differing(color, Image.open(os.path.join(folder, re.sub("Lit$|Witch$", "Cold", name) + ".png")))
+        if name in OVERLAYS:
+            # What the game colours, laid over the picture it is a part of.
+            color = differing(color, Image.open(os.path.join(folder, OVERLAYS[name] + ".png")))
         if name.startswith(("floor", "grass")):
             color = diamond(color, entry.get("sharp", 1))
         yield name, color, normal

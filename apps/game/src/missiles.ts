@@ -34,6 +34,11 @@ export interface MissileView {
 const HEIGHT = 46;
 /** World units. */
 const ARROW = 15;
+/** The rendered one: world units, how long it is on the screen at size 1, how large, its least light. */
+const SHAFT = 21;
+const SHAFT_LONG = 0.6 * 113;
+const SHAFT_SIZE = 1.15;
+const SHAFT_LIGHT = 0xf4f0ff;
 /** The Cleric's lightning: world units it trails behind its head, and how often it changes shape. */
 const FORK = 46;
 const FLICKER_MS = 45;
@@ -57,6 +62,7 @@ export class MissileRenderer {
   /** The same, on the floor. */
   private readonly cast: Phaser.GameObjects.Graphics;
   private readonly things: Smalls;
+  private readonly shafts: Smalls;
   private readonly patches: Phaser.GameObjects.Image[] = [];
 
   constructor(
@@ -64,6 +70,7 @@ export class MissileRenderer {
     private readonly lit: () => boolean,
   ) {
     this.things = new Smalls(scene, lit);
+    this.shafts = new Smalls(scene, lit, SHAFT_LIGHT);
     this.floor = scene.add.graphics().setDepth(MISSILE_FLOOR_DEPTH);
     this.cast = scene.add
       .graphics()
@@ -91,6 +98,7 @@ export class MissileRenderer {
       else if (missile.kind === Missile.Patch) this.patch(missile, time, patches++);
     }
     this.things.done();
+    this.shafts.done();
   }
 
   /** Where a point `back` world units behind the missile is on the screen. */
@@ -101,16 +109,32 @@ export class MissileRenderer {
   }
 
   private arrow(m: MissileView): void {
-    const [tip, tail] = [this.behind(m, 0), this.behind(m, ARROW)];
-    const trail = this.behind(m, ARROW * 2.6);
+    const rendered = this.shafts.ready;
+    const [tip, tail] = [this.behind(m, 0), this.behind(m, rendered ? SHAFT : ARROW)];
+    const trail = this.behind(m, rendered ? ARROW * 3 : ARROW * 2.6);
     // A thin streak of silver with violet feathers, or in the colours of a better bow.
     const bow = weaponColors(m.look);
     if (bow) {
+      // Behind the rendered one, whose head is to be seen.
+      const from = rendered ? tail : tip;
       this.glow.lineStyle(6, bow.deep, 0.45);
-      this.glow.lineBetween(tip.x, tip.y, trail.x, trail.y);
+      this.glow.lineBetween(from.x, from.y, trail.x, trail.y);
     }
     this.glow.lineStyle(bow ? 2.5 : 1.5, bow?.main ?? 0xc8c0e0, bow ? 0.8 : 0.35);
     this.glow.lineBetween(tail.x, tail.y, trail.x, trail.y);
+    if (rendered) {
+      // Its picture flies to the right; one that comes at the viewer is seen shorter.
+      const look = {
+        depth: MISSILE_AIR_DEPTH + 0.05,
+        turn: Math.atan2(tip.y - tail.y, tip.x - tail.x),
+        size: SHAFT_SIZE,
+        long: Math.hypot(tip.x - tail.x, tip.y - tail.y) / SHAFT_LONG,
+      };
+      this.shafts.put("arrow", tip.x, tip.y, look);
+      const tint = bow?.main ?? COLORS.feather;
+      this.shafts.put("arrowFeathers", tip.x, tip.y, { ...look, tint });
+      return;
+    }
     this.air.lineStyle(3, COLORS.smoke, 0.9);
     this.air.lineBetween(tip.x, tip.y, tail.x, tail.y);
     this.air.lineStyle(1.2, bow?.spark ?? 0xd6dce4, 1);
