@@ -32,11 +32,15 @@ const STUCK: readonly (readonly [number, number, number])[] = [
 /** The size of a rendered burr for one of `STUCK`, and the pictures there are of them. */
 export const BURR_SIZE = 1 / 9;
 export const BURRS = 3;
+/** How far the hook of a dead lamp reaches at size 1, in screen pixels. */
+const HOOK_OUT = 0.225 * 113;
 /**
  * The dead lamp of a hero, from the feet: it hangs from a hook at the shoulder, beside the figure and
- * under the name, so that it stands out at a glance. `out` is how far the hook reaches at size 1.
+ * under the name, so that it stands out at a glance.
  */
-const SHOULDER = { x: 19, y: -76, size: 1.35, out: 0.225 * 113 };
+const SHOULDER = { x: 19, y: -76, size: 1.35 };
+/** The same of an elite: `up` of its height. */
+const ELITE_SHOULDER = { x: 29, up: 0.7, size: 1.4 };
 /** The first of the three in the picture, about its own middle. */
 const ONE_BUBBLE: readonly Shape[] = BUBBLES.slice(0, 3).map(({ color, points }) => ({
   color,
@@ -126,13 +130,8 @@ export class PlightView {
         this.burr(g, i, x + dx, y + dy, size, Math.sin(time / 90 + i) * wild, depth),
       );
     } else if (ailment === Ailment.Snuffed) {
-      const { size } = SHOULDER;
-      const hook = { x: x + SHOULDER.x, y: y + SHOULDER.y };
-      const end = hook.x + SHOULDER.out * size;
-      if (this.lamp(end, hook.y, size, depth, time)) {
-        this.things.put("lampHook", hook.x, hook.y, { depth: depth + 0.0004, size });
-        smoke(g, end, hook.y + 14, time, 0xe0dcea, 40);
-      } else smoke(g, x + 12, y - 62, time, 0xc8c4d4);
+      if (!this.lamp(g, x + SHOULDER.x, y + SHOULDER.y, SHOULDER.size, depth, time))
+        smoke(g, x + 12, y - 62, time, 0xc8c4d4);
     } else if (ailment === Ailment.Poisoned) {
       for (let i = 0; i < 7; i++) {
         const t = (time / 1400 + i / 7) % 1;
@@ -166,11 +165,21 @@ export class PlightView {
     }
   }
 
-  /** Swings from its chain. False while its picture is not there. */
-  private lamp(x: number, y: number, size: number, depth: number, time: number): boolean {
+  /** Swings, smoking, from a hook that starts at a shoulder. False while its picture is not there. */
+  private lamp(
+    g: Graphics,
+    x: number,
+    y: number,
+    size: number,
+    depth: number,
+    time: number,
+  ): boolean {
     if (!this.things.ready) return false;
+    const end = x + HOOK_OUT * size;
     const turn = isCalm() ? 0 : Math.sin(time / 400) * 0.18;
-    this.things.put("deadLamp", x, y, { depth: depth + 0.0003, turn, size });
+    this.things.put("deadLamp", end, y, { depth: depth + 0.0003, turn, size });
+    this.things.put("lampHook", x, y, { depth: depth + 0.0004, size });
+    smoke(g, end, y + 14, time, 0xe0dcea, 40);
     return true;
   }
 
@@ -195,13 +204,13 @@ export class PlightView {
         this.burr(g, i, x + dx * 1.5, y + up, s * size, turn, depth);
       }
     } else if (carried === Ailment.Snuffed) {
+      const { x: aside, up, size } = ELITE_SHOULDER;
+      if (this.lamp(g, x + aside, y - height * up, size, depth, time)) return;
       const side = x + 24;
-      if (!this.lamp(side, y - height * 0.74, 1.4, depth, time)) {
-        g.lineStyle(2, 0x3a2a14, 1);
-        g.lineBetween(side - 8, y - height * 0.7, side, y - height * 0.62);
-        const swing = Math.sin(time / 400) * 0.18;
-        draw(g, DEAD_LAMP, side, y - height * 0.62 + 12, 13, swing);
-      }
+      g.lineStyle(2, 0x3a2a14, 1);
+      g.lineBetween(side - 8, y - height * 0.7, side, y - height * 0.62);
+      const swing = Math.sin(time / 400) * 0.18;
+      draw(g, DEAD_LAMP, side, y - height * 0.62 + 12, 13, swing);
       smoke(g, side, y - height * 0.62, time, 0xb4b0c0, 30);
     }
   }

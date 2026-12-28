@@ -29,9 +29,11 @@ const EMBER_CORE = 0xffe08a;
 /** A coal is brighter than the hall it lies in, and this large. */
 const COAL_LIGHT = 0xd8d0cc;
 const COAL_SIZE = 1.45;
+/** One that is carried is smaller, and so is its fire: it stays under the chin. */
+const HELD = { coal: 1.15, fire: 0.6 };
 const COALS = 2;
-/** Screen pixels over the feet at which a hero holds one: in the hands, clear of face and name. */
-const HANDS = 44;
+/** Screen pixels over the feet at which a hero holds one: in the hands. */
+const HANDS = 32;
 const SHIELD = 0xa8d8ff;
 
 /** Of a coal: how far aside in screen pixels, how high, and the colour. */
@@ -119,7 +121,7 @@ export class HallRenderer {
     for (const hero of heroes) {
       if (!hall.hands.includes(hero.slot)) continue;
       const at = toScreen(hero.x, hero.y);
-      this.ember({ x: at.x, y: at.y - HANDS }, hero.slot, time);
+      this.ember({ x: at.x, y: at.y - HANDS }, hero.slot, time, HELD);
     }
     this.coals.done();
     if (hall.until === 0 && king) {
@@ -166,10 +168,15 @@ export class HallRenderer {
   }
 
   /** A burning coal, on the floor or in somebody's hands. `id` tells its picture. */
-  private ember({ x, y }: Point, id: number, time: number): void {
+  private ember(
+    { x, y }: Point,
+    id: number,
+    time: number,
+    { coal, fire } = { coal: COAL_SIZE, fire: 1 },
+  ): void {
     const flicker = isCalm() ? 1 : 1 + 0.15 * Math.sin(time / 70 + x);
     this.air.fillStyle(EMBER, 0.3);
-    this.air.fillCircle(x, y - 10, (this.coals.ready ? 24 : 18) * flicker);
+    this.air.fillCircle(x, y - 10, (this.coals.ready ? 24 * Math.sqrt(fire) : 18) * flicker);
     if (this.coals.ready) {
       // Tongues of flame behind it, each at its own pace.
       for (const [side, high, color] of FLAMES) {
@@ -182,10 +189,10 @@ export class HallRenderer {
           x + side + 5,
           y - 13,
           x + side * 0.7 + lean,
-          y - 13 - high * lick,
+          y - 13 - high * fire * lick,
         );
       }
-      const look = { depth: AIR_DEPTH + 0.01, size: COAL_SIZE };
+      const look = { depth: AIR_DEPTH + 0.01, size: coal };
       this.coals.put(`coal${id % COALS}`, x, y, look);
       return;
     }

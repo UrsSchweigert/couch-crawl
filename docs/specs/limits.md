@@ -69,7 +69,7 @@ The game always has `atlas` (what every floor uses), `living` (small plants and 
 | Of that, the things of the King's Staff (`staff1` to `staff9`, #74 to #76), only with that quest on, one page at a time, that of the floor the party is on; not in the 462 | under 2 MiB each (3.5 for one page until #75), under 0.12 MB of download each | 1.1 to 1.9 MiB, 0.05 to 0.10 MB; all nine 0.65 MB |
 | Of that, the shrine page (`shrines`, #83), on floors with a shrine; not in the 462 | under 1.5 MiB, under 0.2 MB of download | 1.3 MiB, 0.08 MB |
 | Of that, the Supper bell (`bell`), on floor 3 only; not in the 462 | under 1.5 MiB, under 0.1 MB of download | 1.2 MiB, 0.08 MB |
-| Of that, the small things (`smalls`: burrs, the dead lamp, the net, arrows, coals, what fiends spit, the chest with gear), on every floor, loaded after the start; not in the 462 | under 1.5 MiB, under 0.12 MB of download | 1.5 MiB, 0.12 MB |
+| Of that, the small things (`smalls`: burrs, the dead lamp, the net, arrows, coals, what fiends spit, the chest with gear), on every floor, loaded after the start as soon as the first floor's own pages are in; not in the 462 | under 1.5 MiB, under 0.12 MB of download | 1.5 MiB, 0.12 MB |
 | Of that, the things of a place's secrets (`secrets-...`, #78), one page at a time on floors 1 to 9; not in the 462 | under 3 MiB, under 0.3 MB of download | 2.9 MiB, 0.25 MB |
 | Of that, the ghost of a kick-off's host (`hostghost`), only with a host; not in the 462 | | 2 MiB, 0.1 MB |
 | Of that, the village (`village`, #94), on floor 0 only and never kept for another floor; loaded after the start download, under the loading screen | under 2 MB of download | 30 MiB, 1.1 MB |

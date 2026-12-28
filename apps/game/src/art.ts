@@ -361,12 +361,14 @@ export function loadFloor(
         .slice(0, 1)
         .every((key) => hasPage(scene, key)),
   );
+  // Then the small things, so that no fight starts with the drawn ones (smalls.ts).
+  if (!loading) request(scene, [SMALLS_PAGE]);
   clearInterval(neighbours);
   // Goes on all the time: a page that did not arrive is asked for again here.
   neighbours = setInterval(() => {
     dropUnworn();
     if (loading) return;
-    const page = kept.find((key) => !asked.has(key));
+    const page = [SMALLS_PAGE, ...kept].find((key) => !asked.has(key));
     if (page) request(scene, [page]);
     else fetchNear(level);
   }, NEXT_PAGE_MS);

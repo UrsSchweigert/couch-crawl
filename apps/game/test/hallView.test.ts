@@ -20,6 +20,7 @@ vi.mock("../src/smalls", () => ({
 }));
 
 const circles: number[][] = [];
+const flames: number[][] = [];
 const graphics: unknown = new Proxy(
   {},
   {
@@ -27,6 +28,7 @@ const graphics: unknown = new Proxy(
       (_, name) =>
       (...to: number[]) => {
         if (name === "fillCircle") circles.push(to);
+        if (name === "fillTriangle") flames.push(to);
         return graphics;
       },
   },
@@ -44,6 +46,7 @@ describe("the embers of the King's hall", () => {
   beforeEach(() => {
     put.mockClear();
     circles.length = 0;
+    flames.length = 0;
     there = true;
   });
 
@@ -55,10 +58,18 @@ describe("the embers of the King's hall", () => {
       [lying.x, lying.y],
       [held.x, expect.any(Number)],
     ]);
-    // Under the name, which is 108 over the feet, flames and all.
     const over = held.y - put.mock.calls[1]![2];
-    expect(over).toBeGreaterThan(30);
+    expect(over).toBeGreaterThan(20);
     expect(over).toBeLessThan(50);
+  });
+
+  it("burn below the chin of whoever carries one", () => {
+    const view = new HallRenderer(scene, () => true);
+    for (let time = 0; time < 2000; time += 16)
+      view.draw(room, hall({ hands: [2] }), [hero], undefined, time);
+    const feet = toScreen(hero.x, hero.y).y;
+    // The sixth number is how high the tip is; a hero is about 105 high.
+    expect(Math.max(...flames.map((flame) => feet - flame[5]!))).toBeLessThan(74);
   });
 
   it("ask for names over them, only while there are any", () => {
