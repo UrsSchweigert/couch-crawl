@@ -63,6 +63,49 @@ def lamp_hook():
 JOBS += [*[(f"burr{k}", lambda k=k: burr(3 + 4 * k)) for k in range(3)], ("deadLamp", dead_lamp), ("lampHook", lamp_hook)]
 
 
+# ---------------------------------------------------------------- the Ranger
+NET_WIDE = 1.2  # radius of the net in here: the game makes it as wide as it holds
+HEMP, HEMP_DARK = (0.165, 0.102, 0.050), (0.060, 0.036, 0.020)
+
+
+def net():
+    """Lies flat; its rim is the edge of what it holds. Knots where the ropes cross, iron hooks through the
+    rim with their points in the floor."""
+    rng = random.Random(7)
+    step = NET_WIDE / 4
+    lie = lambda x, y: 0.012 + 0.010 * mnoise.noise(Vector((x * 5, y * 5, 2)))
+    for k in range(-3, 4):
+        off = k * step + rng.uniform(-0.01, 0.01)
+        half = math.sqrt(NET_WIDE ** 2 - off * off)
+        for flip in (0, 1):
+            points = []
+            for i in range(25):
+                s = -half + 2 * half * i / 24
+                w = off + 0.016 * mnoise.noise(Vector((s * 2.3, k * 3.1, flip * 9 + 1))) * (1 - abs(s) / half)
+                x, y = (w, s) if flip else (s, w)
+                points.append((x, y, lie(x, y) + 0.008 * flip))
+            rope(points, 0.0135, HEMP, WOVEN_ROPE, turns=26, seed=k + 9 * flip)
+    for i in range(-3, 4):
+        for j in range(-3, 4):
+            if math.hypot(i, j) * step < NET_WIDE - 0.06:
+                orb(0.028, (i * step, j * step, 0.020), HEMP_DARK, WOVEN_ROPE, (1, 1, 0.6), i * 7 + j, 0.006)
+    rope([(NET_WIDE * math.cos(a), NET_WIDE * math.sin(a), 0.020) for a in (2 * math.pi * i / 96 for i in range(97))],
+         0.024, HEMP, WOVEN_ROPE, turns=60, seed=2)
+    for i in range(10):
+        a = 2 * math.pi * i / 10
+        out, side = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+        up = Vector((0, 0, 1))
+        at = out * NET_WIDE
+        dress(ring(at + up * 0.030, 0.036, 0.011, BLACK_IRON, rot=(math.pi / 2, 0, a)), WROUGHT, BLACK_IRON)
+        shank = curve([at - out * 0.02 + up * 0.05, at + out * 0.05 + up * 0.105, at + out * 0.115 + side * 0.01 + up * 0.075, at + out * 0.125 + side * 0.02 - up * 0.01], 12)
+        pipe(shank, lambda t: 0.019 - 0.012 * t, (0.17, 0.165, 0.20), WROUGHT, seg=7, seed=i)
+        spike(at + out * 0.10 + up * 0.09, at + out * 0.058 + side * 0.03 + up * 0.045, 0.011, (0.30, 0.29, 0.33), WROUGHT, i, tip=0.002, seg=5)
+
+
+WOVEN_ROPE = painted("hemp", 60, None, 0.75, 1.25, 1.6, 0.40, 0.0, 0.25, (1.0, 0.95, 0.85))
+JOBS += [("net", net)]
+
+
 def render_entry(entry, out, only):
     scene.render.use_persistent_data = False
     pictures(JOBS, out, only, entry["samples"])

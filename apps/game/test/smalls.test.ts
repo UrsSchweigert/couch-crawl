@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import type Phaser from "phaser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NET_RADIUS } from "../src/missiles";
 import { SMALLS_PAGE, atlasPages } from "../src/pages";
 import { BURRS } from "../src/plightView";
 import { Smalls } from "../src/smalls";
+import { toScreen } from "../src/view";
 
 const shown: Record<string, unknown>[] = [];
 let there = false;
@@ -24,10 +26,10 @@ vi.mock("../src/art", () => ({
   },
 }));
 
-const frames = Object.keys(
-  JSON.parse(readFileSync(new URL("../public/assets/atlas/smalls.json", import.meta.url), "utf8"))
-    .frames,
-);
+const page = JSON.parse(
+  readFileSync(new URL("../public/assets/atlas/smalls.json", import.meta.url), "utf8"),
+) as { frames: Record<string, { sourceSize: { w: number }; spriteSourceSize: { w: number } }> };
+const frames = Object.keys(page.frames);
 const numbered = (name: string, count: number): string[] =>
   Array.from({ length: count }, (_, i) => `${name}${i}`);
 
@@ -38,7 +40,17 @@ describe("the small things", () => {
   });
 
   it("have a picture each, and none that nothing shows", () => {
-    expect(frames.sort()).toEqual([...numbered("burr", BURRS), "deadLamp", "lampHook"].sort());
+    expect(frames.sort()).toEqual(
+      [...numbered("burr", BURRS), "deadLamp", "lampHook", "net"].sort(),
+    );
+  });
+
+  it("draw the net as wide as it holds: its hooks reach over the rim, by less than an eighth", () => {
+    const { sourceSize, spriteSourceSize } = page.frames["net"]!;
+    const wide = (spriteSourceSize.w / sourceSize.w) * 320; // at size 1, on the canvas of a sprite
+    const rim = toScreen(NET_RADIUS, 0).x * Math.SQRT2; // half as wide on the screen
+    expect(wide / 2 / rim).toBeGreaterThan(1);
+    expect(wide / 2 / rim).toBeLessThan(1.125);
   });
 
   it("come after the start, once a floor is there", () => {

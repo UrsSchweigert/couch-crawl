@@ -10,6 +10,7 @@ import { fit, sprite } from "./art";
 import { around, castWindow } from "./effectsBrush";
 import { COLORS } from "./effectsColors";
 import { HEALING_GLASS } from "./roseWindow";
+import { Smalls } from "./smalls";
 import { toScreen } from "./view";
 import { weaponColors } from "./weaponColors";
 
@@ -41,6 +42,8 @@ const LIGHTNING = { main: COLORS.light, deep: 0x3a6cff };
 /** The share of its time that is left once a net is tight, and the hooks that hold it. */
 const SNAPPED = 0.95;
 const HOOKS = 10;
+/** The world radius of the rendered net at size 1: 1.2 units in Blender, 40 world units each. */
+export const NET_RADIUS = 1.2 * 40;
 /** The picture of a patch, and the world units it was painted for. */
 const PATCH_PAGE = "moss";
 const PATCH_RADIUS = 40;
@@ -53,12 +56,14 @@ export class MissileRenderer {
   private readonly glow: Phaser.GameObjects.Graphics;
   /** The same, on the floor. */
   private readonly cast: Phaser.GameObjects.Graphics;
+  private readonly things: Smalls;
   private readonly patches: Phaser.GameObjects.Image[] = [];
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly lit: () => boolean,
   ) {
+    this.things = new Smalls(scene, lit);
     this.floor = scene.add.graphics().setDepth(MISSILE_FLOOR_DEPTH);
     this.cast = scene.add
       .graphics()
@@ -85,6 +90,7 @@ export class MissileRenderer {
       else if (missile.kind === Missile.Net) this.net(missile);
       else if (missile.kind === Missile.Patch) this.patch(missile, time, patches++);
     }
+    this.things.done();
   }
 
   /** Where a point `back` world units behind the missile is on the screen. */
@@ -221,7 +227,7 @@ export class MissileRenderer {
     }
   }
 
-  /** A rope net that snaps tight and is held by iron hooks. */
+  /** The rope net that snaps tight and is held by iron hooks. */
   private net(m: MissileView): void {
     const alpha = Math.min(m.left * 5, 1);
     const slack = Math.max(0, (m.left - SNAPPED) / (1 - SNAPPED));
@@ -235,6 +241,13 @@ export class MissileRenderer {
     };
     g.fillStyle(COLORS.smoke, 0.3 * alpha);
     g.fillPoints(ring(m, radius), true);
+    if (this.things.ready) {
+      // The rope of its rim is the edge of what it holds.
+      const at = toScreen(m.x, m.y);
+      const look = { depth: MISSILE_FLOOR_DEPTH + 0.005, size: radius / NET_RADIUS, alpha };
+      this.things.put("net", at.x, at.y, look);
+      return;
+    }
     rope(() => {
       for (let offset = 20 - radius; offset < radius; offset += 20) {
         const half = Math.sqrt(radius * radius - offset * offset);
