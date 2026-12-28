@@ -276,6 +276,59 @@ describe("the thank-you for a testimonial", () => {
     });
   }
 
+  describe("whose mail did not go out keeps the chosen address no longer than its discount", () => {
+    /** A discount for `OTHER` of which the lead has not been told. */
+    async function untoldOne() {
+      await service.open();
+      const one = await ready();
+      await one.send(WORDS);
+      service.mailDown = true;
+      const { until } = (await one.give(OTHER)).body as { until: string };
+      service.mailDown = false;
+      return until;
+    }
+    const untold = () =>
+      service.database.atomically((tx) =>
+        tx.accounts().flatMap((a) => (a.untold ? [a.untold] : [])),
+      );
+
+    it("when the operator removes it, but not with their own discount", async () => {
+      const until = await untoldOne();
+      await enter(OTHER, 10);
+      const remove = (thanks: boolean) =>
+        service.asOperator("PUT", "/operator/discounts", { email: OTHER, remove: true, thanks });
+      await remove(false);
+      expect(await untold()).toEqual([{ to: OTHER, until }]);
+      await remove(true);
+      expect(await untold()).toEqual([]);
+      expect(service.database.dump()).not.toContain(OTHER);
+    });
+
+    it("when the person deletes their account", async () => {
+      await untoldOne();
+      const token = await service.signIn(OTHER);
+      expect(await untold()).toHaveLength(1);
+      expect((await service.ask("DELETE", "/account", undefined, token)).status).toBe(204);
+      expect(await untold()).toEqual([]);
+    });
+
+    it("when its time is over", async () => {
+      const until = await untoldOne();
+      const prune = (days: number) =>
+        service.database.atomically((tx) => {
+          // Held by something of its own, or the account itself would be forgotten.
+          tx.putToken("a", { email: LEAD, expires: START + 999 * DAY });
+          tx.prune(Date.parse(until) + days * DAY);
+        });
+      await prune(30);
+      expect(await untold()).toHaveLength(1);
+      await prune(32);
+      expect(await service.database.atomically((tx) => tx.account(LEAD))).toBeDefined();
+      expect(await untold()).toEqual([]);
+      expect(service.database.dump()).not.toContain(OTHER);
+    });
+  });
+
   it("never adds up: the larger one that is valid counts", async () => {
     await service.open();
     const one = await ready();

@@ -51,7 +51,10 @@ export interface Account {
   offered?: number;
   /** When they chose the address that got it: once. Not which one. */
   gifted?: number;
-  /** What the mail that confirms it has to say, while it is not known to have gone out. */
+  /**
+   * What the mail that confirms it has to say, while it is not known to have gone out. It goes with
+   * the discount: the address is somebody else's, perhaps.
+   */
   untold?: { to: string; until: string };
 }
 
@@ -644,6 +647,13 @@ function forgetOld(data: Data, now: number): void {
   }
 }
 
+/** The thank-you of that address is gone: nobody has to be told of it, and nothing keeps the address. */
+function forgetUntold(data: Data, to: string): void {
+  for (const account of data.accounts.values()) {
+    if (account.untold?.to === to) delete account.untold;
+  }
+}
+
 /** Money that has gone back, once nothing is left that it was for. */
 function forgetRefunds(data: Data): void {
   for (const { booking, done } of data.refunds.values()) {
@@ -753,6 +763,7 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
       for (const which of thanks === undefined ? [false, true] : [thanks]) {
         data.discounts.delete(discountKey(email, which));
       }
+      if (thanks !== false) forgetUntold(data, email);
     },
     feedback: () => copy([...data.feedback.values()]),
     putFeedback: (entry) => void data.feedback.set(entry.id, copy(entry)),
@@ -795,8 +806,10 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
         if (start + TEST_SESSION_MS <= now) data.tests.delete(id);
       }
       const ended = germanDayAfter(now, -DISCOUNT_KEPT_DAYS);
-      for (const [key, { until }] of data.discounts) {
-        if (until && until < ended) data.discounts.delete(key);
+      for (const [key, { email, until, thanks }] of data.discounts) {
+        if (!until || until >= ended) continue;
+        data.discounts.delete(key);
+        if (thanks) forgetUntold(data, email);
       }
       for (const { id, at } of data.feedback.values()) {
         if (at < now - FEEDBACK_DAYS * DAY) data.feedback.delete(id);
