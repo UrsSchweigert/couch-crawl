@@ -186,6 +186,11 @@ test("a button works with a finger on the floor, and the game waits while uprigh
   browserName,
 }) => {
   test.skip(browserName !== "chromium", "two fingers need Chromium's own tools");
+  // As on an iPhone, which has no full screen: there alone can a phone be turned upright during a
+  // run, and a window in full screen cannot be resized by the test.
+  await page.addInitScript(() => {
+    Element.prototype.requestFullscreen = () => Promise.reject(new Error("no full screen"));
+  });
   await begin(page, "?healers=0");
   const cdp = await context.newCDPSession(page);
   const walk = { x: 300, y: 270, id: 0 };
