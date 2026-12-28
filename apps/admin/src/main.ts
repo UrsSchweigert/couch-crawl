@@ -5,7 +5,7 @@
 import { MAX_PLAYERS } from "@couch-crawl/protocol";
 import { gameServer, isHosted, startUrl } from "./config";
 import { CreateError, createSession, type Owned } from "./create";
-import { forgetInvited, sendInvitations } from "./invitations";
+import { forgetInvited, sendInvitations, watchInvited } from "./invitations";
 import { plaque } from "./look";
 import { mountSession } from "./session/screens";
 
@@ -137,4 +137,5 @@ create.onclick = async () => {
 
 // Accounts run only on this computer so far, or where the build names a service for them.
 byId("account-link").hidden = isHosted() && !import.meta.env.VITE_ACCOUNT_URL;
+watchInvited();
 show();

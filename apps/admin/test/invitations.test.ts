@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { keepInvited, loadInvited, resend, sendInvitations } from "../src/invitations";
+import {
+  forgetOver,
+  invitedUntil,
+  keepInvited,
+  loadInvited,
+  resend,
+  sendInvitations,
+} from "../src/invitations";
 
 const PLAYERS = [
   { name: "Anna", address: "anna@example.com" },
@@ -89,6 +96,69 @@ describe("sending the link again", () => {
     expect(loadInvited(kept, "ABCDEFGH").players).toEqual([renamed, PLAYERS[1]]);
     expect(loadInvited(kept, "OTHERONE").players).toEqual([]);
     expect(loadInvited(kept, "ABCDEFGH").players).toEqual([]);
+  });
+
+  const HOUR = 60 * 60 * 1000;
+  const NOW = Date.parse("2027-03-10T10:00:00Z");
+  const invite = (kept: ReturnType<typeof store>, endsAt?: number) => {
+    const none = loadInvited(kept, "ABCDEFGH", NOW);
+    const known = invitedUntil(kept, none, { endsAt, over: false }, NOW);
+    return keepInvited(kept, known, "Urs", PLAYERS, ["sent", "sent"], NOW);
+  };
+  const left = (kept: ReturnType<typeof store>): string | null => kept.getItem("cc.lead.invited");
+
+  it("deletes the list on the next page after the session", () => {
+    const kept = store();
+    invite(kept, NOW + HOUR);
+    forgetOver(kept, NOW + HOUR - 1);
+    expect(loadInvited(kept, "ABCDEFGH", NOW + HOUR - 1).players).toEqual(PLAYERS);
+    forgetOver(kept, NOW + HOUR);
+    expect(left(kept)).toBeNull();
+  });
+
+  it("does not wait for ever where the server has not said when the session ends", () => {
+    const kept = store();
+    const invited = invite(kept);
+    forgetOver(kept, NOW + 4 * HOUR - 1);
+    expect(left(kept)).not.toBeNull();
+    // Once it is started the end is known.
+    invitedUntil(kept, invited, { endsAt: NOW + 5 * HOUR, over: false }, NOW + HOUR);
+    forgetOver(kept, NOW + 5 * HOUR - 1);
+    expect(left(kept)).not.toBeNull();
+    forgetOver(kept, NOW + 5 * HOUR);
+    expect(left(kept)).toBeNull();
+  });
+
+  it("deletes the list at once when the session has ended before its time", () => {
+    const kept = store();
+    const invited = invite(kept, NOW + HOUR);
+    expect(invitedUntil(kept, invited, { endsAt: NOW + HOUR, over: false }, NOW)).toBe(invited);
+    const none = invitedUntil(kept, invited, { endsAt: NOW + HOUR, over: true }, NOW);
+    expect(none.players).toEqual([]);
+    expect(left(kept)).toBeNull();
+  });
+
+  it("deletes at the end what another tab has kept of this session, but no other session's", () => {
+    const kept = store();
+    const end = { endsAt: NOW + HOUR, over: true };
+    invite(kept, NOW + HOUR);
+    invitedUntil(kept, { code: "OTHER", from: "", players: [] }, end, NOW);
+    expect(left(kept)).not.toBeNull();
+    invitedUntil(kept, { code: "ABCDEFGH", from: "", players: [] }, end, NOW);
+    expect(left(kept)).toBeNull();
+  });
+
+  it("deletes a list from before that does not say when its session ends, or is not readable", () => {
+    for (const old of [
+      JSON.stringify({ code: "ABCDEFGH", from: "Urs", players: PLAYERS }),
+      "{",
+      "null",
+    ]) {
+      const kept = store();
+      kept.setItem("cc.lead.invited", old);
+      forgetOver(kept, NOW);
+      expect(left(kept)).toBeNull();
+    }
   });
 
   it("sends in requests the server takes and stops at its limit", async () => {

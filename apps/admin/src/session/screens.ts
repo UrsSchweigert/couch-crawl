@@ -128,7 +128,7 @@ export function mountSession(page: SessionPage): void {
   const switches = element("div", "", "stage");
   const invitations = element("section", "", "panel");
   invitations.id = "invitations";
-  mountInvitations(
+  const tellEnd = mountInvitations(
     invitations,
     page.invite.send,
     page.code,
@@ -636,6 +636,8 @@ export function mountSession(page: SessionPage): void {
     if (!lead.client) return;
     const { client } = lead;
     const { status } = client;
+    const ended = status === "ready" ? client.phase === "ended" : lead.over || lead.gone;
+    if (status === "ready" || ended) tellEnd({ endsAt: client.endsAt, over: ended });
     const screen = screenNow();
     drawBar(status === "ready" ? screen : "");
     const ready = status === "ready";

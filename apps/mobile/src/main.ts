@@ -57,7 +57,7 @@ import {
 } from "../../admin/src/account/words";
 import { Backoff } from "../../admin/src/backoff";
 import { accountServer, gameServer } from "../../admin/src/config";
-import { sendInvitations } from "../../admin/src/invitations";
+import { sendInvitations, watchInvited } from "../../admin/src/invitations";
 import { Loading, SERVER_STARTS_FOR_LEAD, type Wait } from "../../admin/src/loading";
 import { box, line, plaque } from "../../admin/src/look";
 import { askSession } from "../../admin/src/ready";
@@ -501,6 +501,7 @@ async function enter(): Promise<void> {
     "browser on a computer. If you lead that session with another address, sign in with that one.";
 }
 
+watchInvited();
 wireSignIn({ api, show, act, enter, problem });
 
 byId<HTMLFormElement>("move-form").onsubmit = (event) => {

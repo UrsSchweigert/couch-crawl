@@ -18,7 +18,7 @@ import {
   type Size,
 } from "@couch-crawl/protocol";
 import { NEW_SITE, accountServer, gameServer } from "../config";
-import { sendInvitations } from "../invitations";
+import { sendInvitations, watchInvited } from "../invitations";
 import { box, fillPlaque, line } from "../look";
 import { goTo, onScreen, replaceBy, screenNow } from "../route";
 import { icon } from "../session/icons";
@@ -809,6 +809,7 @@ async function enter(): Promise<void> {
   else await load();
 }
 
+watchInvited();
 wireSignIn({ api, show, act, enter, problem });
 
 form.onsubmit = (event) => {

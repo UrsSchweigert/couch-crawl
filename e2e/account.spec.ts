@@ -329,6 +329,21 @@ for (const [size, viewport] of [
     const running = lead.locator("#bookings > li", { hasText: "Free trial" });
     await expect(running).toContainText("Your booked time is running");
     await shot(lead, `${size}-5-running`);
+    // Whom a mail went to: a list whose session is over goes with the next page, this one's stays.
+    const code = new URL(link).searchParams.get("code")!;
+    const invited = () => lead.evaluate(() => localStorage.getItem("cc.lead.invited"));
+    const keep = (of: string, ends: number) =>
+      lead.evaluate(
+        (list) => localStorage.setItem("cc.lead.invited", list),
+        JSON.stringify({
+          ...{ code: of, ends, from: "Urs" },
+          players: [{ name: "Eve", address: "eve@example.test" }],
+        }),
+      );
+    await keep("OLDONE", Date.now() - 1000);
+    await lead.reload();
+    await expect.poll(invited).toBeNull();
+    await keep(code, Date.now() + 60 * 60_000);
     await running.getByRole("link", { name: "Open the session" }).click();
     const controls = lead.locator("#session .screens");
     const tab = (name: string) =>
@@ -343,6 +358,7 @@ for (const [size, viewport] of [
     await controls.getByRole("button", { name: "Link and invitations" }).click();
     await lead.reload();
     await expect(lead.locator("#invitations")).toContainText("Invite by email");
+    await expect(lead.locator("#invitations")).toContainText("Eve, eve@example.test");
     await fits(lead);
     await lead.goBack();
     await expect(controls.getByRole("heading").first()).toHaveText("Setup");
@@ -393,6 +409,8 @@ for (const [size, viewport] of [
     await lead.getByRole("button", { name: "End session" }).click();
     await lead.getByRole("button", { name: "End my booking" }).click();
     await expect(player.locator("#summary")).toContainText("The session has ended");
+    await expect.poll(invited).toBeNull();
+    await expect(lead.locator("#invitations")).not.toContainText("Eve");
     await shot(player, `${size}-9-ended`);
     // Behind the awards the game is hardly drawn any more, but still follows the window.
     await expect.poll(() => drawn(player), { intervals: [0] }).toBeLessThanOrEqual(5);

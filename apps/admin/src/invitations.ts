@@ -1,6 +1,7 @@
 /**
  * Invitation mails: the team lead enters names and addresses, the server sends and keeps none of
- * them. Whom a mail went to is kept in this browser, for the session of that link, so that it can
+ * them. Whom a mail went to is kept in this browser until the session of that link is over (at the
+ * latest the lead's next page after that deletes it), so that it can
  * be sent again.
  */
 import {
@@ -81,23 +82,60 @@ const WORDS: Record<InviteOutcome, string> = {
 
 const INVITED_KEY = "cc.lead.invited";
 
+/** No session is longer. For one whose end the server has not said yet: it was not started. */
+const LONGEST_MS = 4 * 60 * 60 * 1000;
+const LOOK_MS = 60_000;
+
 export interface Invited {
   /** The session whose link they were sent. */
   code: string;
+  /** When that session is over; always there in what is stored. */
+  ends?: number | undefined;
   from: string;
   players: Invitee[];
 }
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-/** Those invited to this session. A list of another session is thrown away. */
-export function loadInvited(store: Store, code: string): Invited {
+function stored(store: Store): Invited | undefined {
   try {
-    const kept = JSON.parse(store.getItem(INVITED_KEY) ?? "null") as Invited | null;
-    if (kept?.code === code && Array.isArray(kept.players)) return kept;
+    return (JSON.parse(store.getItem(INVITED_KEY) ?? "null") as Invited | null) ?? undefined;
   } catch {
     // Unreadable: as good as none.
+    return undefined;
   }
+}
+
+/**
+ * Deletes the list if its session is over. Also one that does not say when that is: it is from
+ * before 2026-12-28, or not ours.
+ */
+export function forgetOver(store: Store, now = Date.now()): void {
+  if (store.getItem(INVITED_KEY) === null) return;
+  const ends = stored(store)?.ends;
+  if (typeof ends !== "number" || ends <= now) store.removeItem(INVITED_KEY);
+}
+
+/** For every page of the lead: at once, and as long as it is open. */
+export function watchInvited(): void {
+  const look = (): void => {
+    try {
+      forgetOver(localStorage);
+    } catch {
+      // Storage blocked: nothing is kept either.
+    }
+  };
+  look();
+  setInterval(look, LOOK_MS);
+  // Timers stand still in a phone's pocket.
+  document.addEventListener("visibilitychange", look);
+}
+
+/** Those invited to this session. A list of another session is thrown away. */
+export function loadInvited(store: Store, code: string, now = Date.now()): Invited {
+  forgetOver(store, now);
+  const kept = stored(store);
+  if (kept?.code === code && Array.isArray(kept.players)) return kept;
   store.removeItem(INVITED_KEY);
   return { code, from: "", players: [] };
 }
@@ -109,17 +147,47 @@ export function keepInvited(
   from: string,
   players: Invitee[],
   results: InviteOutcome[],
+  now = Date.now(),
 ): Invited {
   const reached = players.filter((_, i) => results[i] === "sent" || results[i] === "unsure");
   if (reached.length === 0) return invited;
   const same = (a: Invitee, b: Invitee) => a.address.toLowerCase() === b.address.toLowerCase();
   const others = invited.players.filter((old) => !reached.some((p) => same(p, old)));
-  const next = { code: invited.code, from, players: [...others, ...reached] };
+  const ends = invited.ends ?? now + LONGEST_MS;
+  const next = { code: invited.code, ends, from, players: [...others, ...reached] };
   store.setItem(INVITED_KEY, JSON.stringify(next));
   return next;
 }
 
 export const forgetInvited = (store: Store): void => store.removeItem(INVITED_KEY);
+
+/** What the server says of the session: when its time is up, and whether it is over already. */
+export interface SessionEnd {
+  endsAt: number | undefined;
+  over: boolean;
+}
+
+/** The server tells the seconds left, so the same end differs a little each time. */
+const SAME_END_MS = 5000;
+
+/** The list after such news, stored if it has changed. */
+export function invitedUntil(
+  store: Store,
+  invited: Invited,
+  { endsAt, over }: SessionEnd,
+  now = Date.now(),
+): Invited {
+  if (over || (endsAt !== undefined && endsAt <= now)) {
+    // Another tab may have stored it, or the list of the next session.
+    if (stored(store)?.code === invited.code) forgetInvited(store);
+    if (invited.players.length === 0) return invited;
+    return { code: invited.code, from: "", players: [] };
+  }
+  if (endsAt === undefined || Math.abs(endsAt - (invited.ends ?? 0)) < SAME_END_MS) return invited;
+  const next = { ...invited, ends: endsAt };
+  if (next.players.length > 0) store.setItem(INVITED_KEY, JSON.stringify(next));
+  return next;
+}
 
 /** The server takes so many in one request. */
 export async function resend(
@@ -149,7 +217,7 @@ const lines = (players: Invitee[]): string =>
 const UNBOOKED =
   "Send it shortly before you play: the link stops working when nobody has played for 30 minutes.";
 
-/** Everything entered is shown as text, never as HTML. */
+/** Everything entered is shown as text, never as HTML. Returns what takes news of the session's end. */
 export function mountInvitations(
   root: HTMLElement,
   send: (from: string, players: Invitee[]) => Promise<InviteAnswer>,
@@ -157,7 +225,7 @@ export function mountInvitations(
   store: Store = localStorage,
   /** How long the link of this session works. */
   lasts: string = UNBOOKED,
-): void {
+): (news: SessionEnd) => void {
   const element = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "") => {
     const node = document.createElement(tag);
     node.textContent = text;
@@ -185,6 +253,8 @@ export function mountInvitations(
   const again = element("div");
   /** While mails are on their way nothing else is sent. */
   let busy = false;
+  /** The session is over: an answer that still comes adds nobody. */
+  let over = false;
   let armed: ReturnType<typeof setTimeout> | undefined;
 
   const working = (on: boolean): void => {
@@ -262,8 +332,9 @@ export function mountInvitations(
         "server works out from the address. It keeps that number with the seat until the session " +
         "is over or the game server is started again. Whether you have muted or removed this link " +
         "it keeps until the booked time is over. With the shared link the same person can still join as a new player, " +
-        "unless you switch it off. This browser keeps those you invited, to " +
-        "send the same link again, until you forget them or create a new session.",
+        "unless you switch it off. This browser keeps those you invited, to send the same link " +
+        "again, until you forget them, open another session or this one is over. If no page of " +
+        "yours is open then, it deletes them when you next open your account page or the controls.",
     ),
   );
 
@@ -285,7 +356,7 @@ export function mountInvitations(
     working(false);
     if ("problem" in answer) {
       // They may have the mail: listed, so that the link can be sent again.
-      if (answer.problem === LOST) {
+      if (answer.problem === LOST && !over) {
         const unsure = players.map(() => "unsure" as const);
         invited = keepInvited(store, invited, from, players, unsure);
         showAgain();
@@ -293,7 +364,7 @@ export function mountInvitations(
       return say(answer.problem);
     }
     const { results } = answer;
-    invited = keepInvited(store, invited, from, players, results);
+    if (!over) invited = keepInvited(store, invited, from, players, results);
     showAgain();
     const shown = element("ul");
     shown.append(
@@ -310,5 +381,12 @@ export function mountInvitations(
         ),
       );
     }
+  };
+
+  return (news) => {
+    over = news.over;
+    const before = invited;
+    invited = invitedUntil(store, invited, news);
+    if (invited.players !== before.players) showAgain();
   };
 }
