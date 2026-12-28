@@ -2504,7 +2504,7 @@ class GameScene extends Phaser.Scene {
         // Without WebGL there is no tint, and untinted cloth would make all heroes alike.
         .setVisible(this.scenery.possible);
     this.gear.show(hero.slot, figure, hero.looks, pose, body);
-    const lifted = this.plights.bellShown || this.effects.hammerShown;
+    const lifted = this.plights.bellShown || this.effects.hammerShown || this.hall.embersShown;
     g.setDepth(labelDepth(depth - 0.5, lifted));
     this.plights.onHero(hero.ailment, feet.x, feet.y, depth, time);
     const help = hero.ailment ? this.helpProgress.of(hero.slot) : 0;

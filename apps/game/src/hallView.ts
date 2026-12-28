@@ -5,6 +5,7 @@ import { HeroClass, type HallState } from "@couch-crawl/protocol";
 import { PLATE_RADIUS, PlateLook, Puzzle, plateAt, type Point, type Room } from "@couch-crawl/sim";
 import { fit, sprite } from "./art";
 import { FONT } from "./fonts";
+import { Smalls } from "./smalls";
 import { toScreen } from "./view";
 
 /** Over the floor, under the healing circle and every warning. */
@@ -24,11 +25,29 @@ const PAINTED_RADIUS = 18.75;
 /** Never quite dark: what lies there has to be found. */
 const GLOW = 0x707080;
 const EMBER = 0xffa030;
+const EMBER_CORE = 0xffe08a;
+/** A coal is brighter than the hall it lies in, and this large. */
+const COAL_LIGHT = 0xd8d0cc;
+const COAL_SIZE = 1.45;
+const COALS = 2;
+/** Screen pixels over the feet at which a hero holds one: in the hands, clear of face and name. */
+const HANDS = 44;
 const SHIELD = 0xa8d8ff;
+
+/** Of a coal: how far aside in screen pixels, how high, and the colour. */
+const FLAMES = [
+  [-8, 20, EMBER],
+  [7, 23, EMBER],
+  [0, 34, EMBER],
+  [1, 22, EMBER_CORE],
+] as const;
 
 export class HallRenderer {
   private readonly floor: Phaser.GameObjects.Graphics;
   private readonly air: Phaser.GameObjects.Graphics;
+  /** Whether coals burn in the hall: names and bars are then drawn over them. */
+  embersShown = false;
+  private readonly coals: Smalls;
   private readonly labels: Phaser.GameObjects.Text[] = [];
   private readonly plates: Phaser.GameObjects.Image[] = [];
   private readonly bowls: Phaser.GameObjects.Image[] = [];
@@ -37,6 +56,7 @@ export class HallRenderer {
     private readonly scene: Phaser.Scene,
     private readonly lit: () => boolean,
   ) {
+    this.coals = new Smalls(scene, lit, COAL_LIGHT);
     this.floor = scene.add.graphics().setDepth(PLATE_DEPTH);
     this.air = scene.add.graphics().setDepth(AIR_DEPTH);
   }
@@ -50,10 +70,14 @@ export class HallRenderer {
   ): void {
     this.floor.clear();
     this.air.clear();
+    this.embersShown = !!hall && (hall.embers.length > 0 || hall.hands.length > 0);
     // Not `for of`: only plates with something to say have a label, so there are gaps in the list.
     this.labels.forEach((label) => label.setVisible(false));
     for (const image of [...this.plates, ...this.bowls]) image.setVisible(false);
-    if (!hall || !room.arena) return;
+    if (!hall || !room.arena) {
+      this.coals.done();
+      return;
+    }
     const painted = this.scene.textures.exists(PAGE);
     hall.plates.forEach(([spot, look, wants], i) => {
       const at = plateAt(room, spot);
@@ -91,12 +115,13 @@ export class HallRenderer {
       const middle = toScreen(at.x, at.y);
       label.setText(text).setPosition(middle.x, middle.y).setVisible(true);
     });
-    for (const [, x, y] of hall.embers) this.ember(toScreen(x, y), time);
+    for (const [id, x, y] of hall.embers) this.ember(toScreen(x, y), id, time);
     for (const hero of heroes) {
       if (!hall.hands.includes(hero.slot)) continue;
       const at = toScreen(hero.x, hero.y);
-      this.ember({ x: at.x, y: at.y - 118 }, time);
+      this.ember({ x: at.x, y: at.y - HANDS }, hero.slot, time);
     }
+    this.coals.done();
     if (hall.until === 0 && king) {
       const at = toScreen(king.x, king.y);
       this.air.fillStyle(SHIELD, 0.12);
@@ -140,10 +165,30 @@ export class HallRenderer {
       .setLighting(this.lit() && !burning);
   }
 
-  private ember({ x, y }: Point, time: number): void {
+  /** A burning coal, on the floor or in somebody's hands. `id` tells its picture. */
+  private ember({ x, y }: Point, id: number, time: number): void {
     const flicker = isCalm() ? 1 : 1 + 0.15 * Math.sin(time / 70 + x);
     this.air.fillStyle(EMBER, 0.3);
-    this.air.fillCircle(x, y - 10, 18 * flicker);
+    this.air.fillCircle(x, y - 10, (this.coals.ready ? 24 : 18) * flicker);
+    if (this.coals.ready) {
+      // Tongues of flame behind it, each at its own pace.
+      for (const [side, high, color] of FLAMES) {
+        const lick = isCalm() ? 1 : 1 + 0.3 * Math.sin(time / 90 + side * 2 + x);
+        const lean = isCalm() ? 0 : 3 * Math.sin(time / 130 + side);
+        this.air.fillStyle(color, 0.85);
+        this.air.fillTriangle(
+          x + side - 5,
+          y - 13,
+          x + side + 5,
+          y - 13,
+          x + side * 0.7 + lean,
+          y - 13 - high * lick,
+        );
+      }
+      const look = { depth: AIR_DEPTH + 0.01, size: COAL_SIZE };
+      this.coals.put(`coal${id % COALS}`, x, y, look);
+      return;
+    }
     this.air.fillStyle(EMBER, 1);
     this.air.fillCircle(x, y - 10, 9);
     this.air.fillStyle(0xfff0c0, 1);

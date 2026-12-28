@@ -145,6 +145,30 @@ FLAT_WHITE = painted("feather-white", 40, None, 0.88, 1.12, 1.15, 0.7, 0.0)
 JOBS += [("arrow", lambda: arrow(False)), ("arrowFeathers", lambda: arrow(True))]
 
 
+# ---------------------------------------------------------------- the embers of the King's hall
+from mathutils import Euler
+
+
+def coal(k):
+    """A broken lump of coal, longer than high: a few big black blocks split apart, with the fire only in the
+    splits and on the edges next to them."""
+    rng = random.Random(5 + k)
+    fire = mat((1.0, 0.13, 0.008), emit=1.5)
+    orb(0.074, (0, 0, 0.066), (1.0, 0.13, 0.008), fire, (1.2, 1.0, 0.85))
+    blocks = [((-0.062, 0.022, 0.052), 0.072, 0.4), ((0.052, 0.046, 0.046), 0.066, 1.1), ((0.050, -0.050, 0.040), 0.064, 2.0),
+              ((-0.036, -0.064, 0.042), 0.056, 2.9), ((0.004, -0.004, 0.112), 0.062, 0.8)]
+    for i, ((x, y, z), size, turn) in enumerate(blocks):
+        turned = Vector((x, y, 0))
+        turned.rotate(Euler((0, 0, k * 2.1)))
+        size *= 1.46
+        slab((size * rng.uniform(0.95, 1.15), size * rng.uniform(0.72, 0.9), size * rng.uniform(0.85, 1.05)), turned + Vector((0, 0, z)), (0.010, 0.008, 0.011), OBSIDIANLIKE, i + 9 * k,
+             rot=(rng.uniform(-0.35, 0.35), rng.uniform(-0.35, 0.35), turn + k), r=0.008, chip=0.022)
+
+
+OBSIDIANLIKE = painted("coal", 18, None, 0.6, 1.4, 2.6, 0.80, 0.0, 0.85, (1.0, 0.20, 0.02))
+JOBS += [(f"coal{k}", lambda k=k: coal(k)) for k in range(2)]
+
+
 def render_entry(entry, out, only):
     scene.render.use_persistent_data = False
     pictures(JOBS, out, only, entry["samples"])

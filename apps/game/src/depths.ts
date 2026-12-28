@@ -18,7 +18,7 @@ export const EFFECT_FLOOR_DEPTH = -4.5;
 export const EFFECT_AIR_DEPTH = 40001;
 /**
  * The names and health bars of the heroes are as deep as their figures, and up here while the
- * Supper bell or the King's hammer is in the room, which would hide them.
+ * Supper bell, the King's hammer or a burning coal is in the room, which would hide them.
  */
 const LABEL_DEPTH = 45000;
 export const labelDepth = (depth: number, lifted: boolean): number =>
