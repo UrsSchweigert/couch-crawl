@@ -5,6 +5,8 @@ import { LootView } from "../src/lootView";
 
 const put = vi.fn();
 let there = true;
+const chest = {};
+const stand = vi.fn();
 const image: Record<string, unknown> = {};
 const tints: unknown[] = [];
 for (const name of ["Frame", "Position", "Depth", "Visible"]) image[`set${name}`] = () => image;
@@ -23,6 +25,9 @@ vi.mock("../src/smalls", () => ({
       return there;
     }
     put = put;
+    constructor(...[, , , made]: [unknown, unknown, unknown, (image: unknown) => void]) {
+      made(chest);
+    }
     done(): void {}
   },
 }));
@@ -40,12 +45,7 @@ const room = { walls: [], containers: [], traps: [], level: 2 } as unknown as Ro
 const GEAR = 2;
 
 const show = (rarity: number | undefined, kind = GEAR): void => {
-  const view = new LootView(
-    scene,
-    () => true,
-    false,
-    () => undefined,
-  );
+  const view = new LootView(scene, () => true, false, stand);
   const drops = [{ x: 100, y: 100, kind, rarity }];
   view.view(room, { broken: new Set(), traps: new Map(), drops }, 0);
 };
@@ -69,6 +69,13 @@ describe("gear on the ground", () => {
     for (let rarity = 1; rarity <= 5; rarity++) show(rarity);
     expect(new Set(put.mock.calls.map((call) => JSON.stringify(call))).size).toBe(1);
     expect(put.mock.calls[0]![3]).not.toHaveProperty("tint");
+  });
+
+  it("gives a chest the shadows of what stands on the floor", () => {
+    stand.mockClear();
+    show(3);
+    expect(stand).toHaveBeenCalledTimes(1);
+    expect(stand).toHaveBeenCalledWith(chest, true, expect.any(Number));
   });
 
   it("has no colour before the chest is there either, and nothing else has pips", () => {

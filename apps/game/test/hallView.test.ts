@@ -8,7 +8,15 @@ import { toScreen } from "../src/view";
 const put = vi.fn();
 let there = true;
 vi.mock("phaser", () => ({ default: { Math: { Vector2: class {} } } }));
-vi.mock("../src/art", () => ({}));
+const shades: number[][] = [];
+vi.mock("../src/art", () => {
+  const shade = {
+    setDepth: () => shade,
+    setVisible: () => shade,
+    setPosition: (...to: number[]) => (shades.push(to), shade),
+  };
+  return { sprite: () => shade, fit: () => shade };
+});
 vi.mock("../src/smalls", () => ({
   Smalls: class {
     get ready(): boolean {
@@ -47,6 +55,7 @@ describe("the embers of the King's hall", () => {
     put.mockClear();
     circles.length = 0;
     flames.length = 0;
+    shades.length = 0;
     there = true;
   });
 
@@ -58,6 +67,8 @@ describe("the embers of the King's hall", () => {
       [lying.x, lying.y],
       [held.x, expect.any(Number)],
     ]);
+    // Only the one on the floor has a shadow there.
+    expect(shades).toEqual([[lying.x, lying.y]]);
     const over = held.y - put.mock.calls[1]![2];
     expect(over).toBeGreaterThan(20);
     expect(over).toBeLessThan(50);

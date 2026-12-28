@@ -577,7 +577,7 @@ class GameScene extends Phaser.Scene {
       this,
       () => this.scenery.lit,
       scout,
-      (image, on) => this.scenery.stand(image, 0.55, on),
+      (image, on, wide) => this.scenery.stand(image, wide, on),
     );
     this.hud = new Hud((button) => {
       this.net?.back();

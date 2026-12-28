@@ -86,7 +86,8 @@ describe("the small things", () => {
   });
 
   it("show nothing until their page is there, and use their images again after that", () => {
-    const smalls = new Smalls({} as Phaser.Scene, () => true);
+    const made = vi.fn();
+    const smalls = new Smalls({} as Phaser.Scene, () => true, 0, made);
     smalls.put("burr0", 1, 2, { depth: 3 });
     smalls.done();
     expect(smalls.ready).toBe(false);
@@ -98,6 +99,8 @@ describe("the small things", () => {
       smalls.done();
     }
     expect(shown).toHaveLength(2);
+    // Whoever gives them shadows hears of each once.
+    expect(made).toHaveBeenCalledTimes(2);
     expect(shown.map((image) => image["setVisible"])).toEqual([[true], [false]]);
     expect(shown[0]).toMatchObject({ setPosition: [0, 2], setDepth: [3], scaleX: 0.2 });
   });

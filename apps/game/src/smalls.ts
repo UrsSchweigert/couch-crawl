@@ -47,6 +47,8 @@ export class Smalls {
     private readonly lit: () => boolean,
     /** The least light on them; none for what lies on the floor like anything else. */
     private readonly least = LEAST_LIGHT,
+    /** Is told of every image once, as it is made; they are used again and hidden, never destroyed. */
+    private readonly made?: (image: Phaser.GameObjects.Image) => void,
   ) {}
 
   /** Whether the pictures are there. Asks for them if not. */
@@ -59,7 +61,11 @@ export class Smalls {
   put(frame: string, x: number, y: number, look: SmallLook): void {
     const page = this.page;
     if (!page) return;
-    this.pool ??= new Pool(() => sprite(this.scene, frame, 0, 0, page));
+    this.pool ??= new Pool(() => {
+      const image = sprite(this.scene, frame, 0, 0, page);
+      this.made?.(image);
+      return image;
+    });
     const { depth, turn = 0, size = 1, long = size, alpha = 1, tint = 0xffffff } = look;
     const image = fit(this.pool.next().setTexture(page, frame), size);
     image.scaleX *= long / size;

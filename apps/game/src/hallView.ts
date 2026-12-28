@@ -5,6 +5,8 @@ import { HeroClass, type HallState } from "@couch-crawl/protocol";
 import { PLATE_RADIUS, PlateLook, Puzzle, plateAt, type Point, type Room } from "@couch-crawl/sim";
 import { fit, sprite } from "./art";
 import { FONT } from "./fonts";
+import { SHADE_DEPTH } from "./depths";
+import { Pool } from "./imagePool";
 import { Smalls } from "./smalls";
 import { toScreen } from "./view";
 
@@ -32,6 +34,8 @@ const COAL_SIZE = 1.45;
 /** One that is carried is smaller, and so is its fire: it stays under the chin. */
 const HELD = { coal: 1.15, fire: 0.6 };
 const COALS = 2;
+/** The soft shadow under one that lies on the floor. It is a light itself, so it casts no other. */
+const COAL_SHADE = 0.42;
 /** Screen pixels over the feet at which a hero holds one: in the hands. */
 const HANDS = 32;
 const SHIELD = 0xa8d8ff;
@@ -50,6 +54,7 @@ export class HallRenderer {
   /** Whether coals burn in the hall: names and bars are then drawn over them. */
   embersShown = false;
   private readonly coals: Smalls;
+  private readonly shades: Pool;
   private readonly labels: Phaser.GameObjects.Text[] = [];
   private readonly plates: Phaser.GameObjects.Image[] = [];
   private readonly bowls: Phaser.GameObjects.Image[] = [];
@@ -59,6 +64,7 @@ export class HallRenderer {
     private readonly lit: () => boolean,
   ) {
     this.coals = new Smalls(scene, lit, COAL_LIGHT);
+    this.shades = new Pool(() => sprite(scene, "shade").setDepth(SHADE_DEPTH + 0.02));
     this.floor = scene.add.graphics().setDepth(PLATE_DEPTH);
     this.air = scene.add.graphics().setDepth(AIR_DEPTH);
   }
@@ -78,6 +84,7 @@ export class HallRenderer {
     for (const image of [...this.plates, ...this.bowls]) image.setVisible(false);
     if (!hall || !room.arena) {
       this.coals.done();
+      this.shades.done();
       return;
     }
     const painted = this.scene.textures.exists(PAGE);
@@ -117,13 +124,18 @@ export class HallRenderer {
       const middle = toScreen(at.x, at.y);
       label.setText(text).setPosition(middle.x, middle.y).setVisible(true);
     });
-    for (const [id, x, y] of hall.embers) this.ember(toScreen(x, y), id, time);
+    for (const [id, x, y] of hall.embers) {
+      const at = toScreen(x, y);
+      if (this.coals.ready) fit(this.shades.next(), COAL_SHADE).setPosition(at.x, at.y);
+      this.ember(at, id, time);
+    }
     for (const hero of heroes) {
       if (!hall.hands.includes(hero.slot)) continue;
       const at = toScreen(hero.x, hero.y);
       this.ember({ x: at.x, y: at.y - HANDS }, hero.slot, time, HELD);
     }
     this.coals.done();
+    this.shades.done();
     if (hall.until === 0 && king) {
       const at = toScreen(king.x, king.y);
       this.air.fillStyle(SHIELD, 0.12);

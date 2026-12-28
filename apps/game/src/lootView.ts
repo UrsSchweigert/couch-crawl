@@ -21,6 +21,9 @@ export interface LootState {
 const DROP_FRAMES = ["dropPotion", "dropGold", "dropItem"];
 /** The chest with gear in it: how large it is, and the least light on it, that of the floor. */
 const CHEST_SIZE = 1.2;
+/** How wide the soft shadows are; a chest is low, so its own has to come out from under it. */
+const BARREL_SHADE = 0.55;
+const CHEST_SHADE = 1.1;
 const CHEST_LIGHT = 0x8c867e;
 /**
  * How good the gear is: one to five pips under it, all of the same gold, with a dark rim for snow. Over
@@ -44,10 +47,15 @@ export class LootView {
     private readonly lit: () => boolean,
     /** The scout's eye: armed traps are marked. */
     private readonly seesTraps: boolean,
-    /** Barrels and crates cast shadows while they stand. */
-    private readonly stand: (image: Phaser.GameObjects.Image, on: boolean) => void,
+    /** Barrels and crates cast shadows while they stand, and so do chests while they are shown. */
+    private readonly stand: (
+      image: Phaser.GameObjects.Image,
+      on: boolean,
+      /** Of the soft shadow at its foot. */
+      wide: number,
+    ) => void,
   ) {
-    this.chests = new Smalls(scene, lit, CHEST_LIGHT);
+    this.chests = new Smalls(scene, lit, CHEST_LIGHT, (image) => stand(image, true, CHEST_SHADE));
     this.pips = scene.add.graphics().setDepth(PIP_DEPTH);
     this.marks = scene.add.graphics().setDepth(LITTER_DEPTH + 0.5);
   }
@@ -58,12 +66,12 @@ export class LootView {
   }
 
   private lay(room: Room): void {
-    for (const image of this.containers) this.stand(image, false);
+    for (const image of this.containers) this.stand(image, false, BARREL_SHADE);
     for (const image of [...this.containers, ...this.traps]) image.destroy();
     this.laid = room;
     this.wasBroken = new Set();
     this.containers = room.containers.map((c) => this.image(c.kind, c.x, c.y, c.x + c.y));
-    for (const image of this.containers) this.stand(image, true);
+    for (const image of this.containers) this.stand(image, true, BARREL_SHADE);
     const stone = placeLook(room.level).trap.stone ? STONE_TINT : 0xffffff;
     this.traps = room.traps.map((t) => {
       // Tinted like the floor around it, so that it belongs to it.
@@ -87,7 +95,7 @@ export class LootView {
         const { x, y } = room.containers[i]!;
         image.setDepth(broken ? LITTER_DEPTH : x + y);
         // What is left of a broken one lies flat.
-        this.stand(image, !broken);
+        this.stand(image, !broken, BARREL_SHADE);
         if (broken) this.wasBroken.add(i);
         else this.wasBroken.delete(i);
       }
