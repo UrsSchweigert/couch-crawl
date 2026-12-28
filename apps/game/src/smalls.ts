@@ -29,6 +29,8 @@ export interface SmallLook {
   long?: number;
   alpha?: number;
   tint?: number;
+  /** Another least light than the others have. */
+  least?: number;
 }
 
 export class Smalls {
@@ -52,8 +54,16 @@ export class Smalls {
   put(frame: string, x: number, y: number, look: SmallLook): void {
     const page = this.page;
     if (!page) return;
-    this.pool ??= new Pool(() => sprite(this.scene, frame, 0, 0, page).setTint2(this.least));
-    const { depth, turn = 0, size = 1, long = size, alpha = 1, tint = 0xffffff } = look;
+    this.pool ??= new Pool(() => sprite(this.scene, frame, 0, 0, page));
+    const {
+      depth,
+      turn = 0,
+      size = 1,
+      long = size,
+      alpha = 1,
+      tint = 0xffffff,
+      least = this.least,
+    } = look;
     const image = fit(this.pool.next().setTexture(page, frame), size);
     image.scaleX *= long / size;
     image
@@ -62,6 +72,7 @@ export class Smalls {
       .setDepth(depth)
       .setAlpha(alpha)
       .setTint(tint)
+      .setTint2(least)
       .setLighting(this.lit());
   }
 

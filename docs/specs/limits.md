@@ -69,6 +69,7 @@ The game always has `atlas` (what every floor uses), `living` (small plants and 
 | Of that, the things of the King's Staff (`staff1` to `staff9`, #74 to #76), only with that quest on, one page at a time, that of the floor the party is on; not in the 462 | under 2 MiB each (3.5 for one page until #75), under 0.12 MB of download each | 1.1 to 1.9 MiB, 0.05 to 0.10 MB; all nine 0.65 MB |
 | Of that, the shrine page (`shrines`, #83), on floors with a shrine; not in the 462 | under 1.5 MiB, under 0.2 MB of download | 1.3 MiB, 0.08 MB |
 | Of that, the Supper bell (`bell`), on floor 3 only; not in the 462 | under 1.5 MiB, under 0.1 MB of download | 1.2 MiB, 0.08 MB |
+| Of that, the small things (`smalls`: burrs, the dead lamp, the net, arrows, coals, what fiends spit, the chest with gear), on every floor, loaded after the start; not in the 462 | under 1.5 MiB, under 0.12 MB of download | 1.4 MiB, 0.12 MB |
 | Of that, the things of a place's secrets (`secrets-...`, #78), one page at a time on floors 1 to 9; not in the 462 | under 3 MiB, under 0.3 MB of download | 2.9 MiB, 0.25 MB |
 | Of that, the ghost of a kick-off's host (`hostghost`), only with a host; not in the 462 | | 2 MiB, 0.1 MB |
 | Of that, the village (`village`, #94), on floor 0 only and never kept for another floor; loaded after the start download, under the loading screen | under 2 MB of download | 30 MiB, 1.1 MB |
@@ -82,12 +83,12 @@ In MiB of original pages, normals at half size included, with all three heroes; 
 | Three floors, on floor 9 two and on floor 10 one (kept if compressed, at a quarter of this) | 249 | 244 | 370 | 411 | 438 | 401 | 443 | 468 | 462 | 462 | 310 |
 | The floor alone (kept of the original pages) | 209 | 204 | 230 | 370 | 206 | 233 | 401 | 206 | 231 | 462 | 310 |
 
-With every extra page at once (quests, the King's Staff, secrets, shrines, host's ghost, the largest holiday, the Supper bell and what a boss throws), worked out from the files, 2026-12-28, after the fiends were packed anew. Floor 7 has 2.6 MiB left, floor 9 has 7.9:
+With every extra page at once (quests, the King's Staff, secrets, shrines, host's ghost, the largest holiday, the Supper bell, what a boss throws and the small things), worked out from the files, 2026-12-28, after the fiends were packed anew. Floor 7 has 1.2 MiB left, floor 9 has 6.5: the next picture for every floor needs room made first:
 
 | Floor | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Three floors | 255 | 253 | 379 | 423 | 448 | 411 | 453 | 477 | 471 | 472 | 317 |
-| The floor alone | 215 | 214 | 239 | 381 | 216 | 243 | 412 | 216 | 241 | 472 | 317 |
+| Three floors | 257 | 255 | 381 | 424 | 450 | 413 | 455 | 479 | 473 | 473 | 319 |
+| The floor alone | 217 | 216 | 241 | 383 | 218 | 244 | 413 | 217 | 242 | 473 | 319 |
 | Of that, the King's Staff | 1.1 | 1.1 | 1.3 | 1.3 | 1.8 | 1.2 | 1.2 | 1.4 | 1.4 | 1.9 | 0 |
 
 Measured in headless Chromium with the original pages, three heroes of three classes and the look of each floor's start gear, 2026-12-24 (#93): 181, 186, 226, 366, 207, 234, 406, 213, 233, 470 and 313 MiB for floors 0 to 10.

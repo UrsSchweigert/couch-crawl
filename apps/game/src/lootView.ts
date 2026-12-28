@@ -7,6 +7,7 @@ import { floorShade } from "./decor";
 import { placeLook } from "./places";
 import { leastLight, secretFrame } from "./secretLooks";
 import { LITTER_DEPTH, STONE_TINT, dim } from "./scenery";
+import { Smalls } from "./smalls";
 import { toScreen } from "./view";
 
 export interface LootState {
@@ -18,11 +19,15 @@ export interface LootState {
 }
 
 const DROP_FRAMES = ["dropPotion", "dropGold", "dropItem"];
+/** How large the chest with gear in it is, and the least light on its panels: they tell the rarity. */
+const CHEST_SIZE = 0.95;
+const PANEL_LIGHT = 0xffffff;
 
 export class LootView {
   private containers: Phaser.GameObjects.Image[] = [];
   private traps: Phaser.GameObjects.Image[] = [];
   private drops: Phaser.GameObjects.Image[] = [];
+  private readonly chests: Smalls;
   private readonly marks: Phaser.GameObjects.Graphics;
   private laid: Room | undefined;
   private wasBroken = new Set<number>();
@@ -35,6 +40,7 @@ export class LootView {
     /** Barrels and crates cast shadows while they stand. */
     private readonly stand: (image: Phaser.GameObjects.Image, on: boolean) => void,
   ) {
+    this.chests = new Smalls(scene, lit);
     this.marks = scene.add.graphics().setDepth(LITTER_DEPTH + 0.5);
   }
 
@@ -112,12 +118,21 @@ export class LootView {
     state.drops.forEach((drop, i) => {
       const image = (this.drops[i] ??= this.image(DROP_FRAMES[0]!, 0, 0, 0));
       const at = toScreen(drop.x, drop.y);
+      const tint = drop.rarity ? RARITY_COLORS[drop.rarity]! : 0xffffff;
+      const depth = drop.x + drop.y;
+      const chest = DROP_FRAMES[drop.kind] === "dropItem" && this.chests.ready;
+      if (chest) {
+        // A chest stands on the floor; its panels have the colour of what is in it.
+        this.chests.put("strongbox", at.x, at.y, { depth, size: CHEST_SIZE });
+        const look = { depth: depth + 0.0001, size: CHEST_SIZE, tint, least: PANEL_LIGHT };
+        this.chests.put("strongboxEnamel", at.x, at.y, look);
+      }
       image
         .setFrame(DROP_FRAMES[drop.kind]!)
         .setPosition(at.x, at.y - 3 + Math.sin(time / 200 + drop.x) * 2)
-        .setDepth(drop.x + drop.y)
-        .setTint(drop.rarity ? RARITY_COLORS[drop.rarity]! : 0xffffff)
-        .setVisible(true);
+        .setDepth(depth)
+        .setTint(tint)
+        .setVisible(!chest);
       // As many pips as the rarity counts, for those who cannot tell the colours apart.
       const rarity = drop.rarity ?? 0;
       this.marks.fillStyle(RARITY_COLORS[rarity] ?? 0xffffff, 1);
@@ -125,6 +140,7 @@ export class LootView {
         this.marks.fillCircle(at.x + (pip - (rarity - 1) / 2) * 9, at.y + 12, 3);
       }
     });
+    this.chests.done();
     for (let i = state.drops.length; i < this.drops.length; i++) this.drops[i]!.setVisible(false);
   }
 

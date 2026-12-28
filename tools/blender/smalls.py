@@ -223,6 +223,52 @@ SPAT = (("Crypt", crypt_spore), ("Moss", moss_gob), ("Ice", rime_ball))
 JOBS += [(f"spat{name}{k}", lambda make=make, k=k: tumbled(90 * k, make())) for name, make in SPAT for k in range(4)]
 
 
+# ---------------------------------------------------------------- dropped gear
+OAKEN = painted("oaken", 22, (1, 0.25, 1), 0.6, 1.35, 1.7, 0.4, 0.0)
+
+
+def strongbox(enamel):
+    """A small chest out of a grave robber's bag: black oak, iron bands and corners, claw feet, a lock with teeth.
+    The panels of the lid and the front carry the colour of what is in it: `enamel` white, the game tints them."""
+    turn = empty((0, 0, 0))
+    turn.rotation_euler = (0, 0, math.radians(24))
+    made = []
+    OAK = (0.115, 0.058, 0.030)
+    wide, deep, high = 0.30, 0.19, 0.115
+    made.append(slab((wide, deep, high), (0, 0, 0.035 + high / 2), OAK, OAKEN, 3, r=0.008, chip=0.008))
+    # The lid: half a barrel.
+    base = 0.035 + high
+    made.append(loft([(x, 0, base, deep / 2 + e, 0.075 + e) for x, e in ((-wide / 2, 0), (-wide / 2 + 0.01, 0.004), (wide / 2 - 0.01, 0.004), (wide / 2, 0))], OAK, OAKEN, axis="x", seg=28, dent=0.002))
+    for x in (-wide / 2 + 0.018, 0.0, wide / 2 - 0.018):
+        arch = [(x, (deep / 2 + 0.007) * math.cos(a), base + 0.082 * math.sin(a)) for a in (math.pi * i / 16 for i in range(17))]
+        made.append(pipe([(x, deep / 2 + 0.006, 0.04), *arch, (x, -deep / 2 - 0.006, 0.04)], 0.013, BLACK_IRON, WROUGHT, seg=8, flat=0.6))
+        for a in (0.5, 1.0, 1.57, 2.1, 2.6):
+            made.append(studs([(x, (deep / 2 + 0.018) * math.cos(a), base + 0.094 * math.sin(a))], 0.010, (0.24, 0.23, 0.28), WROUGHT))
+    made.append(slab((wide + 0.014, deep + 0.014, 0.020), (0, 0, base), BLACK_IRON, WROUGHT, 5, r=0.005, chip=0.003))
+    paint, stuff = ((0.92, 0.92, 0.92), FLAT_WHITE) if enamel else ((0.02, 0.02, 0.022), DULL)
+    for k in (-1, 1):
+        x0, x1 = sorted((k * 0.024, k * (wide / 2 - 0.036)))
+        # On the lid, in two rows, and on the front.
+        for lo, hi in ((62, 92), (98, 128), (134, 164)):
+            plate = lambda u, v, off: Vector((u, (deep / 2 + 0.010 + off) * math.cos(math.radians(v)) * 1.0, base + (0.083 + off) * math.sin(math.radians(v))))
+            made.append(shell(plate, x0, x1, lo, hi, 0.010, lambda u, v: (1, 1, 1), stuff, out=-1))
+            dress(made[-1], stuff, paint)
+        made.append(slab((x1 - x0, 0.014, 0.066), ((x0 + x1) / 2, -deep / 2 - 0.004, 0.092), paint, stuff, 7, r=0.004, chip=0.0))
+        for y in (-1, 1):
+            made.append(spike((k * (wide / 2 - 0.02), y * (deep / 2 - 0.02), 0.045), (k * (wide / 2 + 0.018), y * (deep / 2 + 0.018), 0.0), 0.026, BLACK_IRON, WROUGHT, tip=0.008, seg=7))
+    # The lock: an iron jaw.
+    made.append(slab((0.060, 0.022, 0.070), (0, -deep / 2 - 0.016, base - 0.020), (0.20, 0.19, 0.23), WROUGHT, 9, r=0.008, chip=0.004))
+    made.append(orb(0.011, (0, -deep / 2 - 0.028, base - 0.012), (0.01, 0.01, 0.01), DULL))
+    for x in (-0.018, 0.0, 0.018):
+        made.append(spike((x, -deep / 2 - 0.022, base - 0.048), (x, -deep / 2 - 0.026, base - 0.080), 0.009, (0.42, 0.41, 0.46), WROUGHT, tip=0.002, seg=5))
+    for o in made:
+        if not o.parent:
+            o.parent = turn
+
+
+JOBS += [("strongbox", lambda: strongbox(False)), ("strongboxEnamel", lambda: strongbox(True))]
+
+
 def render_entry(entry, out, only):
     scene.render.use_persistent_data = False
     pictures(JOBS, out, only, entry["samples"])

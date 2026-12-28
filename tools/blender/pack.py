@@ -32,7 +32,7 @@ THROWS = ("throws-clapper", "throws-morel", "throws-hog", "throws-king")  # what
 # others for one figure: much fine detail needs less.
 PAGES = {"atlas": (2048, 90, 85), "surface": (4096, 90, 85),
          "living": (512, 90, 85), "crypt": (2048, 90, 85), "moss": (2048, 90, 85), "ice": (2048, 90, 85), "final": (2048, 90, 85),
-         "quests": (1024, 90, 85), "shrines": (1024, 90, 85), "bell": (512, 90, 85), "smalls": (1024, 90, 85), **{page: (1024, 90, 85) for page in THROWS}, **{f"staff{k}": (1024, 90, 85) for k in range(1, 10)},
+         "quests": (1024, 90, 85), "shrines": (1024, 90, 85), "bell": (512, 90, 85), "smalls": (1024, 86, 80), **{page: (1024, 90, 85) for page in THROWS}, **{f"staff{k}": (1024, 90, 85) for k in range(1, 10)},
          "secrets-crypt": (1536, 90, 85), "secrets-moss": (1536, 90, 85), "secrets-ice": (1536, 90, 85), "village": (4096, 88, 82), "hostghost": (1024, 88, 82)}
 FIGURES = {"character": (4096, 82, 78), "enemy": (4096, 80, 76)}
 TILES = {"crypt": "atlas", "stairs": "atlas", "surface": "surface", "living": "living", "mossworks": "moss", "icehouse": "ice",
@@ -128,7 +128,7 @@ def shining(color):
     return Image.fromarray(pixels.round().astype(np.uint8))
 
 
-OVERLAYS = {"arrowFeathers": "arrow"}
+OVERLAYS = {"arrowFeathers": "arrow", "strongboxEnamel": "strongbox"}
 
 
 def differing(color, other):

@@ -50,6 +50,8 @@ describe("the small things", () => {
         "lampHook",
         ...["Crypt", "Moss", "Ice"].flatMap((place) => numbered(`spat${place}`, 4)),
         "net",
+        "strongbox",
+        "strongboxEnamel",
       ].sort(),
     );
   });
