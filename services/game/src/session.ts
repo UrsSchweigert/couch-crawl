@@ -55,6 +55,7 @@ import {
 import {
   RUN_STEP,
   Action,
+  Ailment,
   counter,
   needsFriend,
   bringToParty,
@@ -191,6 +192,8 @@ interface Member {
   chat: { left: number; at: number };
   /** The calls they have on. */
   calling: Set<Signal>;
+  /** Something was wrong when they called for "help": it ends when nothing is (`endCalls`). */
+  forTrouble?: boolean;
   /** Their "help" goes to everybody and not to the healers alone (`wantsCompany`). */
   toAll?: boolean;
   /** When each kind of call last went on. */
@@ -626,6 +629,7 @@ export class Session {
       if (last !== undefined && now - last < SIGNAL_AGAIN_MS) return;
       member.called[signal] = now;
       member.calling.add(signal);
+      if (signal === "help") member.forTrouble = this.inTrouble(slot);
     } else member.calling.delete(signal);
     const message = encodeMessage({ type: "signal", slot, signal, on });
     // Off to everybody: who heard it may no longer be who would hear it now.
@@ -651,6 +655,15 @@ export class Session {
     return chosen.map(({ peer }) => peer);
   }
 
+  /** A call made in trouble ends once nothing is wrong any more, for everybody who sees it. */
+  private endCalls(): void {
+    for (const player of this.players.values()) {
+      const { slot, member, peer } = player;
+      if (!member.calling.has("help") || !member.forTrouble || this.inTrouble(slot)) continue;
+      this.signal(peer, player, "help", false);
+    }
+  }
+
   /** Burrs or the bell have come over somebody whose call only the healers have heard so far. */
   private widenCalls(): void {
     let more = false;
@@ -662,11 +675,24 @@ export class Session {
     if (more) this.retell();
   }
 
+  /**
+   * Down, under the bell or with an ailment. Not wounds, which have no clear end, and not the slow:
+   * a trap wounds and slows, and a call for healing would end with the slow.
+   */
+  private inTrouble(slot: number): boolean {
+    const hero = this.world.heroes[slot];
+    const ails = !!hero && (hero.health <= 0 || hero.ailment !== Ailment.None);
+    return ails || this.underTheBell(slot);
+  }
+
+  private underTheBell(slot: number): boolean {
+    return this.world.shots.some((shot) => shot.bell && shot.targetSlot === slot);
+  }
+
   /** Any friend will do, by standing there. */
   private wantsCompany(slot: number): boolean {
-    const bell = this.world.shots.some((shot) => shot.bell && shot.targetSlot === slot);
     const hero = this.world.heroes[slot];
-    return bell || (!!hero && needsFriend(hero));
+    return this.underTheBell(slot) || (!!hero && needsFriend(hero));
   }
 
   /** Who is away no longer calls. */
@@ -1989,6 +2015,7 @@ export class Session {
     }
     step(this.world, inputs);
     this.watchIdle();
+    this.endCalls();
     this.widenCalls();
     const arrived = this.world.room.seed !== room.seed;
     if (arrived) {

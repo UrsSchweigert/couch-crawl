@@ -118,7 +118,7 @@ Voice is separate from the game traffic, so a problem in one does not break the 
 
 ## Calls
 
-"To me" (G) and "Rescue needed" (R), also as buttons, are switches: on until pressed again, and off when the sender's connection goes. The client sends `signal` with `on`; the server passes it on to every other player ("to me") or to the other Clerics, to everyone if there is none ("rescue needed"), and back to the sender, whose button shows what is on. The same call goes on at most every 2 s. Who joins is told the calls that are on. Those who get one see a ring on the minimap (with a cross for rescue) and a word over the sender, or an arrow at the border. Protocol 27.
+"To me" (G) and "Rescue needed" (R), also as buttons, are switches: on until pressed again, and off when the sender's connection goes. A "Rescue needed" made in trouble (down, under the Supper bell, or with an ailment) also ends by itself, for everybody, in the tick in which none of these is left (`endCalls` in `services/game/src/session.ts`; the server sends the usual `signal` with `on: false`). One made without trouble, for example for healing, stays on until pressed again, also if trouble comes and goes meanwhile. The client sends `signal` with `on`; the server passes it on to every other player ("to me") or to the other Clerics, to everyone if there is none ("rescue needed"), and back to the sender, whose button shows what is on. The same call goes on at most every 2 s. Who joins is told the calls that are on. Those who get one see a ring on the minimap (with a cross for rescue) and a word over the sender, or an arrow at the border. Protocol 27.
 
 ## Join flow
 

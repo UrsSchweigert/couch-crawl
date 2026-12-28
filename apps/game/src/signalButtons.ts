@@ -1,4 +1,7 @@
-/** The buttons "To me" and "Rescue needed", also the keys G and R: on until pressed again. */
+/**
+ * The buttons "To me" and "Rescue needed", also the keys G and R: on until pressed again, or until
+ * the server ends a call for rescue because the trouble is over.
+ */
 import { SIGNALS, type Signal } from "@couch-crawl/protocol";
 
 export class SignalButtons {

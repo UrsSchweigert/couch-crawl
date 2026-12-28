@@ -103,7 +103,7 @@ const SCENES: Record<string, Scene> = {
     tick: 23890,
     frames: 250,
     look: [3440, 420],
-    // Off just before the bell lands (5.3 s): the game would then word the call "Rescue needed!".
+    // Off just before the bell lands (5.3 s), as the game itself ends the call then.
     calls: [[3, "help", 2.7, 5.2]],
     wide: [1200, 600, 2120],
     upright: [1700, 720, 1400],

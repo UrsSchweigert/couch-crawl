@@ -73,6 +73,7 @@ Shape and word, never colour alone. Red stays for attacks and green for healing.
 - **The list of players**: the word (BURRS, LAMP OUT, POISONED, CONFUSED, BELL, SLOWED).
 - **Within 150 of somebody who has one**: "Stand by Anna to help". With poison only a Cleric is told: "Heal Anna of the poison".
 - **R** ("Rescue needed"): says what is wrong, and goes to everybody, not to the Clerics alone, but for poison. Only a Cleric reads "I am poisoned! Heal me!"; everybody else "Rescue needed!".
+  A call made while down, under the bell or with an ailment ends by itself once none of these is left, so a second trouble or a fall keeps it on. Wounds and the slow do not count: a call for healing stays on until R is pressed again.
 - **Slowed** (Bogbelly's moss) has a picture, a word and a card too: "Slowed! It wears off", since frost vents and bog traps slow, too.
 
 - **On the card** for the own hero: "Confused! You walk backwards", and against poison what helps right now:
