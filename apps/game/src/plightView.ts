@@ -81,6 +81,11 @@ export class PlightView {
     this.supper = new BellView(scene, lit);
   }
 
+  /** The bell is in the room: names and health bars go over it (`labelDepth`). */
+  get bellShown(): boolean {
+    return this.supper.shown;
+  }
+
   /** Before the figures of a frame. */
   begin(): void {
     this.air.clear();

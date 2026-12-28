@@ -1,21 +1,19 @@
 /**
  * The Supper bell in the room: rendered (tools/blender/bell.py), lit like the figures, on a chain
- * that is lost in the dark above. It is over the figures as long as it hangs and among them once it
- * is down. The ring on the floor is in enemyView.ts, dust and light where it lands in
- * effectsLooks.ts.
+ * that is lost in the dark above. It is over the figures as long as it hangs, and among them from
+ * its fall until its lip is higher than they are again. The ring on the floor is in enemyView.ts,
+ * dust and light where it lands in effectsLooks.ts.
  */
 import Phaser from "phaser";
 import { bellPage, fit, leaveBell, sprite } from "./art";
 import {
+  BEFORE,
+  BellWatch,
   CHAIN,
   DARK_UP,
   EYE_IN_PICTURE,
   EYE_UP,
-  FELL_TICKS,
-  type BellPose,
-  fallen,
-  hanging,
-  runsDown,
+  type BellNow,
 } from "./bellMotion";
 import { isCalm } from "./calm";
 import { EFFECT_AIR_DEPTH, SHADE_DEPTH } from "./depths";
@@ -26,17 +24,13 @@ import { type Point, toScreen } from "./view";
 
 type Image = Phaser.GameObjects.Image;
 
-/** Under the health bars and the pictures over heads, which stay readable. */
+/** Under the names, the health bars (`labelDepth`) and the pictures over heads, which stay readable. */
 const HANG_DEPTH = EFFECT_AIR_DEPTH + 0.5;
-/** It stands before whoever is under it, in world units down the screen. */
-const BEFORE = 14;
 /** Never darker: it is a warning. */
 const LEAST_LIGHT = 0xdcd0bc;
 const GLOW = 0xffb04a;
-/** The own hero can be seen through it, from this long after the fall, in ms, and within so much. */
-const SEEN_AFTER = 140;
+/** The own hero can be seen through it. */
 const SEEN_ALPHA = 0.5;
-const OVER = 34;
 /** The ground point and the eye in its pictures, in shares of the canvas. */
 const FOOT = 204 / 320;
 const EYE = FOOT - EYE_IN_PICTURE / 320;
@@ -47,8 +41,9 @@ export class BellView {
   private shade: Image | undefined;
   private glow: Image | undefined;
   private chain: Pool | undefined;
-  private last: { id: number; at: Point; left: number; time: number } | undefined;
-  private landed: { at: Point; time: number } | undefined;
+  private readonly watch = new BellWatch();
+  /** It is to be seen: names and health bars go over it. */
+  shown = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -71,41 +66,16 @@ export class BellView {
       return true;
     }
     const page = bellPage(this.scene);
-    const last = this.last;
-    if (last && bell?.id !== last.id) {
-      if (last.left <= FELL_TICKS) this.landed = { at: last.at, time };
-      this.last = undefined;
-    }
-    let pose: BellPose | undefined;
-    let at: Point | undefined;
-    let since = 0;
-    if (bell) {
-      const before = last?.id === bell.id ? last : undefined;
-      const left = runsDown(before?.left, bell.fuse, time - (before?.time ?? time));
-      at = follows ?? { x: bell.x, y: bell.y };
-      this.last = { id: bell.id, at: { x: bell.x, y: bell.y }, left, time };
-      this.landed = undefined;
-      pose = hanging(left, isCalm());
-    } else if (this.landed) {
-      since = time - this.landed.time;
-      at = this.landed.at;
-      pose = fallen(since, isCalm());
-      if (!pose) this.landed = undefined;
-    }
+    const now = this.watch.next(bell, follows, own, time, isCalm());
+    this.shown = !!page && !!now;
     if (!page) return !bell;
-    this.show(page, pose, at, since, own);
+    this.show(page, now);
     return true;
   }
 
-  private show(
-    page: string,
-    pose: BellPose | undefined,
-    at: Point | undefined,
-    since: number,
-    own: Point | undefined,
-  ): void {
+  private show(page: string, now: BellNow | undefined): void {
     if (!this.body) {
-      if (!pose) return;
+      if (!now) return;
       makeTexture(this.scene);
       this.body = sprite(this.scene, "bellDown", 0, 0, page).setTint2(LEAST_LIGHT);
       this.shade = sprite(this.scene, "shade").setDepth(SHADE_DEPTH + 0.02);
@@ -118,12 +88,12 @@ export class BellView {
       );
     }
     const { body, shade, glow, chain } = this;
-    for (const image of [body, shade!, glow!]) image.setVisible(!!pose);
-    if (pose && at) {
+    for (const image of [body, shade!, glow!]) image.setVisible(!!now);
+    if (now) {
+      const { at, pose, thin } = now;
       const { x, y } = toScreen(at.x, at.y);
-      const depth = pose.down ? at.x + at.y + BEFORE : HANG_DEPTH;
-      const hides = pose.down && !!own && Math.hypot(own.x - at.x, own.y - at.y) < OVER;
-      const alpha = pose.alpha * (hides && since > SEEN_AFTER ? SEEN_ALPHA : 1);
+      const depth = pose.over ? HANG_DEPTH : at.x + at.y + BEFORE;
+      const alpha = pose.alpha * (thin ? SEEN_ALPHA : 1);
       const eye = y - pose.up;
       fit(body.setTexture(page, pose.frame))
         .setOrigin(0.5, pose.down ? EYE_DOWN : EYE)
@@ -161,8 +131,8 @@ export class BellView {
       this.chain!.clear();
       this.body = undefined;
     }
-    this.last = undefined;
-    this.landed = undefined;
+    this.watch.forget();
+    this.shown = false;
     leaveBell(this.scene);
   }
 }

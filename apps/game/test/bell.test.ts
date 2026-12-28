@@ -2,15 +2,19 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BELL_TICKS } from "@couch-crawl/sim";
 import {
+  BellWatch,
   DARK_UP,
   EYE_UP,
   GONE_MS,
   HANG_UP,
   STANDS_MS,
+  covers,
   fallen,
   hanging,
   runsDown,
 } from "../src/bellMotion";
+import { EFFECT_AIR_DEPTH, labelDepth } from "../src/depths";
+import { BURST_FUSE } from "../src/effectsEvents";
 
 const { frames } = JSON.parse(
   readFileSync(new URL("../public/assets/atlas/bell.json", import.meta.url), "utf8"),
@@ -76,5 +80,75 @@ describe("the Supper bell", () => {
     expect(runsDown(97, 100, 1000)).toBe(96);
     expect(runsDown(100, 90, 10)).toBe(91);
     expect(runsDown(1, 0, 1000)).toBe(0);
+  });
+
+  it("lands when it was told to be about to fall, stands and is gone; otherwise it only goes", () => {
+    const bell = { id: 4, x: 10, y: 20, fuse: BURST_FUSE };
+    const seen = (fuse: number, ...times: number[]) => {
+      const watch = new BellWatch();
+      expect(watch.next({ ...bell, fuse }, { x: 90, y: 90 }, undefined, 0)).toMatchObject({
+        at: { x: 90 },
+      });
+      return times.map((time) => watch.next(undefined, undefined, undefined, time));
+    };
+    const [down, up, gone] = seen(BURST_FUSE, 16, 16 + STANDS_MS + 100, 16 + GONE_MS);
+    expect(down).toMatchObject({ at: { x: 10, y: 20 }, thin: false, pose: { down: true } });
+    expect(up).toMatchObject({ pose: { down: false } });
+    expect(gone).toBeUndefined();
+    expect(seen(BURST_FUSE + 1, 16)).toEqual([undefined]);
+    // As told, however far the drawing has run on by itself.
+    const late = new BellWatch();
+    late.next({ ...bell, fuse: BURST_FUSE + 2 }, undefined, undefined, 0);
+    late.next({ ...bell, fuse: BURST_FUSE + 2 }, undefined, undefined, 60);
+    expect(late.next(undefined, undefined, undefined, 70)).toBeUndefined();
+    // The next one takes its place at once.
+    const watch = new BellWatch();
+    watch.next(bell, undefined, undefined, 0);
+    expect(
+      watch.next({ ...bell, id: 5, fuse: BELL_TICKS }, undefined, undefined, 16),
+    ).toMatchObject({
+      pose: { over: true, down: false },
+    });
+  });
+
+  it("goes over the figures again only once its lip is higher than they are", () => {
+    for (let ms = 0; ms < GONE_MS; ms += 5) {
+      const { over, up } = fallen(ms)!;
+      expect(over, `${ms}`).toBe(up - EYE_UP >= 100);
+    }
+    expect(fallen(STANDS_MS + 200)!.over).toBe(false);
+    expect(fallen(GONE_MS - 100)!.over).toBe(true);
+  });
+
+  it("knows whom it hides: under it and behind it, but not before it, until it is high up", () => {
+    const at = { x: 100, y: 100 };
+    const hides = (ms: number, x: number, y: number) => covers(fallen(ms)!, at, { x, y });
+    expect(hides(200, 100, 100)).toBe(true);
+    expect(hides(200, 70, 70)).toBe(true);
+    expect(hides(200, 125, 125)).toBe(false);
+    expect(hides(200, 140, 60)).toBe(false);
+    // On its way up it goes on hiding whoever stands under it.
+    expect(hides(STANDS_MS + 200, 100, 100)).toBe(true);
+    expect(hides(GONE_MS - 50, 100, 100)).toBe(false);
+  });
+
+  it("lets the own hero be seen through it, from soon after the fall until it is gone", () => {
+    const at = { x: 100, y: 100 };
+    const thin = (own: { x: number; y: number } | undefined): (boolean | undefined)[] => {
+      const watch = new BellWatch();
+      watch.next({ ...at, id: 1, fuse: 0 }, undefined, own, 0);
+      const times = [0, 100, 150, STANDS_MS, STANDS_MS + 100, GONE_MS - 150, GONE_MS - 1];
+      return times.map((time) => watch.next(undefined, undefined, own, time)!.thin);
+    };
+    expect(thin(at)).toEqual([false, false, true, true, true, true, true]);
+    expect(thin({ x: 200, y: 200 })).not.toContain(true);
+    expect(thin(undefined)).not.toContain(true);
+  });
+
+  it("leaves names and health bars readable, in their order", () => {
+    expect(labelDepth(812, false)).toBe(812);
+    expect(labelDepth(812, true)).toBeGreaterThan(EFFECT_AIR_DEPTH + 1);
+    expect(labelDepth(9000, true)).toBeLessThan(50000);
+    expect(labelDepth(812, true)).toBeLessThan(labelDepth(813, true));
   });
 });

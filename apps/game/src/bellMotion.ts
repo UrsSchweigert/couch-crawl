@@ -1,9 +1,11 @@
 /**
  * How the Supper bell hangs, swings, falls, stands and is hauled up again (docs/specs/ailments.md).
- * All of it follows from the ticks left and, once it is down, from the time since: nothing is kept,
- * and every player sees the same. No Phaser, so it is tested in Node.
+ * Each pose follows from the ticks left and, once it is down, from the time since, so that every
+ * player sees the same; `BellWatch` keeps which of the two it is. No Phaser, so it is tested in Node.
  */
 import { BELL_TICKS, TICK_RATE } from "@couch-crawl/sim";
+import { BURST_FUSE } from "./effectsEvents";
+import { type Point, toScreen } from "./view";
 
 /** Degrees between its pictures `bellSwing0` to `bellSwing4` (tools/blender/bell.py). */
 const STEP = 16;
@@ -32,8 +34,15 @@ const OFTEN = [0.95, 1.7] as const;
 export const STANDS_MS = 480;
 const HAULED_MS = 520;
 export const GONE_MS = STANDS_MS + HAULED_MS;
-/** A shot gone with more ticks left than this did not fall: its hero did, or left. */
-export const FELL_TICKS = 10;
+
+/** After its fall it is solid for so long, whoever is under it. */
+const SOLID_MS = 140;
+/** Screen pixels: a figure up to its hat, half its width, and half the width of the bell's lip. */
+const FIGURE_UP = 100;
+const FIGURE_HALF = 16;
+const LIP_HALF = 52;
+/** It stands before whoever is under it, in world units down the screen. */
+export const BEFORE = 14;
 
 export interface BellPose {
   frame: string;
@@ -46,6 +55,8 @@ export interface BellPose {
   low: number;
   /** On the floor. */
   down: boolean;
+  /** Its lip is higher than the figures: drawn over all of them, and among them otherwise. */
+  over: boolean;
 }
 
 const clamp = (x: number): number => Math.min(Math.max(x, 0), 1);
@@ -78,6 +89,7 @@ export function hanging(left: number, calm = false): BellPose {
     alpha: come,
     low: 0.25 * come + 0.75 * fallen,
     down: false,
+    over: true,
   };
 }
 
@@ -87,20 +99,86 @@ export function fallen(ms: number, calm = false): BellPose | undefined {
   if (ms < STANDS_MS) {
     // It rocks, and comes to rest.
     const rock = calm ? 0 : 0.05 * Math.sin(ms / 32) * Math.exp(-ms / 130);
-    return { frame: "bellDown", up: EYE_UP, turn: rock, alpha: 1, low: 1, down: true };
+    return { frame: "bellDown", up: EYE_UP, turn: rock, alpha: 1, low: 1, down: true, over: false };
   }
   const t = (ms - STANDS_MS) / HAULED_MS;
   const up = EYE_UP + (DARK_UP - EYE_UP) * t ** 1.8;
   const sway = calm ? 0 : 7 * Math.sin(t * 7) * t;
-  return { ...swung(sway), up, alpha: clamp((1 - t) * 3), low: 1 - t, down: false };
+  const over = up - EYE_UP >= FIGURE_UP;
+  return { ...swung(sway), up, alpha: clamp((1 - t) * 3), low: 1 - t, down: false, over };
 }
 
 /**
  * The ticks left between two that were told: they run down evenly with the time, never far from
- * what was told last, and stand still in a pause.
+ * what was told last. In a pause they run on by 4 at most, and then wait.
  */
 export function runsDown(before: number | undefined, told: number, ms: number): number {
   if (before === undefined) return told;
   const next = before - (ms * TICK_RATE) / 1000;
   return Math.max(Math.min(next, told + 1), told - 4, 0);
+}
+
+/** Whether a bell with its eye `up` above `bell` hides some of the figure at `hero`. */
+export function covers({ up, over }: BellPose, bell: Point, hero: Point): boolean {
+  // Whoever stands nearer to the viewer is drawn over it, until it is over all of them.
+  if (!over && hero.x + hero.y > bell.x + bell.y + BEFORE) return false;
+  const [from, to] = [toScreen(bell.x, bell.y), toScreen(hero.x, hero.y)];
+  const eye = from.y - up;
+  return (
+    Math.abs(to.x - from.x) < LIP_HALF + FIGURE_HALF &&
+    to.y > eye &&
+    to.y - FIGURE_UP < eye + EYE_UP
+  );
+}
+
+export interface BellNow {
+  at: Point;
+  pose: BellPose;
+  /** It has come down, and is or was over the own hero, who has to be seen until it is gone. */
+  thin?: boolean;
+}
+
+/** Whether the bell hangs, has come down or is gone, from what is told of it frame by frame. */
+export class BellWatch {
+  private last: { id: number; at: Point; told: number; left: number; time: number } | undefined;
+  private landed: { at: Point; time: number; thin: boolean } | undefined;
+
+  /** `follows`: where the hero it hangs over is drawn. */
+  next(
+    bell: (Point & { id: number; fuse: number }) | undefined,
+    follows: Point | undefined,
+    own: Point | undefined,
+    time: number,
+    calm = false,
+  ): BellNow | undefined {
+    const last = this.last;
+    if (last && bell?.id !== last.id) {
+      // As told and not as drawn, like the dust (effectsEvents.ts): both or neither.
+      if (last.told <= BURST_FUSE) this.landed = { at: last.at, time, thin: false };
+      this.last = undefined;
+    }
+    if (bell) {
+      const { id, x, y, fuse: told } = bell;
+      const before = last?.id === id ? last : undefined;
+      const left = runsDown(before?.left, told, time - (before?.time ?? time));
+      this.last = { id, at: { x, y }, told, left, time };
+      this.landed = undefined;
+      return { at: follows ?? { x, y }, pose: hanging(left, calm) };
+    }
+    const { landed } = this;
+    if (!landed) return undefined;
+    const since = time - landed.time;
+    const pose = fallen(since, calm);
+    if (!pose) {
+      this.landed = undefined;
+      return undefined;
+    }
+    if (since > SOLID_MS && own && covers(pose, landed.at, own)) landed.thin = true;
+    return { at: landed.at, pose, thin: landed.thin };
+  }
+
+  forget(): void {
+    this.last = undefined;
+    this.landed = undefined;
+  }
 }

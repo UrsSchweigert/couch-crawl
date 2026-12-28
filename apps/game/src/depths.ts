@@ -14,5 +14,12 @@ export const MISSILE_FLOOR_DEPTH = -4.7;
 export const MISSILE_AIR_DEPTH = 40000;
 /** Above the hero arcs (-5) and under the warnings (-4). */
 export const EFFECT_FLOOR_DEPTH = -4.5;
-/** Over the figures, under the health bars (50000). */
+/** Over the figures, under the enemies' health bars (50000). */
 export const EFFECT_AIR_DEPTH = 40001;
+/**
+ * The names and health bars of the heroes are as deep as their figures, and up here while the
+ * Supper bell is in the room, which would hide them just when everybody gathers.
+ */
+const LABEL_DEPTH = 45000;
+export const labelDepth = (depth: number, bell: boolean): number =>
+  bell ? LABEL_DEPTH + depth / 1000 : depth;

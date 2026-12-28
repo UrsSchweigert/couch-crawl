@@ -202,7 +202,7 @@ const ACTIONS: Record<number, EffectKind> = {
   [Action.Stealth]: "stealth",
 };
 /** A shot gone with more fuse than this left only went out of view. */
-const BURST_FUSE = 10;
+export const BURST_FUSE = 10;
 /** A shot this wide comes down around the boss itself. */
 export const SLAM_RADIUS = 90;
 /** The share of a hero's health that makes a hit a heavy one. */

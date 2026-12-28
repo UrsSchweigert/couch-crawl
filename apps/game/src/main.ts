@@ -184,7 +184,7 @@ import { Hud, type OwnState } from "./hud";
 import { GameAudio } from "./sound";
 import { HEARING_RANGE } from "./soundEvents";
 import type { Watch } from "./watch";
-import { MARK_DEPTH } from "./depths";
+import { MARK_DEPTH, labelDepth } from "./depths";
 import { Effects } from "./effects";
 import type { ClientNet } from "./netcode";
 import { FLOOR_DEPTH, Scenery } from "./scenery";
@@ -304,7 +304,7 @@ class GameScene extends Phaser.Scene {
   private cloths: Phaser.GameObjects.Image[] = [];
   private gear!: HeroGear;
   private heroMemory: (HeroMemory | undefined)[] = [];
-  /** The line that shows where each hero aims. */
+  /** The health bar over each hero. */
   private aims: Phaser.GameObjects.Graphics[] = [];
   private scenery!: Scenery;
   private readonly meter = new FrameMeter();
@@ -2503,7 +2503,7 @@ class GameScene extends Phaser.Scene {
         // Without WebGL there is no tint, and untinted cloth would make all heroes alike.
         .setVisible(this.scenery.possible);
     this.gear.show(hero.slot, figure, hero.looks, pose, body);
-    g.setDepth(depth - 0.5);
+    g.setDepth(labelDepth(depth - 0.5, this.plights.bellShown));
     this.plights.onHero(hero.ailment, feet.x, feet.y, depth, time);
     const help = hero.ailment ? this.helpProgress.of(hero.slot) : 0;
     this.plights.icon(plightOf(hero, this.bell), feet.x, feet.y, help, time);
@@ -2526,7 +2526,7 @@ class GameScene extends Phaser.Scene {
     );
     this.names[hero.slot]
       ?.setPosition(feet.x, feet.y - 108)
-      .setDepth(depth + 0.5)
+      .setDepth(labelDepth(depth + 0.5, this.plights.bellShown))
       .setVisible(true);
   }
 }
