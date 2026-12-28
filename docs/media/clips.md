@@ -1,12 +1,12 @@
 # Trailer and clips for posts (#142)
 
-One trailer of 52 seconds and four clips of 12 to 18, each about one moment. Every one exists wide (1920 by 1080) and upright (1080 by 1920), with English and German words on the picture. The agent posts nothing: the owner looks, listens and posts. Paid advertising is a decision of its own.
+One trailer of 57 seconds and four clips of 12 to 18, each about one moment. Every one exists wide (1920 by 1080) and upright (1080 by 1920), with English and German words on the picture. The agent posts nothing: the owner looks, listens and posts. Paid advertising is a decision of its own.
 
 ## The films
 
 | File | What happens | Music |
 | --- | --- | --- |
-| `trailer` | Down the stairs together, a fight with everybody in their role, somebody is helped up, the lock for two, the bell, the King, the awards and the reward | `finale-2`, cut on its beat |
+| `trailer` | The logo fades in over the camp, out of focus; down the stairs together, a fight with everybody in their role, somebody is helped up, the lock for two, the bell, the King, the awards and the reward. The last 7 seconds show the logo and the address, large enough to type it | `finale-2`, cut on its beat |
 | `clip-helped-up` | Anna is surrounded and falls, and calls. Jonas runs in and gets her up, the others keep the fiends busy | `boss-1` |
 | `clip-lock-for-two` | Anna can read the two locks but has no key; Jonas and Sofia have the keys and see no marks. They sort it out in the chat and turn both at once | `dungeon-3` |
 | `clip-under-the-bell` | Old Clapper hangs his bell over Marek. He calls, the others run to him and share the blow, and later the boss falls | `boss-1` |

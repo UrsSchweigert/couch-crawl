@@ -158,6 +158,10 @@ interface Shot {
   captions?: Caption[];
   /** Written in the game's chat, which is shown from the first line on. */
   chat?: Line[];
+  /** The scene stands still, out of focus, behind the logo. */
+  logo?: boolean;
+  /** The last picture of the trailer: where to learn more, large enough to type it. */
+  learn?: boolean;
 }
 interface Film {
   shots: Shot[];
@@ -195,10 +199,11 @@ const END = 3.4;
 
 const FILMS: Record<string, Film> = {
   trailer: {
-    music: ["finale-2", 0.265 + 4 * BAR],
+    music: ["finale-2", 0.265 + 2 * BAR],
     length: [45, 60],
     size: 60,
     shots: [
+      { scene: "yard", from: 0.2, seconds: 2 * BAR, logo: true },
       {
         scene: "yard",
         from: 0.2,
@@ -320,7 +325,7 @@ const FILMS: Record<string, Film> = {
           },
         ],
       },
-      { seconds: 3 * BAR },
+      { seconds: 4 * BAR, learn: true },
     ],
   },
   "clip-helped-up": {
@@ -465,6 +470,7 @@ const CARD = {
     "Ein Online-Teamevent für 4 bis 10 Leute",
   ),
   facts: say("90 to 120 minutes, in the browser.", "90 bis 120 Minuten, im Browser."),
+  learn: say("Learn more at", "Mehr erfahren:"),
   offer: say("Try it for free", "Kostenlos testen"),
   address: say("wickwardens.com", "wickwardens.com/de"),
 };
@@ -670,6 +676,16 @@ p { text-shadow: 0 2px 12px #000, 0 0 5px #000; text-wrap: balance; }
 .card h1 { font-size: 84px; color: #ece0c6; max-width: 1500px; }
 .card b { display: inline-block; padding: 16px 36px; color: #1a1210; background: #f0c766; border-radius: 6px; }
 .card .to { display: flex; align-items: center; gap: 36px; font-size: 60px; }
+.learn { gap: 0; }
+.learn .address { font-size: 176px; line-height: 1.15; color: #f0c766; margin-bottom: 44px; }
+.learn .at { font-size: 68px; margin-top: 56px; }
+.learn .facts { font-size: 46px; line-height: 1.4; }
+.upright .learn { gap: 0; }
+.upright .learn .address { font-size: 104px; margin-bottom: 60px; }
+.upright .learn .at { margin-top: 90px; }
+.logo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.logo img { width: 1300px; filter: drop-shadow(0 4px 40px #000); }
+.upright .logo img { width: 960px; }
 .upright .card .to { flex-direction: column; align-items: flex-start; }
 </style>`;
 
@@ -744,13 +760,24 @@ async function overlays(browser: Browser, name: string, film: Film): Promise<voi
         }
       }
     }
-    const { title, facts, offer, address } = CARD;
+    const { title, facts, learn, offer, address } = CARD;
     const logo = data(join(SITE, "img/wordmark.svg"), "image/svg+xml");
     const card = `<div class="back"></div><div class="card"><img src="${logo}">
       <h1>${title[language]}</h1><p>${facts[language]} ${NOTHING[language]}</p>
       <p class="to"><b style="text-shadow: none">${offer[language]}</b>${address[language]}</p></div>`;
-    for (const shape of Object.keys(SHAPES) as Shape[])
+    const last = `<div class="back"></div><div class="card learn"><img src="${logo}">
+      <p class="at">${learn[language]}</p><p class="address">${address[language]}</p>
+      <p class="facts">${title[language]}.<br>${facts[language]}<br>${offer[language]}.</p></div>`;
+    for (const shape of Object.keys(SHAPES) as Shape[]) {
       await paint(page, shape, card, overlay("card", shape, language));
+      await paint(page, shape, last, overlay("learn", shape, language));
+      await paint(
+        page,
+        shape,
+        `<div class="logo"><img src="${logo}"></div>`,
+        overlay("logo", shape),
+      );
+    }
   }
   // The picture goes over into the dark above and below it.
   for (const { scene } of film.shots) {
@@ -780,7 +807,8 @@ function cut(name: string, film: Film, shape: Shape, language: Language, file: s
   const steps: string[] = [];
   let film0 = "";
   let at = 0;
-  const layers: [picture: number, from: number, to: number, fade: boolean][] = [];
+  const layers: [picture: number, from: number, to: number, fade: [into: number, out: number]][] =
+    [];
   film.shots.forEach((shot, n) => {
     const last = n === film.shots.length - 1;
     const seconds = shot.seconds + (last ? 0 : FADE);
@@ -814,8 +842,21 @@ function cut(name: string, film: Film, shape: Shape, language: Language, file: s
           `[b${n}][${edge}]overlay[a${n}]`,
         );
       }
-    } else steps.push(`[${still(overlay("card", shape, language), seconds)}]null[a${n}]`);
-    steps.push(`[a${n}]fps=${FPS},setsar=1,format=yuv420p,settb=1/${FPS}[s${n}]`);
+    } else {
+      const card = overlay(shot.learn ? "learn" : "card", shape, language);
+      steps.push(`[${still(card, seconds)}]null[a${n}]`);
+    }
+    // One picture, darkened and out of focus, for the whole shot.
+    const frozen =
+      `trim=end_frame=1,gblur=sigma=20,colorchannelmixer=rr=0.4:gg=0.4:bb=0.4,` +
+      `loop=-1:1,setpts=N/${FPS}/TB,trim=duration=${seconds.toFixed(3)},`;
+    if (shot.logo) {
+      const logo = still(overlay("logo", shape), shot.seconds - 0.5);
+      layers.push([logo, at + 0.4, at + shot.seconds - 0.1, [0.9, 0.4]]);
+    }
+    steps.push(
+      `[a${n}]${shot.logo ? frozen : ""}fps=${FPS},setsar=1,format=yuv420p,settb=1/${FPS}[s${n}]`,
+    );
     if (n === 0) film0 = "s0";
     else {
       steps.push(`[${film0}][s${n}]xfade=duration=${FADE}:offset=${at.toFixed(3)}[j${n}]`);
@@ -823,22 +864,24 @@ function cut(name: string, film: Film, shape: Shape, language: Language, file: s
     }
     (shot.captions ?? []).forEach(({ from, to }, i) => {
       const words = overlay(name, n, `words${i}`, shape, language);
-      layers.push([still(words, to - from), at + from, at + to, true]);
+      layers.push([still(words, to - from), at + from, at + to, [0.25, 0.25]]);
     });
     const chat = shot.chat ?? [];
     chat.forEach(({ from }, i) => {
       // One picture gives way to the next without a gap.
       const to = chat[i + 1]?.from ?? shot.seconds - 0.1;
       const lines = overlay(name, n, `chat${i}`, shape, language);
-      layers.push([still(lines, to - from), at + from, at + to, false]);
+      layers.push([still(lines, to - from), at + from, at + to, [0, 0]]);
     });
     at += shot.seconds;
   });
-  layers.forEach(([picture, from, to, fade], i) => {
+  layers.forEach(([picture, from, to, [into, out]], i) => {
     const long = to - from;
-    const fades = `,fade=in:st=0:d=0.25:alpha=1,fade=out:st=${(long - 0.25).toFixed(3)}:d=0.25:alpha=1`;
+    const fades =
+      `,fade=in:st=0:d=${into}:alpha=1,` +
+      `fade=out:st=${(long - out).toFixed(3)}:d=${out}:alpha=1`;
     steps.push(
-      `[${picture}]format=rgba${fade ? fades : ""},setpts=PTS-STARTPTS+${from.toFixed(3)}/TB[l${i}]`,
+      `[${picture}]format=rgba${into ? fades : ""},setpts=PTS-STARTPTS+${from.toFixed(3)}/TB[l${i}]`,
       `[${film0}][l${i}]overlay=eof_action=pass[o${i}]`,
     );
     film0 = `o${i}`;
@@ -876,8 +919,8 @@ function mix(name: string, film: Film): void {
   const steps: string[] = [];
   let at = 0;
   let heard = 0;
-  for (const { scene, from = 0, seconds } of film.shots) {
-    if (scene) {
+  for (const { scene, from = 0, seconds, logo } of film.shots) {
+    if (scene && !logo) {
       const long = seconds + FADE;
       inputs.push("-ss", String(from), "-t", long.toFixed(3), "-i", join(WORK, `${scene}.wav`));
       const fades = `afade=in:d=${FADE},afade=out:st=${(long - FADE).toFixed(3)}:d=${FADE}`;
