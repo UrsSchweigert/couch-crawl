@@ -55,7 +55,7 @@ Closed on 2026-12-22: Q2 (pixel art tile size and palette) no longer applies, th
 ## Answered by the owner on 2026-12-26 (plan for Alpha, Beta and Launch)
 
 1. The content is complete for 1.0 as it is (`docs/01-game-brief.md`, "Scope for version 1.0").
-2. The M4 gate's payment "by invoice" is a bank transfer on a Stripe invoice, so #90 adds transfers first.
+2. The M4 gate's payment "by invoice" is a bank transfer on a Stripe invoice, so #90 adds transfers first. **Changed by the owner on 2026-12-28** ("yes, change the wording to by card"): the gate asks for a payment by card only, and no transfers are added.
 3. "99% crash-free sessions" is counted by person and session, over at least 100 (#127).
 4. People: one evening with 8 to 10 testers (#126), not the pilot teams (#136). The M4 gate's 100 stays need sessions that the owner cannot promise yet.
 5. Gate of Launch: see `ops/BACKLOG.md`, M5 (#137).
