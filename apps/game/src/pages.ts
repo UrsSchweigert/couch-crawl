@@ -102,6 +102,12 @@ export const SHRINE_PAGE = "shrines";
 /** The Supper bell: only on the floor whose boss has it. */
 export const BELL_PAGE = "bell";
 
+/** What a boss throws, by its type (10 to 13): each only on its own floor. */
+export const THROWS_PAGE = "throws-";
+export const THROWS_PAGES: Readonly<Partial<Record<number, string>>> = {
+  13: "throws-king",
+};
+
 /** The things of a floor's secret in the look of its place: one page at a time (`secretPage`). */
 export const SECRET_PAGE = "secrets-";
 
@@ -141,6 +147,7 @@ export const atlasPages = (files: readonly string[]): string[] =>
         ![...FLOOR_PAGES, QUEST_PAGE, HOST_PAGE, SHRINE_PAGE, BELL_PAGE].includes(page) &&
         !page.startsWith(HOLIDAY_PAGE) &&
         !page.startsWith(SECRET_PAGE) &&
+        !page.startsWith(THROWS_PAGE) &&
         !page.startsWith(STAFF_PAGE) &&
         (!GEAR_PAGES.includes(page) || PLAIN_PAGES.includes(page)),
     )

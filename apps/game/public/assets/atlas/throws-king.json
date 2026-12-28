@@ -1,0 +1,137 @@
+{
+  "frames": {
+    "throwHammer0": {
+      "frame": {
+        "h": 205,
+        "w": 286,
+        "x": 2,
+        "y": 476
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 286,
+        "x": 125,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "throwHammer1": {
+      "frame": {
+        "h": 221,
+        "w": 286,
+        "x": 2,
+        "y": 250
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 221,
+        "w": 286,
+        "x": 126,
+        "y": 138
+      },
+      "trimmed": true
+    },
+    "throwHammer2": {
+      "frame": {
+        "h": 243,
+        "w": 253,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 243,
+        "w": 253,
+        "x": 130,
+        "y": 73
+      },
+      "trimmed": true
+    },
+    "throwHammer3": {
+      "frame": {
+        "h": 275,
+        "w": 197,
+        "x": 292,
+        "y": 426
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 275,
+        "w": 197,
+        "x": 135,
+        "y": 32
+      },
+      "trimmed": true
+    },
+    "throwHammer4": {
+      "frame": {
+        "h": 280,
+        "w": 207,
+        "x": 292,
+        "y": 142
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 280,
+        "w": 207,
+        "x": 65,
+        "y": 22
+      },
+      "trimmed": true
+    },
+    "throwLantern": {
+      "frame": {
+        "h": 136,
+        "w": 99,
+        "x": 260,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 136,
+        "w": 99,
+        "x": 190,
+        "y": 105
+      },
+      "trimmed": true
+    },
+    "throwLanternDown": {
+      "frame": {
+        "h": 136,
+        "w": 133,
+        "x": 364,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 480,
+        "w": 480
+      },
+      "spriteSourceSize": {
+        "h": 136,
+        "w": 133,
+        "x": 175,
+        "y": 199
+      },
+      "trimmed": true
+    }
+  }
+}

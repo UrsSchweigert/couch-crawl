@@ -19,6 +19,7 @@ import {
   PLAIN_PAGES,
   QUEST_PAGE,
   SHRINE_PAGE,
+  THROWS_PAGES,
   secretPageOf,
   staffPageOf,
   VILLAGE_PAGE,
@@ -78,6 +79,7 @@ const PAGES = [
   HOST_PAGE,
   SHRINE_PAGE,
   BELL_PAGE,
+  ...Object.values(THROWS_PAGES as Record<number, string>),
   ...SECRET_PAGES,
 ];
 const frames: Record<string, Frame> = Object.assign({}, ...PAGES.map(read));
@@ -102,9 +104,15 @@ const figures = manifest.assets.flatMap((entry) =>
     : [],
 );
 
-/** Landmarks, shrines, secrets and the Supper bell are rendered less fine than the rest of the room, to spare graphics memory. */
+/** What the boss of a floor throws. */
+const throws = (level: number): string | undefined =>
+  Object.entries(THROWS_PAGES as Record<number, string>).find(([type]) =>
+    FIGURE_PAGES[Number(type)]!.some((page) => floorPages(level).includes(page)),
+  )?.[1];
+
+/** Landmarks, shrines, secrets, the Supper bell and what bosses throw are rendered less fine than the rest of the room, to spare graphics memory. */
 const LANDMARK =
-  /^(cask|statue|sheet\d|rug|gardenTree|tableShrooms|pool|bed[xy]\d|iceStack|stall|drift|flags[xy]|wallLamps[xy]|shrine[A-Z]\w+|staff[A-Z]\w+|secret[A-Z]\w+|bell[A-Z]\w+)$/;
+  /^(cask|statue|sheet\d|rug|gardenTree|tableShrooms|pool|bed[xy]\d|iceStack|stall|drift|flags[xy]|wallLamps[xy]|shrine[A-Z]\w+|staff[A-Z]\w+|secret[A-Z]\w+|bell[A-Z]\w+|throw[A-Z]\w+)$/;
 const sharpOf = (id: string): number => manifest.assets.find((entry) => entry.id === id)!.sharp!;
 /** Everything is rendered `sharp` times as fine but what pack.py draws, which is soft anyway. */
 const canvasOf = (name: string): number => {
@@ -160,6 +168,7 @@ describe("the atlas", () => {
         memory(SHRINE_PAGE) +
         (staff ? memory(staff) : 0) +
         (floorPages(level).includes("clapper") ? memory(BELL_PAGE) : 0) +
+        (throws(level) ? memory(throws(level)!) : 0) +
         (secrets ? memory(secrets) : 0);
       expect(sum(pages.map(memory)) + besides, `floor ${level}`).toBeLessThan(most * 2 ** 20);
     }
@@ -204,6 +213,13 @@ describe("the atlas", () => {
     expect(Object.keys(read(SHRINE_PAGE)).sort()).toEqual(names.sort());
     expect(memory(SHRINE_PAGE)).toBeLessThan(1.5 * 2 ** 20);
     expect(download(SHRINE_PAGE)).toBeLessThan(200 * 2 ** 10);
+  });
+
+  it("has what each boss throws on a small page", () => {
+    for (const page of Object.values(THROWS_PAGES as Record<number, string>)) {
+      expect(memory(page), page).toBeLessThan(2 * 2 ** 20);
+      expect(download(page), page).toBeLessThan(100 * 2 ** 10);
+    }
   });
 
   it("has the Supper bell on a small page", () => {

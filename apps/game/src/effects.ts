@@ -6,7 +6,7 @@
 import { isCalm } from "./calm";
 import Phaser from "phaser";
 import { colorOf } from "./playerColors";
-import { EnemyType, HAMMER_RADIUS, SHOT_RADIUS, fuseOf } from "@couch-crawl/sim";
+import { EnemyState, EnemyType, HAMMER_RADIUS, SHOT_RADIUS, fuseOf } from "@couch-crawl/sim";
 import { EFFECT_AIR_DEPTH, EFFECT_FLOOR_DEPTH } from "./depths";
 import { BOSS_COLORS } from "./effectsColors";
 import {
@@ -28,6 +28,8 @@ import {
 } from "./effectsParticles";
 import { type Layers, paintMark, paintShape } from "./effectsShapes";
 import { CELL, TEXTURE, makeTexture } from "./effectsTexture";
+import { throwKind } from "./throwMotion";
+import { ThrowView, type ThrownShot } from "./throwView";
 import { toScreen } from "./view";
 
 /** World units from the own hero beyond which nothing is made: it is off the screen. */
@@ -56,13 +58,18 @@ export class Effects {
   private readonly images = { solid: [] as Drawn[], shining: [] as Drawn[] };
   private readonly balls: Phaser.GameObjects.Image[] = [];
   /** By shot id: where it was spat from. */
-  private origins = new Map<number, Ball>();
+  private origins = new Map<number, Ball & { boss: boolean }>();
+  private readonly throws: ThrowView;
   private last: number | undefined;
   private layout: unknown;
   private readonly shown = { solid: 0, shining: 0 };
   private trailAt = 0;
 
-  constructor(private readonly scene: Phaser.Scene) {
+  constructor(
+    private readonly scene: Phaser.Scene,
+    lit: () => boolean,
+  ) {
+    this.throws = new ThrowView(scene, lit);
     makeTexture(scene);
     const layer = (depth: number): Phaser.GameObjects.Graphics =>
       scene.add.graphics().setDepth(depth);
@@ -73,6 +80,11 @@ export class Effects {
       airLight: layer(EFFECT_AIR_DEPTH + 0.05).setBlendMode(Phaser.BlendModes.ADD),
     };
     for (let i = 0; i < MAX_BALLS; i++) this.balls.push(this.image("solid"));
+  }
+
+  /** The King's hammer is in the room: names and health bars go over it (`labelDepth`). */
+  get hammerShown(): boolean {
+    return this.throws.hammer;
   }
 
   private image(kind: keyof Effects["images"]): Drawn {
@@ -95,6 +107,7 @@ export class Effects {
       this.layout = frame.floor;
       this.store.clear();
       this.origins.clear();
+      this.throws.forget();
     }
     this.store.detail = detail;
     this.store.place = frame.place ?? 0;
@@ -109,7 +122,7 @@ export class Effects {
     }
     const camera = this.scene.cameras.main;
     if (jolt > 0 && !isCalm()) camera.shake(jolt > 0.006 ? 220 : 130, jolt / camera.zoom);
-    this.drawBalls(frame, time);
+    this.drawBalls(frame, own, time);
     this.drawParticles();
     for (const layer of Object.values(this.layers)) layer.clear();
     for (const mark of this.store.marks) paintMark(this.layers, mark);
@@ -147,18 +160,32 @@ export class Effects {
    * What is on its way to where it bursts, with a trail: a spore from the Puffcap that spat it, a
    * boss's lob, the King's hammer from high above. A slam has nothing that flies.
    */
-  private drawBalls(frame: EffectFrame, time: number): void {
+  /** What fiends spit, and what bosses throw until its pictures are there (throwView.ts). */
+  private drawBalls(frame: EffectFrame, own: Ball | undefined, time: number): void {
     const present = new Set<number>();
     const trail = time - this.trailAt >= TRAIL_MS;
     if (trail) this.trailAt = time;
     const boss = frame.enemies.find((e) => e.boss)?.boss;
     const tint = BOSS_COLORS[boss ?? 0]?.bits ?? FIEND_COLORS[frame.place ?? 0]!.spore;
     let used = 0;
+    const thrown: ThrownShot[] = [];
+    for (const shot of frame.shots) {
+      if (!this.origins.has(shot.id)) {
+        const casts = frame.enemies.some((e) => e.boss && e.state === EnemyState.Cast);
+        this.origins.set(shot.id, { ...spitter(frame, shot), boss: casts });
+      }
+      const from = this.origins.get(shot.id)!;
+      const radius = shot.radius ?? SHOT_RADIUS;
+      if (from.boss && throwKind(frame.bossHere ?? -1, radius)) {
+        thrown.push({ id: shot.id, x: shot.x, y: shot.y, fuse: shot.fuse, radius, from });
+      }
+    }
+    const drawn = this.throws.draw(frame.bossHere, thrown, own, time);
     for (const shot of frame.shots) {
       present.add(shot.id);
-      let origin = this.origins.get(shot.id);
-      if (!origin) this.origins.set(shot.id, (origin = spitter(frame, shot)));
+      const origin = this.origins.get(shot.id)!;
       if ((shot.radius ?? 0) >= SLAM_RADIUS) continue;
+      if (drawn && thrown.some((s) => s.id === shot.id)) continue;
       const ball = this.balls[used];
       if (!ball) continue;
       used++;

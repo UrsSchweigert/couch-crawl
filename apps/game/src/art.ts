@@ -12,6 +12,8 @@ import {
   QUEST_PAGE,
   SECRET_PAGE,
   SHRINE_PAGE,
+  THROWS_PAGE,
+  THROWS_PAGES,
   floorPages,
   gearPage,
   keptPages,
@@ -264,6 +266,18 @@ export function bellPage(scene: Phaser.Scene): string | undefined {
 /** Gives it back, once nothing shows it any more. */
 export const leaveBell = (scene: Phaser.Scene): void => only(scene, BELL_PAGE, undefined);
 
+/** The page of what this boss throws, once it is there. */
+export function throwsPage(scene: Phaser.Scene, boss: number | undefined): string | undefined {
+  const page = THROWS_PAGES[boss ?? -1];
+  if (!page) return undefined;
+  if (!hasPage(scene, page)) request(scene, [page]);
+  return hasPage(scene, page) ? page : undefined;
+}
+
+/** Gives back all of them but `page`, once nothing shows them any more. */
+export const leaveThrows = (scene: Phaser.Scene, page: string | undefined): void =>
+  only(scene, THROWS_PAGE, page);
+
 /** The page of the host's ghost, once it is there; it stays, for it is small. */
 export function hostPage(scene: Phaser.Scene): string | undefined {
   if (!hasPage(scene, HOST_PAGE)) request(scene, [HOST_PAGE]);
@@ -321,7 +335,8 @@ export function loadFloor(
       // These see to themselves: what shows them lets go of them first.
       old.startsWith(STAFF_PAGE) ||
       old.startsWith(HOLIDAY_PAGE) ||
-      old.startsWith(SECRET_PAGE);
+      old.startsWith(SECRET_PAGE) ||
+      old.startsWith(THROWS_PAGE);
     if (!stays && !GEAR_PAGES.includes(old)) drop(old);
   }
   dropUnworn();

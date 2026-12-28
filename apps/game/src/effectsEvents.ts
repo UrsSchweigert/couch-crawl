@@ -81,6 +81,8 @@ export interface EffectFrame {
   /** The Supper bell, which is no shot of these. */
   bell?: (Place & { id: number; fuse: number }) | undefined;
   over: boolean;
+  /** The type of this floor's boss, asleep or not: what it throws is made ready. */
+  bossHere?: number | undefined;
   /** Of the run: the colours of its fiends. Left out: the Crypt. */
   place?: number;
   missiles?: readonly EffectMissile[];

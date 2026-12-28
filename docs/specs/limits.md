@@ -79,15 +79,15 @@ In MiB of original pages, normals at half size included, with all three heroes; 
 
 | Floor | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Three floors, on floor 9 two and on floor 10 one (kept if compressed, at a quarter of this) | 248 | 242 | 368 | 409 | 436 | 403 | 444 | 470 | 462 | 462 | 310 |
-| The floor alone (kept of the original pages) | 209 | 204 | 229 | 368 | 206 | 234 | 403 | 206 | 232 | 462 | 310 |
+| Three floors, on floor 9 two and on floor 10 one (kept if compressed, at a quarter of this) | 249 | 244 | 370 | 411 | 438 | 401 | 443 | 468 | 462 | 462 | 310 |
+| The floor alone (kept of the original pages) | 209 | 204 | 230 | 370 | 206 | 233 | 401 | 206 | 231 | 462 | 310 |
 
-With every extra page at once (quests, the King's Staff, secrets, shrines, host's ghost and the largest holiday), worked out from the files, 2026-12-26 (#118); floor 3 with the Supper bell since 2026-12-28. Floor 7 has 0.9 MiB left:
+With every extra page at once (quests, the King's Staff, secrets, shrines, host's ghost, the largest holiday, the Supper bell and what a boss throws), worked out from the files, 2026-12-28, after the fiends were packed anew. Floor 7 has 2.6 MiB left, floor 9 has 7.9:
 
 | Floor | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Three floors | 255 | 252 | 377 | 420 | 446 | 412 | 454 | 479 | 471 | 472 | 315 |
-| The floor alone | 215 | 213 | 238 | 378 | 216 | 243 | 412 | 215 | 241 | 472 | 315 |
+| Three floors | 255 | 253 | 379 | 423 | 448 | 411 | 453 | 477 | 471 | 472 | 317 |
+| The floor alone | 215 | 214 | 239 | 381 | 216 | 243 | 412 | 216 | 241 | 472 | 317 |
 | Of that, the King's Staff | 1.1 | 1.1 | 1.3 | 1.3 | 1.8 | 1.2 | 1.2 | 1.4 | 1.4 | 1.9 | 0 |
 
 Measured in headless Chromium with the original pages, three heroes of three classes and the look of each floor's start gear, 2026-12-24 (#93): 181, 186, 226, 366, 207, 234, 406, 213, 233, 470 and 313 MiB for floors 0 to 10.

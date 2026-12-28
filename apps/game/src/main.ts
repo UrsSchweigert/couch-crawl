@@ -583,7 +583,7 @@ class GameScene extends Phaser.Scene {
       this.net?.back();
       this.mouse.use(button);
     });
-    this.effects = new Effects(this);
+    this.effects = new Effects(this, () => this.scenery.lit);
     this.missiles = new MissileRenderer(this, () => this.scenery.lit);
     this.guide = new GuideView();
     // Over the map: an arrow up and to the right would be hidden under it.
@@ -1904,6 +1904,7 @@ class GameScene extends Phaser.Scene {
         shots: shots.filter((s) => s.kind !== Marked.Burrs && s.kind !== Marked.Bell),
         bell: this.bell,
         over: this.over(),
+        bossHere: this.room().arena?.boss,
         place: this.room().level === FINAL_FLOOR ? 0 : placeOf(this.room().level),
         missiles,
         traps: room.traps.map(({ x, y }, i) => ({ x, y, phase: traps.get(i) ?? TrapPhase.Armed })),
@@ -2503,7 +2504,8 @@ class GameScene extends Phaser.Scene {
         // Without WebGL there is no tint, and untinted cloth would make all heroes alike.
         .setVisible(this.scenery.possible);
     this.gear.show(hero.slot, figure, hero.looks, pose, body);
-    g.setDepth(labelDepth(depth - 0.5, this.plights.bellShown));
+    const lifted = this.plights.bellShown || this.effects.hammerShown;
+    g.setDepth(labelDepth(depth - 0.5, lifted));
     this.plights.onHero(hero.ailment, feet.x, feet.y, depth, time);
     const help = hero.ailment ? this.helpProgress.of(hero.slot) : 0;
     this.plights.icon(plightOf(hero, this.bell), feet.x, feet.y, help, time);
@@ -2526,7 +2528,7 @@ class GameScene extends Phaser.Scene {
     );
     this.names[hero.slot]
       ?.setPosition(feet.x, feet.y - 108)
-      .setDepth(labelDepth(depth + 0.5, this.plights.bellShown))
+      .setDepth(labelDepth(depth + 0.5, lifted))
       .setVisible(true);
   }
 }

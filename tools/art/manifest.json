@@ -355,6 +355,16 @@
       "status": "done"
     },
     {
+      "id": "throws-king",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "throws.py",
+      "prompt": "the Lantern King's lanterns, black and gold with horns and a hard orange light, falling and burst open; and his hammer: a head of black-violet stone like a barred lantern with fire in it, gold bands, spikes on its face and a horn behind, on a long black handle wound with leather, from the blow on the floor to raised high",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
       "id": "staff1",
       "kind": "tile",
       "milestone": "M2",
