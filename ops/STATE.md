@@ -11,6 +11,8 @@ Updated at the end of every agent run. Keep it under one screen.
 - **Released in v0.1.45:** discounts by email address (`docs/specs/pricing.md`, "Discounts").
 - **Released in v0.1.48:** a one-page PDF for a customer's IT and "How to get this approved" on the website, both languages (two points of #141); the team lead's list of invited people deletes itself after the session.
 - **On main:** the trailer and four clips for posts are recorded by `tools/media/trailer.ts`, texts in `docs/media/clips.md` (#142). Open: the owner's look and listen, the sound licences, posting.
+- **Released in v0.1.49:** a "Rescue needed" made in trouble ends by itself once the trouble is over.
+- **On main, not released:** the Supper bell is a rendered object (#142 untouched; the owner keeps the trailer as it is).
 - **Payments are live** since 2026-12-27 (the owner ran the script). Open: their first real payment and its refund (`docs/go-live.md`, "Right after").
 - **Next task:** none that can be done without the owner. #122 waits for their word on ordinary laptops, #123 for a try on an iPad, #124 for a try from a company network, #120 for their word on capacity; #97 needs two people with microphones; #89 and #90 wait for the owner; the rest of #132 (German account page, app, mails, guides) is on hold at their word.
 - **Built:** #131, off hold since 2026-12-27 with the owner's scope (`docs/specs/language.md`): each player chooses English or German for story, quests, villagers, secrets (part 1), upgrade cards, shrines, the merchant with its buttons and gear (part 2); the rest of the interface and the names of elites and bosses stay English. Both parts are built and reviewed, on the branch `german`; the owner has approved the push; not released yet.
