@@ -204,6 +204,67 @@ describe("the website", () => {
   });
 });
 
+describe("a link pasted into a chat", () => {
+  const SHARED = "https://wickwardens.com/img/share.jpg";
+  const attribute = (tag: string, name: string): string | undefined =>
+    tag.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1];
+  /** The tags of the head, by name or property. */
+  const meta = (page: string): Record<string, string> =>
+    Object.fromEntries(
+      (read(page).match(/<meta\b[^>]*>/g) ?? []).flatMap((tag) => {
+        const name = attribute(tag, "name") ?? attribute(tag, "property");
+        return name ? [[name, attribute(tag, "content") ?? ""]] : [];
+      }),
+    );
+  const canonical = (page: string): string | undefined =>
+    read(page).match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+  const JOINING = "../game/index.html";
+  const TEST = "../admin/check.html";
+
+  it.each([...pages, JOINING, TEST])("shows title, sentence and picture of %s", (page) => {
+    const tags = meta(page);
+    const title = read(page).match(/<title>([^<]+)<\/title>/)![1]!;
+    expect(title.startsWith(tags["og:title"]!)).toBe(true);
+    expect(tags["og:title"]).not.toBe("");
+    expect(tags["og:description"]).toBe(tags.description);
+    expect(tags["og:description"]!.length).toBeGreaterThan(50);
+    expect(tags["og:description"]).not.toMatch(/\d\s*(EUR|€)/);
+    expect(tags["og:image"]).toBe(SHARED);
+    expect(tags["twitter:card"]).toBe("summary_large_image");
+    expect(tags["og:locale"]).toBe(german.includes(page) ? "de_DE" : "en_US");
+    // What it shows is said in words that the home page has for the same scene.
+    const home = german.includes(page) ? "de/index.html" : "index.html";
+    expect(read(home).split(`alt="${tags["og:image:alt"]}"`)).toHaveLength(2);
+  });
+
+  it("has a picture that is there, small, and as large as the tags say", () => {
+    const picture = readFileSync(join(SITE, "img/share.jpg"));
+    expect(picture.length).toBeLessThan(200_000);
+    // The frame of a JPEG: marker, length, depth, height, width.
+    const frame = picture.indexOf(Buffer.from([0xff, 0xc0]));
+    const size = [picture.readUInt16BE(frame + 7), picture.readUInt16BE(frame + 5)];
+    expect(size).toEqual([1200, 630]);
+    for (const page of [...pages, JOINING, TEST]) {
+      const tags = meta(page);
+      expect([tags["og:image:width"], tags["og:image:height"]].map(Number)).toEqual(size);
+    }
+  });
+
+  it.each([...pages, TEST])("names the one address of %s", (page) => {
+    const path = page.replace("../", "").replace("index.html", "");
+    expect(canonical(page)).toBe(`https://wickwardens.com/${path}`);
+    expect(meta(page)["og:url"]).toBe(canonical(page));
+    expect(meta(page).robots).toBeUndefined();
+  });
+
+  it("keeps the code of a session out of previews and search engines", () => {
+    // An address here would take the place of the link in some chats, without its code.
+    expect(canonical(JOINING)).toBeUndefined();
+    expect(meta(JOINING)["og:url"]).toBeUndefined();
+    expect(meta(JOINING).robots).toBe("noindex");
+  });
+});
+
 describe("the prices on the website", () => {
   // The amounts stand in the protocol; the page repeats them by hand.
   it("are what a booking costs", () => {
@@ -269,7 +330,8 @@ describe.each(german)("%s says what the English page says", (page) => {
       .replace(/<!--[\s\S]*?-->/g, "")
       .replace(/<(\w+)[^>]* data-only="de"[^>]*>[\s\S]*?<\/\1>/g, "")
       .replace(/<span class="lang"[\s\S]*?<\/span\s*>/, "")
-      .replace(/<link\s+rel="alternate"[^>]*>/g, "")
+      // Checked below: each page names itself and the other.
+      .replace(/<link\s+rel="(?:alternate|canonical)"[^>]*>/g, "")
       // The sheet for the IT department in the other language.
       .replace(/<a href="[^"]+\.pdf" hreflang="\w+">/g, "<a>")
       // Invitations from before the game moved name the root, never the German page.
