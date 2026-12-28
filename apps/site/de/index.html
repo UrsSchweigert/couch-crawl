@@ -771,6 +771,11 @@
           <h2>Was Ihre IT fragen wird</h2>
           <p>Hier steht, wie das Spiel heute ist. Leiten Sie es so weiter, wie es ist.</p>
           <p>
+            Als eine Seite zum Anhängen: <a href="./wickwardens-it.pdf">PDF auf Deutsch</a> oder
+            <a href="../wickwardens-it.pdf" hreflang="en">auf Englisch</a>, mit jeder Adresse und
+            jedem Port.
+          </p>
+          <p>
             Oder <a href="../admin/check.html" hreflang="en">testen Sie Ihr Netzwerk</a>
             <span data-only="de">(auf Englisch)</span>. Die Seite sagt in einem Satz, was
             durchkommt, mit den Einzelheiten für Ihre IT.
@@ -963,6 +968,69 @@
               </div>
             </dl>
           </details>
+        </div>
+      </section>
+
+      <section id="approval" class="approval">
+        <div class="wrap">
+          <h2>So bekommen Sie es genehmigt</h2>
+          <p>
+            Kopieren Sie das in eine E-Mail an die Person, die die Kosten genehmigt, und füllen Sie
+            die Klammern aus. Hängen Sie die Seite für Ihre IT an.
+          </p>
+          <div class="mail">
+            <div class="letter">
+              <div>
+                <p>
+                  Ich möchte für unser Team am [Datum] eine Session Wickwardens buchen, ein
+                  kooperatives Online-Spiel.
+                </p>
+                <p>
+                  Wir spielen gemeinsam, jeder am eigenen Computer, und kommen nur durch, wenn wir
+                  miteinander reden, die Arbeit teilen und einander helfen.
+                </p>
+                <p>
+                  Bevor wir etwas bezahlen, kann ich es kostenlos mit einer Kollegin oder einem
+                  Kollegen testen.
+                </p>
+              </div>
+              <ul class="points" role="list">
+                <li>
+                  <b>Preis für das ganze Team:</b> 99 EUR für 4 bis 5 Personen, 149 EUR für 6 bis 7,
+                  199 EUR für 8 bis 10. Es wird keine Umsatzsteuer berechnet (§&nbsp;19&nbsp;UStG).
+                </li>
+                <li><b>Zeit:</b> 90 bis 120 Minuten, gebucht für 4 Stunden.</li>
+                <li>
+                  <b>Bezahlung:</b> eine Rechnung, mit unserer Bestellnummer, sobald die Session
+                  bestätigt ist.
+                </li>
+                <li>
+                  <b>Stornieren:</b> kostenlos, bevor wir bezahlen. Danach:
+                  <a href="#cancelling">https://wickwardens.com/de/#cancelling</a>
+                </li>
+                <li>
+                  <b>Technik:</b> läuft im Browser. Nichts zu installieren, und keine Konten für die
+                  Spieler.
+                </li>
+                <li>
+                  <b>Daten:</b> Spieler tippen einen Namen ein. Spielserver in Frankfurt, keine
+                  Cookies, kein Tracking.
+                </li>
+                <li>
+                  <b>Für unsere IT, eine Seite:</b>
+                  <a href="./wickwardens-it.pdf">https://wickwardens.com/de/wickwardens-it.pdf</a>
+                </li>
+                <li>
+                  <b>Anbieter:</b> DerSchweigert,
+                  <a href="https://derschweigert.de/impressum"
+                    >https://derschweigert.de/impressum</a
+                  >
+                </li>
+              </ul>
+            </div>
+            <button class="button" type="button">Text kopieren</button>
+            <output></output>
+          </div>
         </div>
       </section>
 
@@ -1227,6 +1295,23 @@
         for (const pane of document.querySelectorAll(".bills details, .panes details"))
           pane.open = false;
       }
+      // The mail as plain text, with a dash before each fact.
+      document.querySelector(".mail button").onclick = async () => {
+        const text = [...document.querySelectorAll(".mail :is(p, li)")]
+          .map(
+            (part) =>
+              (part.matches("li") ? "- " : "") + part.textContent.trim().replace(/\s+/g, " "),
+          )
+          .join("\n");
+        const said = document.querySelector(".mail output");
+        try {
+          await navigator.clipboard.writeText(text);
+          said.textContent = "Kopiert. Fügen Sie es in eine E-Mail ein.";
+        } catch {
+          getSelection().selectAllChildren(document.querySelector(".mail .letter"));
+          said.textContent = "Markiert. Kopieren Sie es mit der Tastatur.";
+        }
+      };
       // The film runs while it is in view, unless the reader stopped it or wants no motion. Nothing
       // of it is loaded before that.
       const film = document.querySelector("video");

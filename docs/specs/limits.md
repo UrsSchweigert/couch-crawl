@@ -19,7 +19,7 @@ Written down on 2026-12-26 (#123). "Tried" means that somebody or something has 
 | Edge itself, iPad, any Android tablet | nothing |
 | Firefox | **not supported** (the owner, 2026-12-27; the website says so). Nothing blocks it |
 
-The website names only what is in the first two rows. When a row changes, change it there too (`apps/site`, "What your IT will ask").
+The website names only what is in the first two rows. When a row changes, change it there too (`apps/site`, "What your IT will ask", and the sheet for the IT department, `tools/it-sheet`, which also names what has not been tried).
 
 **What a browser needs.** WebGL, and the youngest things that the page uses: module scripts, `:has()` in style sheets, `AbortSignal.timeout`, `Object.hasOwn`, WebSockets. By their release notes that is about Chrome and Edge 107, Safari 16 and Firefox 121; the page asks for the things, not for the version. `apps/game/public/able.js` looks before anything of the game is loaded and before a name is typed, says what is missing, names Chrome or Edge on a computer, and hands over the link. Where only WebGL is missing it also offers a reload, since a browser can lose it for a while. The connection test asks for the same things and says "It is too old". The file is ES5, so that an old browser can read it. Without WebRTC the game goes on without voice.
 

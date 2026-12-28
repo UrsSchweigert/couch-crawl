@@ -7,7 +7,9 @@ import { FAILED_MINUTES, HOST_PRICES, SIZE_TARIFFS, TRIAL_PLAYERS } from "@couch
 const SITE = join(import.meta.dirname, "..");
 const read = (file: string): string => readFileSync(join(SITE, file), "utf8");
 const english = readdirSync(SITE).filter((file) => file.endsWith(".html"));
-const german = readdirSync(join(SITE, "de")).map((file) => `de/${file}`);
+const german = readdirSync(join(SITE, "de"))
+  .filter((file) => file.endsWith(".html"))
+  .map((file) => `de/${file}`);
 const pages = [...english, ...german];
 const styles = readdirSync(SITE).filter((file) => file.endsWith(".css"));
 const all = (text: string, pattern: RegExp): string[] =>
@@ -217,6 +219,40 @@ describe("the prices on the website", () => {
   });
 });
 
+describe("what a buyer copies into a mail to get it approved", () => {
+  const letter = (page: string): string =>
+    read(page)
+      .match(/<div class="letter">([\s\S]*?)<button/)![1]!
+      .replace(/<[^>]+>/g, "")
+      .replace(/&nbsp;|\s+/g, " ");
+
+  it.each([
+    ["index.html", "to", " people", "No VAT is charged (§ 19 UStG)"],
+    ["de/index.html", "bis", " Personen", "Es wird keine Umsatzsteuer berechnet (§ 19 UStG)"],
+  ])("has the prices of a booking on %s", (page, to, people, tax) => {
+    const text = letter(page);
+    const prices = Object.values(SIZE_TARIFFS).map(({ from, seats, price }) => {
+      // "for" or "für": whatever stands between amount and size.
+      const said = text.match(new RegExp(`(\\d+) EUR (?:for|für) ${from} ${to} ${seats}\\b`));
+      return [Number(said?.[1]), price];
+    });
+    for (const [said, price] of prices) expect(said).toBe(price);
+    expect(all(text, /(\d+) EUR/g)).toHaveLength(prices.length);
+    expect(text).toContain(people);
+    expect(text).toContain(tax);
+  });
+
+  it.each(["index.html", "de/index.html"])("spells out addresses that exist on %s", (page) => {
+    const html = read(page).match(/<div class="letter">([\s\S]*?)<button/)![1]!;
+    const links = [...html.matchAll(/<a href="([^"]+)"\s*>\s*([^<]+?)\s*<\/a\s*>/g)];
+    expect(links).toHaveLength(3);
+    for (const [, href, said] of links)
+      expect(new URL(href!, `https://wickwardens.com/${page.replace("index.html", "")}`).href).toBe(
+        said,
+      );
+  });
+});
+
 /** The German page is the English one in other words: whatever changes on one is due on the other. */
 describe.each(german)("%s says what the English page says", (page) => {
   const other = page.slice("de/".length);
@@ -227,6 +263,8 @@ describe.each(german)("%s says what the English page says", (page) => {
       .replace(/<(\w+)[^>]* data-only="de"[^>]*>[\s\S]*?<\/\1>/g, "")
       .replace(/<span class="lang"[\s\S]*?<\/span\s*>/, "")
       .replace(/<link\s+rel="alternate"[^>]*>/g, "")
+      // The sheet for the IT department in the other language.
+      .replace(/<a href="[^"]+\.pdf" hreflang="\w+">/g, "<a>")
       // Invitations from before the game moved name the root, never the German page.
       .replace(/<script>\s*if \(\/\[\?&\][\s\S]*?<\/script>/, "")
       .replace(/&nbsp;/g, " ");

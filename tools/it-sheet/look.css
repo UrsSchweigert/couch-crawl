@@ -1,0 +1,113 @@
+/* The sheet for the IT department: one page of A4, dark on white for a printer. Colours and fonts are
+   those of the guides (tools/guides/look.css). */
+@font-face {
+  font-family: Grenze;
+  font-weight: 600;
+  src: url("../../apps/site/fonts/grenze-gotisch-latin-600.woff2");
+}
+@font-face {
+  font-family: Alegreya;
+  font-weight: 400;
+  src: url("../../apps/site/fonts/alegreya-sans-latin-400.woff2");
+}
+@font-face {
+  font-family: Alegreya;
+  font-weight: 700;
+  src: url("../../apps/site/fonts/alegreya-sans-latin-700.woff2");
+}
+@page {
+  size: A4;
+  margin: 9mm 13mm 8mm;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #231c1f;
+  font: 400 9.4pt/1.24 Alegreya;
+  font-variant-numeric: lining-nums tabular-nums;
+  -webkit-print-color-adjust: exact;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 2.5mm;
+  border-bottom: 0.5mm solid #c79a4a;
+}
+header img {
+  width: 56mm;
+}
+header p {
+  margin: 0;
+  color: #5d4d3a;
+  text-align: right;
+}
+h1,
+h2 {
+  margin: 0;
+  color: #6d4a14;
+  font-family: Grenze;
+  font-weight: 600;
+  line-height: 1.05;
+}
+h1 {
+  margin: 2.5mm 0 1.5mm;
+  font-size: 22pt;
+}
+h2 {
+  margin: 2.4mm 0 0.6mm;
+  font-size: 13pt;
+}
+p,
+ul {
+  margin: 0 0 1mm;
+}
+ul {
+  padding-left: 4.5mm;
+}
+li::marker {
+  color: #a87a36;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 0.6mm 3mm 0.6mm 0;
+  border-bottom: 0.2mm solid #d9c9a4;
+  text-align: left;
+  vertical-align: top;
+}
+thead th {
+  color: #6d4a14;
+}
+.data td:first-child {
+  width: 40%;
+}
+.notes {
+  margin-top: 1.2mm;
+}
+.names,
+.ports {
+  white-space: nowrap;
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8mm;
+}
+a {
+  color: #6d4a14;
+}
+footer {
+  margin-top: 3mm;
+  padding: 2mm 3mm;
+  border-left: 1mm solid #c79a4a;
+  background: #f8edd2;
+}
+footer p:last-child {
+  margin: 0;
+}

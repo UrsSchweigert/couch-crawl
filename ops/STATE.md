@@ -9,6 +9,7 @@ Updated at the end of every agent run. Keep it under one screen.
 - **Released in v0.1.43:** the lead's own link on their booking; no warning for the Stripe setup's test message; an overview for the operator's phone (`/admin/overview.html`; who is in a session needs the new game server).
 - **Released in v0.1.44:** German in the game (#131) and the website in German under `/de/` (#132, M4-06c), pushed together on the owner's word; the German legal texts wait for their reading before the release (`ops/HUMAN_TODO.md`).
 - **Released in v0.1.45:** discounts by email address (`docs/specs/pricing.md`, "Discounts").
+- **On main, not released:** a one-page PDF for a customer's IT and "How to get this approved" on the website, both languages (two points of #141).
 - **Payments are live** since 2026-12-27 (the owner ran the script). Open: their first real payment and its refund (`docs/go-live.md`, "Right after").
 - **Next task:** none that can be done without the owner. #122 waits for their word on ordinary laptops, #123 for a try on an iPad, #124 for a try from a company network, #120 for their word on capacity; #97 needs two people with microphones; #89 and #90 wait for the owner; the rest of #132 (German account page, app, mails, guides) is on hold at their word.
 - **Built:** #131, off hold since 2026-12-27 with the owner's scope (`docs/specs/language.md`): each player chooses English or German for story, quests, villagers, secrets (part 1), upgrade cards, shrines, the merchant with its buttons and gear (part 2); the rest of the interface and the names of elites and bosses stay English. Both parts are built and reviewed, on the branch `german`; the owner has approved the push; not released yet.
@@ -88,7 +89,7 @@ Cloud session, later (2026-12-23): done #61 (calls "To me" and "Rescue needed" a
 
 Later the same day: the guide light to the secret (#43), the shrine spec (#63) and the shrines themselves (#64, protocol 31) are on `main`, not deployed (AWS runs protocol 30). Open: bots that take shrines and seek secrets with the balance runs for both (#43, #64), hollow wall, boss panel, another player's all-round swing; then #65 (gear visuals, confirm render cost).
 
-**Website, second pass (2026-12-23):** for the lead of 4 to 10 colleagues, with a film and rendered scenes (`apps/site/README.md`). Not deployed; waits for the owner's look.
+**Website, second pass (2026-12-23):** for the lead of 4 to 10 colleagues, with a film and rendered scenes (`apps/site/README.md`). Not deployed.
 
 Gear on heroes (#65, 2026-12-23) is done and on `main`, not deployed: three looks of weapon and two of added armour in each class, seen by every player, and attacks in the colour of the weapon. Protocol 34, so deploy server and pages together, after `tools/art/compress.py`. Measured in `docs/specs/limits.md`; not tried on an office laptop.
 

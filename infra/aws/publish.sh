@@ -57,14 +57,14 @@ else
     }' "$bc7"
 fi
 # The website has no build step.
-cp -R apps/site/{index.html,story.html,de,site.css,story.css,fonts,img,video} "$out/site/"
+cp -R apps/site/{index.html,story.html,wickwardens-it.pdf,de,site.css,story.css,fonts,img,video} "$out/site/"
 # Says that this release knows the new address: setup_domain.py switches only then.
 cp infra/aws/address.txt "$out/site/"
 echo "{\"release\":\"$RELEASE\",\"protocol\":$protocol}" > "$out/site/release.json"
 # Lets the links of sessions open the team lead's app, once apps/mobile/links.json names it.
 node apps/mobile/tools/association.mjs "$out/site/.well-known"
 npm run build -w @couch-crawl/admin -- --outDir "$out/site/admin" --emptyOutDir
-for page in index.html story.html de/index.html de/story.html video/montage.mp4 play/index.html play/gallery.html admin/index.html; do
+for page in index.html story.html de/index.html de/story.html wickwardens-it.pdf de/wickwardens-it.pdf video/montage.mp4 play/index.html play/gallery.html admin/index.html; do
   [ -f "$out/site/$page" ] || { echo "the build has no $page" >&2; exit 1; }
 done
 if [ -n "${VITE_ACCOUNT_URL:-}" ]; then

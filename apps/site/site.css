@@ -374,6 +374,7 @@ a:hover {
 .king .wrap,
 .price .wrap,
 .it,
+.approval .wrap,
 .start .wrap,
 .legal {
   display: grid;
@@ -1193,6 +1194,41 @@ figcaption {
   grid-column: 5 / -1;
 }
 
+/* A letter to copy: what one says on the left, the facts on the right. */
+.approval {
+  padding-bottom: var(--space-6);
+}
+.mail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+.mail button {
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+.letter {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-3) var(--space-5);
+  width: 100%;
+  padding: var(--space-4);
+  color: var(--ink);
+  background: var(--bone);
+}
+.letter p + p {
+  margin-top: var(--space-2);
+}
+.letter .points > li::marker {
+  color: var(--umber);
+}
+.letter a {
+  color: var(--umber);
+  overflow-wrap: anywhere;
+}
+
 /* The way in: the door at the head of the stairs is open. */
 .start {
   position: relative;
@@ -1333,6 +1369,10 @@ footer h2 {
   .closer {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
+  }
+  .letter {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-3);
   }
   .glass {
     --rise: 8rem;

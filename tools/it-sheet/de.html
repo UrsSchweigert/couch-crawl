@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Wickwardens: für Ihre IT-Abteilung</title>
+    <link rel="stylesheet" href="look.css" />
+  </head>
+  <body>
+    <header>
+      <img src="../../docs/art/logo/2-window-wordmark-on-light.svg" alt="Wickwardens" />
+      <p>
+        Stand: 28. Dezember 2026<br /><a href="https://wickwardens.com/de/">wickwardens.com/de/</a>
+      </p>
+    </header>
+    <h1>Für Ihre IT-Abteilung</h1>
+    <p>
+      Wickwardens ist ein kooperatives Online-Spiel für Teams von 4 bis 10 Personen. Es läuft im
+      Browser: Nichts wird installiert, und Spieler brauchen kein Konto.
+    </p>
+
+    <h2>Adressen und Ports</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Adresse</th>
+          <th>Port</th>
+          <th>Wofür</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="names">wickwardens.com</td>
+          <td class="ports">TCP 443</td>
+          <td>HTTPS: Website und Dateien des Spiels</td>
+        </tr>
+        <tr>
+          <td class="names">game.wickwardens.com</td>
+          <td class="ports">TCP 443</td>
+          <td>HTTPS und ein sicherer WebSocket (wss), der beim Spielen offen bleibt: das Spiel</td>
+        </tr>
+        <tr>
+          <td class="names">game.wickwardens.com</td>
+          <td class="ports">UDP 7882 oder TCP 7881</td>
+          <td>WebRTC: Sprachchat, der direkte Weg</td>
+        </tr>
+        <tr>
+          <td class="names">voice.wickwardens.com</td>
+          <td class="ports">TCP 443</td>
+          <td>TLS (TURN): Sprachchat, wenn keiner dieser beiden Ports offen ist</td>
+        </tr>
+        <tr>
+          <td class="names">…lambda-url.eu-central-1.on.aws</td>
+          <td class="ports">TCP 443</td>
+          <td>HTTPS: Anmeldung und Buchung, nur für die Teamleitung</td>
+        </tr>
+      </tbody>
+    </table>
+    <ul class="notes">
+      <li>
+        Alle Verbindungen gehen von den Computern der Spieler aus. Zwischen Spielern gibt es keine.
+      </li>
+      <li>
+        Bitte geben Sie die Namen frei, nicht IP-Adressen: Die des Spielservers ist bei jedem Start
+        eine neue.
+      </li>
+      <li>
+        Ein Proxy, der verschlüsselte Verbindungen aufbricht (TLS-Inspektion), kann den Sprachchat
+        verhindern; nehmen Sie voice.wickwardens.com davon aus. Das Spiel läuft ohne ihn weiter.
+      </li>
+      <li>
+        Der Verbindungstest nennt die Adresse unter on.aws vollständig. Unsere E-Mails kommen von
+        invite@wickwardens.com. Wer bezahlt, wird gegebenenfalls zu Stripe weitergeleitet.
+      </li>
+    </ul>
+
+    <div class="two">
+      <section>
+        <h2>Computer</h2>
+        <ul>
+          <li>Laptop oder Desktop-Computer mit Tastatur und Maus; ein Trackpad geht auch</li>
+          <li>Aktueller Browser mit WebGL</li>
+          <li>
+            Etwa <span data-fact="megabytes">28</span> MB Download bis zur ersten Ebene des
+            Dungeons, beim Spielen mehr
+          </li>
+          <li>Mikrofon: freiwillig, der Browser fragt. Kamera: wird nie angefragt</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Ausprobierte Browser</h2>
+        <ul>
+          <li>
+            Chrome 159 und Safari 26 auf einem Mac: Geschwindigkeitstest des Spiels, ohne Sprachchat
+          </li>
+          <li>
+            Chromium, auf dem Chrome und Edge aufbauen: unsere automatischen Tests, auch mit
+            Sprachchat
+          </li>
+          <li>Noch nicht ausprobiert: Edge selbst und Browser unter Windows</li>
+          <li>Firefox wird nicht unterstützt</li>
+        </ul>
+      </section>
+    </div>
+
+    <h2>Daten</h2>
+    <table class="data">
+      <thead>
+        <tr>
+          <th>Was</th>
+          <th>Wo und wie lange</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Name, den ein Spieler eintippt</td>
+          <td>
+            Auf dem Spielserver, solange die Session besteht, und im eigenen Browser des Spielers
+          </td>
+        </tr>
+        <tr>
+          <td>Textchat und Sprachchat</td>
+          <td>Von unserem Server an das Team weitergegeben, nie gespeichert oder aufgenommen</td>
+        </tr>
+        <tr>
+          <td>Fortschritt, Stummschalten, Entfernen</td>
+          <td>Auf dem Spielserver ohne Namen, bis die gebuchte Zeit vorbei ist*</td>
+        </tr>
+        <tr>
+          <td>Einladungen per E-Mail</td>
+          <td>Name und Adresse nur zum Versand (Amazon SES); das Spiel bewahrt sie nicht auf</td>
+        </tr>
+        <tr>
+          <td>Bilder aus dem Spiel, falls nicht abgeschaltet</td>
+          <td>
+            Bis zu <span data-fact="most">10</span>, ohne Namen, Chat oder Sprache, für die
+            Teamleitung und uns: <span data-fact="pictures">30</span> Tage
+          </td>
+        </tr>
+        <tr>
+          <td>Konto der Teamleitung</td>
+          <td>
+            E-Mail-Adresse, Buchungen, Rechnungsadresse: Sessions etwa
+            <span data-fact="sessions">90</span> Tage, E-Mails
+            <span data-fact="mails">90</span> Tage, Rechnungen so lange, wie das Steuerrecht es
+            verlangt
+          </td>
+        </tr>
+        <tr>
+          <td>Ergebnis und Zählungen einer Session</td>
+          <td>
+            Ohne Namen: etwa <span data-fact="sessions">90</span> Tage, danach nur in Monatssummen
+          </td>
+        </tr>
+        <tr>
+          <td>Fehler des Spiels</td>
+          <td>
+            Art, Version, Browserfamilie und Stunde, ohne Namen: die letzten
+            <span data-fact="faults">100</span>
+          </td>
+        </tr>
+        <tr>
+          <td>Protokolle unseres Servers</td>
+          <td><span data-fact="logs">14</span> Tage*</td>
+        </tr>
+        <tr>
+          <td>Sicherung der Konten</td>
+          <td>Enthält gelöschte Daten noch bis zu <span data-fact="backup">35</span> Tage</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="notes">
+      * Ist der Server dann aus, beim nächsten Start gelöscht. Keine Cookies, kein Analysedienst,
+      keine Werbung. Im lokalen Speicher des Browsers stehen Name, Einstellungen und die Anmeldung
+      der Teamleitung.
+    </p>
+
+    <h2>Hosting</h2>
+    <p>
+      Amazon Web Services. Spielserver, Sprachchat und Konten laufen in Frankfurt (eu-central-1).
+      Die Dateien der Website und des Spiels liegen ebenfalls dort und werden über Amazon CloudFront
+      ausgeliefert, ein Netz mit Standorten in mehreren Ländern. Alle Verbindungen sind
+      verschlüsselt.
+    </p>
+
+    <footer>
+      <p>
+        <b>In Ihrem Netzwerk testen (auf Englisch):</b>
+        <a href="https://wickwardens.com/admin/check.html">wickwardens.com/admin/check.html</a>.
+        Browser, Grafik und Download ohne Konto; Spiel und Sprachchat für eine Teamleitung, die eine
+        Session oder einen kostenlosen Test angefragt hat.
+      </p>
+      <p>
+        <b>Betreiber:</b> DerSchweigert,
+        <a href="https://derschweigert.de/impressum">derschweigert.de/impressum</a>.
+        <b>Datenschutz, vollständig:</b>
+        <a href="https://wickwardens.com/de/#privacy">wickwardens.com/de/#privacy</a>
+      </p>
+    </footer>
+  </body>
+</html>
