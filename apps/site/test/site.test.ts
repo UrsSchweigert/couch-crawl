@@ -232,9 +232,10 @@ describe("a link pasted into a chat", () => {
     expect(tags["og:image"]).toBe(SHARED);
     expect(tags["twitter:card"]).toBe("summary_large_image");
     expect(tags["og:locale"]).toBe(german.includes(page) ? "de_DE" : "en_US");
-    // What it shows is said in words that the home page has for the same scene.
+    // One picture, so the same words for it on every page of a language.
     const home = german.includes(page) ? "de/index.html" : "index.html";
-    expect(read(home).split(`alt="${tags["og:image:alt"]}"`)).toHaveLength(2);
+    expect(tags["og:image:alt"]).toMatch(/^(Six heroes|Sechs Helden) .*Hoarfrost Hog/);
+    expect(tags["og:image:alt"]).toBe(meta(home)["og:image:alt"]);
   });
 
   it("has a picture that is there, small, and as large as the tags say", () => {
