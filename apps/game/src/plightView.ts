@@ -1,15 +1,17 @@
 /**
  * Burrs, a dark lamp, poison, confusion, the Supper bell and "slowed" in the room: on the body of the hero, as one
- * picture over the head, and on the elites that carry them. Drawn in code but for the bell,
- * which is rendered (bellView.ts; docs/specs/ailments.md).
+ * picture over the head, and on the elites that carry them. The bell (bellView.ts), burrs and lamps
+ * (smalls.ts) are rendered, the rest and the pictures over heads are drawn (docs/specs/ailments.md).
  */
 import type Phaser from "phaser";
 import { Ailment, BELL_STILL_TICKS } from "@couch-crawl/sim";
 import { BellView } from "./bellView";
+import { isCalm } from "./calm";
 import type { BellSight, Plight } from "./plight";
 import { BELL, BUBBLES, BURR, DEAD_LAMP, PLIGHT_ICONS, SWIRL, type Shape } from "./plightIcons";
 import { RING_COLORS } from "./ringLooks";
 import { RingView } from "./ringView";
+import { Smalls } from "./smalls";
 import { type Point, toScreen } from "./view";
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -27,6 +29,11 @@ const STUCK: readonly (readonly [number, number, number])[] = [
   [15, -28, 8],
   [-13, -20, 8],
 ];
+/** The size of a rendered burr for one of `STUCK`, and the pictures there are of them. */
+export const BURR_SIZE = 1 / 9;
+export const BURRS = 3;
+/** Where the dead lamp of a hero hangs, from the feet: at the belt, clear of the face. */
+const HIP = { x: 15, y: -58, size: 0.85 };
 /** The first of the three in the picture, about its own middle. */
 const ONE_BUBBLE: readonly Shape[] = BUBBLES.slice(0, 3).map(({ color, points }) => ({
   color,
@@ -67,6 +74,7 @@ export class PlightView {
 
   private readonly help: RingView;
   private readonly supper: BellView;
+  private readonly things: Smalls;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -79,6 +87,7 @@ export class PlightView {
     this.air = scene.add.graphics().setDepth(AIR_DEPTH);
     this.help = new RingView(scene, AIR_DEPTH + 0.02, lit, possible);
     this.supper = new BellView(scene, lit);
+    this.things = new Smalls(scene, lit);
   }
 
   /** The bell is in the room: names and health bars go over it (`labelDepth`). */
@@ -96,6 +105,7 @@ export class PlightView {
   /** After the last hero of a frame. */
   end(): void {
     this.help.done();
+    this.things.done();
   }
 
   private layer(depth: number): Graphics {
@@ -108,11 +118,14 @@ export class PlightView {
     const g = this.layer(depth + 0.0004);
     if (ailment === Ailment.Burrs) {
       smoke(g, x, y - 40, time, 0x9a7a50, 34);
+      const wild = isCalm() ? 0 : 0.25;
       STUCK.forEach(([dx, dy, size], i) =>
-        draw(g, BURR, x + dx, y + dy, size, Math.sin(time / 90 + i) * 0.25),
+        this.burr(g, i, x + dx, y + dy, size, Math.sin(time / 90 + i) * wild, depth),
       );
-    } else if (ailment === Ailment.Snuffed) smoke(g, x + 12, y - 62, time, 0xc8c4d4);
-    else if (ailment === Ailment.Poisoned) {
+    } else if (ailment === Ailment.Snuffed) {
+      this.lamp(x + HIP.x, y + HIP.y, HIP.size, depth, time);
+      smoke(g, x + HIP.x, y - 62, time, 0xc8c4d4);
+    } else if (ailment === Ailment.Poisoned) {
       for (let i = 0; i < 7; i++) {
         const t = (time / 1400 + i / 7) % 1;
         const sway = Math.sin(t * 6 + i * 2.1) * 6;
@@ -126,6 +139,31 @@ export class PlightView {
         draw(g, SWIRL, x + Math.cos(angle) * 27, y - 84 + Math.sin(angle) * 9, 6, -time / 150);
       }
     }
+  }
+
+  /** One that sticks to a figure; drawn into `g` until its picture is there. */
+  private burr(
+    g: Graphics,
+    i: number,
+    x: number,
+    y: number,
+    size: number,
+    turn: number,
+    depth: number,
+  ): void {
+    if (!this.things.ready) draw(g, BURR, x, y, size, turn);
+    else {
+      const look = { depth: depth + 0.0003, turn: turn + i * 1.3, size: size * BURR_SIZE };
+      this.things.put(`burr${i % BURRS}`, x, y, look);
+    }
+  }
+
+  /** Swings from its chain. False while its picture is not there. */
+  private lamp(x: number, y: number, size: number, depth: number, time: number): boolean {
+    if (!this.things.ready) return false;
+    const turn = isCalm() ? 0 : Math.sin(time / 400) * 0.18;
+    this.things.put("deadLamp", x, y, { depth: depth + 0.0003, turn, size });
+    return true;
   }
 
   /** On an elite: its burrs, or the lamp it carries. `height` of the figure in screen pixels. */
@@ -145,14 +183,17 @@ export class PlightView {
       const size = shaking ? 1.25 : 1;
       for (const [i, [dx, dy, s]] of STUCK.entries()) {
         const up = (dy / 72) * height * 0.95;
-        draw(g, BURR, x + dx * 1.5, y + up, s * size, Math.sin(time / 45 + i) * wild);
+        const turn = isCalm() ? 0 : Math.sin(time / 45 + i) * wild;
+        this.burr(g, i, x + dx * 1.5, y + up, s * size, turn, depth);
       }
     } else if (carried === Ailment.Snuffed) {
       const side = x + 24;
-      const swing = Math.sin(time / 400) * 0.18;
-      g.lineStyle(2, 0x3a2a14, 1);
-      g.lineBetween(side - 8, y - height * 0.7, side, y - height * 0.62);
-      draw(g, DEAD_LAMP, side, y - height * 0.62 + 12, 13, swing);
+      if (!this.lamp(side, y - height * 0.74, 1.4, depth, time)) {
+        g.lineStyle(2, 0x3a2a14, 1);
+        g.lineBetween(side - 8, y - height * 0.7, side, y - height * 0.62);
+        const swing = Math.sin(time / 400) * 0.18;
+        draw(g, DEAD_LAMP, side, y - height * 0.62 + 12, 13, swing);
+      }
       smoke(g, side, y - height * 0.62, time, 0xb4b0c0, 30);
     }
   }

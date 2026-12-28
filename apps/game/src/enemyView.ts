@@ -32,8 +32,10 @@ import { FIGURE_PAGES } from "./pages";
 import { FONT } from "./fonts";
 import type { BellSight } from "./plight";
 import { BURR, SWIRL, type Shape } from "./plightIcons";
-import type { PlightView } from "./plightView";
+import { BURRS, BURR_SIZE, type PlightView } from "./plightView";
 import type { Scenery } from "./scenery";
+import { Smalls } from "./smalls";
+import { isCalm } from "./calm";
 import { toScreen } from "./view";
 import { FLASH_TINT, flashAfterHit } from "./hitFlash";
 
@@ -171,6 +173,10 @@ export class EnemyRenderer {
   private shots = new Map<number, ShotView>();
   private bursts: Array<{ x: number; y: number; radius: number; until: number; kind: number }> = [];
 
+  /** Burrs that fly out, over the marks. */
+  private readonly things: Smalls;
+  private readonly thingDepth: number;
+
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly scenery: Scenery,
@@ -181,6 +187,8 @@ export class EnemyRenderer {
     this.warnings = scene.add.graphics().setDepth(depth);
     this.marked = scene.add.graphics().setDepth(depth + 0.1);
     this.bars = scene.add.graphics().setDepth(50000);
+    this.things = new Smalls(scene, () => scenery.lit);
+    this.thingDepth = depth + 0.11;
   }
 
   /** Shows or hides the warnings on the floor, but for those of burrs, smoke and the bell. */
@@ -211,6 +219,7 @@ export class EnemyRenderer {
     for (const name of this.names) name.setVisible(false);
     this.named = 0;
     this.drawShots(shots, now, bell);
+    this.things.done();
 
     const present = new Set<number>();
     const drawables = enemies.map((enemy, i) => {
@@ -335,7 +344,13 @@ export class EnemyRenderer {
       const angle = (i / 14) * Math.PI * 2;
       const out = radius * (0.35 + 0.65 * done);
       const { x, y } = toScreen(at.x + Math.cos(angle) * out, at.y + Math.sin(angle) * out);
-      this.shapes(BURR, x, y, 0.7);
+      if (this.things.ready) {
+        // They come out of the shaking fiend high, and are on the floor as they hit.
+        const lift = 26 * Math.sin(Math.PI * (0.25 + 0.75 * done));
+        const turn = isCalm() ? i : i + done * 7;
+        const look = { depth: this.thingDepth, turn, size: 9 * BURR_SIZE };
+        this.things.put(`burr${i % BURRS}`, x, y - lift, look);
+      } else this.shapes(BURR, x, y, 0.7);
     }
   }
 

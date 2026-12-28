@@ -395,6 +395,16 @@
       "status": "done"
     },
     {
+      "id": "smalls",
+      "kind": "tile",
+      "milestone": "M2",
+      "script": "smalls.py",
+      "prompt": "burrs: a fist of rust-black seed in stout hooked thorns; a miner's lamp gone out, hanging from a chain: rusted roof and foot, bent iron bars, smoked glass with a hole in it",
+      "sharp": 2,
+      "samples": 96,
+      "status": "done"
+    },
+    {
       "id": "staff1",
       "kind": "tile",
       "milestone": "M2",

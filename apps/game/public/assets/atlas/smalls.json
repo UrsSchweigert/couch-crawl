@@ -1,0 +1,80 @@
+{
+  "frames": {
+    "burr0": {
+      "frame": {
+        "h": 52,
+        "w": 50,
+        "x": 46,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 52,
+        "w": 50,
+        "x": 294,
+        "y": 382
+      },
+      "trimmed": true
+    },
+    "burr1": {
+      "frame": {
+        "h": 51,
+        "w": 50,
+        "x": 100,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 51,
+        "w": 50,
+        "x": 295,
+        "y": 383
+      },
+      "trimmed": true
+    },
+    "burr2": {
+      "frame": {
+        "h": 50,
+        "w": 50,
+        "x": 154,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 50,
+        "w": 50,
+        "x": 296,
+        "y": 384
+      },
+      "trimmed": true
+    },
+    "deadLamp": {
+      "frame": {
+        "h": 77,
+        "w": 40,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 77,
+        "w": 40,
+        "x": 300,
+        "y": 406
+      },
+      "trimmed": true
+    }
+  }
+}

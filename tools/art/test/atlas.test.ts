@@ -19,6 +19,7 @@ import {
   PLAIN_PAGES,
   QUEST_PAGE,
   SHRINE_PAGE,
+  SMALLS_PAGE,
   THROWS_PAGES,
   secretPageOf,
   staffPageOf,
@@ -79,6 +80,7 @@ const PAGES = [
   HOST_PAGE,
   SHRINE_PAGE,
   BELL_PAGE,
+  SMALLS_PAGE,
   ...Object.values(THROWS_PAGES as Record<number, string>),
   ...SECRET_PAGES,
 ];
@@ -118,6 +120,7 @@ const sharpOf = (id: string): number => manifest.assets.find((entry) => entry.id
 const canvasOf = (name: string): number => {
   if (name in village) return style.canvas * sharpOf("village") * villageSize(name);
   if (name.startsWith("ghost_")) return style.canvas * sharpOf("hostghost");
+  if (name in read(SMALLS_PAGE)) return style.canvas * sharpOf("smalls");
   if (/^(shade|cast|flame\d)$/.test(name)) return style.canvas;
   return style.canvas * sharpOf(LANDMARK.test(name) ? "cellar" : "crypt");
 };
@@ -166,6 +169,7 @@ describe("the atlas", () => {
         memory(QUEST_PAGE) +
         memory(HOST_PAGE) +
         memory(SHRINE_PAGE) +
+        memory(SMALLS_PAGE) +
         (staff ? memory(staff) : 0) +
         (floorPages(level).includes("clapper") ? memory(BELL_PAGE) : 0) +
         (throws(level) ? memory(throws(level)!) : 0) +
@@ -220,6 +224,11 @@ describe("the atlas", () => {
       expect(memory(page), page).toBeLessThan(2 * 2 ** 20);
       expect(download(page), page).toBeLessThan(100 * 2 ** 10);
     }
+  });
+
+  it("has the small things of every floor on a small page", () => {
+    expect(memory(SMALLS_PAGE)).toBeLessThan(1.5 * 2 ** 20);
+    expect(download(SMALLS_PAGE)).toBeLessThan(120 * 2 ** 10);
   });
 
   it("has the Supper bell on a small page", () => {

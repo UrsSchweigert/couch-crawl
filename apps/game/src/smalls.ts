@@ -1,0 +1,62 @@
+/**
+ * The small things that fly, stick to somebody or lie about: rendered (tools/blender/smalls.py) and all
+ * on one page, so that they go into the same draw call as the figures (oneBatch.ts). Each view that
+ * shows some has a `Smalls` of its own; until the page is there it draws them in code as before.
+ */
+import type Phaser from "phaser";
+import { fit, smallsPage, sprite } from "./art";
+import { Pool } from "./imagePool";
+
+/** They are small, and most are to be noticed: never darker than this in the dark. */
+const LEAST_LIGHT = 0xa8a29c;
+
+export interface SmallLook {
+  depth: number;
+  /** Radians, clockwise. */
+  turn?: number;
+  size?: number;
+  /** Another size along the picture's own x, for what is seen from its end. */
+  long?: number;
+  alpha?: number;
+  tint?: number;
+}
+
+export class Smalls {
+  private pool: Pool | undefined;
+  private page: string | undefined;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly lit: () => boolean,
+    /** The least light on them; none for what lies on the floor like anything else. */
+    private readonly least = LEAST_LIGHT,
+  ) {}
+
+  /** Whether the pictures are there. Asks for them if not. */
+  get ready(): boolean {
+    this.page ??= smallsPage(this.scene);
+    return this.page !== undefined;
+  }
+
+  /** Shows one until `done`. `x` and `y` on the screen are where its ground point goes. */
+  put(frame: string, x: number, y: number, look: SmallLook): void {
+    const page = this.page;
+    if (!page) return;
+    this.pool ??= new Pool(() => sprite(this.scene, frame, 0, 0, page).setTint2(this.least));
+    const { depth, turn = 0, size = 1, long = size, alpha = 1, tint = 0xffffff } = look;
+    const image = fit(this.pool.next().setTexture(page, frame), size);
+    image.scaleX *= long / size;
+    image
+      .setPosition(x, y)
+      .setRotation(turn)
+      .setDepth(depth)
+      .setAlpha(alpha)
+      .setTint(tint)
+      .setLighting(this.lit());
+  }
+
+  /** After the last one of a frame. */
+  done(): void {
+    this.pool?.done();
+  }
+}

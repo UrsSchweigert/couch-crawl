@@ -12,6 +12,7 @@ import {
   QUEST_PAGE,
   SECRET_PAGE,
   SHRINE_PAGE,
+  SMALLS_PAGE,
   THROWS_PAGE,
   THROWS_PAGES,
   floorPages,
@@ -257,6 +258,12 @@ export function shrinePage(scene: Phaser.Scene): string | undefined {
   return hasPage(scene, SHRINE_PAGE) ? SHRINE_PAGE : undefined;
 }
 
+/** The page of the small things, once it is there; it stays, for every floor has them. */
+export function smallsPage(scene: Phaser.Scene): string | undefined {
+  if (!hasPage(scene, SMALLS_PAGE)) request(scene, [SMALLS_PAGE]);
+  return hasPage(scene, SMALLS_PAGE) ? SMALLS_PAGE : undefined;
+}
+
 /** The page of the Supper bell, once it is there. */
 export function bellPage(scene: Phaser.Scene): string | undefined {
   if (!hasPage(scene, BELL_PAGE)) request(scene, [BELL_PAGE]);
@@ -331,7 +338,7 @@ export function loadFloor(
   for (const old of asked) {
     const stays =
       kept.includes(old) ||
-      [QUEST_PAGE, HOST_PAGE, SHRINE_PAGE, BELL_PAGE].includes(old) ||
+      [QUEST_PAGE, HOST_PAGE, SHRINE_PAGE, BELL_PAGE, SMALLS_PAGE].includes(old) ||
       // These see to themselves: what shows them lets go of them first.
       old.startsWith(STAFF_PAGE) ||
       old.startsWith(HOLIDAY_PAGE) ||
