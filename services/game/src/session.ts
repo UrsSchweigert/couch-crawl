@@ -247,7 +247,9 @@ export interface Player {
 
 /** What is told of a run once the session has ended. */
 interface Farewell {
-  /** To players: the end screen, as messages. */
+  /** "over": won or lost; "ended": stopped on the way. */
+  phase: "over" | "ended";
+  /** To players: the end screen, as messages; before them comes the state as it is by then. */
   messages: string[];
   /** To the team lead: the figures of the run. */
   lead: LeadState;
@@ -278,6 +280,8 @@ export class Session {
   today: () => string = () => "";
   /** Whether floors have them; the lead can switch them off. */
   private decorations = true;
+  /** Whether the end screen names the website; the lead can switch that off. */
+  private website = true;
   /** Whose surprise each floor has, by its seed: midnight changes none that has been seen. */
   private surprises = new Map<number, Holiday | "">();
   private ticksRun = 0;
@@ -513,6 +517,10 @@ export class Session {
       this.onChange?.();
       // Seen at once, in a pause too.
       for (const player of this.here) player.toldFloor = "";
+      this.sendState();
+    } else if (this.admins.has(peer) && message?.type === "website") {
+      this.website = message.on;
+      this.onChange?.();
       this.sendState();
     } else if (this.admins.has(peer) && message?.type === "pictures") {
       void this.photographer?.switch(message.on);
@@ -1019,13 +1027,13 @@ export class Session {
    */
   get saved(): SavedSession | undefined {
     if (this.endsAt === undefined) return undefined;
-    const { phase, world, locked, decorations, quests, runSince: since } = this;
+    const { phase, world, locked, decorations, website, quests, runSince: since } = this;
     const row = ({ token, slot, heroClass, color, bot }: Member, here: boolean): SavedMember => {
       return { id: digest(token), slot, heroClass, color, bot, here };
     };
     const over = phase === "ended" || world.result === RunResult.Won;
     return {
-      ...{ since, decorations, quests, questsNow: world.quests, run: this.lastRun },
+      ...{ since, decorations, website, quests, questsNow: world.quests, run: this.lastRun },
       // Nobody of an ended session is known any more, so a lock would keep everybody out.
       locked: phase !== "ended" && locked,
       endsIn: this.endsAt - this.now(),
@@ -1089,8 +1097,8 @@ export class Session {
     if (playing && heroCount(world) !== here.length) throw new Error("no place for all");
 
     this.world = world;
-    const { locked, decorations, quests } = saved;
-    Object.assign(this, { phase, locked, decorations, quests });
+    const { locked, decorations, website = true, quests } = saved;
+    Object.assign(this, { phase, locked, decorations, website, quests });
     this.checkpoint = boss;
     this.floorStart = floor;
     const { seed, level } = world.room;
@@ -1249,7 +1257,10 @@ export class Session {
 
   /** Says that the session has ended, after how its last run went. */
   private dismiss(peer: number): void {
-    for (const message of this.farewell?.messages ?? []) this.transport.sendReliable(message, peer);
+    const { farewell } = this;
+    // Not kept with the rest: the lead may have switched something since the run was won.
+    const messages = farewell ? [this.stateMessage(farewell.phase), ...farewell.messages] : [];
+    for (const message of messages) this.transport.sendReliable(message, peer);
     this.refuse(peer, "ended");
   }
 
@@ -1266,17 +1277,12 @@ export class Session {
     const names = this.people()
       .filter(({ slot }) => slot !== HOST_SLOT)
       .map(({ slot, name, color }): [number, string, number] => [slot, name, color]);
-    return { messages: this.endScreen(), lead: { ...this.leadState(), names } };
-  }
-
-  /** For somebody who may know nothing of the session: who they were, too. */
-  private endScreen(): string[] {
-    const { locked, shared, decorations, quests, pictures } = this;
-    // "over": won or lost; "ended": stopped on the way.
-    const phase = this.phase === "over" ? "over" : "ended";
-    const settings = { locked, shared, decorations, quests, pictures };
-    const state = encodeMessage({ type: "state", phase, ...settings });
-    return [state, this.rosterMessage(), this.summaryMessage()];
+    return {
+      phase: this.phase === "over" ? "over" : "ended",
+      // For somebody who may know nothing of the session: who they were, too.
+      messages: [this.rosterMessage(), this.summaryMessage()],
+      lead: { ...this.leadState(), names },
+    };
   }
 
   private get pictures(): Pictures {
@@ -1340,17 +1346,15 @@ export class Session {
     }
   }
 
+  private stateMessage(phase: Phase): string {
+    const { locked, shared, decorations, quests, pictures, website } = this;
+    const settings = { locked, shared, decorations, quests, pictures, website };
+    return encodeMessage({ type: "state", phase, ...settings });
+  }
+
   /** To everybody, or to one that has just connected. */
   sendState(only?: number): void {
-    const message = encodeMessage({
-      type: "state",
-      phase: this.phase,
-      locked: this.locked,
-      shared: this.shared,
-      decorations: this.decorations,
-      quests: this.quests,
-      pictures: this.pictures,
-    });
+    const message = this.stateMessage(this.phase);
     const peers = only === undefined ? [...this.here.map((p) => p.peer), ...this.admins] : [only];
     for (const peer of peers) this.transport.sendReliable(message, peer);
   }

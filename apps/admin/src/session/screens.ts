@@ -9,7 +9,7 @@ import { afterEnding } from "../ending";
 import { mountInvitations, type InviteAnswer } from "../invitations";
 import { box, element, line, plaque, rule, setRoom, tapped, type Room } from "../look";
 import { brazier } from "../loading";
-import { COME_BACK, connect, leadParts, type Press } from "../parts";
+import { COME_BACK, WEBSITE_ABOUT, connect, leadParts, type Press } from "../parts";
 import { FLOORS, aboutRetry, clock, progressView, usedNow } from "../progress";
 import { QUEST_CHOICES } from "../quests";
 import { goTo, onScreen, replaceBy, screenNow } from "../route";
@@ -136,11 +136,12 @@ export function mountSession(page: SessionPage): void {
     ...(page.invite.lasts === undefined ? [] : [page.invite.lasts]),
   );
   sharing.append(box("panel", box("link", invite, copier), switches), invitations);
-  const { reward, extras, quests } = parts.forms;
+  const { reward, extras, website, quests } = parts.forms;
   const kept: Record<string, HTMLElement> = {
     "setup/link": sharing,
     "setup/reward": box("panel", reward),
     "setup/decorations": box("panel", extras),
+    "setup/website": box("panel", website),
     "setup/quests": quests,
   };
   const nav = element("nav");
@@ -479,6 +480,7 @@ export function mountSession(page: SessionPage): void {
       reward: promised,
       pictures,
       decorations,
+      website: named,
       quests: mask,
     } = lead.client;
     const to = (screen: string, name: IconName, words: string, sub: string): HTMLElement =>
@@ -503,6 +505,9 @@ export function mountSession(page: SessionPage): void {
         ? []
         : [to("pictures", "frame", "Pictures", pictures === "on" ? "On" : "Off")]),
       to("decorations", "star", "Holiday decorations", decorations ? "On" : "Off"),
+      ...(named === undefined
+        ? []
+        : [to("website", "lantern", "Website at the end", named ? "On" : "Off")]),
       to("run", "stairs", "The run", "Progress, intervention, restart"),
     ];
     return [
@@ -577,6 +582,7 @@ export function mountSession(page: SessionPage): void {
     "setup/quests": { title: "Quests", parts: () => [] },
     "setup/reward": { title: "Special reward", parts: () => [] },
     "setup/decorations": { title: "Holiday decorations", parts: () => [] },
+    "setup/website": { title: "Website at the end", parts: () => [about(WEBSITE_ABOUT)] },
     "setup/pictures": { title: "Pictures", parts: picturesScreen },
     "setup/run": { title: "The run", parts: runScreen },
     "setup/end": { title: "End the session?", parts: endScreen },

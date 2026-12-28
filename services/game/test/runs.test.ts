@@ -275,6 +275,18 @@ describe("a run after a restart of the game server", () => {
     expect(level(after)).toBe(2);
   });
 
+  it("still names the website or not, as the lead has said", async () => {
+    const { before } = onFloorTwo();
+    expect((await restart(before)).session.saved).toMatchObject({ website: true });
+    const { before: other } = onFloorTwo();
+    const { saved } = other.session;
+    other.session.restore({ ...saved!, website: false });
+    expect(other.session.saved).toMatchObject({ website: false });
+    // Files of an earlier program do not say.
+    other.session.restore({ ...saved!, website: undefined });
+    expect(other.session.saved).toMatchObject({ website: true });
+  });
+
   it("is a lobby with the clock where it was, once the run is won or the session ended", async () => {
     const { before, ada } = onFloorTwo();
     before.command("lock");

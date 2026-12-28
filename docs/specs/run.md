@@ -197,7 +197,7 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 
 - Downed and revive as in `revive.md`. A wipe (nobody standing, no Second wind left) ends the run.
 - Beating the Lantern King (floor 10) wins the run and shows the special reward.
-- **End screen** (won or lost): floor reached and boss fallen, run time, fiends beaten, revives, and one friendly award per player, each different where the numbers allow (Lifesaver: revives; Medic: healing; Bulwark: damage taken; Pest control: kills; Demolition: barrels; Trailblazer: most ground seen). No damage ranking, no death count.
+- **End screen** (won or lost): floor reached and boss fallen, run time, fiends beaten, revives, and one friendly award per player, each different where the numbers allow (Lifesaver: revives; Medic: healing; Bulwark: damage taken; Pest control: kills; Demolition: barrels; Trailblazer: most ground seen). No damage ranking, no death count. Once the run is won or the session has ended, a last quiet line names the website, "For a team of your own: wickwardens.com" (#141; `namesWebsite` in `apps/game/src/summary.ts`): a plain link, no form, nothing asked, and the site is not told where the visitor comes from. It is not shown to a party that has just lost and can try again, nor to the host, and the lead can switch it off (Setup, "Website at the end"). Solo play in the browser shows it after a win.
 - **New run:** the lead's "New run" goes to the yard with a new seed; gear, boons and gold are gone, classes can be changed. Local mode: Enter, or 20 s.
 - **A restart of the game server** (#119) takes a booked session's run back to the start of the floor it was on; `docs/03-system-design.md`, "What outlives a restart".
 - **Restart from the last boss beaten** (owner, 2026-12-23; `packages/sim/src/checkpoint.ts`). Once a boss has fallen, the lead's controls also have "Restart from floor 4" (7, 10), in a run, in a pause and after a wipe, with a second tap. The party arrives there as if it had taken the stairs in the moment the boss fell: camp with a boon and the merchant, everybody on their feet.
@@ -219,7 +219,7 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 | Drop | `owner`, `slot`, `rarity`, `ticks` |
 | Shot | `radius`, `kind` (spore, ring, patch), `damage` |
 | Kind tables | `behaviour`, per floor `health %`, `damage %` |
-| Messages | `boon`; `loaded`; `self`: gear, boons, offer, speed (halved in a patch); `shop` (`merchant.md`); `floor`: camp, depart, load, shop, drops, holiday surprise (`holidays.md`); `hall`: the puzzle; `reward` (admin only); `summary` |
+| Messages | `boon`; `loaded`; `self`: gear, boons, offer, speed (halved in a patch); `shop` (`merchant.md`); `floor`: camp, depart, load, shop, drops, holiday surprise (`holidays.md`); `hall`: the puzzle; `reward` (admin only); `website` (admin only) and the same field in `state`: whether the end screen names the website; `summary` |
 
 `hashWorld` includes all of it; the protocol version goes up. Offers and drops come from the world's seeded generator. Puffcaps still stop at 8 shots, a boss's come on top; the boss is listed first in the snapshot.
 

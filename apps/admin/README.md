@@ -28,7 +28,7 @@ For a running session the page also has "Let a bot play" (for a break) and "Brin
 
 Nothing of one area stands on a screen of the other. What both kinds of session controls do and say is in `src/parts.ts`; `src/look.ts` and `look.css` are the common look, `src/route.ts` the addresses of the screens (after the `#`).
 
-The session has four tabs: **Now** (the situation and its main action, worked out in `src/session/situation.ts`), **Party** (health, connection, and a screen for each player), **Chronicle** (statistics) and **Setup** (link and invitations, lock, quests, reward, pictures, decorations, the run, end). The room behind is the party's place; without a run, and in all of the booking area, it is the Crypt. What the pages know of the party comes from the server's `lead` message (`docs/03-system-design.md`, "What the lead sees"). The screens are drawn anew with each message and patched into the page (`src/session/morph.ts`), so that focus and typed text stay.
+The session has four tabs: **Now** (the situation and its main action, worked out in `src/session/situation.ts`), **Party** (health, connection, and a screen for each player), **Chronicle** (statistics) and **Setup** (link and invitations, lock, quests, reward, pictures, website at the end, decorations, the run, end). The room behind is the party's place; without a run, and in all of the booking area, it is the Crypt. What the pages know of the party comes from the server's `lead` message (`docs/03-system-design.md`, "What the lead sees"). The screens are drawn anew with each message and patched into the page (`src/session/morph.ts`), so that focus and typed text stay.
 
 ## On the home screen
 

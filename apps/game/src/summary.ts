@@ -56,6 +56,15 @@ export const whatNext = ({ won, bosses }: Pick<RunSummary, "won" | "bosses">): s
     ? "Your team lead can start a new run."
     : "Your team lead can restart below the last boss you beat, or start a new run.";
 
+/**
+ * Whether the line with the website's address stands under it: once it is the end, not when a party
+ * has just lost and may try again. Not for the host, who plays with other people's teams.
+ */
+export const namesWebsite = (
+  won: boolean,
+  { ended, allowed, host }: { ended: boolean; allowed: boolean; host: boolean },
+): boolean => (won || ended) && allowed && !host;
+
 /** `stopped`: the session ended before the run was won or lost. */
 export function endScreen(summary: RunSummary, stopped = false): EndScreen {
   const { won, floor, bosses, seconds, beaten, revives, awards, quests } = summary;

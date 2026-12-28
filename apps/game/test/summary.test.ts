@@ -1,7 +1,7 @@
 import type { RunSummary } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import { STORY } from "../src/storyText";
-import { endScreen, whatNext } from "../src/summary";
+import { endScreen, namesWebsite, whatNext } from "../src/summary";
 
 const run = {
   ...{ won: false, floor: 4, bosses: 1, seconds: 605, beaten: 210, revives: 1 },
@@ -32,6 +32,18 @@ describe("the end screen", () => {
     expect(whatNext(run)).toContain("below the last boss");
     expect(whatNext({ won: false, bosses: 0 })).toBe("Your team lead can start a new run.");
     expect(whatNext({ won: true, bosses: 4 })).toBe("Your team lead can start a new run.");
+  });
+
+  it("names the website at the end, to players, unless the lead has switched it off", () => {
+    const at = { ended: true, allowed: true, host: false };
+    expect(namesWebsite(false, at)).toBe(true);
+    expect(namesWebsite(true, { ...at, ended: false })).toBe(true);
+    // Lost, and about to try again.
+    expect(namesWebsite(false, { ...at, ended: false })).toBe(false);
+    for (const won of [true, false]) {
+      expect(namesWebsite(won, { ...at, allowed: false })).toBe(false);
+      expect(namesWebsite(won, { ...at, host: true })).toBe(false);
+    }
   });
 
   it("counts what was done of the quests that were on", () => {

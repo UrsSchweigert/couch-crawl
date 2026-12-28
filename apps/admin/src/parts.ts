@@ -5,6 +5,8 @@
 import {
   DEFAULT_REWARD,
   MAX_REWARD_LENGTH,
+  WEBSITE,
+  WEBSITE_WORDS,
   cleanReward,
   webSocketTransport,
   type AdminCommand,
@@ -41,6 +43,9 @@ export const COME_BACK =
 export const PICTURES_ON =
   "Pictures of the best fights are taken, without names, chat or voice. The players are told. " +
   "You find them on your account page. Off also deletes those of this session.";
+export const WEBSITE_ABOUT =
+  `Once the team has won or the session is over, one quiet line on the players' screens says: "${WEBSITE_WORDS} ` +
+  `${WEBSITE}". Nothing is asked of them.`;
 export const PICTURES_OFF = "No pictures are taken.";
 
 export interface Lead {
@@ -289,6 +294,10 @@ function forms(lead: Lead) {
     lead.client.setDecorations(extras.input.checked),
   );
   extras.row.className = "extras";
+  const website = tick(" The website's address on the players' end screen", () =>
+    lead.client.setWebsite(website.input.checked),
+  );
+  website.row.className = "extras";
   const quests = element("fieldset", "", "quests");
   quests.append(element("legend", "Quests (from the next new run)"));
   const ticks = QUEST_CHOICES.map(({ name, text }) => {
@@ -306,11 +315,13 @@ function forms(lead: Lead) {
   return {
     reward,
     extras: extras.row,
+    website: website.row,
     quests,
     /** Shows in them what the server has said. */
     update(): void {
       const { client } = lead;
       extras.input.checked = client.decorations;
+      website.input.checked = client.website === true;
       ticks.forEach((input, i) => {
         input.checked = (client.quests & QUEST_CHOICES[i]!.mask) !== 0;
       });

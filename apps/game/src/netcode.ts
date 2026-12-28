@@ -176,6 +176,8 @@ export class ClientNet {
   private idleUntil = 0;
   /** Of the last run that ended. */
   summary: RunSummary | undefined;
+  /** The end screen may name the website: the server says so, and the lead has not switched it off. */
+  website = false;
   /** Local time at which the session's time is up. */
   private endsAt: number | undefined;
   /** Local time of the last message from the server, and of the loss of the connection. */
@@ -223,6 +225,7 @@ export class ClientNet {
       } else if (message.type === "state") {
         this.setPhase(message.phase);
         this.pictures = message.pictures;
+        this.website = message.website === true;
       } else if (message.type === "picture") this.onPicture(message.ticket);
       else if (message.type === "roster") this.roster = message.players;
       else if (message.type === "self") this.self = message;

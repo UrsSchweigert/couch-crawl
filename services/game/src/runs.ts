@@ -47,6 +47,8 @@ export interface SavedSession {
   since: number;
   locked: boolean;
   decorations: boolean;
+  /** Whether the end screen names the website; not in files of an earlier program. */
+  website?: boolean;
   /** Those of the next run and of this one, one bit for each. */
   quests: number;
   questsNow: number;
@@ -121,6 +123,7 @@ function unpack(text: string, now: number): SavedSession {
   return {
     ...({ since, locked, decorations, quests, questsNow, introsSeen, members } as SavedSession),
     phase,
+    ...(typeof all.website === "boolean" ? { website: all.website } : {}),
     run: Number.isInteger(all.run) ? (all.run as number) : undefined,
     endsIn: (endsAt as number) - now,
     floor: unpackPoint(all.floor),

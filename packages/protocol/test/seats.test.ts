@@ -37,6 +37,25 @@ describe("a personal link", () => {
   });
 });
 
+describe("the switch for the website's address", () => {
+  it("goes to the server and comes back with the state", () => {
+    for (const on of [true, false]) {
+      expect(decodeAdminMessage(encodeMessage({ type: "website", on }))).toEqual({
+        ...{ type: "website", on },
+      });
+      const state: ServerMessage = {
+        ...{ type: "state", phase: "lobby", locked: false, shared: true },
+        ...{ decorations: true, quests: 0, pictures: "none", website: on },
+      };
+      expect(decodeServerMessage(encodeMessage(state))).toEqual(state);
+      // A game server from before the switch does not say, and nothing is made up for it.
+      const before = JSON.stringify({ ...state, website: undefined });
+      expect(decodeServerMessage(before)).not.toHaveProperty("website");
+    }
+    expect(decodeAdminMessage('{"type":"website","on":"no"}')).toBeUndefined();
+  });
+});
+
 describe("the messages about seats", () => {
   it("say which page asks, and whether it comes back by itself", () => {
     const wish = joinMessage("Ada", SEAT, true, undefined, undefined, undefined, "p1", true);

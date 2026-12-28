@@ -75,8 +75,8 @@ export function mountControls(
     booked,
     () => render(),
   );
-  const { reward, extras, quests } = forms;
-  root.replaceChildren(header, invite, sharing, body, quests, reward, extras, pictures);
+  const { reward, extras, website, quests } = forms;
+  root.replaceChildren(header, invite, sharing, body, quests, reward, extras, website, pictures);
 
   const about = (text: string): HTMLElement => element("p", text, "about");
 
@@ -160,6 +160,7 @@ export function mountControls(
     body.replaceChildren();
     const over = status !== "ready" || phase === "ended";
     for (const part of [reward, extras, quests, sharing]) part.hidden = over;
+    website.hidden = over || client.website === undefined;
     pictures.hidden = over || client.pictures === "none";
     const shared = linkSwitch();
     sharing.replaceChildren(row(button(shared.press)), about(shared.about));

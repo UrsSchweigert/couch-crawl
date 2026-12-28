@@ -1,23 +1,26 @@
 /** The end screen as DOM over the game. Player names go in as text, never as HTML. */
-import type { RunSummary } from "@couch-crawl/protocol";
+import { WEBSITE, WEBSITE_WORDS, type RunSummary } from "@couch-crawl/protocol";
 import { language } from "./language";
 import { colorOf, cssColor } from "./playerColors";
 import { endScreen } from "./summary";
-import { hide } from "./onPage";
+import { hide, write } from "./onPage";
 
 export class SummaryView {
   private readonly panel = document.querySelector<HTMLElement>("#summary")!;
   private shown = "";
+  /** What comes next. It counts seconds; the rest stays, or the link would lose the focus. */
+  private readonly next = document.createElement("p");
 
   /**
    * Once per drawn frame: the run that is over, or undefined while one is running. `stopped`: see
-   * `endScreen`.
+   * `endScreen`. `website`: with its address as the last line.
    */
   show(
     summary: RunSummary | undefined,
     nameOf: (slot: number) => string,
     next: string,
     stopped = false,
+    website = false,
   ): void {
     hide(this.panel, summary === undefined);
     if (!summary) {
@@ -26,7 +29,8 @@ export class SummaryView {
     }
     const screen = endScreen(summary, stopped);
     const names = screen.awards.map((a) => nameOf(a.slot));
-    const key = JSON.stringify([screen, names, next]);
+    write(this.next, next);
+    const key = JSON.stringify([screen, names, website]);
     if (key === this.shown) return;
     this.shown = key;
     const element = (tag: string, text: string): HTMLElement => {
@@ -45,13 +49,23 @@ export class SummaryView {
       item.append(pennant, element("b", names[i]!), ` ${name}: ${reason}`);
       list.append(item);
     });
+    const address = element("p", `${WEBSITE_WORDS} `);
+    address.className = "website";
+    const link = document.createElement("a");
+    link.textContent = WEBSITE;
+    link.href = `https://${WEBSITE}/`;
+    link.target = "_blank";
+    // The address of this page has the code of the session in it.
+    link.rel = "noopener noreferrer";
+    address.append(link);
     this.panel.replaceChildren(
       element("h1", screen.title),
       story,
       ...(screen.reward ? [element("h2", "Your reward"), element("strong", screen.reward)] : []),
       ...screen.lines.map((line) => element("p", line)),
       list,
-      element("p", next),
+      this.next,
+      ...(website ? [address] : []),
     );
   }
 }

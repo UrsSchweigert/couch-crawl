@@ -1,4 +1,4 @@
-import { Action, Missile, QUEST_HINT_TICKS, dummyEnemy } from "@couch-crawl/sim";
+import { Action, Missile, QUEST_HINT_TICKS, dummyEnemy, RunResult } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import {
   Button,
@@ -489,6 +489,7 @@ describe("team lead controls", () => {
       decorations: true,
       quests: 0,
       pictures: "none",
+      website: true,
     });
     lead.send("start");
     expect(s.phase).toBe("ended");
@@ -514,6 +515,40 @@ describe("team lead controls", () => {
     expect(joined(network, "", tokenOf(a.welcome)).messages).toEqual(ending);
     expect(joined(network, "Bob").messages).toEqual(ending);
     expect(s.players.size).toBe(0);
+  });
+
+  it("names the website at the end unless the lead has switched that off, also after the win", () => {
+    const { network, session: s } = session();
+    const lead = network.connect("admin");
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    network.advance(1);
+    const turn = (on: boolean, by = lead): void => {
+      by.sendReliable(encodeMessage({ type: "website", on }));
+      network.advance(1);
+    };
+    const command = (name: AdminCommand): void => {
+      lead.sendReliable(encodeMessage({ type: "admin", command: name }));
+      network.advance(1);
+    };
+    const told = (messages: ServerMessage[]) => messages.filter((m) => m.type === "state").at(-1);
+    const a = joined(network, "Ada");
+    expect(told(a.messages)).toMatchObject({ website: true });
+    // Not for a player to decide.
+    turn(false, a.client);
+    expect(told(a.messages)).toMatchObject({ website: true });
+    command("start");
+    s.world.result = RunResult.Won;
+    s.tick();
+    network.advance(1);
+    expect(told(a.messages)).toMatchObject({ phase: "over", website: true });
+    turn(false);
+    expect(told(a.messages)).toMatchObject({ phase: "over", website: false });
+    command("end");
+    expect(told(a.messages)).toMatchObject({ phase: "over", website: false });
+    // Whoever opens the link afterwards.
+    expect(told(joined(network, "Bob").messages)).toMatchObject({ website: false });
+    command("restart");
+    expect(told(joined(network, "Ada").messages)).toMatchObject({ phase: "lobby", website: false });
   });
 
   it("lets the lead take the end back while there is time", () => {

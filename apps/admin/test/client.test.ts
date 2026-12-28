@@ -88,6 +88,17 @@ describe("admin client", () => {
     }
   });
 
+  it("switches the website's address at the end off and on, where the server can", () => {
+    const { network, client } = setup("key");
+    expect(client.website).toBe(true);
+    for (const on of [false, true]) {
+      client.setWebsite(on);
+      network.advance(1);
+      network.advance(1);
+      expect(client.website).toBe(on);
+    }
+  });
+
   it("switches pictures where they can be kept, and nowhere else", () => {
     const { network, session, client } = setup("key");
     expect(client.pictures).toBe("none");

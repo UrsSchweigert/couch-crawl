@@ -27,6 +27,8 @@ export class AdminClient {
   shared = true;
   /** Whether floors have holiday surprises. */
   decorations = true;
+  /** Whether the players' end screen names the website; undefined: the server has no switch for it. */
+  website: boolean | undefined;
   /** Which quests the next start has, one bit for each. */
   quests = 0;
   /** Whether pictures of the best fights are taken; "none": they cannot be kept here. */
@@ -61,6 +63,7 @@ export class AdminClient {
         this.locked = message.locked;
         this.shared = message.shared;
         this.decorations = message.decorations;
+        this.website = message.website;
         this.quests = message.quests;
         this.pictures = message.pictures;
       } else if (message?.type === "timeLeft") {
@@ -114,6 +117,10 @@ export class AdminClient {
 
   setDecorations(on: boolean): void {
     this.transport.sendReliable(encodeMessage({ type: "decorations", on }));
+  }
+
+  setWebsite(on: boolean): void {
+    this.transport.sendReliable(encodeMessage({ type: "website", on }));
   }
 
   /** Off also deletes those of this session. */

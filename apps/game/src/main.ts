@@ -166,7 +166,7 @@ import { codeIn, hostKeyIn } from "./link";
 import { MIC_STORE, joinFromAddress } from "./join";
 import { Voice } from "./voice";
 import { MicButton } from "./voiceView";
-import { whatNext } from "./summary";
+import { namesWebsite, whatNext } from "./summary";
 import { SummaryView } from "./summaryView";
 import { outForGood, troubleOf } from "./trouble";
 import { TroubleView } from "./troubleView";
@@ -2020,12 +2020,14 @@ class GameScene extends Phaser.Scene {
     this.barrow.show(this.shopView(), room.walls, camp !== undefined, room.level === 2);
     const ended = this.net?.status === "ended";
     const out = this.showTrouble();
-    this.summary.show(
+    const summary =
       (this.over() || ended) && !out
         ? this.online
           ? this.net?.summary
           : this.localSummary()
-        : undefined,
+        : undefined;
+    this.summary.show(
+      summary,
       (slot) => this.nameOf(slot),
       ended
         ? troubleOf("ended")!.text
@@ -2035,6 +2037,11 @@ class GameScene extends Phaser.Scene {
             ? say("Press {again} to watch another run.")
             : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press ${keyMap.name("again")}.`,
       ended && !this.over(),
+      namesWebsite(summary?.won === true, {
+        ended,
+        allowed: !this.online || this.net?.website === true,
+        host: this.net?.isHost === true,
+      }),
     );
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
     const calls = this.net?.calls.others(ownSlot) ?? [];

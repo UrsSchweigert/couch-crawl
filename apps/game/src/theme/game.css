@@ -1719,6 +1719,14 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
 #summary p {
   margin: 4px 0;
 }
+#summary .website {
+  margin-top: 12px;
+  font-size: 15px;
+  color: var(--dim);
+}
+#summary .website a {
+  color: inherit;
+}
 #summary ul {
   list-style: none;
   padding: 10px 0;

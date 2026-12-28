@@ -363,7 +363,7 @@ for (const [size, viewport] of [
     await lead.goBack();
     await expect(controls.getByRole("heading").first()).toHaveText("Setup");
     // Opened from a phone's home screen there is no browser around them: each has a way back itself.
-    const deep = ["link", "quests", "reward", "decorations", "pictures", "run", "end"];
+    const deep = ["link", "quests", "reward", "decorations", "website", "pictures", "run", "end"];
     for (const screen of [
       "",
       "party",
@@ -395,6 +395,27 @@ for (const [size, viewport] of [
     await expect(controls.getByRole("heading").first()).toHaveText("The Surface");
     await expect(controls).not.toContainText("away");
 
+    // The website's address at the end: on unless the lead switches it off.
+    await tab("Setup");
+    await expect(controls.getByRole("button", { name: /^Website at the end/ })).toContainText("On");
+    await shot(lead, `${size}-7a-setup`);
+    await controls.getByRole("button", { name: /^Website at the end/ }).click();
+    const named = controls.getByRole("checkbox", { name: "The website's address" });
+    await expect(named).toBeChecked();
+    await expect(controls).toContainText('"For a team of your own: wickwardens.com"');
+    await shot(lead, `${size}-7b-address`);
+    await fits(lead);
+    // What the player's page is told; the end below shows the line itself.
+    const allowed = () =>
+      player.evaluate(
+        () => (window as never as { couchNet: { website: boolean } }).couchNet.website,
+      );
+    for (const on of [false, true]) {
+      await named.click();
+      await expect(named).toBeChecked({ checked: on });
+      await expect.poll(allowed).toBe(on);
+    }
+
     // As if the party had been down there: a run that never left the surface has no awards.
     games.sessions.get(new URL(link).searchParams.get("code")!)!.world.deepest = 3;
     // The end is asked about first, shows the awards also to who comes later, and can be undone.
@@ -409,6 +430,10 @@ for (const [size, viewport] of [
     await lead.getByRole("button", { name: "End session" }).click();
     await lead.getByRole("button", { name: "End my booking" }).click();
     await expect(player.locator("#summary")).toContainText("The session has ended");
+    const website = player.locator("#summary .website");
+    await expect(website).toHaveText("For a team of your own: wickwardens.com");
+    await expect(website.getByRole("link")).toHaveAttribute("href", "https://wickwardens.com/");
+    await expect(website.getByRole("link")).toHaveAttribute("rel", "noopener noreferrer");
     await expect.poll(invited).toBeNull();
     await expect(lead.locator("#invitations")).not.toContainText("Eve");
     await shot(player, `${size}-9-ended`);

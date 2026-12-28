@@ -16,6 +16,9 @@ export const MAX_REWARD_LENGTH = 80;
 export const MAX_CHAT_LENGTH = 200;
 const MAX_PAGE_LENGTH = 32;
 export const DEFAULT_REWARD = "Eternal glory, and the next round is on the team lead";
+/** Where a player finds the game for a team of their own, and the words before it on the end screen. */
+export const WEBSITE = "wickwardens.com";
+export const WEBSITE_WORDS = "For a team of your own:";
 
 export interface RosterEntry {
   /** Of the host, who has no hero: `HOST_SLOT`. */
@@ -210,6 +213,8 @@ export type AdminMessage =
   | { type: "reward"; text: string }
   /** Whether floors have holiday surprises. */
   | { type: "decorations"; on: boolean }
+  /** Whether the end screen names the website. */
+  | { type: "website"; on: boolean }
   /** Which quests the next run has, one bit for each. */
   | { type: "quests"; mask: number }
   /** Whether pictures are taken; off also deletes those of this session. */
@@ -437,6 +442,8 @@ export type ServerMessage =
       decorations: boolean;
       quests: number;
       pictures: Pictures;
+      /** The end screen names the website. Not said by a server that has no switch for it. */
+      website?: boolean;
     }
   /** To one player: a picture of what they see now, to be sent in with this ticket. */
   | { type: "picture"; ticket: string }
@@ -742,6 +749,7 @@ export function decodeAdminMessage(text: string): AdminMessage | undefined {
   if (m?.type === "decorations" && typeof m.on === "boolean") {
     return { type: "decorations", on: m.on };
   }
+  if (m?.type === "website" && typeof m.on === "boolean") return { type: "website", on: m.on };
   if (m?.type === "pictures" && typeof m.on === "boolean") return { type: "pictures", on: m.on };
   if (m?.type === "quests" && within(m.mask, 0, ALL_QUESTS))
     return { type: "quests", mask: m.mask };
@@ -1054,6 +1062,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
   // A game server from before there was a switch does not say.
   const shared = m.shared === undefined ? true : m.shared;
   const pictures = PICTURE_STATES.find((state) => state === m.pictures);
+  const website = typeof m.website === "boolean" ? { website: m.website } : {};
   if (
     m.type === "state" &&
     typeof locked === "boolean" &&
@@ -1066,7 +1075,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       (p) => p === m.phase,
     );
     if (!phase) return undefined;
-    return { type: "state", phase, locked, shared, decorations, quests, pictures };
+    return { type: "state", phase, locked, shared, decorations, quests, pictures, ...website };
   }
   if (
     m.type === "welcome" &&
