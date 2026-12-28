@@ -482,6 +482,6 @@ describe("the German website", () => {
   it("is answered at its address with the slash (S3 has no index pages below the root)", () => {
     const script = readFileSync(join(SITE, "../../infra/aws/publish.sh"), "utf8");
     const folders = all(script, /for folder in ([^;]+); do\s+aws s3api put-object/g)[0]!;
-    expect(folders.split(" ")).toContain("de");
+    expect(folders.split(" ")).toEqual(expect.arrayContaining(["de", "play", "playphone"]));
   });
 });

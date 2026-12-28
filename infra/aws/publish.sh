@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the site (website at /, game under /play/, the lead's pages under /admin/) and the server
-# program, and uploads them.
+# Builds the site (website at /, game under /play/, the same alone on a phone under /playphone/, the
+# lead's pages under /admin/) and the server program, and uploads them.
 # Used by create.py and the "Deploy to AWS" workflow; it uses the AWS credentials of its
 # environment. The server takes the new program at its next start, which it brings about by itself
 # once it is empty (server/crawl-idle).
@@ -43,19 +43,28 @@ npm run build -w @couch-crawl/game
 mkdir -p "$out/site/play"
 cp -R apps/game/dist/. "$out/site/play/"
 # The test with compressed art (M1-33): only when asked for, and smaller for the way there.
-bc7="$out/site/play/assets/bc7"
-if [ "${VITE_COMPRESSED:-}" != 1 ]; then
-  rm -rf "$bc7"
-else
-  [ -f "$bc7/atlas.bc7" ] || { echo "VITE_COMPRESSED=1 but tools/art/compress.py has not run" >&2; exit 1; }
+# For computers and for phones.
+compressed="bc7 etc2"
+for kind in $compressed; do
+  packed="$out/site/play/assets/$kind"
+  if [ "${VITE_COMPRESSED:-}" != 1 ]; then
+    rm -rf "$packed"
+    continue
+  fi
+  [ -f "$packed/atlas.$kind" ] || { echo "VITE_COMPRESSED=1 but tools/art/compress.py has not run" >&2; exit 1; }
   node -e '
     const fs = require("fs"), zlib = require("zlib"), dir = process.argv[1];
     for (const name of fs.readdirSync(dir)) {
       const data = fs.readFileSync(`${dir}/${name}`);
       const params = { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 };
       fs.writeFileSync(`${dir}/${name}`, zlib.brotliCompressSync(data, { params }));
-    }' "$bc7"
-fi
+    }' "$packed"
+done
+# The phone page (docs/specs/phone.md) has an address of its own and everything else from /play/.
+mkdir -p "$out/site/playphone"
+sed 's|<head>|<head><base href="../play/" />|' "$out/site/play/playphone.html" > "$out/site/playphone/index.html"
+grep -q '<base href="../play/" />' "$out/site/playphone/index.html"
+rm "$out/site/play/playphone.html"
 # The website has no build step.
 cp -R apps/site/{index.html,story.html,wickwardens-it.pdf,de,site.css,story.css,fonts,img,video} "$out/site/"
 # Says that this release knows the new address: setup_domain.py switches only then.
@@ -64,7 +73,7 @@ echo "{\"release\":\"$RELEASE\",\"protocol\":$protocol}" > "$out/site/release.js
 # Lets the links of sessions open the team lead's app, once apps/mobile/links.json names it.
 node apps/mobile/tools/association.mjs "$out/site/.well-known"
 npm run build -w @couch-crawl/admin -- --outDir "$out/site/admin" --emptyOutDir
-for page in index.html story.html de/index.html de/story.html wickwardens-it.pdf de/wickwardens-it.pdf video/montage.mp4 play/index.html play/gallery.html admin/index.html; do
+for page in index.html story.html de/index.html de/story.html wickwardens-it.pdf de/wickwardens-it.pdf video/montage.mp4 play/index.html play/gallery.html playphone/index.html admin/index.html; do
   [ -f "$out/site/$page" ] || { echo "the build has no $page" >&2; exit 1; }
 done
 if [ -n "${VITE_ACCOUNT_URL:-}" ]; then
@@ -100,13 +109,15 @@ if [ -n "${VITE_ACCOUNT_URL:-}" ]; then
 fi
 aws s3 cp "$out/server.tar.gz" "s3://$DEPLOY_BUCKET/server.tar.gz"
 # The compressed art first: the new page asks for it.
-if [ -d "$bc7" ]; then
+for kind in $compressed; do
+  packed="$out/site/play/assets/$kind"
+  [ -d "$packed" ] || continue
   # Brotli on the way; the browser unpacks it by itself.
-  aws s3 cp --recursive "$bc7" "s3://$WEB_BUCKET/play/assets/bc7/" --cache-control "public, max-age=60" \
+  aws s3 cp --recursive "$packed" "s3://$WEB_BUCKET/play/assets/$kind/" --cache-control "public, max-age=60" \
     --content-encoding br --content-type application/octet-stream
-fi
+done
 aws s3 cp --recursive "$out/site" "s3://$WEB_BUCKET/" --cache-control "public, max-age=60" \
-  --exclude "play/assets/bc7/*" --exclude "video/*.mp4" --exclude address.txt --exclude release.json --exclude ".well-known/*"
+  --exclude "play/assets/bc7/*" --exclude "play/assets/etc2/*" --exclude "video/*.mp4" --exclude address.txt --exclude release.json --exclude ".well-known/*"
 # Phones want them as JSON, and one has no ending to guess from.
 if [ -d "$out/site/.well-known" ]; then
   aws s3 cp --recursive "$out/site/.well-known" "s3://$WEB_BUCKET/.well-known/" \
@@ -116,7 +127,7 @@ fi
 aws s3 cp --recursive "$out/site/video" "s3://$WEB_BUCKET/video/" --cache-control "public, max-age=60" \
   --exclude "*" --include "*.mp4" --content-type video/mp4
 # S3 has no index pages below the root: an object named "admin/" answers /admin/.
-for folder in admin play de; do
+for folder in admin play playphone de; do
   aws s3api put-object --bucket "$WEB_BUCKET" --key "$folder/" --body "$out/site/$folder/index.html" \
     --content-type "text/html; charset=utf-8" --cache-control "public, max-age=60" >/dev/null
 done
