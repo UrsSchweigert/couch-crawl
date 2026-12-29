@@ -1498,7 +1498,8 @@ footer h2 {
     --text-lede: 1.3rem;
     --text-body: 1.125rem;
   }
-  /* In one line, German too: the button below stays on the first screen. */
+  /* In one line, German too, so that it pushes the button below down as little as it can; the bar
+     has the same button in view in any case. */
   .kind {
     margin-block: -0.25rem;
     font-size: min(1rem, 3.9vw);

@@ -229,7 +229,7 @@ describe("what search engines are told", () => {
     expect(html).toContain(`</h1> <p class="kind">${said.line}</p>`);
   });
 
-  it("lists every public page in the sitemap, and robots.txt names it", () => {
+  it("lists the website's four pages in the sitemap, and robots.txt names it", () => {
     const listed = all(read("sitemap.xml"), /<loc>([^<]+)<\/loc>/g);
     const own = pages.map((page) => read(page).match(/<link rel="canonical" href="([^"]+)"/)![1]!);
     expect(listed.sort()).toEqual(own.sort());
