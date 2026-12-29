@@ -2,6 +2,8 @@
 
 The team lead pays for a session and the whole team plays free. The product is the team event, not a game licence.
 
+Since 2026-12-29 there is a second, separate product: the game as an app for gamers (D20), below under "The app for gamers". Everything else on this page is about the team sessions.
+
 All figures are planning assumptions, not forecasts. The plan was rewritten on 2026-12-21; the earlier consumer plan (17.99 EUR one-time, cosmetic packs, expansions) is gone.
 
 ## What is sold
@@ -63,6 +65,21 @@ No VAT is charged (§ 19 UStG), so a session brings in its whole price before fe
 Not yet included: the running cost of each session (game server time and voice traffic for up to 10 people for up to 4 hours), and the cost of free trials. Both must be estimated in the vertical slice. Without video they should be small against the price; this is an expectation, not a measurement.
 
 Year-one scenarios have not been made for this market. They need a number that does not exist yet: how many team leads can be reached and what share buys. Pilot sessions are the first source.
+
+## The app for gamers (D20)
+
+One player with healer bots on iPhone and iPad, offline, in the Apple App Store. Decided by the owner on 2026-12-29; the app itself is in `specs/solo-app.md`.
+
+| | Price (EUR) | What it includes |
+| --- | --- | --- |
+| Download | 0 | Floors 1 to 3 with all classes, the first boss included |
+| One purchase, for good | 6.99; 4.99 at launch (proposed: the first two weeks) | The rest of the game |
+
+- **The bans hold here too:** no ads, loot boxes, pay-to-win, energy timers or subscription, no coins and no second purchase needed to finish the game.
+- **What is left of a sale:** 4.99 EUR of 6.99, 3.56 EUR of 4.99, after 19% VAT, which Apple collects, and Apple's 15%, before income tax. The 15% need the Small Business Program, which has to be joined before the first sale; without it Apple takes 26% in the EU.
+- **Estimated first year:** about 300 EUR if it goes badly, 2,250 EUR in the middle, 12,000 EUR if Apple features it. These are guesses, not measurements.
+- **It must not undercut the team price.** The app names and links neither the team sessions nor their prices. A later multiplayer is for at most 3 players (owner, 2026-12-29), since a team session begins at 4, and without voice chat, the lead's controls, a host or the team summary.
+- **After 90 days** (limits proposed, for the owner to confirm before the launch): 300 or more unlocks, plan multiplayer; 60 to 300, leave it on sale and only fix faults; under 60, stop.
 
 ## Levers after launch
 

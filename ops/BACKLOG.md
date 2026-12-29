@@ -47,3 +47,9 @@ Gate: crash-free sessions above 99%, both store reviews passed, a real payment m
 ### M5 Launch
 
 Gate (owner, 2026-12-26): web game, web payment and apps public on the same day; three paid sessions by team leads the owner did not know before, played to the end without our help; crash-free above 99% in the first 30 days; no open legal point.
+
+### S1 Solo app
+
+The game for one player as an app for iPhone and iPad (D20, owner, 2026-12-29). It runs beside the milestones above and changes none of them. Tasks S1-01 to S1-16 with their acceptance criteria: `docs/specs/solo-app.md`, "Tasks".
+
+Gate (proposed by the agent, for the owner to confirm): Apple's review passed; the unlock bought and restored on a real iPhone and a real iPad; two or three gamers beat the first boss without help; whole runs played without a crash, in flight mode; the sound and music rights confirmed.

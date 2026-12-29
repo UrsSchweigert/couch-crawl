@@ -173,6 +173,21 @@ Exact steps: `apps/mobile/README.md`, "The owner's steps". You are registered wi
 - [ ] Google: if the account is a personal one made after 13 November 2023, 12 testers for 14 days before the public release
 - [ ] Have the store texts and privacy answers in `apps/mobile/store/README.md` checked
 
+## The app for gamers (S1)
+
+What it is: `docs/specs/solo-app.md`. Only you can do these; nothing here is needed before the first build for your own iPhone but the signing.
+
+- [ ] **Sound and music rights.** Confirm that the accounts that made them may be used for a paid product (`apps/game/public/assets/sfx/README.md`, `apps/game/public/assets/music/README.md`). This also concerns the team product, which is on sale now; the app must not go to Apple before it is settled
+- [ ] If the team lead's app is already registered in App Store Connect or in the Play Console: rename it to "Wickwardens Lead" there, so that "Wickwardens" is free for the game
+- [ ] Agree to the bundle id `com.wickwardens.game` before the first upload; afterwards it can never change
+- [ ] Xcode Cloud for the game, set up once on your Mac (`apps/solo/README.md`)
+- [ ] Join Apple's Small Business Program before the first sale (15% instead of 26% in the EU)
+- [ ] App Store Connect, Business: sign the Paid Apps Agreement; bank and tax data
+- [ ] EU trader details in App Store Connect: name, address or P.O. box, phone and email, which the store shows to everybody
+- [ ] Ask the tax adviser how Apple's payouts fit with § 19 UStG
+- [ ] Confirm the limits after 90 days on sale (`docs/04-monetization.md`, "The app for gamers") and whether later campaigns belong to the 6.99 EUR
+- [ ] Have two or three gamers play it before the release, then press "Submit"
+
 ## Sessions that failed through our fault (#129)
 
 - [x] The rule (30 minutes), the two mails and the new paragraph in the privacy text: agreed 2026-12-27

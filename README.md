@@ -91,6 +91,7 @@ npm run build
 ```
 apps/game            the game web app
 apps/admin           admin controls for the phone (not built yet)
+apps/solo            the game alone as an app for iPhone and iPad (docs/specs/solo-app.md)
 packages/sim         headless, deterministic game simulation
 packages/protocol    shared message types and input packet encoding
 services/game        game server (not built yet)

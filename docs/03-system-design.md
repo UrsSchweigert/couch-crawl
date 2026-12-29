@@ -46,6 +46,7 @@ Everything is TypeScript: plain text code that an AI coding agent can write, run
 apps/game          The game web app (client of the game server, plus local mode)
 apps/admin         Admin controls: mobile web page
 apps/mobile        The team lead's app for iPhone and Android (Capacitor), from apps/admin's modules
+apps/solo          The game alone as an app for iPhone and iPad (D20, docs/specs/solo-app.md), from apps/game's modules
 packages/sim       Headless game simulation, no rendering or Node-only imports
 packages/protocol  Shared message types, packets and the Transport interface
 services/game      Game server: sessions, simulation, limits (AWS)

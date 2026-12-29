@@ -1,0 +1,128 @@
+# The game as an app for gamers (`apps/solo`)
+
+Wickwardens for one player on iPhone and iPad, sold in the Apple App Store (D20, owner, 2026-12-29). The team product stays as it is. "Decided" below means by the owner; everything else is the agent's choice and open to correction.
+
+## Scope
+
+- **Decided:** one player with healer bots, fully offline, for iPhone and iPad, through the Apple App Store. A joystick on the screen and buttons for attack and abilities. No chat and no player list.
+- All three classes, all ten floors, bosses, quests, secrets, merchant and story of the team product, in English and German as there.
+- **Not in it:** sessions, accounts, voice, chat, the list of players, pictures of a session, reports of failures, ads, tracking, links to the website, any word of the team sessions or their prices.
+- **Later multiplayer (decided):** at most 3 players. Whether it comes is decided after the app has sold.
+- **Names (decided):** the game is "Wickwardens" (`com.wickwardens.game`), the team lead's app "Wickwardens Lead" (`com.wickwardens.lead`).
+
+## Price
+
+Decided: free to download; floors 1 to 3 with all classes, the first boss included, are free; one purchase through Apple unlocks the rest for good, 6.99 EUR, at launch 4.99 EUR. Proposed: the launch price stands for two weeks; Family Sharing stays off at first, since it can never be switched off again. The money side is in `docs/04-monetization.md`, "The app for gamers".
+
+## One source for content
+
+Decided: future levels, campaigns, characters and the like are usable in both products. So `apps/solo` has no content of its own and no list of any:
+
+| What | Where it is, for both | How it gets into the app |
+| --- | --- | --- |
+| Rules, floors, fiends, bosses, classes, quests, balance | `packages/sim` | The app runs the same simulation |
+| How it looks, sounds and reads | `apps/game/src` | The app is built from the same files |
+| Pictures, films, music, sounds | `apps/game/public/assets` | All files are copied but those named in `apps/solo/files.ts`, which only a session needs |
+| Smaller pictures for phones | made from the pictures by `tools/art/compress.py` | For every page there is; a build for a phone fails if one is missing |
+
+`apps/solo/test/content.test.ts` fails if the app lacks something that the shared game has: a class, a floor, a fiend or boss, a boon, a quest, a page of pictures, a sound. What a new class still needs by hand is said by the type check: a line of words for the start screen.
+
+New content must therefore work with one player and healers as well as with ten, and be playable with a finger. What the purchase covers is said by floor (task S1-13), so that new floors need no decision in the code each time; whether later campaigns are part of the 6.99 EUR is for the owner to say before the first one is made.
+
+## How it is built
+
+- `apps/solo/index.html` is a page of its own with only the parts that a game alone needs. The program is that of `apps/game`, as on `/playphone/` (`docs/specs/phone.md`): the same start screen, layout and memory rules until the tasks below replace them.
+- `VITE_SOLO_APP` is set by `apps/solo/vite.config.ts` and nowhere else; `SOLO_APP` (`apps/game/src/soloApp.ts`) is true only there. What stands behind it is cut out of the build, in either direction.
+- What belongs to sessions is not hidden but not there: `apps/solo/swaps.ts` names the modules that are replaced by empty ones (`apps/solo/src/instead/`). The build fails if one of them is not asked for any more, so that a renamed module cannot slip through. The types of the empty ones follow the real ones.
+- `apps/solo/test/build.test.ts` builds the app and searches what comes out for server addresses, ways to connect, and the words of sessions, voice, chat, accounts and the team lead.
+- Left in the build and without effect: names of fields in the shared program (`net`, `chat`), and rules for absent parts in the shared stylesheet.
+
+## Offline
+
+- Every file is inside the app. The page's security policy allows connections to the app itself and to nothing else (`connect-src 'self'`), no frames and no forms.
+- Nothing is loaded from the web, also no newer version of the game: Apple forbids it (2.5.2), and updates come through the App Store.
+- The purchase is the one thing that needs the internet, and Apple's own part does it (task S1-13). What was bought works offline from then on.
+- Test: `npm run e2e:solo` plays the built app in a browser without a network.
+
+## Layout A, "Chapel windows"
+
+Decided: "A is good". From the drawn proposal; nothing of it is built yet (tasks S1-06 and S1-08) and no size has been tried on a real phone.
+
+| Part | Behaviour |
+| --- | --- |
+| Move | The stick appears where the left thumb lands, anywhere on the left half, and fades when it is not in use |
+| Attack | The big button at the lower right, 84 points. Held, it goes on. It takes the nearest fiend where the stick points |
+| Abilities | Three windows in an arc round the attack, 54 points wide. Tap: aims by itself. Hold and drag: aim, let go to use. Back onto the window: cancel |
+| Dodge | Round, 52 points, left of the attack; goes where the stick points |
+| Potion | Round, 48 points, above the abilities |
+| Use | A button with words appears when stairs, a shrine, a door to shut or a villager is near. Tapping the thing works too. Doors are opened, things picked up and quests done by walking up, as today |
+| Cleric | Tap Mend: the most hurt. Hold Mend: the healers' faces fan out, slide to one. Or tap a face at the upper left |
+| Own health | A bar with numbers, upper left |
+| Healers | Small faces with a health ring, upper left; a number when low, "Down" when they fall, and an arrow to where. Over a healer's head a bar only when it is low |
+| Boss | Name and health at the top. A tap shows "Skip" for the film |
+| Map | Small, upper right; tap for large |
+| What to do | Words at the top when it changes, then in the pause menu |
+| Pause | Upper right, drawn at 36 points, reacts on 44. Stops the game, also when a call comes in or the app is left. Holds gold, gear, what has been learned, the count of secrets, settings |
+| Upgrade cards | Three large ones: tap one, tap again to take it |
+| Merchant | Full screen, large rows, tap to buy |
+
+- A button that can do nothing now is not there. All of them are hidden while a menu is open.
+- A pressed button shows round the finger, with a sound and a short vibration.
+- Nothing lies under the Dynamic Island, the round corners or the line at the lower edge: 62 points at each side, 21 below on an iPhone 16 Pro.
+- iPad: the controls sit higher, are 1.2 times as large, and more of the room is seen.
+- Settings of the first version: left-handed, size and place of the buttons, stick fixed or floating, automatic aim, vibration, larger text. Game controllers work too.
+- The camp has no time limit when playing alone.
+
+## Saving
+
+A run takes 90 to 120 minutes, which nobody plays in one go on a phone.
+
+- The run is saved by itself when the app is left, a call comes in, the game is paused, and on every new floor; "Save and leave" does it by hand. "Continue" goes on at the very same moment.
+- One run at a time. A new run asks before it replaces the saved one. Death ends the run and its save.
+- The save lies on the device only. A save that cannot be read, or one of a version that cannot go on, is said so in words and never crashes the app.
+- The exact state comes from `packages/sim` (task S1-04), which knows nothing of files.
+
+## What Apple requires
+
+As read on 2026-12-29 on developer.apple.com, for the report on prices and for this page. Read it again before the first submission.
+
+| Rule | What it means here |
+| --- | --- |
+| 4.2 minimum functionality | No repackaged website: all files inside, works in flight mode, touch controls, saves on the device, nothing that looks like a browser |
+| 2.5.2 | No program code loaded later |
+| 3.1.1 | The unlock goes through Apple's In-App Purchase, with "Restore purchase" |
+| 2.3.2, 2.3.7 | The store page says what costs money; no price in name, subtitle or pictures |
+| 4.3(a) | Two apps of ours: the notes for the reviewers say that one is the game and the other the team lead's remote control |
+| Age rating | 13+ is to be expected (frequent fantasy violence) |
+| Privacy | "Data not collected", as nothing is sent. The privacy file names the reasons for the system functions used |
+| Seller in the EU | Name, address, phone and email of the owner are shown in the store |
+| Window sizes | An app built with the iOS 27 tools can be resized on iPad and iPhone even if it asks for the full screen (`UIRequiresFullScreen` no longer prevents it, technical note TN3192). It is resized in one step. Task S1-09 |
+
+Art, sound and text made by AI need no label by Apple's rules; the store page says it in one sentence all the same.
+
+## Tasks
+
+In this order. Tests come with every task, and `npm run check` passes. The issues are made from this table.
+
+| Id | Task | Accepted when |
+| --- | --- | --- |
+| S1-01 | Decision, documents, this spec | D20 and its history are in `docs/decisions.md`; the lead's app is called "Wickwardens Lead" where the repository sets it |
+| S1-02 | Offline build, `apps/solo` | The built app plays a floor in a browser without a network; the build holds nothing of sessions and no address of ours; everything the shared game has is in it; `/play/`, `/playphone/` and the lead's app are as before |
+| S1-03 | iOS project | It compiles for the simulator on GitHub without a secret; sideways on iPhone and iPad, the screen stays awake, own icon |
+| S1-04 | Save the exact moment of a run (`packages/sim`) | A run that is saved and loaded at any tick goes on exactly like one that was not |
+| S1-05 | Save and continue in the app | As under "Saving"; closing the app in the middle of a fight loses nothing |
+| S1-06 | Joystick and buttons, plain looks | Every class plays floors 1 to 3 with them alone; stick and buttons work at the same time |
+| S1-07 | First TestFlight build | The owner has played it on their iPhone; frame rate, heat, memory and thumb reach are written down here |
+| S1-08 | Final look of layout A, start screen, pause, settings, licences | As under "Layout A"; the choice of the starting floor is gone from the start screen |
+| S1-09 | iPad and window sizes | Nothing overlaps or is cut off from the smallest iPhone to the largest iPad, also in a window |
+| S1-10 | Sharper pictures | Compared side by side on a phone; the memory stays within what S1-07 found |
+| S1-11 | Sound on iPhones | The silent switch, calls, headphones and other apps' music behave as people expect; the sound comes back after a break |
+| S1-12 | Balance for one player | Difficulty to choose, first minute by touch, quests that one player can do; measured with bots |
+| S1-13 | Purchase and restore | Floor 4 asks for it; bought, cancelled, waiting, restored and refunded are tested; works offline afterwards |
+| S1-14 | Privacy file, accessibility, support and privacy pages | Apple's checks accept the build; the pages are on the website |
+| S1-15 | Store texts and pictures | In English and German, in `apps/solo/store`; no price in them |
+| S1-16 | Gamer testers, fixes, release build | The gate in `ops/BACKLOG.md` |
+
+## Only the owner
+
+`ops/HUMAN_TODO.md`, "The app for gamers (S1)".
