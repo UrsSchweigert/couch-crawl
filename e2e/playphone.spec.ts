@@ -3,6 +3,9 @@
 import { devices, expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { FRESH_MS } from "../apps/game/src/freshPanels";
 
+// Each test opens a page of its own, so CI may deal them out over its machines (ci.yml).
+test.describe.configure({ mode: "parallel" });
+
 const GAME = process.env.GAME_URL ?? "http://localhost:5173";
 const { userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["Pixel 7"];
 
@@ -46,7 +49,7 @@ interface Scene {
       shrines: Point[];
     };
   };
-  game: { canvas: HTMLCanvasElement };
+  game: { canvas: HTMLCanvasElement; loop: { smoothStep: boolean } };
   pointed(at: Point): { ground: Point };
 }
 
@@ -79,6 +82,24 @@ const world = <T>(page: Page, look: (world: Scene["world"]) => T): Promise<T> =>
       ) as T,
     look.toString(),
   );
+
+/**
+ * For tests that measure how long something takes: the game goes by the clock from here on. Phaser
+ * smooths the time between two frames: the first 120 frames, and all that take over a fifth of a
+ * second, count as a sixtieth. So where the processor draws the pictures, at three a second, the hero
+ * would live one tick per picture, a twentieth of the usual speed. A picture still counts for a
+ * quarter of a second at most (main.ts, `update`).
+ */
+const byTheClock = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    (window as unknown as { couchScene: Scene }).couchScene.game.loop.smoothStep = false;
+  });
+
+/** Waits in the time of the game, 60 to the second, however slowly the machine gets there. */
+async function ticks(page: Page, count: number): Promise<void> {
+  const from = await world(page, (w) => w.tick);
+  await expect.poll(() => world(page, (w) => w.tick)).toBeGreaterThanOrEqual(from + count);
+}
 
 /** What `holdFresh` leaves in the page. */
 interface Held {
@@ -380,6 +401,15 @@ test("a Cleric heals who is chosen: by a face, by sliding to one, or whoever is 
   expect(await mended()).toEqual([-1]);
 });
 
+/** So long a hero may take for a pack: a minute of the game. Ten seconds are usual. */
+const FIGHT_TICKS = 60 * 60;
+/** What a hero has done since the fight began, however short it showed. */
+interface Done {
+  cast: boolean;
+  dodged: boolean;
+  struck: boolean;
+}
+
 for (const [heroClass, skill] of [
   ["warrior", 2],
   ["cleric", 3],
@@ -390,15 +420,26 @@ for (const [heroClass, skill] of [
     context,
   }) => {
     test.skip(!chromium(), TWO);
+    // What limits the fight is the clock of the game; a slow machine may take longer over it.
+    test.setTimeout(10 * 60_000);
     // Nobody else is there to do it.
     await begin(page, `?class=${heroClass}&healers=0`);
+    await byTheClock(page);
     const thumbs = await Fingers.on(page, context);
     // Beside the first pack, which wakes.
     await world(page, (w) => {
       const pack = w.room.packs[0]!;
       for (const hero of w.heroes) if (hero) [hero.x, hero.y] = [pack.x, pack.y];
       // This is about the thumbs, not about how well a test fights on a slow machine.
-      setInterval(() => (w.heroes[0]!.health = 60), 5);
+      const done: Done = { cast: false, dodged: false, struck: false };
+      (window as unknown as { done: Done }).done = done;
+      setInterval(() => {
+        const hero = w.heroes[0]!;
+        hero.health = 60;
+        done.cast ||= hero.skillCooldown.some((ticks) => ticks > 0);
+        done.dodged ||= hero.dodgeCooldown > 0;
+        done.struck ||= hero.attackCooldown > 0;
+      }, 5);
     });
     await expect.poll(() => world(page, (w) => w.enemies.length)).toBeGreaterThan(0);
 
@@ -420,52 +461,59 @@ for (const [heroClass, skill] of [
     await thumbs.down(3, await middle(page, slot(5)));
     await thumbs.up(3);
     await expect
-      .poll(() =>
-        world(page, ({ heroes: [hero] }) => ({
-          cast: hero!.skillCooldown.some((ticks) => ticks > 0),
-          dodged: hero!.dodgeCooldown > 0,
-        })),
-      )
-      .toEqual({ cast: true, dodged: true });
-    await expect.poll(() => world(page, (w) => w.heroes[0]!.attackCooldown)).toBeGreaterThan(0);
-    const gone = await me(page);
-    expect(Math.hypot(gone.x - start.x, gone.y - start.y)).toBeGreaterThan(5);
+      .poll(() => page.evaluate(() => (window as unknown as { done: Done }).done))
+      .toEqual({ cast: true, dodged: true, struck: true });
+    await expect
+      .poll(async () => {
+        const gone = await me(page);
+        return Math.hypot(gone.x - start.x, gone.y - start.y);
+      })
+      .toBeGreaterThan(5);
 
     // The pack by the thumbs alone: the stick towards them, the attack held.
-    const left = (): Promise<{ way: Point; far: number } | undefined> =>
-      world(page, ({ enemies, heroes: [hero] }) => {
+    const look = (): Promise<{
+      tick: number;
+      kills: number;
+      /** The health of all fiends together. */
+      health: number;
+      next?: { way: Point; far: number };
+    }> =>
+      world(page, ({ tick, enemies, heroes: [hero] }) => {
         const near = enemies
           .filter((e) => e.health > 0)
           .map((e) => ({ e, far: Math.hypot(e.x - hero!.x, e.y - hero!.y) }))
           .sort((a, b) => a.far - b.far)[0];
-        if (!near) return undefined;
+        const now = {
+          ...{ tick, kills: hero!.stats.kills },
+          health: enemies.reduce((sum, e) => sum + e.health, 0),
+        };
+        if (!near) return now;
         // As on the screen: right is +x -y, down is +x +y and half as long.
         const [dx, dy] = [near.e.x - hero!.x, near.e.y - hero!.y];
         const way = { x: dx - dy, y: (dx + dy) / 2 };
         const long = Math.hypot(way.x, way.y) || 1;
-        return { way: { x: way.x / long, y: way.y / long }, far: near.far };
+        return { ...now, next: { way: { x: way.x / long, y: way.y / long }, far: near.far } };
       });
     const reach = heroClass === "warrior" ? 40 : 150;
-    let [last, stuck] = [0, 0];
-    await expect
-      .poll(
-        async () => {
-          const beaten = (await me(page)).stats.kills;
-          const next = await left();
-          if (!next) return beaten;
-          // A wall is between when it gets no nearer: closer still, and along it for a while.
-          stuck = Math.abs(next.far - last) < 1 ? stuck + 1 : Math.max(stuck - 1, 0);
-          last = next.far;
-          const go = next.far > reach || stuck > 20 ? PUSH : 0;
-          const { x, y } = stuck > 30 ? { x: next.way.y, y: -next.way.x } : next.way;
-          if (stuck > 45) stuck = 0;
-          await thumbs.move(0, { x: THUMB.x + go * x, y: THUMB.y + go * y });
-          await page.waitForTimeout(150);
-          return beaten;
-        },
-        { timeout: 200_000, intervals: [50] },
-      )
-      .toBeGreaterThanOrEqual(pack);
+    let now = await look();
+    const end = now.tick + FIGHT_TICKS;
+    // When it last went on: the way to the next one changed, or somebody was hit.
+    let went = { tick: now.tick, health: now.health, far: now.next?.far ?? 0 };
+    while (now.kills < pack && now.tick < end) {
+      const { next, tick, health } = now;
+      if (next) {
+        if (health < went.health || Math.abs(next.far - went.far) > 8)
+          went = { tick, health, far: next.far };
+        // Else a wall is between: closer still, then along it for a while, and again.
+        const idle = (tick - went.tick) % 420;
+        const go = next.far > reach || idle > 120 ? PUSH : 0;
+        const { x, y } = idle > 240 ? { x: next.way.y, y: -next.way.x } : next.way;
+        await thumbs.move(0, { x: THUMB.x + go * x, y: THUMB.y + go * y });
+      }
+      await page.waitForTimeout(100);
+      now = await look();
+    }
+    expect(now.kills).toBeGreaterThanOrEqual(pack);
     await thumbs.up(1);
     await thumbs.up(0);
   });
@@ -528,13 +576,14 @@ async function allHeld(page: Page, thumbs: Fingers): Promise<void> {
 test("a call, a hidden page, a menu and a fall let go of everything", async ({ page, context }) => {
   test.skip(!chromium(), TWO);
   await begin(page, "?class=ranger&healers=0");
+  await byTheClock(page);
   const thumbs = await Fingers.on(page, context);
   /** Lifted later, the fingers do nothing either: no skill, no step. */
   const nothing = async (): Promise<void> => {
     await letGo(page);
-    await page.waitForTimeout(500);
+    await ticks(page, 30);
     const { x, y } = await me(page);
-    await page.waitForTimeout(500);
+    await ticks(page, 30);
     expect(await me(page)).toMatchObject({ x, y, skillCooldown: [0, 0, 0] });
   };
   const lift = async (): Promise<void> => {
@@ -656,22 +705,23 @@ test("a Cleric alone heals herself however the finger slides", async ({ page, co
 test("the attack goes on until its last finger is gone", async ({ page, context }) => {
   test.skip(!chromium(), TWO);
   await begin(page, "?class=ranger&healers=0");
+  await byTheClock(page);
   const thumbs = await Fingers.on(page, context);
   const { x, y } = await middle(page, "#attack");
   await thumbs.down(1, { x: x - 15, y });
   await thumbs.down(2, { x: x + 15, y });
   await thumbs.up(1);
   // Longer than a tap goes on.
-  await page.waitForTimeout(1500);
+  await ticks(page, 90);
   await expect(page.locator("#attack")).toHaveClass(/held/);
   const shoots = (): Promise<number> => world(page, (w) => w.heroes[0]!.attackCooldown);
   await world(page, (w) => void (w.heroes[0]!.attackCooldown = 0));
   await expect.poll(shoots).toBeGreaterThan(0);
   await thumbs.up(2);
   await expect(page.locator("#attack")).not.toHaveClass(/held/);
-  await page.waitForTimeout(1500);
+  await ticks(page, 90);
   await world(page, (w) => void (w.heroes[0]!.attackCooldown = 0));
-  await page.waitForTimeout(1000);
+  await ticks(page, 60);
   expect(await shoots()).toBe(0);
 });
 
@@ -681,28 +731,36 @@ test("a tap on the stairs counts only with the stick and the attack free", async
 }) => {
   test.skip(!chromium(), TWO);
   await begin(page, "?healers=0&floor=2");
+  await byTheClock(page);
   const thumbs = await Fingers.on(page, context);
   await world(page, (w) => {
     setInterval(() => (w.enemies.length = 0), 5);
     Object.assign(w.heroes[0]!, { x: w.room.exit.x + 70, y: w.room.exit.y + 70 });
   });
-  await page.waitForTimeout(1000);
+  // The picture has followed the hero there.
+  await ticks(page, 60);
   const from = await me(page);
-  const tap = async (): Promise<number> => {
+  const tap = async (): Promise<void> => {
     const exit = await onPage(page, await world(page, ({ room }) => ({ ...room.exit })));
     await thumbs.tap(5, exit);
-    await page.waitForTimeout(1500);
+  };
+  const gone = async (): Promise<number> => {
     const now = await me(page);
     return Math.hypot(now.x - from.x, now.y - from.y);
   };
   // A thumb at rest on the stick, then one on the attack, which has nobody to go to.
   await thumbs.down(0, THUMB);
-  expect(await tap()).toBe(0);
+  await tap();
+  await ticks(page, 90);
+  expect(await gone()).toBe(0);
   await thumbs.up(0);
   await thumbs.down(1, await middle(page, "#attack"));
-  expect(await tap()).toBe(0);
+  await tap();
+  await ticks(page, 90);
+  expect(await gone()).toBe(0);
   await thumbs.up(1);
-  expect(await tap()).toBeGreaterThan(5);
+  await tap();
+  await expect.poll(gone).toBeGreaterThan(5);
 });
 
 test("the button with words says what is near and does it", async ({ page }) => {

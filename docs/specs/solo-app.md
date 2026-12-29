@@ -80,7 +80,8 @@ Decided: "A is good". From the drawn proposal; the controls are built (S1-06), i
 - With no healers a Cleric's Mend and Healing Circle are for herself, and there is nothing to choose.
 - An ability all round the hero shows its reach while it is held, and has nothing to aim.
 - The pause is still the help panel (S1-08 gives it its look): options first, and on the left the floor, quests, gold and gear, which are not on the screen during play.
-- Tests: `apps/game/test/thumbs.test.ts`, and `e2e/playphone.spec.ts` with several fingers at once: each class alone beats a pack of floor 1 (up to 8 fiends, the hero's health kept up by the test), what is held ends with a call, a menu or a fall, and no two controls overlap at 667x375, 844x390, 956x440 and 1180x820, with notch, for either hand.
+- Tests: `apps/game/test/thumbs.test.ts`, and `e2e/playphone.spec.ts` with several fingers at once: each class alone beats a pack of floor 1 (up to 8 fiends, the hero's health kept up by the test), what is held ends with a call, a menu or a fall, and no two controls overlap at 667x375, 844x390, 956x440 and 1180x820, with notch, for either hand. What takes time (a fight, a walk, a finger that is still held) is measured in ticks of the game, with Phaser's smoothing of the time between frames switched off.
+- Below 5 pictures a second Phaser counts each picture as a sixtieth of a second, so the game goes on in slow motion (at 3 pictures a second, a twentieth of the speed). The first 120 pictures after a start or a return to the page never count for more than that either. That is so in `/play/` too, and no phone we aim at is that slow.
 - Not built yet: the map in large, "Skip" by a tap on the boss's name, a sound of its own for the buttons, all settings but left-handed, game controllers. An iPhone gives web pages no vibration; the app needs a small plug-in for it.
 
 ### Rules
