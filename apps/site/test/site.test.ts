@@ -344,9 +344,8 @@ describe("the paintings of the heroes", () => {
         ? /The windows show paintings\. The small figures are those of the game\./
         : /Die Fenster zeigen Gemälde\. Die kleinen Figuren sind die aus dem Spiel\./,
     );
-    expect(text).toMatch(
-      /Painted with AI, not pictures of the game:|Mit KI gemalt, keine Bilder aus dem Spiel:/,
-    );
+    // No notice about AI: the owner had it taken out, 2026-12-29.
+    expect(text).not.toMatch(/Painted with AI|Mit KI gemalt/);
   });
 
   it.each(homes)("stand beside the pictures of the game, not in their place, on %s", (page) => {
