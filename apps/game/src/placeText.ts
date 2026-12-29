@@ -3,6 +3,7 @@ import type { Phase } from "@couch-crawl/protocol";
 import { FINAL_FLOOR } from "@couch-crawl/sim";
 import { say } from "./keymap";
 import { placeLook } from "./places";
+import { SOLO_APP } from "./soloApp";
 
 export interface Whereabouts {
   level: number;
@@ -34,8 +35,9 @@ export function goal({
   resting,
 }: Whereabouts): string {
   if (leaving) return goingUp ? "Up the stairs" : "Down the stairs";
-  if (host && resting) return "The team rests and picks its rewards. It goes on in a moment";
-  if (host) return "You are the host: walk along and talk to everybody";
+  if (!SOLO_APP && host && resting)
+    return "The team rests and picks its rewards. It goes on in a moment";
+  if (!SOLO_APP && host) return "You are the host: walk along and talk to everybody";
   if (level === 0) return say("Pick your hero, then click the stairs to go down");
   if (boss && !exitOpen) {
     const who = boss.replace(/^The /, "the ");
@@ -50,6 +52,7 @@ export function notice(
   phase: Phase | undefined,
   secondsLeft: number | undefined,
 ): string {
+  if (SOLO_APP) return "";
   if (status === "connecting") return "Connecting to the server";
   if (status !== "playing") return "";
   const time = sessionEnds(secondsLeft);

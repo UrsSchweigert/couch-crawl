@@ -3,6 +3,7 @@
  * the texts of the game. Keys are physical `KeyboardEvent.code` values. No DOM, so it is tested in
  * Node; choosing them on the page is keySettings.ts.
  */
+import { SOLO_APP } from "./soloApp";
 import { TOUCH, forFingers } from "./touch";
 
 interface Row {
@@ -19,6 +20,8 @@ const row = (what: string, codes: readonly string[], only?: Place): Row => ({
   codes,
   ...(only ? { only } : {}),
 });
+/** Never listed in the app for gamers, so it has no words there. */
+const inSession = (what: string): string => (SOLO_APP ? "" : what);
 
 export const ACTIONS = {
   up: row("Walk up", ["KeyW", "ArrowUp"]),
@@ -36,10 +39,10 @@ export const ACTIONS = {
   marks: row("Attack warnings", ["KeyT"]),
   lights: row("Lighting", ["KeyL"]),
   sound: row("Sound", ["KeyM"]),
-  voice: row("Microphone", ["KeyV"], "session"),
-  here: row("To me", ["KeyG"], "session"),
-  rescue: row("Rescue needed", ["KeyR"], "session"),
-  write: row("Write to the others", ["Enter", "NumpadEnter"], "session"),
+  voice: row(inSession("Microphone"), ["KeyV"], "session"),
+  here: row(inSession("To me"), ["KeyG"], "session"),
+  rescue: row(inSession("Rescue needed"), ["KeyR"], "session"),
+  write: row(inSession("Write to the others"), ["Enter", "NumpadEnter"], "session"),
   close: row("Close a card", ["KeyX"]),
   help: row("Help", ["KeyH"]),
   bot: row("Add a bot", ["KeyB"], "local"),

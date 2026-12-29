@@ -5,6 +5,7 @@
  */
 import { DEFAULT_REWARD, HeroClass, cleanReward, type HeroClassValue } from "@couch-crawl/protocol";
 import { FINAL_FLOOR, PUZZLES, questMask } from "@couch-crawl/sim";
+import { SOLO_APP } from "./soloApp";
 
 const param = (name: string): string | null =>
   import.meta.env.DEV ? new URLSearchParams(window.location.search).get(name) : null;
@@ -47,7 +48,8 @@ export function startDay(): string {
 }
 
 /** `&reward=...`: what local play promises, where there is no team lead to set it. */
-export const startReward = (): string => cleanReward(param("reward") ?? "") || DEFAULT_REWARD;
+export const startReward = (): string =>
+  cleanReward(param("reward") ?? "") || (SOLO_APP ? "Eternal glory" : DEFAULT_REWARD);
 
 /** `?healers=2`: so many Cleric bots come along in local play, in the built game too. */
 export function startHealers(): number {

@@ -1,0 +1,12 @@
+/* The look of the phone page (docs/specs/phone.md), and what differs without a list of players. */
+@import "../../game/src/theme/game.css";
+@import "../../game/src/theme/playphone.css";
+
+/* Under the two tubes, where the phone page has the list. */
+body[data-around="none"] #place {
+  top: 66px;
+}
+/* Nothing in here is a link or a text to mark. */
+img {
+  -webkit-user-drag: none;
+}

@@ -11,6 +11,7 @@ export default tseslint.config(
       ".claude/worktrees/**",
       // The web pages copied into the native projects.
       "apps/mobile/{android,ios}/**",
+      "apps/solo/ios/**",
     ],
   },
   js.configs.recommended,

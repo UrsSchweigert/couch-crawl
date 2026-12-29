@@ -1,5 +1,6 @@
 /** In the help panel: which key does what, another one for each, and the way back (keymap.ts). */
 import { ACTIONS, keyMap, type KeyAction } from "./keymap";
+import { SOLO_APP } from "./soloApp";
 
 const ASK = "Press a key…";
 
@@ -69,7 +70,7 @@ export class KeySettings {
     // The next Space is for the game, and does not ask again.
     this.buttons.get(action)!.blur();
     const lost = keyMap.robbed(event.code).map((a) => `“${ACTIONS[a].what}”`);
-    const where = keyMap.place === "local" ? "In a session" : "When you play alone";
+    const where = !SOLO_APP && keyMap.place === "local" ? "In a session" : "When you play alone";
     this.say(
       `“${ACTIONS[action].what}” is now ${keyMap.names(action)}.` +
         (lost.length > 0 ? ` ${where}, ${lost.join(" and ")} has no key then.` : ""),

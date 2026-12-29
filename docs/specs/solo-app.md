@@ -32,7 +32,7 @@ New content must therefore work with one player and healers as well as with ten,
 ## How it is built
 
 - `apps/solo/index.html` is a page of its own with only the parts that a game alone needs. The program is that of `apps/game`, as on `/playphone/` (`docs/specs/phone.md`): the same start screen, layout and memory rules until the tasks below replace them.
-- `VITE_SOLO_APP` is set by `apps/solo/vite.config.ts` and nowhere else; `SOLO_APP` (`apps/game/src/soloApp.ts`) is true only there. What stands behind it is cut out of the build, in either direction.
+- `SOLO_APP` (`apps/game/src/soloApp.ts`) is a constant: `false` in the game, `true` in the app, whose build puts another file in its place. What stands behind it is cut out of the build, in either direction.
 - What belongs to sessions is not hidden but not there: `apps/solo/swaps.ts` names the modules that are replaced by empty ones (`apps/solo/src/instead/`). The build fails if one of them is not asked for any more, so that a renamed module cannot slip through. The types of the empty ones follow the real ones.
 - `apps/solo/test/build.test.ts` builds the app and searches what comes out for server addresses, ways to connect, and the words of sessions, voice, chat, accounts and the team lead.
 - Left in the build and without effect: names of fields in the shared program (`net`, `chat`), and rules for absent parts in the shared stylesheet.

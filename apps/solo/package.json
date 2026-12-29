@@ -1,0 +1,21 @@
+{
+  "name": "@couch-crawl/solo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:app": "VITE_COMPRESSED=1 vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@capacitor/core": "9.2.1",
+    "@capacitor/ios": "9.2.1",
+    "@couch-crawl/game": "*"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1",
+    "vite": "^7.0.0"
+  }
+}

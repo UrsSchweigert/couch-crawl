@@ -16,6 +16,7 @@ export default defineConfig({
     "reports.spec.ts",
     "stripe.spec.ts",
     "app.spec.ts",
+    "solo.spec.ts",
     "check.spec.ts",
     "checkVoice.spec.ts",
   ],

@@ -2,6 +2,7 @@
 import { WEBSITE, WEBSITE_WORDS, type RunSummary } from "@couch-crawl/protocol";
 import { language } from "./language";
 import { colorOf, cssColor } from "./playerColors";
+import { SOLO_APP } from "./soloApp";
 import { endScreen } from "./summary";
 import { hide, write } from "./onPage";
 
@@ -62,15 +63,17 @@ export class SummaryView {
       item.append(pennant, element("b", names[i]!), ` ${name}: ${reason}`);
       list.append(item);
     });
-    const address = element("p", `${WEBSITE_WORDS} `);
+    const address = element("p", SOLO_APP ? "" : `${WEBSITE_WORDS} `);
     address.className = "website";
-    const link = document.createElement("a");
-    link.textContent = WEBSITE;
-    link.href = `https://${WEBSITE}/`;
-    link.target = "_blank";
-    // The address of this page has the code of the session in it.
-    link.rel = "noopener noreferrer";
-    address.append(link);
+    if (!SOLO_APP) {
+      const link = document.createElement("a");
+      link.textContent = WEBSITE;
+      link.href = `https://${WEBSITE}/`;
+      link.target = "_blank";
+      // The address of this page has the code of the session in it.
+      link.rel = "noopener noreferrer";
+      address.append(link);
+    }
     this.panel.replaceChildren(
       element("h1", screen.title),
       story,

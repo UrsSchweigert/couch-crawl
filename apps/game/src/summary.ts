@@ -1,6 +1,7 @@
 /** The words of the end screen. No DOM, so they are tested in Node. */
 import type { RunSummary } from "@couch-crawl/protocol";
 import { FINAL_FLOOR, FIRST_STAFF, LAST_FLOOR, Quest } from "@couch-crawl/sim";
+import { SOLO_APP } from "./soloApp";
 import { storyLine } from "./storyText";
 
 export const BOSS_NAMES = [
@@ -52,9 +53,11 @@ export interface EndScreen {
 
 /** What can come next, for players who wait for the team lead. */
 export const whatNext = ({ won, bosses }: Pick<RunSummary, "won" | "bosses">): string =>
-  won || bosses === 0
-    ? "Your team lead can start a new run."
-    : "Your team lead can restart below the last boss you beat, or start a new run.";
+  SOLO_APP
+    ? ""
+    : won || bosses === 0
+      ? "Your team lead can start a new run."
+      : "Your team lead can restart below the last boss you beat, or start a new run.";
 
 /**
  * Whether the line with the website's address stands under it: once it is the end, not when a party
@@ -63,7 +66,7 @@ export const whatNext = ({ won, bosses }: Pick<RunSummary, "won" | "bosses">): s
 export const namesWebsite = (
   won: boolean,
   { ended, allowed, host }: { ended: boolean; allowed: boolean; host: boolean },
-): boolean => (won || ended) && allowed && !host;
+): boolean => !SOLO_APP && (won || ended) && allowed && !host;
 
 /** `stopped`: the session ended before the run was won or lost. */
 export function endScreen(summary: RunSummary, stopped = false): EndScreen {
@@ -73,7 +76,9 @@ export function endScreen(summary: RunSummary, stopped = false): EndScreen {
   const minutes = Math.floor(seconds / 60);
   return {
     title: stopped
-      ? "The session has ended"
+      ? SOLO_APP
+        ? ""
+        : "The session has ended"
       : won
         ? "You did it: the dungeon is yours"
         : "The party is down",

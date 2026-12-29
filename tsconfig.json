@@ -25,6 +25,7 @@
     "playwright.voice.config.ts",
     "playwright.account.config.ts",
     "playwright.operator.config.ts",
-    "playwright.app.config.ts"
+    "playwright.app.config.ts",
+    "playwright.solo.config.ts"
   ]
 }

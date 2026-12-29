@@ -119,6 +119,7 @@ import {
 } from "./profile";
 import { OneBatch } from "./oneBatch";
 import { SCREEN_HEIGHT, SCREEN_WIDTH, Sharpness } from "./sharpness";
+import { SOLO_APP } from "./soloApp";
 import { BossView } from "./bossView";
 import { DepartView, type Departing } from "./departView";
 import { IntroView, type IntroState } from "./introView";
@@ -809,13 +810,17 @@ class GameScene extends Phaser.Scene {
           toggle: () => window.location.reload(),
           shown: () => TOUCH,
         },
-        {
-          key: "voice",
-          name: "Microphone",
-          state: () => (this.voice ? this.voice.microphone : "off"),
-          toggle: () => this.voice?.toggle(),
-          shown: () => !!this.voice?.available,
-        },
+        ...(SOLO_APP
+          ? []
+          : [
+              {
+                key: "voice",
+                name: "Microphone",
+                state: () => (this.voice ? this.voice.microphone : "off"),
+                toggle: () => this.voice?.toggle(),
+                shown: () => !!this.voice?.available,
+              } as const,
+            ]),
         {
           key: "lights",
           name: "Lighting",
@@ -2507,7 +2512,7 @@ class GameScene extends Phaser.Scene {
   private drawGhost(at: Point | undefined, time: number): void {
     const lift = at ? stepHeight(this.room(), this.exitOpen() || this.cleared(), at) : 0;
     const label = this.ghost.draw(at, lift, time);
-    if (!at || !label) return;
+    if (SOLO_APP || !at || !label) return;
     this.names[HOST_SLOT]!.setText(`${this.nameOf(HOST_SLOT)} (host)`)
       .setPosition(label.x, label.y)
       .setDepth(at.x + at.y + 0.5)

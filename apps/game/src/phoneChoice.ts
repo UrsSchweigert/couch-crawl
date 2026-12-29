@@ -2,10 +2,14 @@
  * What is chosen before a game on a phone begins. It goes into the address, where start.ts finds it
  * as in every other local game, and a reload brings the same choice back. No DOM.
  */
+import { HeroClass } from "@couch-crawl/protocol";
 import { FINAL_FLOOR } from "@couch-crawl/sim";
 
-export const PHONE_CLASSES = ["warrior", "cleric", "ranger"] as const;
-export type PhoneClass = (typeof PHONE_CLASSES)[number];
+export type PhoneClass = Lowercase<keyof typeof HeroClass>;
+/** All there are: a new one is on the start screen without a change here. */
+export const PHONE_CLASSES = Object.keys(HeroClass).map((name) =>
+  name.toLowerCase(),
+) as PhoneClass[];
 export const MOST_HEALERS = 4;
 export const FLOORS = FINAL_FLOOR;
 

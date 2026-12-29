@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en" class="playphone">
+  <head>
+    <meta charset="utf-8" />
+    <!-- policy: vite.config.ts says what the page may reach, which is the app alone -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Wickwardens</title>
+    <meta name="theme-color" content="#0d0b10" />
+    <link rel="stylesheet" href="/src/solo.css" />
+  </head>
+  <body>
+    <!--
+      Only what the game alone needs: the parts of apps/game/index.html that its views look for, less
+      everything of a session. test/page.test.ts plays the two against each other.
+    -->
+    <div id="game"></div>
+    <section id="place" aria-label="Where you are" hidden>
+      <b></b>
+      <p class="goal"></p>
+      <div id="quests" hidden></div>
+      <p id="secrets" role="status" hidden></p>
+      <p id="boon" hidden></p>
+      <p class="notice" aria-live="polite" hidden></p>
+    </section>
+    <div id="right">
+      <div id="hints">
+        <button id="help-hint" type="button" aria-pressed="false" data-keys="Help ({help})">
+          Help
+        </button>
+      </div>
+    </div>
+    <section id="bar" aria-label="Your health and skills" hidden>
+      <div>
+        <div class="health"><i></i><span></span></div>
+        <div class="resource"><i></i><span></span></div>
+        <div class="slots"></div>
+      </div>
+    </section>
+    <section id="purse" aria-label="Your gold and gear" hidden></section>
+    <section id="help" aria-label="Help" tabindex="-1" hidden>
+      <button type="button" class="close" data-keys="Close ({help})">Close</button>
+      <h1>Controls</h1>
+      <dl></dl>
+      <h2>Options</h2>
+      <div class="options"></div>
+      <details id="keys">
+        <summary>Change the keys</summary>
+        <div class="list"><p class="note" role="status"></p></div>
+        <button type="button" class="defaults">Bring the default keys back</button>
+      </details>
+    </section>
+    <div id="top">
+      <section id="boss" aria-live="polite" hidden>
+        <b></b>
+        <div><i></i></div>
+        <p></p>
+      </section>
+      <section id="story" aria-label="The story" aria-live="polite" title="Tap to close" hidden>
+        <b></b><span></span>
+      </section>
+      <p id="depart" role="status" hidden><b aria-hidden="true"></b> <span></span></p>
+      <p id="news" role="status" hidden></p>
+      <p id="bought" role="status" hidden></p>
+    </div>
+    <section id="plight" role="status" hidden>
+      <span></span>
+      <b></b>
+      <div><i></i></div>
+    </section>
+    <section id="deed" role="status" aria-label="What you have just done" hidden>
+      <button type="button" data-keys="Close ({close})">Close</button>
+      <b></b>
+      <p></p>
+      <small></small>
+    </section>
+    <section id="practice" aria-label="Your first minute" hidden>
+      <div aria-live="polite">
+        <p></p>
+        <small></small>
+      </div>
+      <div class="buttons">
+        <button type="button" class="next">Next</button>
+        <button type="button" class="skip">Skip practice</button>
+      </div>
+    </section>
+    <section id="intro" aria-label="The boss" hidden>
+      <img alt="" />
+      <video muted playsinline disablepictureinpicture preload="auto"></video>
+      <b role="status"></b>
+      <p></p>
+      <button type="button">Skip</button>
+    </section>
+    <section id="camp" hidden>
+      <h1>A quiet moment. What have you learned?</h1>
+      <p class="story"></p>
+      <p class="gift" hidden></p>
+      <div class="cards"></div>
+      <div class="barrow">
+        <h2><b>Mrs. Tallow's barrow</b>, <span></span></h2>
+        <p class="greeting"></p>
+        <div class="wares"></div>
+        <div class="whom" hidden>
+          <b>For whom?</b>
+          <button type="button">Back</button>
+          <div></div>
+        </div>
+        <p class="receipt" role="status"></p>
+      </div>
+      <div class="foot">
+        <div class="note"></div>
+        <button type="button" class="done">Done</button>
+      </div>
+    </section>
+    <section id="summary" aria-live="polite" hidden></section>
+    <section id="loading" class="loading" role="status">
+      <img class="logo" src="./logo/wordmark.svg" alt="Wickwardens" />
+      <div class="brazier" aria-hidden="true">
+        <span><i></i></span>
+      </div>
+      <h1>Opening the game</h1>
+      <p class="what">One moment.</p>
+      <div
+        class="progress"
+        role="progressbar"
+        aria-label="Loaded"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        hidden
+      >
+        <i></i>
+      </div>
+      <p class="late"></p>
+      <p class="detail"></p>
+      <button type="button" hidden>Try again</button>
+    </section>
+    <form id="phone-start" hidden>
+      <h1>Wickwardens</h1>
+      <fieldset>
+        <legend>Your class</legend>
+        <div class="class"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Starting floor</legend>
+        <div class="floor"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Healer bots</legend>
+        <div class="healers"></div>
+      </fieldset>
+      <button type="submit">Start</button>
+    </form>
+    <section id="turn" role="status">
+      <div aria-hidden="true"></div>
+      <h1>Turn your device sideways</h1>
+      <p>The game waits until you do.</p>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -2,6 +2,7 @@
 
 import { KeySettings } from "./keySettings";
 import { keyMap, say, type KeyAction } from "./keymap";
+import { SOLO_APP } from "./soloApp";
 import { TOUCH } from "./touch";
 
 export interface Option {
@@ -40,7 +41,7 @@ const TOUCHES: readonly (readonly [string, string])[] = [
   ["Tap a fiend, a barrel or a crate", "attack once; hold to go on until it falls"],
   ["The windows at the lower right", "skills, potion and dodge; they aim by themselves"],
   ["Tap a door, stairs or a shrine", "walk there and use it"],
-  ["Tap a hurt friend, or their name", "heal them (Cleric)"],
+  [SOLO_APP ? "Tap a hurt friend" : "Tap a hurt friend, or their name", "heal them (Cleric)"],
   ["Stand beside a fallen friend", "help them up; your healers do it for you"],
   ["Stand beside a friend with burrs or no light", "take it off them"],
   ["A golden bell over somebody", "get under it with them, all together"],
@@ -54,16 +55,18 @@ export class HelpView {
 
   constructor(options: readonly Option[], local: boolean) {
     const list = this.panel.querySelector("dl")!;
-    const forComputers = local
-      ? [...CONTROLS, ["{bot} / {unbot}", "add or remove a bot (local play)"] as const]
-      : [
-          ...CONTROLS,
-          ["{write}", "write to the others; Esc goes back to the game"] as const,
-          [
-            "{here} / {rescue}",
-            "To me, Rescue needed (to those who can help); again to turn it off",
-          ] as const,
-        ];
+    const forComputers = SOLO_APP
+      ? TOUCHES
+      : local
+        ? [...CONTROLS, ["{bot} / {unbot}", "add or remove a bot (local play)"] as const]
+        : [
+            ...CONTROLS,
+            ["{write}", "write to the others; Esc goes back to the game"] as const,
+            [
+              "{here} / {rescue}",
+              "To me, Rescue needed (to those who can help); again to turn it off",
+            ] as const,
+          ];
     const controls = TOUCH ? TOUCHES : forComputers;
     const terms = controls.map(([keys, text]) => {
       const term = document.createElement("dt");
