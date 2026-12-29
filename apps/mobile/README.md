@@ -52,7 +52,7 @@ GitHub, Actions, "App", newest run, artifact `wickwardens-android-debug`: unpack
 
 1. `node apps/mobile/tools/setup-stores.mjs android` makes the upload key and stores it as a secret. Put a copy of `~/wickwardens-app-keys` into your password manager.
 2. GitHub, Actions, "App to the test tracks", Run workflow: version `0.1.0`, Android on, iPhone off. Allow it when GitHub asks. Download the artifact `wickwardens-android-signed`.
-3. [Play Console](https://play.google.com/console), Create app: name Wickwardens, English, App, Free. Then Testing, Internal testing, Create new release: accept Play App Signing, upload `wickwardens.aab` by hand (Google wants the first one so), and add yourself as a tester.
+3. [Play Console](https://play.google.com/console), Create app: name Wickwardens Lead, English, App, Free. Then Testing, Internal testing, Create new release: accept Play App Signing, upload `wickwardens.aab` by hand (Google wants the first one so), and add yourself as a tester.
 4. Play Console, App integrity, Play app signing, **App signing key certificate** (not the upload key), SHA-256: `node apps/mobile/tools/setup-stores.mjs fingerprint <value>`.
 5. For later uploads by GitHub: in the [Google Cloud console](https://console.cloud.google.com) make a project, enable "Google Play Android Developer API", then IAM, Service accounts, Create, without any role; Keys, Add key, JSON. In the Play Console under Users and permissions invite the account's address, for this app only, with only "View app information" and "Release apps to testing tracks". Then `node apps/mobile/tools/setup-stores.mjs google <file.json>` and delete the file.
 
@@ -68,7 +68,7 @@ Once, on your Mac, with Xcode 27 and Node 24:
 2. Target "App", Signing & Capabilities: "Automatically manage signing", choose your team, and see that "Associated Domains" is listed without an error. Run it in the simulator once.
 3. Product, Scheme, Manage Schemes: tick "Shared" for "App". Xcode Cloud only sees shared schemes.
 4. Commit what Xcode made and ship it: the team in `project.pbxproj`, `App.xcodeproj/xcshareddata/xcschemes/App.xcscheme` and `App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` (Xcode Cloud does not look for package versions itself). Put the Team ID into `links.json`.
-5. Product, Xcode Cloud, Create Workflow. Let Apple's GitHub app see this repository only. Apple offers to create the app in App Store Connect: bundle id `com.wickwardens.lead`, name Wickwardens.
+5. Product, Xcode Cloud, Create Workflow. Let Apple's GitHub app see this repository only. Apple offers to create the app in App Store Connect: bundle id `com.wickwardens.lead`, name Wickwardens Lead.
 6. In the workflow: Environment, two variables, `VITE_ACCOUNT_URL` (`gh variable get ACCOUNT_URL`) and `VITE_SERVER_URL` (`https://game.couchcrawl.derschweigert.de`). Start condition: branch `main`, only when files in `apps/mobile`, `apps/admin` or `packages/protocol` change, so that not every push builds. Action: Archive, iOS, "TestFlight (Internal Testing Only)". Post-action: TestFlight Internal Testing, with a group you are in.
 
 Each build then starts by itself from `main`, or by hand with "Start Build". Apple includes some hours of building each month with the membership; App Store Connect shows how many are left. Internal testers are users of your App Store Connect team. A build for the public needs the distribution "TestFlight and App Store" instead.

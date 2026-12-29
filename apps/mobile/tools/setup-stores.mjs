@@ -201,7 +201,7 @@ export async function apple(io, { issuer, admin, upload }) {
   let app = ids.find((one) => one.attributes.identifier === APP_ID);
   app ??= await call("POST", "/v1/bundleIds", {
     type: "bundleIds",
-    attributes: { identifier: APP_ID, name: "Wickwardens", platform: "IOS" },
+    attributes: { identifier: APP_ID, name: "Wickwardens Lead", platform: "IOS" },
   });
   const can = await call("GET", `/v1/bundleIds/${app.id}/bundleIdCapabilities`);
   if (!can.some((one) => one.attributes.capabilityType === "ASSOCIATED_DOMAINS")) {

@@ -24,6 +24,18 @@ describe("the native projects", () => {
     ]);
   });
 
+  it("are called otherwise than the game, which is an app of its own (D20)", () => {
+    const name = "Wickwardens Lead";
+    expect(config.appName).toBe(name);
+    const strings = read("android/app/src/main/res/values/strings.xml");
+    for (const key of ["app_name", "title_activity_main"])
+      expect(strings).toContain(`<string name="${key}">${name}</string>`);
+    expect(read("ios/App/App/Info.plist")).toMatch(
+      new RegExp(`<key>CFBundleDisplayName</key>\\s*<string>${name}</string>`),
+    );
+    expect(read("store/README.md")).toContain(`| Name | ${name} |`);
+  });
+
   it("take only the links of sessions", () => {
     expect(read("ios/App/App/App.entitlements")).toContain(`applinks:${LINK_HOST}<`);
     const manifest = read("android/app/src/main/AndroidManifest.xml");

@@ -8,7 +8,7 @@ Pictures: `icon-512.png` and `play-banner.png` (1024x500) for Google, `ios/` (13
 
 | Field | Text |
 | --- | --- |
-| Name | Wickwardens |
+| Name | Wickwardens Lead |
 | Subtitle (Apple, 30) | For the team lead |
 | Short description (Google, 80) | Run your team's Wickwardens session from your phone: invite, start, pause, help. |
 | Keywords (Apple, 100) | team,building,session,remote,control,co-op,colleagues,host,game,lead |

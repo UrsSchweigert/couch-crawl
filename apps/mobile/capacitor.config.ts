@@ -3,7 +3,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   // For good: the stores never let an app change it once it is published.
   appId: "com.wickwardens.lead",
-  appName: "Wickwardens",
+  appName: "Wickwardens Lead",
   webDir: "dist",
   backgroundColor: "#0c0a0d",
   // The page's origin is https://localhost on Android and capacitor://localhost on iPhones; the
