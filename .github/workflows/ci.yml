@@ -29,14 +29,15 @@ jobs:
       - run: npm run build
 
   # The browser tests run side by side. Those that play the game are the slow ones, a test browser
-  # having no graphics chip, so they are split in two. Every spec file runs in exactly one job.
+  # having no graphics chip, so they are split in four, none of which takes longer than e2e-pages.
+  # Playwright deals them out file by file, and playphone.spec.ts test by test. Each runs exactly once.
   e2e-game:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
@@ -45,7 +46,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e -- --shard=${{ matrix.shard }}/2 --reporter=list
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/4 --reporter=list
       # What the pages showed when a browser test failed: a failure here may not happen anywhere else.
       - uses: actions/upload-artifact@v4
         if: failure()
