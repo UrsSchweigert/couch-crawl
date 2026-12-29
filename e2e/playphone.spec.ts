@@ -1,10 +1,14 @@
 /// <reference types="node" />
-/** The solo game on a phone held sideways (docs/specs/phone.md), played with the fingers alone. */
-import { devices, expect, test, type Page } from "@playwright/test";
+/** The solo game on a phone held sideways (docs/specs/phone.md), played with the thumbs alone. */
+import { devices, expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { FRESH_MS } from "../apps/game/src/freshPanels";
 
 const GAME = process.env.GAME_URL ?? "http://localhost:5173";
 const { userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["Pixel 7"];
+
+/** For what Playwright itself has no tools: several fingers. */
+const chromium = (): boolean => (process.env.E2E_BROWSER || "chromium") === "chromium";
+const TWO = "two fingers need Chromium's own tools";
 
 interface Point {
   x: number;
@@ -20,7 +24,7 @@ interface Scene {
     /** Down or up. */
     travel: number;
     bought: { ware: number; target: number }[];
-    enemies: (Point & { health: number })[];
+    enemies: (Point & { id: number; health: number })[];
     heroes: (
       | (Point & {
           health: number;
@@ -32,7 +36,14 @@ interface Scene {
         })
       | undefined
     )[];
-    room: { level: number; exit: Point; up: Point; arena?: Point; packs: Point[] };
+    room: {
+      level: number;
+      exit: Point;
+      up: Point;
+      arena?: Point;
+      packs: Point[];
+      shrines: Point[];
+    };
   };
   game: { canvas: HTMLCanvasElement };
   pointed(at: Point): { ground: Point };
@@ -115,12 +126,57 @@ async function begin(page: Page, address: string): Promise<void> {
   await expect(page.locator("#loading")).toBeHidden();
 }
 
+/** Several fingers at once, each with a number; `down` and `move` say where they are, `up` lifts them. */
+class Fingers {
+  private readonly at = new Map<number, Point>();
+  private constructor(
+    private readonly send: (type: string, points: object[]) => Promise<unknown>,
+  ) {}
+
+  static async on(page: Page, context: BrowserContext): Promise<Fingers> {
+    const cdp = await context.newCDPSession(page);
+    return new Fingers((type, touchPoints) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints } as never),
+    );
+  }
+  private get points(): object[] {
+    return [...this.at].map(([id, at]) => ({ ...at, id }));
+  }
+  async down(id: number, at: Point): Promise<void> {
+    this.at.set(id, at);
+    await this.send("touchStart", this.points);
+  }
+  async move(id: number, at: Point): Promise<void> {
+    this.at.set(id, at);
+    await this.send("touchMove", this.points);
+  }
+  /** Here the browser is told which finger goes, not which stay. */
+  async up(id: number): Promise<void> {
+    const at = this.at.get(id)!;
+    this.at.delete(id);
+    await this.send("touchEnd", [{ ...at, id }]);
+  }
+}
+
+/** The middle of a control. */
+async function middle(page: Page, control: string): Promise<Point> {
+  const { x, y, width, height } = (await page.locator(control).first().boundingBox())!;
+  return { x: x + width / 2, y: y + height / 2 };
+}
+const slot = (nth: number): string => `#bar .slots button:nth-child(${nth})`;
+/** Where the left thumb lands, and how far it pushes the stick. */
+const THUMB = { x: 150, y: 270 };
+const PUSH = 50;
+/** Whatever the page's language makes of the numbers, a hero of the world. */
+const me = (page: Page) => world(page, (w) => ({ ...w.heroes[0]! }));
+
 test.use({
   ...{ userAgent, deviceScaleFactor, isMobile, hasTouch },
   viewport: { width: 844, height: 390 },
 });
 
-test("a phone chooses, walks, attacks and uses a skill by touch", async ({ page }) => {
+test("a phone chooses, walks, attacks and uses a skill by touch", async ({ page, context }) => {
+  test.skip(!chromium(), TWO);
   const errors: string[] = [];
   const requests: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -135,27 +191,43 @@ test("a phone chooses, walks, attacks and uses a skill by touch", async ({ page 
   await start.locator("label", { hasText: "Ranger" }).tap();
   await start.locator(".floor label", { hasText: "2" }).tap();
   await start.getByRole("button", { name: "Start" }).tap();
-  await expect(page.locator("#party li:not(.own)")).toHaveCount(2);
+  await expect(page.locator("#faces button")).toHaveCount(2);
   await expect(page.locator("#loading")).toBeHidden();
   expect(page.url()).toMatch(/\?class=ranger&healers=2&floor=2$/);
   expect(await world(page, (w) => w.room.level)).toBe(2);
 
-  const before = await world(page, (w) => ({ x: w.heroes[0]!.x, y: w.heroes[0]!.y }));
-  await page.touchscreen.tap(330, 240);
+  const thumbs = await Fingers.on(page, context);
+  const before = await me(page);
+  await thumbs.down(0, THUMB);
+  // The stick stands where the thumb landed.
+  const { x, y } = await middle(page, "#stick");
+  expect(Math.hypot(x - THUMB.x, y - THUMB.y)).toBeLessThan(2);
+  await thumbs.move(0, { x: THUMB.x + PUSH, y: THUMB.y });
   await expect
     .poll(async () => {
-      const me = await world(page, (w) => ({ x: w.heroes[0]!.x, y: w.heroes[0]!.y }));
-      return Math.hypot(me.x - before.x, me.y - before.y);
+      const now = await me(page);
+      return Math.hypot(now.x - before.x, now.y - before.y);
     })
     .toBeGreaterThan(15);
+  // To the right on the screen, which is this way in the room.
+  const after = await me(page);
+  expect(after.x - before.x).toBeGreaterThan(0);
+  expect(after.y - before.y).toBeLessThan(0);
+  await thumbs.up(0);
+  // A tap on the floor is no walk: that is the stick's.
+  await page.waitForTimeout(500);
+  const stands = await me(page);
+  await page.touchscreen.tap(560, 250);
+  await page.waitForTimeout(700);
+  expect(await me(page)).toMatchObject({ x: stands.x, y: stands.y });
 
-  // To where a pack waits. A walk ends when a hero is put elsewhere, so no tap until that is done.
+  // To where a pack waits.
   await world(page, (w) => {
     const pack = w.room.packs[2]!;
     for (const hero of w.heroes) if (hero) [hero.x, hero.y] = [pack.x, pack.y];
   });
   await expect.poll(() => world(page, (w) => w.enemies.length)).toBeGreaterThan(0);
-  // One fiend, that lasts, in reach of a tap.
+  // One fiend, that lasts, in reach.
   await world(page, (w) => {
     const me = w.heroes[0]!;
     w.enemies.length = 1;
@@ -163,13 +235,8 @@ test("a phone chooses, walks, attacks and uses a skill by touch", async ({ page 
   });
   // The healers hit it too, so what counts is the hero's own shot.
   expect(await world(page, (w) => w.heroes[0]!.attackCooldown)).toBe(0);
-  await expect(async () => {
-    const foe = await onPage(page, await world(page, ({ enemies: [e] }) => ({ x: e!.x, y: e!.y })));
-    await page.touchscreen.tap(foe.x, foe.y - 8);
-    await expect
-      .poll(() => world(page, (w) => w.heroes[0]!.attackCooldown), { timeout: 5000 })
-      .toBeGreaterThan(0);
-  }).toPass();
+  await page.locator("#attack").tap();
+  await expect.poll(() => world(page, (w) => w.heroes[0]!.attackCooldown)).toBeGreaterThan(0);
 
   await page.locator("#bar .slots button").first().tap();
   await expect.poll(() => world(page, (w) => w.heroes[0]!.skillCooldown[0])).toBeGreaterThan(0);
@@ -180,28 +247,24 @@ test("a phone chooses, walks, attacks and uses a skill by touch", async ({ page 
   expect(errors).toEqual([]);
 });
 
-test("a button works with a finger on the floor, and the game waits while upright", async ({
+test("a button works while the stick is held, and the game waits while upright", async ({
   page,
   context,
-  browserName,
 }) => {
-  test.skip(browserName !== "chromium", "two fingers need Chromium's own tools");
+  test.skip(!chromium(), TWO);
   // As on an iPhone, which has no full screen: there alone can a phone be turned upright during a
   // run, and a window in full screen cannot be resized by the test.
   await page.addInitScript(() => {
     Element.prototype.requestFullscreen = () => Promise.reject(new Error("no full screen"));
   });
   await begin(page, "?healers=0");
-  const cdp = await context.newCDPSession(page);
-  const walk = { x: 300, y: 270, id: 0 };
-  const box = (await page.locator("#bar .slots button").last().boundingBox())!;
-  const dodge = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
-  const touch = (type: "touchStart" | "touchEnd", touchPoints: object[]): Promise<unknown> =>
-    cdp.send("Input.dispatchTouchEvent", { type, touchPoints } as never);
-  await touch("touchStart", [walk]);
-  await touch("touchStart", [walk, dodge]);
+  const thumbs = await Fingers.on(page, context);
+  await thumbs.down(0, THUMB);
+  await thumbs.move(0, { x: THUMB.x, y: THUMB.y + PUSH });
+  await thumbs.down(1, await middle(page, slot(5)));
   await expect.poll(() => world(page, (w) => w.heroes[0]!.dodgeCooldown)).toBeGreaterThan(0);
-  await touch("touchEnd", []);
+  await thumbs.up(1);
+  await thumbs.up(0);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole("heading", { name: "Turn your phone sideways" })).toBeVisible();
@@ -212,32 +275,242 @@ test("a button works with a finger on the floor, and the game waits while uprigh
   await expect.poll(() => world(page, (w) => w.tick)).toBeGreaterThan(tick);
 });
 
-test("a Cleric heals by a row of the party with a second finger", async ({
+test("a Cleric heals who is chosen: by a face, by sliding to one, or whoever is hurt most", async ({
   page,
   context,
-  browserName,
 }) => {
-  test.skip(browserName !== "chromium", "two fingers need Chromium's own tools");
-  await begin(page, "?class=cleric&healers=1");
-  const row = page.locator("#party li:not(.own)");
-  const box = (await row.boundingBox())!;
-  expect(box.height).toBeGreaterThanOrEqual(44);
-  const cdp = await context.newCDPSession(page);
-  const touch = (type: "touchStart" | "touchEnd", touchPoints: object[]): Promise<unknown> =>
-    cdp.send("Input.dispatchTouchEvent", { type, touchPoints } as never);
-  const walk = { x: 330, y: 240, id: 0 };
-  const mend = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
-  await expect(async () => {
-    await world(page, (w) => void (w.heroes[1]!.health = 5));
-    // The page has to have drawn the wound.
-    await expect(row).toHaveClass(/low/, { timeout: 5000 });
-    await touch("touchStart", [walk]);
-    await touch("touchStart", [walk, mend]);
+  test.skip(!chromium(), TWO);
+  await begin(page, "?class=cleric&healers=3");
+  const faces = page.locator("#faces button");
+  await expect(faces).toHaveCount(3);
+  for (const face of await faces.all()) {
+    const { width, height } = (await face.boundingBox())!;
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+  }
+  // The healers would heal each other, and the room is not what this is about.
+  await world(page, (w) => {
+    const { heroes } = w;
+    const hurt = [0, 45, 20, 50];
+    setInterval(() => {
+      heroes.forEach((hero, i) => {
+        if (!hero) return;
+        if (i > 0) Object.assign(hero, { x: heroes[0]!.x + 30 * i, y: heroes[0]!.y });
+        if (hurt[i]) hero.health = hurt[i]!;
+      });
+    }, 5);
+  });
+  await expect(faces.nth(1)).toHaveClass(/low/);
+  /** Whom each Mend was for. */
+  await page.evaluate(() => {
+    const kept = window as unknown as { couchScene: { net?: unknown }; mended: number[] };
+    kept.mended = [];
+    const scene = kept.couchScene as unknown as { ownInput(hero: unknown): { target?: number } };
+    const own = scene.ownInput.bind(scene);
+    scene.ownInput = (hero) => {
+      const input = own(hero) as { target?: number; buttons: number };
+      if (input.buttons & SKILL1) kept.mended.push(input.target ?? -1);
+      return input;
+    };
+    const SKILL1 = 2;
+  });
+  const mended = (): Promise<number[]> =>
+    page.evaluate(() => {
+      const kept = window as unknown as { mended: number[] };
+      return [...new Set(kept.mended.splice(0))];
+    });
+  const cooled = async (): Promise<void> => {
+    // The last press is held for a few ticks.
+    await page.waitForTimeout(700);
+    await mended();
+    await world(page, (w) => void w.heroes[0]!.skillCooldown.fill(0));
+  };
+  const cast = (): Promise<unknown> =>
+    expect.poll(() => world(page, (w) => w.heroes[0]!.skillCooldown[0])).toBeGreaterThan(0);
+
+  const thumbs = await Fingers.on(page, context);
+  await thumbs.down(0, THUMB);
+  await thumbs.move(0, { x: THUMB.x + PUSH, y: THUMB.y });
+  // A tap on a face at the upper left, while walking.
+  await thumbs.down(1, await middle(page, "#faces button:nth-child(3)"));
+  await thumbs.up(1);
+  await cast();
+  await thumbs.up(0);
+  expect(await mended()).toEqual([3]);
+
+  // Slid to a face of the fan.
+  await cooled();
+  const window = await middle(page, slot(1));
+  await thumbs.down(1, window);
+  await expect(page.locator("#fan button")).toHaveCount(3);
+  await expect(page.locator("#fan button").first()).toBeVisible();
+  const face = await middle(page, "#fan button:nth-child(1)");
+  await thumbs.move(1, { x: (window.x + face.x) / 2, y: (window.y + face.y) / 2 });
+  await expect(page.locator("#fan button").first()).toHaveClass(/picked/);
+  await thumbs.up(1);
+  await cast();
+  await expect(page.locator("#fan button").first()).toBeHidden();
+  expect(await mended()).toEqual([1]);
+
+  // Back onto the window: nobody.
+  await cooled();
+  await thumbs.down(1, window);
+  await thumbs.move(1, face);
+  await expect(page.locator("#fan button").first()).toHaveClass(/picked/);
+  await thumbs.move(1, window);
+  await expect(page.locator("#aim-hint")).toHaveText(/nothing/);
+  await thumbs.up(1);
+  await page.waitForTimeout(700);
+  expect(await mended()).toEqual([]);
+
+  // A tap: the simulation finds the most hurt.
+  await page.locator(slot(1)).tap();
+  await cast();
+  expect(await mended()).toEqual([-1]);
+});
+
+for (const [heroClass, skill] of [
+  ["warrior", 2],
+  ["cleric", 3],
+  ["ranger", 1],
+] as const) {
+  test(`a ${heroClass} walks, attacks, casts and dodges at once, and clears a room`, async ({
+    page,
+    context,
+  }) => {
+    test.skip(!chromium(), TWO);
+    await begin(page, `?class=${heroClass}&healers=2`);
+    const thumbs = await Fingers.on(page, context);
+    // Beside the first pack, which wakes.
+    await world(page, (w) => {
+      const pack = w.room.packs[0]!;
+      for (const hero of w.heroes) if (hero) [hero.x, hero.y] = [pack.x, pack.y];
+      // This is about the thumbs, not about how well a test fights on a slow machine.
+      setInterval(() => (w.heroes[0]!.health = 60), 5);
+    });
+    await expect.poll(() => world(page, (w) => w.enemies.length)).toBeGreaterThan(0);
+
+    // The pack itself, not what lurks behind the walls: the test knows no way round them.
+    await world(page, (w) => {
+      const me = w.heroes[0]!;
+      const far = (e: Point): number => Math.hypot(e.x - me.x, e.y - me.y);
+      w.enemies.sort((a, b) => far(a) - far(b));
+      w.enemies.length = Math.min(w.enemies.length, 8);
+    });
+
+    // All at once: one thumb on the stick, one on the attack, and more fingers on the rest.
+    const start = await me(page);
+    await thumbs.down(0, THUMB);
+    await thumbs.move(0, { x: THUMB.x - PUSH, y: THUMB.y });
+    await thumbs.down(1, await middle(page, "#attack"));
+    await thumbs.down(2, await middle(page, slot(skill)));
+    await thumbs.up(2);
+    await thumbs.down(3, await middle(page, slot(5)));
+    await thumbs.up(3);
     await expect
-      .poll(() => world(page, (w) => w.heroes[0]!.skillCooldown[0]), { timeout: 5000 })
-      .toBeGreaterThan(0);
-  }).toPass();
-  await touch("touchEnd", []);
+      .poll(() =>
+        world(page, ({ heroes: [hero] }) => ({
+          cast: hero!.skillCooldown.some((ticks) => ticks > 0),
+          dodged: hero!.dodgeCooldown > 0,
+        })),
+      )
+      .toEqual({ cast: true, dodged: true });
+    await expect.poll(() => world(page, (w) => w.heroes[0]!.attackCooldown)).toBeGreaterThan(0);
+    const gone = await me(page);
+    expect(Math.hypot(gone.x - start.x, gone.y - start.y)).toBeGreaterThan(5);
+
+    // The rest of the pack by the thumbs alone: the stick towards them, the attack held.
+    const left = (): Promise<{ way: Point; far: number } | undefined> =>
+      world(page, ({ enemies, heroes: [hero] }) => {
+        const near = enemies
+          .filter((e) => e.health > 0)
+          .map((e) => ({ e, far: Math.hypot(e.x - hero!.x, e.y - hero!.y) }))
+          .sort((a, b) => a.far - b.far)[0];
+        if (!near || near.far > 700) return undefined;
+        // As on the screen: right is +x -y, down is +x +y and half as long.
+        const [dx, dy] = [near.e.x - hero!.x, near.e.y - hero!.y];
+        const way = { x: dx - dy, y: (dx + dy) / 2 };
+        const long = Math.hypot(way.x, way.y) || 1;
+        return { way: { x: way.x / long, y: way.y / long }, far: near.far };
+      });
+    const reach = heroClass === "warrior" ? 40 : 150;
+    let [last, stuck] = [0, 0];
+    await expect
+      .poll(
+        async () => {
+          const next = await left();
+          if (!next) return 0;
+          // A wall is between when it gets no nearer: closer still, and along it for a while.
+          stuck = Math.abs(next.far - last) < 1 ? stuck + 1 : Math.max(stuck - 1, 0);
+          last = next.far;
+          const go = next.far > reach || stuck > 20 ? PUSH : 0;
+          const { x, y } = stuck > 30 ? { x: next.way.y, y: -next.way.x } : next.way;
+          if (stuck > 45) stuck = 0;
+          await thumbs.move(0, { x: THUMB.x + go * x, y: THUMB.y + go * y });
+          await page.waitForTimeout(150);
+          return next.far;
+        },
+        { timeout: 200_000, intervals: [50] },
+      )
+      .toBe(0);
+    await thumbs.up(1);
+    await thumbs.up(0);
+  });
+}
+
+test("a skill slid to one side goes there, and none when the finger comes back", async ({
+  page,
+  context,
+}) => {
+  test.skip(!chromium(), TWO);
+  await begin(page, "?class=ranger&healers=0");
+  const thumbs = await Fingers.on(page, context);
+  const window = await middle(page, slot(1));
+  await thumbs.down(1, window);
+  await thumbs.move(1, { x: window.x - 60, y: window.y });
+  await expect(page.locator("#aim-hint")).toHaveText(/cancel/);
+  await thumbs.move(1, window);
+  await expect(page.locator("#aim-hint")).toHaveText(/nothing/);
+  await thumbs.up(1);
+  await page.waitForTimeout(700);
+  expect(await world(page, (w) => w.heroes[0]!.skillCooldown[0])).toBe(0);
+
+  await thumbs.down(1, window);
+  await thumbs.move(1, { x: window.x - 60, y: window.y });
+  await thumbs.up(1);
+  const arrows = (): Promise<Point[]> =>
+    world(page, (w) =>
+      (w as unknown as { bolts: { dx: number; dy: number }[] }).bolts.map(({ dx, dy }) => ({
+        x: dx,
+        y: dy,
+      })),
+    );
+  await expect.poll(async () => (await arrows()).length).toBe(5);
+  // To the left on the screen is this way in the room.
+  const third = (await arrows())[2]!;
+  expect(third.x).toBeCloseTo(-Math.SQRT1_2);
+  expect(third.y).toBeCloseTo(Math.SQRT1_2);
+});
+
+test("the button with words says what is near and does it", async ({ page }) => {
+  await begin(page, "?healers=0&floor=2");
+  const use = page.locator("#use");
+  await expect(use).toBeHidden();
+  // The shrine: a flame over a stone.
+  await world(page, (w) => {
+    w.enemies.length = 0;
+    const { x, y } = w.room.shrines[0]!;
+    Object.assign(w.heroes[0]!, { x: x + 25, y: y + 20 });
+  });
+  await expect(use).toHaveText("Use the shrine");
+  await use.tap();
+  await expect(use).toBeHidden();
+  await world(page, (w) => {
+    w.enemies.length = 0;
+    Object.assign(w.heroes[0]!, { x: w.room.exit.x + 30, y: w.room.exit.y + 20 });
+  });
+  await expect(use).toHaveText("Go down");
+  await use.tap();
+  await expect(page.locator("#camp")).toBeVisible();
 });
 
 test("nothing used beside the stairs up on floor 1 ends the run", async ({ page }) => {
@@ -249,54 +522,107 @@ test("nothing used beside the stairs up on floor 1 ends the run", async ({ page 
   expect(await world(page, (w) => [w.room.level, w.travel])).toEqual([1, 1]);
 });
 
+/** What must not overlap: all controls, with the hero in the middle. */
+const CONTROLS = [
+  ...["#bar .health", "#bar .resource", "#faces", "#place", "#help-hint", "#stick"],
+  ...["#attack", "#use", ...[1, 2, 3, 4, 5].map(slot)],
+];
+
+for (const [width, height, side, bottom] of [
+  // An iPhone SE has no notch; the newest have 62 points at the sides and a line below.
+  [667, 375, 0, 0],
+  [844, 390, 47, 21],
+  [956, 440, 62, 21],
+  [1180, 820, 0, 20],
+] as const)
+  for (const hand of ["right", "left"])
+    test(`no control is over another at ${width} by ${height}, ${hand}-handed`, async ({
+      page,
+      context,
+    }) => {
+      test.skip(!chromium(), "the notch needs Chromium's own tools");
+      await page.setViewportSize({ width, height });
+      const cdp = await context.newCDPSession(page);
+      const insets = { left: side, right: side, bottom, top: 0 };
+      await cdp.send("Emulation.setSafeAreaInsetsOverride" as never, { insets } as never);
+      await page.addInitScript((h) => localStorage.setItem("cc.hand", h), hand);
+      await begin(page, "?class=cleric&healers=4&floor=2");
+      // At the stairs, hurt, so that every control there is shows.
+      await world(page, (w) => {
+        const { exit } = w.room;
+        w.enemies.length = 0;
+        setInterval(() => (w.heroes[0]!.health = 30), 5);
+        Object.assign(w.heroes[0]!, { x: exit.x + 30, y: exit.y + 25 });
+      });
+      await expect(page.locator("#use")).toBeVisible();
+      await expect(page.locator(slot(4))).toBeVisible();
+      const boxes = await page.evaluate(
+        (all) =>
+          all.map((name) => {
+            const { x, y, right, bottom } = document.querySelector(name)!.getBoundingClientRect();
+            return { name, x, y, right, bottom };
+          }),
+        CONTROLS,
+      );
+      const free = { x: side, y: 0, right: width - side, bottom: height };
+      const hero = {
+        ...{ name: "hero", x: width / 2 - 45, y: height / 2 - 80 },
+        ...{ right: width / 2 + 45, bottom: height / 2 + 30 },
+      };
+      const all = [...boxes, hero];
+      for (const [i, a] of all.entries()) {
+        const inside =
+          a.x >= free.x && a.y >= free.y && a.right <= free.right && a.bottom <= free.bottom;
+        expect(inside, `${a.name} is on the screen and beside the notch`).toBe(true);
+        for (const b of all.slice(i + 1)) {
+          const gap = Math.max(b.x - a.right, a.x - b.right, b.y - a.bottom, a.y - b.bottom);
+          // Round ones and arched ones: their corners are empty.
+          const round = [a.name, b.name].every((n) => /attack|slots/.test(n));
+          expect(gap, `${a.name} and ${b.name}`).toBeGreaterThanOrEqual(round ? -13 : 0);
+        }
+      }
+      // Each is as large as a finger needs, and really takes the finger that lands in its middle.
+      for (const name of ["#attack", "#use", "#help-hint", ...[1, 2, 3, 4, 5].map(slot)]) {
+        const { x, y, right, bottom } = boxes.find((box) => box.name === name)!;
+        expect(Math.min(right - x, bottom - y), name).toBeGreaterThanOrEqual(44);
+        const hit = await page.evaluate(
+          ([sel, px, py]) =>
+            document.elementFromPoint(px, py)?.closest("button") === document.querySelector(sel),
+          [name, (x + right) / 2, (y + bottom) / 2] as const,
+        );
+        expect(hit, name).toBe(true);
+      }
+      // The thumbs are on the sides they were asked for.
+      const middleOf = (name: string): number => {
+        const { x, right } = boxes.find((box) => box.name === name)!;
+        return (x + right) / 2;
+      };
+      expect(middleOf("#attack") > width / 2).toBe(hand === "right");
+      expect(middleOf("#stick") < width / 2).toBe(hand === "right");
+      await page.screenshot({ path: test.info().outputPath("controls.png") });
+    });
+
+test("the pause turns the controls round for the left hand", async ({ page }) => {
+  await begin(page, "?healers=0");
+  const { x } = await middle(page, "#attack");
+  await page.locator("#help-hint").tap();
+  await ready(page, "#help");
+  await expect(page.locator("#attack")).toBeHidden();
+  await page.getByRole("button", { name: "Left-handed: off" }).tap();
+  await expect(page.getByRole("button", { name: "Left-handed: on" })).toBeVisible();
+  await page.locator("#help .close").tap();
+  expect((await middle(page, "#attack")).x).toBeCloseTo(844 - x, 0);
+});
+
 for (const [width, height, heroClass] of [
   [844, 390, "warrior"],
-  // Whose party has larger rows.
   [740, 360, "cleric"],
 ] as const) {
-  test(`everything has its place at ${width} by ${height}`, async ({ page }) => {
+  test(`down the stairs and through every panel at ${width} by ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await holdFresh(page);
     await begin(page, `?class=${heroClass}&healers=4&floor=2`);
-    await expect(page.locator("#party li:not(.own)")).toHaveCount(4);
-    const boxes = await page.evaluate(() =>
-      Object.fromEntries(
-        [
-          "#bar .health",
-          "#bar .resource",
-          "#party",
-          "#place",
-          "#purse",
-          "#help-hint",
-          "#bar .slots",
-        ].map((selector) => {
-          const { x, y, right, bottom } = document.querySelector(selector)!.getBoundingClientRect();
-          return [selector, { x, y, right, bottom }];
-        }),
-      ),
-    );
-    // The hero with room around them.
-    const all = Object.entries({
-      ...boxes,
-      hero: {
-        x: width / 2 - 60,
-        y: height / 2 - 90,
-        right: width / 2 + 60,
-        bottom: height / 2 + 40,
-      },
-    });
-    for (const [i, [name, a]] of all.entries()) {
-      expect(a.x >= 0 && a.y >= 0 && a.right <= width && a.bottom <= height, name).toBe(true);
-      for (const [other, b] of all.slice(i + 1)) {
-        const apart = a.right <= b.x || b.right <= a.x || a.bottom <= b.y || b.bottom <= a.y;
-        expect(apart, `${name} and ${other}`).toBe(true);
-      }
-    }
-    for (const slot of await page.locator("#bar .slots button").all()) {
-      const { width: wide, height: high } = (await slot.boundingBox())!;
-      expect(Math.min(wide, high)).toBeGreaterThanOrEqual(44);
-    }
-
+    await expect(page.locator("#faces button")).toHaveCount(4);
     // Down the stairs by touch, through the cards, and on.
     await world(page, (w) => {
       const { exit } = w.room;

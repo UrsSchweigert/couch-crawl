@@ -8,7 +8,7 @@ The same game as `/play/` without a session, in the same program: `apps/game/pla
 
 - **Never a session.** Codes, `?online` and the part after `#` are taken out of the address before anything reads them. No chat, no voice, no account service.
 - **Before the game** one screen: class, starting floor (1 to 10), healer bots (0 to 4, two unless changed), Start. The choice goes into the address, so a reload brings it back. Start asks for the whole screen and for sideways, where the browser lets a page do that (Android; an iPhone does so only from the home screen).
-- **Touch.** Tap the floor to walk, keep the finger down to steer; tap a fiend, barrel or crate to attack once, hold to go on; doors, stairs and shrines are tapped too. A tap means a thing from 10 units further away than a click. Skills, potion and dodge are windows at the lower right, at least 44 px each way; they work at once, also with another finger on the floor, and aim by themselves. A Cleric taps a row of the party to heal that one; the rows are 44 px high then. So is every button in the camp.
+- **Touch.** Two thumbs, as in the app for gamers: a stick where the left thumb lands, and under the right one the attack, three skills, dodge and potion, with a button in words beside stairs, shrines, doors and villagers. A tap on such a thing works too; a tap on the floor or a fiend does nothing. What each does and how it is built: `docs/specs/solo-app.md`, "Layout A". Every button takes a finger on at least 44 px each way; so does every button in the camp. Left-handed is an option in the pause.
 - **The run begins on a dungeon floor.** The stairs from floor 1 to the surface cannot be taken: the class is chosen already. A use beside them, meant for something else, does not count for them (`src/notUp.ts`).
 - **A panel that opens under a finger** takes no press in its first 0.6 seconds, nor one that began before (`src/freshPanels.ts`): the camp, also when a boon is picked and the merchant's wares move up, the film of a boss, the end screen, the help, a deed for a quest and the start screen.
 - **The game waits** while the phone is upright (a note asks to turn it) and while the help is open. After a defeat it waits for "Play again" or "Change class, healers or floor".
@@ -16,7 +16,7 @@ The same game as `/play/` without a session, in the same program: `apps/game/pla
 
 ## Layout
 
-The room is 540 units high and as wide as the phone's shape makes it, instead of 1280 by 720: figures and words are larger. Upper left health, the bots and where one is; upper right the map with Help under it; lower left gold and gear; lower right the windows. Nothing is under a notch (`--notch` in `playphone.css`). `e2e/playphone.spec.ts` checks at 844 by 390 and 740 by 360 that none of it overlaps or lies on the hero.
+The room is 540 units high and as wide as the phone's shape makes it, instead of 1280 by 720: figures and words are larger. On a tablet (shorter side from 600 px) it is 700 high, and the controls are 1.2 times as large. Upper left health and the healers' faces, in the middle what to do while it is news, upper right the map and the pause; the stick and the buttons below. Gold, gear and quests show in the pause. Nothing is under a notch or the line at the lower edge (`--side`, `--low-edge` in `playphone.css`). `e2e/playphone.spec.ts` checks at four sizes, for both hands, that no control overlaps another or the hero.
 
 ## Memory
 
@@ -41,4 +41,4 @@ What a hero's better gear adds later is up to 3 MiB.
 
 ## Not known without a real phone
 
-Frame rate, heat and battery; whether Safari keeps the page on floors 6 and 9; whether ETC2 is there on the owner's phone (`?stats` tells: about 13 MiB on floor 1 with it, about 40 without); sound at 24 kHz; the browser's bars and swipes from the edge; how the windows lie under real thumbs.
+Frame rate, heat and battery; whether Safari keeps the page on floors 6 and 9; whether ETC2 is there on the owner's phone (`?stats` tells: about 13 MiB on floor 1 with it, about 40 without); sound at 24 kHz; the browser's bars and swipes from the edge; how the stick and the windows lie under real thumbs.

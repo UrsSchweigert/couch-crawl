@@ -28,11 +28,10 @@ const FOR_FINGERS: readonly (readonly [RegExp, string])[] = [
   [/ \(\{\w+\}\)/g, ""],
 ];
 
-/** What a phone's notch and round corners take on either side, whichever way it is held, in CSS pixels. */
-export function notch(): number {
-  if (!TOUCH) return 0;
+/** What is right of the map on a phone, in CSS pixels: the notch and the button for the pause. */
+export function mapSpace(): number {
   const probe = document.createElement("div");
-  probe.style.cssText = "position:fixed;visibility:hidden;width:var(--notch)";
+  probe.style.cssText = "position:fixed;visibility:hidden;width:var(--map-from)";
   document.body.append(probe);
   const { width } = probe.getBoundingClientRect();
   probe.remove();

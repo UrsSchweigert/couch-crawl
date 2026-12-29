@@ -34,6 +34,7 @@ import {
   hallState,
   isBoss,
   isSolidAt,
+  lineOfSight,
   CONTAINER_RADIUS,
   doorLeaf,
   Action,
@@ -154,7 +155,14 @@ import { HeroGear } from "./heroGear";
 import { PageLayout } from "./pageLayout";
 import { PictureTaker, PicturesNote, sendPicture } from "./pictures";
 import { CornerClock, goal, notice, placeName } from "./placeText";
-import { HelpProgress, bellSight, plightCard, plightOf, type BellSight } from "./plight";
+import {
+  HelpProgress,
+  PLIGHT_WORDS,
+  bellSight,
+  plightCard,
+  plightOf,
+  type BellSight,
+} from "./plight";
 import { PlightCardView } from "./plightCardView";
 import { PlightView } from "./plightView";
 import { PlaceView } from "./placeView";
@@ -210,7 +218,10 @@ import { RING_COLORS } from "./ringLooks";
 import { RingView, ringWidth } from "./ringView";
 import { type DoorTarget, type Friend, MouseControl, type Target } from "./mouse";
 import { PHONE_MOST } from "./pixelScale";
-import { TOUCH, notch, upright } from "./touch";
+import { TOUCH, mapSpace, upright } from "./touch";
+import { AimView } from "./aimView";
+import { ThumbView } from "./thumbView";
+import { LOW, faceOf, useNear, type Face, type UseKind } from "./thumbs";
 import { notUp } from "./notUp";
 import { inputToWorld, toScreen, toWorld } from "./view";
 
@@ -226,9 +237,12 @@ const POINTER = vectors([
   { x: -5, y: 0 },
   { x: -14, y: 14 },
 ]);
+/** On a phone the button for the pause is beside it. */
 const MINIMAP_X =
-  SCREEN_WIDTH - MINIMAP_WIDTH - 12 - notch() * (SCREEN_WIDTH / Math.max(window.innerWidth, 1));
-const MINIMAP_Y = TOUCH ? 8 : 44;
+  SCREEN_WIDTH -
+  MINIMAP_WIDTH -
+  (TOUCH ? mapSpace() * (SCREEN_WIDTH / Math.max(window.innerWidth, 1)) : 12);
+const MINIMAP_Y = TOUCH ? 12 : 44;
 /** A finger covers more than a pointer: so much further from a thing a tap means it (mouse.ts). */
 const FINGER = 10;
 /** Local play starts over by itself after this long, or at once with Enter. */
@@ -236,7 +250,7 @@ const RESTART_TICKS = 20 * TICK_RATE;
 /** How long the card about new gear stands. */
 const GEAR_NOTE_MS = 5000;
 /** Its distance from the lower edge: there, or over the skills where they lie over the game. */
-const GEAR_NOTE_UP = { framed: 60, covered: 190 };
+const GEAR_NOTE_UP = { framed: 60, covered: 190, thumbs: 150 };
 /** Time in a frame for the bots and the simulation in `?watch`. */
 const WATCH_BUDGET_MS = 25;
 /** Explored squares before the server has told any. */
@@ -390,6 +404,9 @@ class GameScene extends Phaser.Scene {
   /** Big words in the middle: down, or cleared. */
   private banner!: Phaser.GameObjects.Text;
   private readonly mouse = new MouseControl(TOUCH ? FINGER : 0);
+  /** On a phone: the stick and the buttons, and what they are about to do, on the floor. */
+  private hands: ThumbView | undefined;
+  private aim: AimView | undefined;
   private overTicks = 0;
   private hall!: HallRenderer;
   private quests!: QuestView;
@@ -591,6 +608,13 @@ class GameScene extends Phaser.Scene {
       this.net?.back();
       this.mouse.use(button);
     });
+    if (TOUCH) {
+      this.hands = new ThumbView({
+        tap: (at) => this.tapRoom(at),
+        mend: (slot) => this.mendRow(this.friends().find((f) => f.id === slot)),
+      });
+      this.aim = new AimView(this, MARK_DEPTH + 1.5, HUD_DEPTH - 2);
+    }
     this.effects = new Effects(this, () => this.scenery.lit);
     this.missiles = new MissileRenderer(this, () => this.scenery.lit);
     this.guide = new GuideView();
@@ -698,7 +722,7 @@ class GameScene extends Phaser.Scene {
       .setDepth(HUD_DEPTH)
       .setVisible(false);
     if (!measuring) this.listenForKeys();
-    if (!watching && !measuring) this.listenForMouse();
+    if (!watching && !measuring && !TOUCH) this.listenForMouse();
     page.onChange = () => this.fitPage();
     this.fitPage();
     this.input.mouse?.disableContextMenu();
@@ -711,7 +735,8 @@ class GameScene extends Phaser.Scene {
     this.scale.refresh();
     const { around, width } = page.frame;
     this.guide.fit(around === "both" || (around === "none" && width >= SCREEN_WIDTH));
-    this.gearNoteUp = around === "none" && !TOUCH ? GEAR_NOTE_UP.covered : GEAR_NOTE_UP.framed;
+    const { covered, framed, thumbs } = GEAR_NOTE_UP;
+    this.gearNoteUp = TOUCH ? thumbs : around === "none" ? covered : framed;
     this.meter.reset();
   }
 
@@ -790,6 +815,14 @@ class GameScene extends Phaser.Scene {
           name: "Auto-attack",
           state: () => onOff(this.mouse.auto),
           toggle: () => this.toggleAuto(),
+          // It is about clicks on fiends.
+          shown: () => !TOUCH,
+        },
+        {
+          name: "Left-handed",
+          state: () => onOff(!!this.hands?.leftHanded),
+          toggle: () => this.hands?.switchHands(),
+          shown: () => TOUCH,
         },
         {
           key: "marks",
@@ -1253,6 +1286,8 @@ class GameScene extends Phaser.Scene {
   /** A click on a quest's line: off to where something can be done for it. */
   private followQuest(quest: number): void {
     const sight = this.questSight(this.heroViews());
+    // On a phone the quests stand beside the open menu too.
+    if (TOUCH) this.help.toggle(false);
     if (!sight?.own || !this.ownHealth() || this.covered || this.over()) return;
     const hinted = this.online ? this.net?.questsHinted : questsHinted(this.world);
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
@@ -1432,8 +1467,6 @@ class GameScene extends Phaser.Scene {
     const key = (event: KeyboardEvent): void => {
       this.mouse.stand = event.ctrlKey || event.metaKey;
     };
-    // The phone took the finger away: a call, or a swipe from the edge.
-    if (TOUCH) this.game.canvas.addEventListener("touchcancel", () => this.mouse.leftRelease());
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", key);
     window.addEventListener("blur", () => (this.mouse.stand = false));
@@ -1442,6 +1475,18 @@ class GameScene extends Phaser.Scene {
   private standFrom(pointer: Phaser.Input.Pointer): void {
     const { ctrlKey, metaKey } = pointer.event as MouseEvent;
     this.mouse.stand = ctrlKey || metaKey;
+  }
+
+  /** A finger has tapped the room, at this place of the page: only things and hurt friends count. */
+  private tapRoom({ x, y }: Point): void {
+    const { canvas } = this.game;
+    const box = canvas.getBoundingClientRect();
+    const { ground, body } = this.pointed({
+      x: ((x - box.x) * canvas.width) / box.width,
+      y: ((y - box.y) * canvas.height) / box.height,
+    });
+    const others = this.friends().filter((f) => f.id !== this.ownSlot());
+    this.mouse.tap(ground, body, this.doorTargets(), this.ownPlace(), others);
   }
 
   /** Only within reach: otherwise the Mend would go to somebody else. */
@@ -1453,12 +1498,94 @@ class GameScene extends Phaser.Scene {
   }
 
   /** The world position under the pointer: on the floor, and at chest height. */
-  private pointed(pointer: Phaser.Input.Pointer): {
+  private pointed(pointer: Point): {
     ground: { x: number; y: number };
     body: { x: number; y: number };
   } {
     const at = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
     return { ground: toWorld(at.x, at.y), body: toWorld(at.x, at.y + 24) };
+  }
+
+  /** What the thumbs mean, on top of the keys. */
+  private thumbInput(keys: HeroInput, hero: Point, room: Room, confused: boolean): HeroInput {
+    if (!this.hands) return keys;
+    const targets = this.targets();
+    const { buttons, ...hand } = this.hands.thumbs.sample({
+      hero,
+      heroClass: this.ownClass() ?? HeroClass.Warrior,
+      fiends: targets.filter((t) => t.id >= 0),
+      things: targets.filter((t) => t.id < 0),
+      seen: (at) => lineOfSight(room, hero, at),
+      turned: confused,
+    });
+    const walks = hand.stickX !== 0 || hand.stickY !== 0;
+    const { stickX, stickY } = walks ? hand : keys;
+    return { ...keys, ...hand, stickX, stickY, buttons: keys.buttons | buttons };
+  }
+
+  /** What the button with words would do where the own hero stands. */
+  private usable(own: HeroView, heroes: readonly HeroView[]): UseKind | undefined {
+    const room = this.room();
+    // On the way out already.
+    if (own.ready || this.cleared() || this.departState().depart > 0) return undefined;
+    const middle = (cell: number): Point => ({
+      x: ((cell % room.columns) + 0.5) * room.tile,
+      y: (Math.floor(cell / room.columns) + 0.5) * room.tile,
+    });
+    return useNear(own, {
+      down: this.exitOpen() ? room.exit : undefined,
+      up: this.isTop(room) ? undefined : wayUp(room),
+      shrines: this.freeShrines(),
+      people: folkTargets(room).map(({ x, y, reach = 0 }) => ({ x, y, reach })),
+      // Unseen one leaves doors as they are.
+      doors: own.hidden
+        ? []
+        : room.doors.map(({ x, y, cells }) => ({
+            ...{ x, y, open: !room.solid[cells[0]!] },
+            cells: cells.map(middle),
+          })),
+      bodies: [
+        ...heroes.map(({ x, y }) => ({ x, y, radius: HERO_RADIUS })),
+        ...this.enemyTargets(),
+      ],
+    });
+  }
+
+  /** The controls of a phone, and what they are about to do. */
+  private drawHands(views: readonly HeroView[], own: HeroView | undefined, time: number): void {
+    const { hands, aim } = this;
+    if (!hands || !aim) return;
+    const plays = !!own && own.health > 0 && !this.covered && !this.over() && !upright();
+    const faces = views
+      .filter((hero) => hero !== own)
+      .sort((a, b) => a.slot - b.slot)
+      .map((hero): Face => {
+        const plight = plightOf(hero, this.bell);
+        return faceOf(hero, own, {
+          treatable: treatable(hero),
+          ...(plight ? { plight: PLIGHT_WORDS[plight] } : {}),
+        });
+      });
+    hands.draw({
+      heroClass: plays ? own.heroClass : undefined,
+      faces,
+      use: plays ? this.usable(own, views) : undefined,
+      potion:
+        plays && (own.health < own.most || treatable(own) || (this.ownState()?.ready[3] ?? 0) > 0),
+    });
+    const { aiming, thumbs } = hands;
+    const target =
+      thumbs.target === undefined ? undefined : this.targets().find((t) => t.id === thumbs.target);
+    aim.draw(
+      own && plays
+        ? {
+            ...{ hero: own, heroClass: own.heroClass, aiming, target },
+            friend: views.find((hero) => hero.slot === aiming?.friend),
+            down: views.filter((hero) => hero !== own && hero.health === 0),
+          }
+        : undefined,
+      time / 1000,
+    );
   }
 
   private enemyTargets(): Target[] {
@@ -1590,7 +1717,8 @@ class GameScene extends Phaser.Scene {
     const friends = this.net?.isHost ? [] : this.friends();
     const local = this.localHero;
     const confused = this.online ? !!this.net?.turned : !!local && turned(local);
-    const input = this.mouse.input(keys, hero, this.targets(), ways, friends, confused);
+    const meant = this.thumbInput(keys, hero, room, confused);
+    const input = this.mouse.input(meant, hero, this.targets(), ways, friends, confused);
     if (!this.covered) {
       this.talk.press((input.buttons & Button.Use) !== 0, room, hero, this.time.now);
     }
@@ -2145,6 +2273,7 @@ class GameScene extends Phaser.Scene {
     this.village.draw(room, self, middle, speech, this.covered || this.over());
 
     this.hud.draw(this.ownState());
+    this.drawHands(views, own, time);
     this.showPlace();
     this.chat.show(this.chatState());
     this.updateVoice();
@@ -2558,8 +2687,11 @@ class GameScene extends Phaser.Scene {
     const help = hero.ailment ? this.helpProgress.of(hero.slot) : 0;
     this.plights.icon(plightOf(hero, this.bell), feet.x, feet.y, help, time);
     const { most } = hero;
-    // A Cleric always sees how everybody is.
-    if (hero.health < most || this.ownClass() === HeroClass.Cleric) {
+    // A Cleric always sees how everybody is. On a phone the faces say it, and this only what is urgent.
+    const shows = TOUCH
+      ? hero.slot !== this.ownSlot() && hero.health > 0 && hero.health <= most * LOW
+      : hero.health < most || this.ownClass() === HeroClass.Cleric;
+    if (shows) {
       // Above the name, and only when there is something to worry about.
       const top = feet.y - 139;
       g.fillStyle(0x000000, 0.75);
@@ -2577,6 +2709,8 @@ class GameScene extends Phaser.Scene {
     this.names[hero.slot]
       ?.setPosition(feet.x, feet.y - 108)
       .setDepth(labelDepth(depth + 0.5, lifted))
+      // On a phone the colours tell the healers apart; what is carried still shows beside the name.
+      .setAlpha(TOUCH ? 0 : 1)
       .setVisible(true);
   }
 }

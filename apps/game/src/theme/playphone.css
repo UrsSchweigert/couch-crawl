@@ -1,18 +1,36 @@
 /*
- * The phone page (playphone.html): the game held sideways, over all of the screen, with large
- * windows of skills under the right thumb. It comes after game.css, whose rules for panels that lie
- * over the game (data-around="none") hold here too. Only solo: nothing of a session is shown.
+ * The phone page (playphone.html) and the app for gamers (apps/solo): the game held sideways, over all
+ * of the screen, played with two thumbs (docs/specs/solo-app.md, "Layout A"). It comes after game.css,
+ * whose rules for panels that lie over the game (data-around="none") hold here too. Only solo: nothing
+ * of a session is shown.
  */
 :root {
-  /* What a notch takes: on both sides, as the phone may be held either way. touch.ts reads it. */
+  /* What a notch takes: on both sides, as the phone may be held either way. */
   --notch: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   /* The line at the lower edge that sends one home. */
   --home: env(safe-area-inset-bottom, 0px);
-  --side: calc(var(--notch) + 8px);
-  --low-edge: calc(var(--home) + 8px);
-  /* The windows of the skills: three beside each other. */
-  --window: calc(94px * var(--k, 0.7));
-  --windows: calc(3 * var(--window) + 12px);
+  --side: max(var(--notch) + 4px, 10px);
+  --low-edge: max(var(--home) + 4px, 10px);
+  /* How large the controls are, and the middle of the attack from the edges it is near. */
+  --c: 1;
+  --ax: calc(var(--side) + 52px);
+  --ay: calc(max(var(--home), 10px) + 60px);
+  /* The middle of the resting stick, likewise. */
+  --stick-x: calc(var(--side) + 92px);
+  --stick-y: calc(max(var(--home), 10px) + 83px);
+  /* The map, which is drawn in the game (minimap.ts), and what is right of it (touch.ts reads it). */
+  --map: calc(180px * var(--k, 0.7));
+  --map-from: calc(var(--side) + 36px * var(--c) + 10px);
+}
+/* A tablet (pixelScale.ts has the same border): hands hold its sides, so all is larger and higher. */
+@media (min-width: 600px) and (min-height: 600px) {
+  :root {
+    --c: 1.2;
+    --ax: calc(var(--side) + 96px);
+    --ay: calc(max(var(--home), 10px) + 185px);
+    --stick-x: calc(var(--side) + 124px);
+    --stick-y: calc(max(var(--home), 10px) + 215px);
+  }
 }
 
 /* No scrolling, zooming or selecting: every touch belongs to the game. */
@@ -42,11 +60,11 @@ canvas {
 }
 
 /* What only a session or a keyboard has, and the panel for choosing a class on the surface. */
-:is(#chat, #chat-open, #mic, #calls, #guide, #guide-open, #hero, #host, #keys, #practice) {
+:is(#left, #chat, #chat-open, #mic, #calls, #guide, #guide-open, #hero, #host, #keys, #practice) {
   display: none !important;
 }
 
-/* Upper left: the own health, then the bots, then where one is. */
+/* Upper left: the own health, then the healers. */
 body[data-around="none"] #bar,
 body[data-around="none"] #bar > div {
   display: contents;
@@ -55,137 +73,428 @@ body[data-around="none"] #bar > div {
 #bar :is(.health, .resource) {
   position: fixed;
   z-index: 0;
-  left: calc(var(--side) + 2px);
-  width: 176px;
-  height: 17px;
-  font-size: 13px;
-  line-height: 17px;
+  left: calc(var(--side) + 3px);
+  width: calc(156px * var(--c));
   pointer-events: none;
 }
 #bar .health {
-  top: 10px;
+  top: 13px;
+  height: calc(15px * var(--c));
+  font-size: calc(13px * var(--c));
+  line-height: calc(15px * var(--c));
 }
-#bar .resource {
-  top: 36px;
-}
-#bar :is(.health, .resource) span {
+#bar .health span {
   text-align: center;
 }
-body[data-around="none"] #left {
-  left: var(--side);
-  top: 60px;
-  bottom: auto;
+#bar .resource {
+  top: calc(13px + 23px * var(--c));
+  height: calc(8px * var(--c));
 }
-body[data-around="none"]:has(#quests:not([hidden])) #left {
-  top: 60px;
-}
-body[data-around="none"] #party {
-  zoom: 1;
-  width: 180px;
-}
-body[data-around="none"] #party li {
-  box-sizing: border-box;
-  grid-template-columns: 8px minmax(0, 1fr) 80px;
-  gap: 0 6px;
-  height: 24px;
-}
-/* A Cleric taps a row to heal that one: large enough for a finger, two beside each other. */
-body[data-around="none"] #party.mends {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: 236px;
-}
-body[data-around="none"] #party.mends li {
-  grid-template-columns: 8px minmax(0, 1fr);
-  align-content: center;
-  gap: 2px 6px;
-  height: 46px;
-}
-body[data-around="none"] #party.mends div {
-  grid-column: 1 / -1;
-}
-body:has(#party.mends) {
-  --rows: calc(24px * var(--bots, 2) + 24px);
-}
-/* The own ones are the two tubes. */
-#party .own,
-body[data-around="none"] #party li:not(.plight) small {
+#bar .resource span {
   display: none;
 }
-#party b {
-  font-size: 13px;
-}
-#party div {
-  height: 12px;
-}
-#party div span {
-  font-size: 11px;
-  line-height: 12px;
-}
-body[data-around="none"] #place {
-  zoom: 1;
-  left: var(--side);
-  top: calc(70px + var(--rows, 24px * var(--bots, 2)));
-  width: 190px;
-  font-size: 13px;
-  line-height: 1.2;
-}
-#place b {
-  font-size: 19px;
-}
-#quests button {
-  font-size: 13px;
-}
-body[data-around="none"] #purse {
-  zoom: 1;
-  left: var(--side);
-  bottom: var(--low-edge);
-  gap: 0 8px;
-  padding: 3px 7px;
-  font-size: 12px;
-  line-height: 1.2;
-}
-
-/* Upper right: the map, which is drawn in the game, and the way to help and options below it. */
-body[data-around="none"] #hints {
-  right: var(--side);
-  top: calc(var(--y) + 136px * var(--k) + 4px);
-}
-#help-hint {
-  min-width: 74px;
-  min-height: 38px;
-}
-
-/* Lower right: the skills, potion and dodge above. A finger lands beside them without harm. */
-#bar .slots {
+#faces {
   position: fixed;
-  right: var(--side);
-  bottom: var(--low-edge);
+  left: calc(var(--side) - 3px);
+  top: calc(13px + 33px * var(--c));
   display: flex;
-  flex-wrap: wrap-reverse;
-  justify-content: flex-end;
-  gap: 6px;
-  width: var(--windows);
 }
-#bar .slots button {
-  /* Its shape is a path for 84 by 96 pixels. */
-  zoom: calc(var(--k) * 94 / 84);
+/* A face in a ring that is its health, with a pennant in the healer's colour. */
+:is(#faces, #fan) button {
+  position: relative;
+  flex: none;
+  width: calc(46px * var(--c));
+  height: calc(46px * var(--c));
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
   touch-action: none;
 }
-#bar .slots button:active {
-  filter: brightness(1.5);
+:is(#faces, #fan) button::before {
+  content: "";
+  position: absolute;
+  inset: calc(4px * var(--c));
+  border-radius: 50%;
+  background: conic-gradient(#8cc152 calc(var(--share) * 1turn), #3a3030 0);
+  box-shadow: 0 0 0 2px #0a080bd0;
 }
-#bar .slots .key {
+:is(#faces, #fan) .low::before {
+  background: conic-gradient(#ee7a3c calc(var(--share) * 1turn), #3a3030 0);
+}
+:is(#faces, #fan) img {
+  position: absolute;
+  inset: calc(8px * var(--c));
+  width: calc(30px * var(--c));
+  height: calc(30px * var(--c));
+  border-radius: 50%;
+}
+:is(#faces, #fan) .down img {
+  filter: grayscale(0.9) brightness(0.5);
+}
+:is(#faces, #fan) i {
+  position: absolute;
+  top: calc(1px * var(--c));
+  right: calc(6px * var(--c));
+  width: calc(9px * var(--c));
+  height: calc(14px * var(--c));
+  background: var(--own);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+}
+:is(#faces, #fan) span {
+  position: absolute;
+  left: 50%;
+  top: calc(43px * var(--c));
+  transform: translateX(-50%);
+  font-size: calc(12.5px * var(--c));
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--bone);
+  text-shadow: var(--outline);
+}
+:is(#faces, #fan) :is(.low, .down) span {
+  color: #ffb27a;
+}
+:is(#faces, #fan) .down span {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+/* Words of what is wrong with somebody do not run into those of the next. */
+#faces button:not(.low, .down) span {
+  font-size: calc(9.5px * var(--c));
+}
+
+/* Upper right: the pause, beside the map. It is seen at 36 points and takes a finger on 44. */
+#help-hint {
+  position: fixed;
+  right: calc(var(--side) - 4px * var(--c));
+  top: calc(12px - 4px * var(--c));
+  width: calc(44px * var(--c));
+  height: calc(44px * var(--c));
+  padding: 0;
+  font-size: 0;
+  background: url("./pause.svg") center / calc(38px * var(--c)) no-repeat;
+  border: 0;
+  box-shadow: none;
+}
+
+/*
+ * Under the thumbs. Every button stands by its middle: --dx towards the middle of the screen and --dy
+ * up, in points from the middle of the attack; for the left hand all of it is mirrored.
+ */
+#attack,
+#bar .slots button {
+  position: fixed;
+  right: calc(var(--ax) + var(--dx, 0) * var(--c) * 1px);
+  bottom: calc(var(--ay) + var(--dy, 0) * var(--c) * 1px);
+  transform: translate(50%, 50%) scale(var(--scale, 1));
+  touch-action: none;
+}
+.left-handed :is(#attack, #bar .slots button) {
+  right: auto;
+  left: calc(var(--ax) + var(--dx, 0) * var(--c) * 1px);
+  transform: translate(-50%, 50%) scale(var(--scale, 1));
+}
+#bar .slots {
+  display: contents;
+}
+.no-thumbs #bar .slots {
   display: none;
 }
-#bar .slots .name {
-  font-size: 17px;
+#bar .slots button {
+  --scale: calc(var(--c) * 54 / 84);
+  clip-path: none;
+  transition: opacity 0.12s;
+}
+#bar .slots button:is(*, .cooling, .starved) {
+  background: none;
+}
+#bar .slots button:nth-child(1) {
+  --dx: 95;
+  --dy: 30;
+}
+#bar .slots button:nth-child(2) {
+  --dx: 41;
+  --dy: 93;
+}
+#bar .slots button:nth-child(3) {
+  --dx: -23.5;
+  --dy: 95;
+}
+#bar .slots button:nth-child(4) {
+  --dx: 6;
+  --dy: 163;
+  --scale: calc(var(--c) * 48 / 84);
+}
+#bar .slots button:nth-child(5) {
+  --dx: 93;
+  --dy: -33;
+  --scale: calc(var(--c) * 52 / 84);
+}
+/* The glass, and the light that rises in it while a skill cools down. */
+#bar .slots button::before,
+#bar .slots .shade {
+  content: "";
+  position: absolute;
+  inset: 0;
+  height: auto;
+  clip-path: path("M3 95V34C3 19 21 9 42 2C63 9 81 19 81 34V95Z");
+}
+#bar .slots button::before {
+  background: radial-gradient(circle at 50% 55%, #6a4a26, #20161a 75%);
+  opacity: 0.92;
+}
+#bar .slots .shade {
+  background: linear-gradient(to top, #8a5f2f90 calc(var(--fill, 0) * 100%), transparent 0);
+}
+#bar .slots button::after {
+  background-image: url("./pane.svg");
+}
+#bar .slots :is(.cooling, .starved)::before {
+  background: #100d12;
+}
+#bar .slots :is(.cooling, .starved)::after {
+  background-image: url("./pane-cold.svg");
+}
+#bar .slots .picture {
+  top: 20px;
+}
+#bar .slots .picture img {
+  width: 58px;
+  height: 58px;
+}
+#bar .slots .time {
+  top: 28px;
+  font-size: 44px;
+}
+#bar .slots :is(.key, .name) {
+  display: none;
+}
+/* The flask and the boot are round, and their light runs round the rim. */
+#bar .slots button:nth-child(n + 4) {
+  height: 84px;
+}
+#bar .slots button:nth-child(n + 4)::before,
+#bar .slots button:nth-child(n + 4) .shade,
+#bar .slots button:nth-child(n + 4)::after {
+  clip-path: none;
+  border-radius: 50%;
+}
+#bar .slots button:nth-child(n + 4)::after {
+  background: none;
+  box-shadow:
+    inset 0 0 0 4px #0a080b,
+    inset 0 0 0 8px #d9ab55,
+    0 0 0 4px #0a080b;
+  outline: 1.5px solid #f6dc9848;
+  outline-offset: -16px;
+}
+#bar .slots button:nth-child(n + 4) .shade {
+  background: conic-gradient(#d9ab55 calc(var(--fill, 0) * 1turn), #3c332e 0);
+}
+#bar .slots .cooling:nth-child(n + 4)::after {
+  box-shadow:
+    inset 0 0 0 4px #0a080b,
+    0 0 0 4px #0a080b;
+  outline: none;
+}
+/* Over the shade all but the rim is dark. */
+#bar .slots .cooling:nth-child(n + 4) .picture::before {
+  content: "";
+  position: absolute;
+  inset: -4px 9px -8px;
+  z-index: -1;
+  border-radius: 50%;
+  background: #17111a;
+}
+#bar .slots button:nth-child(n + 4) :is(.picture, .time) {
+  top: 13px;
+}
+#bar .slots button:nth-child(n + 4) .time {
+  top: 20px;
+}
+/* What can do nothing now is not there. */
+#bar .slots .useless {
+  visibility: hidden;
+}
+/* Lit all round, as the finger covers the middle. */
+#bar .slots .held {
+  filter: brightness(1.25) drop-shadow(0 0 3px #ffe39a) drop-shadow(0 0 9px #f0c766);
+}
+#bar .slots .held:not(.back)::before {
+  background: radial-gradient(circle at 50% 55%, #c98f3c, #4a2f16 80%);
+}
+#bar .slots .held:nth-child(-n + 3)::after {
+  background-image: url("./pane-held.svg");
+}
+#bar .slots .back {
+  filter: grayscale(0.7);
+}
+#attack {
+  width: calc(84px * var(--c));
+  height: calc(84px * var(--c));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 40%, #6a4a26, #1a1216f0 72%);
+  box-shadow:
+    inset 0 0 0 calc(3px * var(--c)) #d9ab55,
+    0 0 0 3px #0a080b;
+  outline: 1px solid #f6dc9848;
+  outline-offset: calc(-9px * var(--c));
+}
+#attack img {
+  display: block;
+  width: 58%;
+  margin: auto;
+  pointer-events: none;
+}
+#attack.held {
+  background: radial-gradient(circle at 45% 40%, #d39a45, #543517 75%);
+  box-shadow:
+    inset 0 0 0 calc(3px * var(--c)) #ffe39a,
+    0 0 0 3px #0a080b,
+    0 0 0 calc(12px * var(--c)) #f0c76648;
+}
+#use {
+  position: fixed;
+  right: calc(var(--ax) + 132px * var(--c));
+  bottom: calc(var(--ay) - 33px * var(--c));
+  transform: translateY(50%);
+  display: flex;
+  align-items: center;
+  gap: calc(7px * var(--c));
+  height: calc(46px * var(--c));
+  padding: 0 calc(18px * var(--c)) 0 calc(13px * var(--c));
+  font-size: calc(17px * var(--c));
+  white-space: nowrap;
+  color: #ffe9b8;
+  text-shadow: var(--outline);
+  background: #3b2814f0;
+  border: 2px solid var(--gold);
+  border-radius: calc(23px * var(--c));
+  box-shadow: 0 0 0 3px #0a080b;
+  touch-action: none;
+}
+.left-handed #use {
+  right: auto;
+  left: calc(var(--ax) + 132px * var(--c));
+}
+#use.held {
+  background: #7a5528;
+  box-shadow:
+    0 0 0 3px #0a080b,
+    0 0 0 calc(9px * var(--c)) #f0c76648;
+}
+#use img {
+  display: block;
+  width: calc(27px * var(--c));
+  height: calc(27px * var(--c));
+}
+
+/* The stick rests, faint, where a thumb is likely to be; thumbView.ts takes it to where it lands. */
+#stick {
+  position: fixed;
+  left: var(--stick-x);
+  top: calc(100vh - var(--stick-y));
+  width: calc(108px * var(--c));
+  height: calc(108px * var(--c));
+  transform: translate(-50%, -50%);
+  background: url("./stick.svg") center / 104% no-repeat;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.left-handed #stick {
+  left: calc(100vw - var(--stick-x));
+}
+#stick.walks {
+  opacity: 0.95;
+}
+#stick i {
+  position: absolute;
+  inset: 28%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #e2b861, #8d6430 55%, #3a2614);
+  box-shadow:
+    inset 0 0 0 3px #ffe9b030,
+    inset 0 0 0 4px #ffe9b0a0,
+    0 0 0 2px #0a080b;
+}
+
+/* While a skill is aimed: the other controls step back, the faces of the healers fan out. */
+.aims #bar .slots button:not(.held),
+#thumbs.aiming #attack:not(.held) {
+  opacity: 0.3;
+}
+.aims :is(#bar .health, #bar .resource, #faces, #help-hint) {
+  opacity: 0.45;
+}
+#thumbs.aiming #use {
+  visibility: hidden;
+}
+/* From the window to the finger. */
+#pull {
+  position: fixed;
+  height: calc(4px * var(--c));
+  margin-top: calc(-2px * var(--c));
+  background: linear-gradient(to right, #f0c76600 calc(31px * var(--c)), #f0c766 0);
+  border-radius: 2px;
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+#fan button {
+  position: fixed;
+  transform: translate(-50%, -50%) scale(1.15);
+}
+#fan .useless {
+  opacity: 0.55;
+}
+#fan .picked::before {
+  box-shadow:
+    0 0 0 2px #0a080b,
+    0 0 0 calc(7px * var(--c)) #a5e06a90;
+}
+#aim-hint {
+  padding: 5px 14px;
+  font-size: calc(14px * var(--c));
+  text-align: center;
+  text-wrap: balance;
+  background: #17110fdc;
+  border: 1px solid #7d6036;
+  box-shadow: 0 0 0 2px #0a080b;
+  pointer-events: none;
+}
+.aims :is(#plight, #deed) {
+  visibility: hidden;
+}
+
+/* Where one is and what to do, in the middle above, while it is news; a boss's name goes before it. */
+body[data-around="none"] #place {
+  zoom: 1;
+  left: var(--from);
+  top: 8px;
+  width: calc(100vw - var(--from) - var(--to));
+  font-size: calc(14px * var(--c));
+  line-height: 1.2;
+  text-align: center;
+}
+#place b {
+  font-size: calc(21px * var(--c));
+}
+#quests button {
+  margin-inline: auto;
+  font-size: calc(14px * var(--c));
+  text-align: center;
+}
+body:has(#top > :not([hidden])) #place {
+  visibility: hidden;
 }
 
 /* In the middle, between the two upper corners. */
 body {
-  --from: calc(var(--side) + 196px);
-  --to: calc(var(--side) + 250px * var(--k));
+  --from: calc(var(--side) + 186px * var(--c));
+  --to: calc(var(--map-from) + var(--map) + 6px);
 }
 #top {
   top: 8px;
@@ -216,15 +525,25 @@ body {
   font-size: 15px;
 }
 
-/* What is wrong and what helps, and a deed for a quest: at the lower edge, left of the skills. */
-body[data-around="none"] :is(#plight, #deed) {
-  left: calc((100vw + 100px - var(--windows)) / 2);
+/* What is wrong and what helps, a deed for a quest, and how to aim: below, between the thumbs. */
+body[data-around="none"] :is(#plight, #deed),
+#aim-hint {
+  position: fixed;
+  left: calc(50vw - var(--lean, 1) * 12px * var(--c));
   right: auto;
   bottom: var(--low-edge);
   transform: translateX(-50%);
+  box-sizing: border-box;
   width: max-content;
   min-width: 0;
-  max-width: calc(100vw - 2 * var(--side) - 110px - var(--windows));
+  max-width: calc(100vw - 2 * var(--side) - 334px * var(--c));
+}
+.left-handed {
+  --lean: -1;
+}
+/* Over the button with words. */
+body[data-around="none"]:has(#use:not([hidden])) :is(#plight, #deed) {
+  bottom: calc(var(--ay) - 2px * var(--c));
 }
 #plight {
   grid-template-columns: 36px auto;
@@ -245,10 +564,72 @@ body[data-around="none"] #deed button {
   min-height: 34px;
 }
 
+/* The pause: on the left where one is, the quests, gold and gear; on the right help and options. */
+body[data-around="none"] #purse {
+  display: none;
+}
+body:has(#help:not([hidden])) {
+  --menu: clamp(170px, 27vw, 300px);
+  & :is(#bar, #faces, #hints, #top, #plight, #deed) {
+    visibility: hidden;
+  }
+  & #place {
+    left: calc(var(--side) + 4px);
+    width: var(--menu);
+    text-align: left;
+    visibility: visible;
+  }
+  & #place.faded > :not(.notice) {
+    opacity: 1;
+    visibility: visible;
+    transition: none;
+  }
+  & #quests button {
+    min-height: 34px;
+    text-align: left;
+    pointer-events: auto;
+  }
+  & #purse {
+    display: grid;
+    zoom: 1;
+    left: var(--side);
+    bottom: var(--low-edge);
+    gap: 0 8px;
+    padding: 3px 7px;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+}
 /* The panels: everything in them large enough for a finger. */
 #help {
-  width: calc(100vw - 2 * var(--side));
+  left: calc(var(--side) + var(--menu) + 14px);
+  transform: translateY(-50%);
+  width: calc(100vw - 2 * var(--side) - var(--menu) - 14px);
   font-size: 14px;
+}
+/* First what one can do, then what there is to read. */
+#help:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+#help > * {
+  flex: none;
+}
+#help > :is(h2, .options) {
+  order: -1;
+}
+#help > .close {
+  order: -2;
+  align-self: flex-end;
+  margin-bottom: -40px;
+}
+#help .options {
+  margin-bottom: 14px;
+}
+#help h2 {
+  font: var(--title);
+  font-size: 24px;
+  line-height: 40px;
 }
 #help :is(.close, .options button) {
   min-height: 40px;

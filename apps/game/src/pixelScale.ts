@@ -3,14 +3,19 @@ import { TOUCH } from "./touch";
 
 const COMPUTER = { width: 1280, height: 720 };
 
+/** The shorter side of a tablet is at least this long, in CSS pixels; playphone.css has the same. */
+const TABLET = 600;
+
 /**
  * On a phone: less of the room, so that figures and words are larger, and as wide as the phone is
- * held sideways, between 16 by 9 and what a browser with its bars leaves of a long phone.
+ * held sideways, between 16 by 9 and what a browser with its bars leaves of a long phone. A tablet has
+ * space for more of the room, and is less wide.
  */
 export function phoneScreen(width: number, height: number): { width: number; height: number } {
-  const shape = Math.max(width, height) / Math.max(Math.min(width, height), 1);
-  const across = 540 * Math.min(Math.max(shape, 16 / 9), 2.6);
-  return { width: 2 * Math.round(across / 2), height: 540 };
+  const [long, short] = [Math.max(width, height), Math.max(Math.min(width, height), 1)];
+  const [high, least] = short >= TABLET ? [700, 4 / 3] : [540, 16 / 9];
+  const across = high * Math.min(Math.max(long / short, least), 2.6);
+  return { width: 2 * Math.round(across / 2), height: high };
 }
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = TOUCH

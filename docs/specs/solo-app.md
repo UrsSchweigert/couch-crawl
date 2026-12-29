@@ -38,7 +38,6 @@ New content must therefore work with one player and healers as well as with ten,
 - The app is about 151 MB: 79 MB of compressed pictures, 51 MB of originals for a device that does not take the compressed ones, 19 MB of film and sound. Whether the originals can go is decided with S1-10.
 - `ios/` is the project for Xcode (Capacitor, as for the team lead's app): iPhone and iPad, both ways sideways, the screen stays on. Its icon is the game's own Warrior before lamplight, rendered for it (`apps/solo/tools/pictures.mjs`).
 - The start screen still offers every starting floor, as `/playphone/` does: for trying things out until S1-08 and S1-13.
-- Without the list of players a healer's health shows over their head once they are hurt (always, for a Cleric), and a Cleric heals by a tap on the friend, until the faces of layout A are there.
 - Left in the build and without effect: names of fields in the shared program (`net`, `chat`), and rules for absent parts in the shared stylesheet.
 
 ## Offline
@@ -50,7 +49,7 @@ New content must therefore work with one player and healers as well as with ten,
 
 ## Layout A, "Chapel windows"
 
-Decided: "A is good". From the drawn proposal; nothing of it is built yet (tasks S1-06 and S1-08) and no size has been tried on a real phone.
+Decided: "A is good". From the drawn proposal; the controls are built (S1-06), in the look of the pictures and on `/playphone/` too; what is not is listed below the table. No size has been tried on a real phone.
 
 | Part | Behaviour |
 | --- | --- |
@@ -59,7 +58,7 @@ Decided: "A is good". From the drawn proposal; nothing of it is built yet (tasks
 | Abilities | Three windows in an arc round the attack, 54 points wide. Tap: aims by itself. Hold and drag: aim, let go to use. Back onto the window: cancel |
 | Dodge | Round, 52 points, left of the attack; goes where the stick points |
 | Potion | Round, 48 points, above the abilities |
-| Use | A button with words appears when stairs, a shrine, a door to shut or a villager is near. Tapping the thing works too. Doors are opened, things picked up and quests done by walking up, as today |
+| Use | A button with words appears when stairs, a shrine, a villager or a door is near; of several the first in this order. Tapping the thing works too. Doors open, things are picked up and quests done by walking up, as today |
 | Cleric | Tap Mend: the most hurt. Hold Mend: the healers' faces fan out, slide to one. Or tap a face at the upper left |
 | Own health | A bar with numbers, upper left |
 | Healers | Small faces with a health ring, upper left; a number when low, "Down" when they fall, and an arrow to where. Over a healer's head a bar only when it is low |
@@ -69,6 +68,19 @@ Decided: "A is good". From the drawn proposal; nothing of it is built yet (tasks
 | Pause | Upper right, drawn at 36 points, reacts on 44. Stops the game, also when a call comes in or the app is left. Holds gold, gear, what has been learned, the count of secrets, settings |
 | Upgrade cards | Three large ones: tap one, tap again to take it |
 | Merchant | Full screen, large rows, tap to buy |
+
+### How it is built
+
+- `apps/game/src/thumbs.ts` says what the thumbs mean and makes the same input as keys and mouse, so `packages/sim` needed no change. `thumbView.ts` is the part on the page, `aimView.ts` what is drawn on the floor, `theme/playphone.css` the places and sizes. A new class needs a picture of its attack (`controlIcons.ts`) and a face (`tools/art/faces.py`); the type check asks for both.
+- The stick has one speed. A thumb that goes further than the ring takes it along. A tap on the floor or on a fiend does nothing.
+- An attack is for the nearest fiend within 60 degrees of the stick, else the nearest all round, and stays with it until another is clearly nearer; a barrel only when no fiend is in reach. A Warrior who stands still steps up to a fiend just out of reach. A gold ring marks who it is for.
+- Abilities work when the finger goes up; dodge, potion, use and attack when it comes down. A call, a menu or falling lets go of everything.
+- An ability all round the hero shows its reach while it is held, and has nothing to aim.
+- The pause is still the help panel (S1-08 gives it its look): options first, and on the left the floor, quests, gold and gear, which are not on the screen during play.
+- Tests: `apps/game/test/thumbs.test.ts`, and `e2e/playphone.spec.ts` with several fingers at once: each class clears a pack of floor 1, and no two controls overlap at 667x375, 844x390, 956x440 and 1180x820, with notch, for either hand.
+- Not built yet: the map in large, "Skip" by a tap on the boss's name, a sound of its own for the buttons, all settings but left-handed, game controllers. An iPhone gives web pages no vibration; the app needs a small plug-in for it.
+
+### Rules
 
 - A button that can do nothing now is not there. All of them are hidden while a menu is open.
 - A pressed button shows round the finger, with a sound and a short vibration.

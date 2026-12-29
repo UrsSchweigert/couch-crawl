@@ -17,7 +17,7 @@ import { RING_COLORS } from "./ringLooks";
 import { TOUCH } from "./touch";
 import { minimapPoint } from "./view";
 
-export const MINIMAP_WIDTH = TOUCH ? 240 : 360;
+export const MINIMAP_WIDTH = TOUCH ? 180 : 360;
 const HEIGHT = MINIMAP_WIDTH / 2 + 4;
 /** The game shows through the ground; the heroes and stairs on it have to stay readable. */
 const GROUND_ALPHA = 0.5;

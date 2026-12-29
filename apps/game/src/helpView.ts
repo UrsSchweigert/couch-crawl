@@ -37,11 +37,22 @@ const CONTROLS: readonly (readonly [string, string])[] = [
 
 /** The same on a phone (touch.ts). */
 const TOUCHES: readonly (readonly [string, string])[] = [
-  ["Tap the ground", "walk there; keep your finger down to steer"],
-  ["Tap a fiend, a barrel or a crate", "attack once; hold to go on until it falls"],
-  ["The windows at the lower right", "skills, potion and dodge; they aim by themselves"],
-  ["Tap a door, stairs or a shrine", "walk there and use it"],
-  [SOLO_APP ? "Tap a hurt friend" : "Tap a hurt friend, or their name", "heal them (Cleric)"],
+  ["Your thumb anywhere on the side of the stick", "walk: the stick stands where the thumb lands"],
+  [
+    "The large button",
+    "attack; hold it to go on. It takes the nearest fiend where the stick points",
+  ],
+  ["A window, tapped", "a skill that aims by itself"],
+  ["A window, held", "slide to aim and let go; back onto the window, and nothing happens"],
+  ["The boot and the flask", "dodge the way the stick points, and drink the potion"],
+  [
+    "The button with words",
+    "stairs, shrines and doors, when you stand at one; a tap on them works too",
+  ],
+  [
+    "Mend (Cleric)",
+    "tap: whoever is hurt most; hold: slide to a healer's face. Or tap their face at the upper left",
+  ],
   ["Stand beside a fallen friend", "help them up; your healers do it for you"],
   ["Stand beside a friend with burrs or no light", "take it off them"],
   ["A golden bell over somebody", "get under it with them, all together"],

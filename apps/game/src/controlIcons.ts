@@ -1,0 +1,56 @@
+/** The pictures on the controls of a phone that are no skill: leaded glass like those (effectsIcons.ts). */
+import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
+import { glass, light } from "./effectsIcons";
+import type { UseKind } from "./thumbs";
+
+/** What the class attacks with. */
+export const ATTACK_PICTURES: Readonly<Record<HeroClassValue, string>> = {
+  // A sword.
+  [HeroClass.Warrior]:
+    glass("M56 6L60 10L30 44L20 34Z", "#dfe6ea") +
+    glass("M56 6L25 39L20 34Z", "#a9b7c2") +
+    glass("M12 32L32 52L28 56L8 36Z", "#c79a4a") +
+    glass("M17 45L21 49L11 59L5 53Z", "#7a4a2c"),
+  // A bolt of light.
+  [HeroClass.Cleric]:
+    glass("M36 4L14 36L29 36L24 60L50 26L35 26L42 4Z", "#fbf0c8") +
+    glass("M36 4L14 36L29 36L31 26Z", "#e2b050"),
+  // A bow, drawn, with its arrow to the upper right.
+  [HeroClass.Ranger]:
+    glass("M20 5C44 6 58 20 59 44L53 46C50 27 38 15 19 12Z", "#a86a3a") +
+    glass("M20 5C31 5 41 9 48 16L43 20C36 15 28 13 19 12Z", "#7d4826") +
+    `<path d="M20 9L18 46L55 44" fill="none" stroke="#0b090d" stroke-width="4"/>` +
+    `<path d="M20 9L18 46L55 44" fill="none" stroke="#e8edf0" stroke-width="1.8"/>` +
+    glass("M12 48L44 16L48 20L16 52Z", "#e0b060") +
+    glass("M40 9L58 6L55 24Z", "#dfe6ea") +
+    glass("M12 48L16 52L11 60L8 55L3 53Z", "#a9b7c2"),
+};
+
+const DOOR = glass("M12 60V24C12 12 22 6 32 4C42 6 52 12 52 24V60Z", "#5c4a38");
+
+/** What the button with words is for. */
+export const USE_PICTURES: Readonly<Record<UseKind, string>> = {
+  down: glass("M22 6H42V32H56L32 58L8 32H22Z", "#8fb55a") + light("M26 10H31V34H26Z", "#c4dc9a"),
+  up: glass("M22 58H42V32H56L32 6L8 32H22Z", "#d99a4a") + light("M26 32H31V54H26Z", "#f3d49a"),
+  // A standing stone with a flame.
+  shrine:
+    glass("M10 60L14 36H50L54 60Z", "#8d8579") +
+    glass("M18 36L20 28H44L46 36Z", "#b9b0a0") +
+    glass("M32 3C42 13 43 27 32 28C21 27 22 13 32 3Z", "#e2933a") +
+    light("M32 13C37 19 36 25 32 25.5C28 25 27 19 32 13Z", "#fbe3a0"),
+  // A bubble of speech.
+  talk:
+    glass("M6 8H58V42H32L18 57V42H6Z", "#ece0c6") +
+    light("M14 17H50V21H14ZM14 28H42V32H14Z", "#7a5a34"),
+  // A leaf that stands open, and one that is shut.
+  open:
+    DOOR +
+    glass("M16 58V25C16 16 24 10 32 8V58Z", "#17121a") +
+    glass("M32 8L48 16V56L32 60Z", "#a86a3a"),
+  shut:
+    DOOR +
+    glass("M16 58V25C16 16 24 10 32 8C40 10 48 16 48 25V58Z", "#a86a3a") +
+    `<path d="M26.5 11V58M37.5 11V58" stroke="#0b090d" stroke-width="2"/>` +
+    glass("M16 24H48V29H16ZM16 44H48V49H16Z", "#8b939c") +
+    light("M41 34H45V39H41Z", "#e8d08a"),
+};

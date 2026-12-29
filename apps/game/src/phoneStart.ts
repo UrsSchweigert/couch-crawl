@@ -69,8 +69,6 @@ function showStart(before: () => Promise<void>): void {
     for (const [name, value] of new FormData(form)) chosen.searchParams.set(name, String(value));
     const choice = choiceIn(chosen.href);
     window.history.replaceState(null, "", addressWith(window.location.href, choice));
-    // How many rows the party's list has: what stands below it goes by that (playphone.css).
-    document.documentElement.style.setProperty("--bots", String(choice.healers));
     form.hidden = true;
     loading.say(OPENING);
     watchTheStart();

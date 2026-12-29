@@ -6,10 +6,10 @@ import type { IconName } from "./hudState";
 
 const LEAD = 'stroke="#0b090d" stroke-width="3" stroke-linejoin="round"';
 
-const glass = (path: string, color: string): string =>
+export const glass = (path: string, color: string): string =>
   `<path d="${path}" fill="${color}" ${LEAD}/>`;
 /** Without lead: what would drown in it. */
-const light = (path: string, color: string): string => `<path d="${path}" fill="${color}"/>`;
+export const light = (path: string, color: string): string => `<path d="${path}" fill="${color}"/>`;
 const disc = (radius: number, color: string): string =>
   `<circle cx="32" cy="32" r="${radius}" fill="${color}" ${LEAD}/>`;
 
@@ -124,13 +124,18 @@ const PICTURES: Record<IconName, string> = {
     light("M41 36L33.5 39.5L39 42.5Z", "#f3dc9a"),
 };
 
-export const iconSvg = (name: IconName): string =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${PICTURES[name]}</svg>`;
+const svg = (picture: string): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${picture}</svg>`;
 
-export function iconImage(name: IconName): HTMLImageElement {
+export const iconSvg = (name: IconName): string => svg(PICTURES[name]);
+
+/** Of glass pieces like the ones above, 64 by 64. */
+export function pictureOf(glassPieces: string): HTMLImageElement {
   const image = document.createElement("img");
   // The name of the skill stands beside it.
   image.alt = "";
-  image.src = `data:image/svg+xml,${encodeURIComponent(iconSvg(name))}`;
+  image.src = `data:image/svg+xml,${encodeURIComponent(svg(glassPieces))}`;
   return image;
 }
+
+export const iconImage = (name: IconName): HTMLImageElement => pictureOf(PICTURES[name]);

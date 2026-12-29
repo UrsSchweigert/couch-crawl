@@ -83,8 +83,16 @@ describe("the room on a phone", () => {
     expect(phoneScreen(844, 390)).toEqual({ width: 1168, height: 540 });
     expect(phoneScreen(390, 844)).toEqual(phoneScreen(844, 390));
     // Not beyond what makes sense.
-    expect(phoneScreen(1024, 768).width).toBe(960);
+    expect(phoneScreen(640, 480).width).toBe(960);
     expect(phoneScreen(2000, 390).width).toBe(1404);
+  });
+
+  it("shows more of the room on a tablet, which is less wide", () => {
+    expect(phoneScreen(1180, 820)).toEqual({ width: 1008, height: 700 });
+    expect(phoneScreen(768, 1024)).toEqual({ width: 934, height: 700 });
+    expect(phoneScreen(700, 700).width).toBe(934);
+    // The largest phones are none.
+    expect(phoneScreen(956, 440).height).toBe(540);
   });
 
   it("fills the window, or as much of it as its shape allows", () => {

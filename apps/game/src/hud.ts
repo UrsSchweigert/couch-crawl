@@ -38,7 +38,7 @@ export class Hud {
   private readonly slots: SlotView[];
   private shown = "";
 
-  /** `use`: one of them has been clicked. */
+  /** `use`: one of them has been clicked. On a phone thumbView.ts listens to them instead. */
   constructor(use: (button: number) => void) {
     this.slots = BUTTONS.map((button) => {
       const slot = document.createElement("button");
@@ -49,9 +49,7 @@ export class Hud {
         slot.blur();
         use(button);
       };
-      // At once, and also with another finger on the floor: a second one makes no click.
-      if (TOUCH) slot.onpointerdown = press;
-      else slot.onclick = press;
+      if (!TOUCH) slot.onclick = press;
       const part = (name: string): HTMLElement => {
         const element = document.createElement("span");
         element.className = name;
@@ -81,7 +79,8 @@ export class Hud {
     this.shown = key;
     const look = LOOKS[heroClass];
     const color = cssColor(look.color);
-    fill(this.health, health / most, `Health ${health} / ${most}`);
+    const numbers = `${health} / ${most}`;
+    fill(this.health, health / most, TOUCH ? numbers : `Health ${numbers}`);
     this.health.classList.toggle("low", health <= most / 3);
     fill(this.resource, resource / RESOURCE_MAX, `${look.resource} ${resource}`);
     style(this.resource.querySelector("i")!, "background-color", color);
@@ -100,6 +99,11 @@ export class Hud {
       write(view.time, slot.seconds > 0 ? String(slot.seconds) : "");
       write(view.key, slot.key);
       view.key.classList.toggle("right", i === right);
+      if (TOUCH) {
+        // The windows of a phone show no words.
+        if (view.slot.ariaLabel !== slot.name) view.slot.ariaLabel = slot.name;
+        return;
+      }
       const title = `Click to use it${i === right ? ". Also on the right mouse button" : ""}`;
       if (view.slot.title !== title) view.slot.title = title;
       write(view.name, slot.name);
