@@ -31,6 +31,7 @@ interface Scene {
           attackCooldown: number;
           dodgeCooldown: number;
           skillCooldown: number[];
+          stats: { kills: number };
           /** The boon in the camp, or -1. */
           picked: number;
         })
@@ -130,13 +131,13 @@ async function begin(page: Page, address: string): Promise<void> {
 class Fingers {
   private readonly at = new Map<number, Point>();
   private constructor(
-    private readonly send: (type: string, points: object[]) => Promise<unknown>,
+    private readonly send: (type: string, points: object[], time?: number) => Promise<unknown>,
   ) {}
 
   static async on(page: Page, context: BrowserContext): Promise<Fingers> {
     const cdp = await context.newCDPSession(page);
-    return new Fingers((type, touchPoints) =>
-      cdp.send("Input.dispatchTouchEvent", { type, touchPoints } as never),
+    return new Fingers((type, touchPoints, timestamp) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints, timestamp } as never),
     );
   }
   private get points(): object[] {
@@ -155,6 +156,17 @@ class Fingers {
     const at = this.at.get(id)!;
     this.at.delete(id);
     await this.send("touchEnd", [{ ...at, id }]);
+  }
+  /** As short as a tap is, however long a slow machine takes to hear of it. */
+  async tap(id: number, at: Point): Promise<void> {
+    const now = Date.now() / 1000;
+    await this.send("touchStart", [...this.points, { ...at, id }], now);
+    await this.send("touchEnd", [{ ...at, id }], now + 0.05);
+  }
+  /** The phone takes all of them away, for a call or a swipe from the edge. */
+  async lose(): Promise<void> {
+    this.at.clear();
+    await this.send("touchCancel", []);
   }
 }
 
@@ -373,12 +385,13 @@ for (const [heroClass, skill] of [
   ["cleric", 3],
   ["ranger", 1],
 ] as const) {
-  test(`a ${heroClass} walks, attacks, casts and dodges at once, and clears a room`, async ({
+  test(`a ${heroClass} walks, attacks, casts and dodges at once, and beats a pack alone`, async ({
     page,
     context,
   }) => {
     test.skip(!chromium(), TWO);
-    await begin(page, `?class=${heroClass}&healers=2`);
+    // Nobody else is there to do it.
+    await begin(page, `?class=${heroClass}&healers=0`);
     const thumbs = await Fingers.on(page, context);
     // Beside the first pack, which wakes.
     await world(page, (w) => {
@@ -390,11 +403,11 @@ for (const [heroClass, skill] of [
     await expect.poll(() => world(page, (w) => w.enemies.length)).toBeGreaterThan(0);
 
     // The pack itself, not what lurks behind the walls: the test knows no way round them.
-    await world(page, (w) => {
+    const pack = await world(page, (w) => {
       const me = w.heroes[0]!;
       const far = (e: Point): number => Math.hypot(e.x - me.x, e.y - me.y);
       w.enemies.sort((a, b) => far(a) - far(b));
-      w.enemies.length = Math.min(w.enemies.length, 8);
+      return (w.enemies.length = Math.min(w.enemies.length, 8));
     });
 
     // All at once: one thumb on the stick, one on the attack, and more fingers on the rest.
@@ -418,14 +431,14 @@ for (const [heroClass, skill] of [
     const gone = await me(page);
     expect(Math.hypot(gone.x - start.x, gone.y - start.y)).toBeGreaterThan(5);
 
-    // The rest of the pack by the thumbs alone: the stick towards them, the attack held.
+    // The pack by the thumbs alone: the stick towards them, the attack held.
     const left = (): Promise<{ way: Point; far: number } | undefined> =>
       world(page, ({ enemies, heroes: [hero] }) => {
         const near = enemies
           .filter((e) => e.health > 0)
           .map((e) => ({ e, far: Math.hypot(e.x - hero!.x, e.y - hero!.y) }))
           .sort((a, b) => a.far - b.far)[0];
-        if (!near || near.far > 700) return undefined;
+        if (!near) return undefined;
         // As on the screen: right is +x -y, down is +x +y and half as long.
         const [dx, dy] = [near.e.x - hero!.x, near.e.y - hero!.y];
         const way = { x: dx - dy, y: (dx + dy) / 2 };
@@ -437,8 +450,9 @@ for (const [heroClass, skill] of [
     await expect
       .poll(
         async () => {
+          const beaten = (await me(page)).stats.kills;
           const next = await left();
-          if (!next) return 0;
+          if (!next) return beaten;
           // A wall is between when it gets no nearer: closer still, and along it for a while.
           stuck = Math.abs(next.far - last) < 1 ? stuck + 1 : Math.max(stuck - 1, 0);
           last = next.far;
@@ -447,11 +461,11 @@ for (const [heroClass, skill] of [
           if (stuck > 45) stuck = 0;
           await thumbs.move(0, { x: THUMB.x + go * x, y: THUMB.y + go * y });
           await page.waitForTimeout(150);
-          return next.far;
+          return beaten;
         },
         { timeout: 200_000, intervals: [50] },
       )
-      .toBe(0);
+      .toBeGreaterThanOrEqual(pack);
     await thumbs.up(1);
     await thumbs.up(0);
   });
@@ -489,6 +503,206 @@ test("a skill slid to one side goes there, and none when the finger comes back",
   const third = (await arrows())[2]!;
   expect(third.x).toBeCloseTo(-Math.SQRT1_2);
   expect(third.y).toBeCloseTo(Math.SQRT1_2);
+});
+
+/** Nothing is held, aimed or walked any more, whatever the fingers do. */
+async function letGo(page: Page): Promise<void> {
+  await expect(page.locator("body")).not.toHaveClass(/aims/);
+  await expect(page.locator("#thumbs")).not.toHaveClass(/aiming/);
+  await expect(page.locator("#stick")).not.toHaveClass(/walks/);
+  await expect(page.locator(".held, .back")).toHaveCount(0);
+}
+/** The stick pushed, the attack held and the first skill aimed, with three fingers. */
+async function allHeld(page: Page, thumbs: Fingers): Promise<void> {
+  const window = await middle(page, slot(1));
+  await thumbs.down(0, THUMB);
+  await thumbs.move(0, { x: THUMB.x + PUSH, y: THUMB.y });
+  await thumbs.down(1, await middle(page, "#attack"));
+  await thumbs.down(2, window);
+  await thumbs.move(2, { x: window.x - 60, y: window.y });
+  await expect(page.locator("body")).toHaveClass(/aims/);
+  await expect(page.locator("#stick")).toHaveClass(/walks/);
+  await expect(page.locator(".held")).toHaveCount(2);
+}
+
+test("a call, a hidden page, a menu and a fall let go of everything", async ({ page, context }) => {
+  test.skip(!chromium(), TWO);
+  await begin(page, "?class=ranger&healers=0");
+  const thumbs = await Fingers.on(page, context);
+  /** Lifted later, the fingers do nothing either: no skill, no step. */
+  const nothing = async (): Promise<void> => {
+    await letGo(page);
+    await page.waitForTimeout(500);
+    const { x, y } = await me(page);
+    await page.waitForTimeout(500);
+    expect(await me(page)).toMatchObject({ x, y, skillCooldown: [0, 0, 0] });
+  };
+  const lift = async (): Promise<void> => {
+    for (const id of [2, 1, 0]) await thumbs.up(id);
+  };
+
+  await allHeld(page, thumbs);
+  await thumbs.lose();
+  await nothing();
+
+  await allHeld(page, thumbs);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await letGo(page);
+  await lift();
+  await nothing();
+
+  // The pause, with a fourth finger; the game waits meanwhile.
+  await allHeld(page, thumbs);
+  await thumbs.down(3, await middle(page, "#help-hint"));
+  await expect(page.locator("#help")).toBeVisible();
+  await letGo(page);
+  await thumbs.up(3);
+  await lift();
+  await expect(page.locator("#help")).toBeVisible();
+  await ready(page, "#help");
+  await page.locator("#help .close").tap();
+  await expect(page.locator("#help")).toBeHidden();
+  await nothing();
+
+  // Fallen, which alone is the end.
+  await allHeld(page, thumbs);
+  await world(page, (w) => void (w.heroes[0]!.health = 0));
+  await expect(page.locator("#thumbs")).toHaveAttribute("hidden");
+  await letGo(page);
+  await lift();
+  await letGo(page);
+});
+
+test("what opens and closes works while the stick is held", async ({ page, context }) => {
+  test.skip(!chromium(), TWO);
+  await begin(page, "?healers=0");
+  const thumbs = await Fingers.on(page, context);
+  await thumbs.down(0, THUMB);
+  const tap = async (control: string): Promise<void> => {
+    await thumbs.down(1, await middle(page, control));
+    await thumbs.up(1);
+  };
+  await expect(page.locator("#story")).toBeVisible();
+  await tap("#story");
+  await expect(page.locator("#story")).toBeHidden();
+
+  // What a quest's deed has to say; there is none to do in a moment.
+  await page.evaluate(() => {
+    const { couchScene } = window as unknown as {
+      couchScene: { quests: { deeds: { add(...of: unknown[]): boolean; clear(): void } } };
+    };
+    const { deeds } = couchScene.quests;
+    // Without a quest nothing is kept for one.
+    deeds.clear = () => undefined;
+    const deed = { title: "A deed", text: "Why it matters.", next: "What comes next." };
+    deeds.add("step", deed, { level: 1, covered: false, busy: false });
+  });
+  await ready(page, "#deed");
+  await tap("#deed button");
+  await expect(page.locator("#deed")).toBeHidden();
+
+  // A line of a quest: one tap is one click, not two.
+  await page.evaluate(() => {
+    const quests = document.querySelector<HTMLElement>("#quests")!;
+    const line = document.createElement("button");
+    line.textContent = "A quest";
+    quests.replaceChildren(line);
+    quests.hidden = false;
+    quests.addEventListener("click", () => (quests.dataset["clicks"] += "+"));
+    quests.dataset["clicks"] = "";
+  });
+  await expect(page.locator("#quests button")).toBeVisible();
+  await tap("#quests button");
+  await expect(page.locator("#quests")).toHaveAttribute("data-clicks", "+");
+
+  await tap("#help-hint");
+  await ready(page, "#help");
+  await tap("#help .close");
+  await expect(page.locator("#help")).toBeHidden();
+  await thumbs.up(0);
+  // With one finger alone, where the browser makes a click too: open, and it stays open.
+  await page.locator("#help-hint").tap();
+  await page.waitForTimeout(500);
+  await expect(page.locator("#help")).toBeVisible();
+});
+
+test("a Cleric alone heals herself however the finger slides", async ({ page, context }) => {
+  test.skip(!chromium(), TWO);
+  await begin(page, "?class=cleric&healers=0");
+  const thumbs = await Fingers.on(page, context);
+  // In safety wounds close by themselves, faster than this test is.
+  await world(page, (w) => void setInterval(() => (w.heroes[0]!.health = 20), 5));
+  for (const nth of [1, 2]) {
+    const window = await middle(page, slot(nth));
+    await thumbs.down(1, window);
+    await thumbs.move(1, { x: window.x - 60, y: window.y });
+    await expect(page.locator("#aim-hint")).toHaveText(/^Let go to use it/);
+    await expect(page.locator("#fan")).toHaveAttribute("hidden");
+    await thumbs.up(1);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (i) =>
+            (window as unknown as { couchScene: Scene }).couchScene.world.heroes[0]!.skillCooldown[
+              i
+            ],
+          nth - 1,
+        ),
+      )
+      .toBeGreaterThan(0);
+  }
+});
+
+test("the attack goes on until its last finger is gone", async ({ page, context }) => {
+  test.skip(!chromium(), TWO);
+  await begin(page, "?class=ranger&healers=0");
+  const thumbs = await Fingers.on(page, context);
+  const { x, y } = await middle(page, "#attack");
+  await thumbs.down(1, { x: x - 15, y });
+  await thumbs.down(2, { x: x + 15, y });
+  await thumbs.up(1);
+  // Longer than a tap goes on.
+  await page.waitForTimeout(1500);
+  await expect(page.locator("#attack")).toHaveClass(/held/);
+  const shoots = (): Promise<number> => world(page, (w) => w.heroes[0]!.attackCooldown);
+  await world(page, (w) => void (w.heroes[0]!.attackCooldown = 0));
+  await expect.poll(shoots).toBeGreaterThan(0);
+  await thumbs.up(2);
+  await expect(page.locator("#attack")).not.toHaveClass(/held/);
+  await page.waitForTimeout(1500);
+  await world(page, (w) => void (w.heroes[0]!.attackCooldown = 0));
+  await page.waitForTimeout(1000);
+  expect(await shoots()).toBe(0);
+});
+
+test("a tap on the stairs counts only with the stick and the attack free", async ({
+  page,
+  context,
+}) => {
+  test.skip(!chromium(), TWO);
+  await begin(page, "?healers=0&floor=2");
+  const thumbs = await Fingers.on(page, context);
+  await world(page, (w) => {
+    setInterval(() => (w.enemies.length = 0), 5);
+    Object.assign(w.heroes[0]!, { x: w.room.exit.x + 70, y: w.room.exit.y + 70 });
+  });
+  await page.waitForTimeout(1000);
+  const from = await me(page);
+  const tap = async (): Promise<number> => {
+    const exit = await onPage(page, await world(page, ({ room }) => ({ ...room.exit })));
+    await thumbs.tap(5, exit);
+    await page.waitForTimeout(1500);
+    const now = await me(page);
+    return Math.hypot(now.x - from.x, now.y - from.y);
+  };
+  // A thumb at rest on the stick, then one on the attack, which has nobody to go to.
+  await thumbs.down(0, THUMB);
+  expect(await tap()).toBe(0);
+  await thumbs.up(0);
+  await thumbs.down(1, await middle(page, "#attack"));
+  expect(await tap()).toBe(0);
+  await thumbs.up(1);
+  expect(await tap()).toBeGreaterThan(5);
 });
 
 test("the button with words says what is near and does it", async ({ page }) => {

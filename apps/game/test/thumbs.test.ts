@@ -11,6 +11,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { TAP_TICKS } from "../src/input";
 import { STRIKE_AIM_TICKS, type Target } from "../src/mouse";
+import { MOST_HEALERS } from "../src/phoneChoice";
 import {
   Drag,
   LOW,
@@ -22,6 +23,7 @@ import {
   kindOf,
   nearestTarget,
   useNear,
+  useOf,
   type Sight,
   type Useful,
 } from "../src/thumbs";
@@ -149,6 +151,27 @@ describe("the attack button", () => {
     expect(inputs.at(-1)).toMatchObject({ aimX: 0, aimY: 1 });
   });
 
+  it("goes on until the last of several fingers is gone", () => {
+    const thumbs = new Thumbs();
+    const at = sight(Warrior, { fiends: [fiend(7, 30, 0)] });
+    const attacks = (): boolean => {
+      for (let t = 0; t < TAP_TICKS; t++) thumbs.sample(at);
+      return (thumbs.sample(at).buttons & Button.Attack) > 0;
+    };
+    thumbs.attack(true);
+    thumbs.attack(true);
+    thumbs.attack(false);
+    expect(attacks()).toBe(true);
+    thumbs.attack(false);
+    expect(attacks()).toBe(false);
+    // Taken away while held: the next finger is the first again.
+    thumbs.attack(true);
+    thumbs.clear();
+    thumbs.attack(true);
+    thumbs.attack(false);
+    expect(attacks()).toBe(false);
+  });
+
   it("strikes the air the way the hero looks when nobody is there", () => {
     const thumbs = new Thumbs();
     thumbs.attack(true);
@@ -200,6 +223,14 @@ describe("the skills", () => {
     // One for whoever comes later too.
     for (const heroClass of Object.keys(CLASSES))
       expect(kinds(Number(heroClass) as HeroClassValue)).toHaveLength(3);
+  });
+
+  it("for a friend are for oneself where there is none", () => {
+    expect([0, 1, 2].map((skill) => useOf(Cleric, skill, 0))).toEqual(["round", "round", "round"]);
+    expect([0, 1, 2].map((skill) => useOf(Cleric, skill, 1))).toEqual([
+      ...["friend", "friend", "round"],
+    ]);
+    expect(useOf(Ranger, 0, 0)).toBe("way");
   });
 
   it("aim by themselves when tapped, and by hand when slid", () => {
@@ -307,9 +338,11 @@ describe("the faces of the healers", () => {
     expect(faceOf({ ...healer, y: 500 + range + 1 }, HERO).healable).toBe(false);
   });
 
-  it.each([1, 2, 3, 4, 9])("fan out apart from each other, %i of them", (count) => {
+  const parties = Array.from({ length: MOST_HEALERS }, (_, i) => i + 1);
+  it.each(parties)("fan out apart from each other, %i of them", (count) => {
     for (const left of [false, true]) {
-      const ways = fanWays(count > 4 ? 4 : count, left);
+      const ways = fanWays(count, left);
+      expect(ways).toHaveLength(count);
       ways.forEach((way, i) => {
         expect(Math.hypot(way.x, way.y)).toBeCloseTo(1);
         expect(fanPick(way, ways)).toBe(i);

@@ -16,7 +16,7 @@ import {
   USE_WORDS,
   fanPick,
   fanWays,
-  kindOf,
+  useOf,
   type Face,
   type UseKind,
 } from "./thumbs";
@@ -71,6 +71,8 @@ export interface Aiming {
 
 /** What a finger does until it goes up; `up`'s `lost`: it was taken away, by a call for example. */
 interface Finger {
+  /** The button it is on. */
+  on?: HTMLElement;
   move?: (at: Point) => void;
   up: (at: Point, lost: boolean, time: number) => void;
 }
@@ -201,6 +203,23 @@ export class ThumbView {
     this.stickFinger = this.drag = undefined;
     this.thumbs.clear();
     for (const held of document.querySelectorAll(".held")) held.classList.remove("held");
+    // At once: while a menu is open or the page is away, nothing is drawn that would do it.
+    this.showAim(false);
+    this.drawStick();
+  }
+
+  /** The rest of the controls steps back while a skill is aimed. */
+  private showAim(shown: boolean): void {
+    this.panel.classList.toggle("aiming", shown);
+    document.body.classList.toggle("aims", shown);
+    hide(this.hint, !shown);
+    if (shown) return;
+    for (const part of [this.fan, this.pull]) hide(part, true);
+    for (const window of this.windows) window.classList.remove("back");
+  }
+
+  private kind(heroClass: HeroClassValue, skill: number): ReturnType<typeof useOf> {
+    return useOf(heroClass, skill, this.state.faces.length);
   }
 
   /** The skill that is being aimed, once the finger has been there for a moment. */
@@ -209,7 +228,7 @@ export class ThumbView {
     if (!drag || state.heroClass === undefined || drag.finger.phase === "back") return undefined;
     const { skill, finger } = drag;
     if (finger.phase === "held" && performance.now() - drag.since < HOLD_MS) return undefined;
-    const kind = kindOf(state.heroClass, skill);
+    const kind = this.kind(state.heroClass, skill);
     if (finger.phase === "aimed" && kind === "way") return { skill, way: finger.way };
     const friend = kind === "friend" ? this.chosen(finger) : undefined;
     return { skill, ...(friend?.healable ? { friend: friend.slot } : {}) };
@@ -230,8 +249,10 @@ export class ThumbView {
       knock();
       this.hold(event, {
         ...finger,
+        on: button,
         up: (at, lost, time) => {
-          button.classList.remove("held");
+          const others = [...this.fingers.values()].some(({ on }) => on === button);
+          if (!others) button.classList.remove("held");
           finger.up(at, lost, time);
         },
       });
@@ -260,7 +281,11 @@ export class ThumbView {
     if (this.state.heroClass === undefined || !(target as Element).matches?.("canvas, #game, body"))
       return;
     const at = { x, y };
-    let still = true;
+    // With the stick or the attack held it is a thumb that slipped, not a wish to go to a door.
+    const busy = (): boolean =>
+      this.thumbs.attacking ||
+      (this.stickFinger !== undefined && this.stickFinger !== event.pointerId);
+    let still = !busy();
     const walks = this.stickFinger === undefined && x < window.innerWidth / 2 !== this.left;
     if (walks) {
       this.stickFinger = event.pointerId;
@@ -272,12 +297,13 @@ export class ThumbView {
         if (walks) this.thumbs.stick.move(to);
       },
       up: (_, lost, time) => {
+        const alone = !busy();
         if (walks) {
           this.stickFinger = undefined;
           this.thumbs.stick.release();
         }
         // By when the finger moved, not by when a slow frame let this run.
-        if (still && !lost && time - timeStamp < TAP_MS) this.on.tap(at);
+        if (still && alone && !lost && time - timeStamp < TAP_MS) this.on.tap(at);
       },
     });
   }
@@ -295,7 +321,7 @@ export class ThumbView {
         if (this.drag?.finger === finger) this.drag = undefined;
         const { heroClass } = this.state;
         if (lost || finger.phase === "back" || heroClass === undefined) return;
-        const kind = kindOf(heroClass, skill);
+        const kind = this.kind(heroClass, skill);
         if (finger.phase === "held" || kind === "round") this.thumbs.use(skill);
         else if (kind === "way") this.thumbs.use(skill, { way: finger.way });
         else {
@@ -352,13 +378,13 @@ export class ThumbView {
 
   private drawAim(heroClass: HeroClassValue): void {
     const { drag, aiming } = this;
-    const kind = drag && kindOf(heroClass, drag.skill);
+    const kind = drag && this.kind(heroClass, drag.skill);
     const back = drag?.finger.phase === "back";
     const shown = aiming !== undefined || back;
-    this.panel.classList.toggle("aiming", shown);
-    document.body.classList.toggle("aims", shown);
+    this.showAim(shown);
+    if (!shown) return;
     this.windows.forEach((window, i) => window.classList.toggle("back", back && i === drag?.skill));
-    const pulls = shown && drag?.finger.phase === "aimed";
+    const pulls = drag?.finger.phase === "aimed";
     hide(this.pull, !pulls);
     if (pulls) {
       const from = middleOf(this.windows[drag.skill]!);
@@ -377,9 +403,8 @@ export class ThumbView {
           : kind === "way"
             ? "Slide to aim, or let go"
             : "Let go to use it";
-    write(this.hint, shown ? words : "");
-    hide(this.hint, !shown);
-    const fans = shown && kind === "friend";
+    write(this.hint, words);
+    const fans = kind === "friend";
     hide(this.fan, !fans);
     if (!fans) return;
     const { faces } = this.state;

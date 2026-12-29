@@ -4,6 +4,7 @@
  */
 import { HeroClass } from "@couch-crawl/protocol";
 import { guardFreshPanels } from "./freshPanels";
+import { pressAtOnce } from "./pressAtOnce";
 import { LOOKS } from "./hudState";
 import { couldNotStart, loading, watchTheStart } from "./loadingScreen";
 import { OPENING } from "./loadingWords";
@@ -87,6 +88,7 @@ export function startForFingers(before: () => Promise<void>, able: boolean): voi
   document.addEventListener("gesturestart", (event) => event.preventDefault());
   document.addEventListener("contextmenu", (event) => event.preventDefault());
   guardFreshPanels();
+  pressAtOnce();
 
   if (able) showStart(before);
 }

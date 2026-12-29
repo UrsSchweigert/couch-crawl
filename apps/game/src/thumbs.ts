@@ -159,6 +159,16 @@ export function kindOf(heroClass: HeroClassValue, skill: number): "way" | "frien
   return cos > -1 ? "way" : "round";
 }
 
+/** The same, where nobody is there to choose: then a skill for a friend is for oneself. */
+export function useOf(
+  heroClass: HeroClassValue,
+  skill: number,
+  friends: number,
+): ReturnType<typeof kindOf> {
+  const kind = kindOf(heroClass, skill);
+  return kind === "friend" && friends === 0 ? "round" : kind;
+}
+
 export const SKILL_BUTTONS = [Button.Skill1, Button.Skill2, Button.Skill3] as const;
 
 /** The input of the thumbs, once per simulation tick. */
@@ -166,7 +176,8 @@ export class Thumbs {
   readonly stick = new Stick();
   /** Whom the attack under way is for. */
   target: number | undefined;
-  private attacking = false;
+  /** The fingers on the attack: it goes on until the last is gone. */
+  private attackers = 0;
   /** A tap on the attack still has to reach the simulation, and keeps its aim until it strikes. */
   private owed = 0;
   private aiming = 0;
@@ -174,12 +185,17 @@ export class Thumbs {
   private readonly taps = new Map<number, number>();
   private cast: { skill: number; ticks: number; way?: Point; friend?: number } | undefined;
 
+  /** One finger more on the attack, or one less. */
   attack(down: boolean): void {
     if (down) {
       this.owed = TAP_TICKS;
       this.aiming = STRIKE_AIM_TICKS;
     }
-    this.attacking = down;
+    this.attackers = Math.max(this.attackers + (down ? 1 : -1), 0);
+  }
+
+  get attacking(): boolean {
+    return this.attackers > 0;
   }
 
   /** Potion, dodge or use: at once. */
@@ -205,7 +221,7 @@ export class Thumbs {
   /** The thumbs are taken away: a menu, a call, or the hero is down. */
   clear(): void {
     this.stick.release();
-    this.attacking = false;
+    this.attackers = 0;
     this.owed = this.aiming = 0;
     this.taps.clear();
     this.cast = this.target = undefined;
@@ -365,7 +381,7 @@ export function faceOf(
 }
 
 /** Degrees between two faces that fan out from the Mend, and the middle of the fan. */
-const FAN = { between: 42, middle: 100, most: 4 };
+const FAN = { between: 42, middle: 100 };
 
 /**
  * The way to each of `count` faces round the window of the Mend, on the screen, with a length of 1.
@@ -373,7 +389,7 @@ const FAN = { between: 42, middle: 100, most: 4 };
  */
 export function fanWays(count: number, left: boolean): Point[] {
   return Array.from({ length: count }, (_, i) => {
-    const degrees = FAN.middle + (Math.min(count, FAN.most) - 1) * (FAN.between / 2);
+    const degrees = FAN.middle + (count - 1) * (FAN.between / 2);
     const angle = ((degrees - i * FAN.between) * Math.PI) / 180;
     return { x: Math.cos(angle) * (left ? -1 : 1), y: -Math.sin(angle) };
   });

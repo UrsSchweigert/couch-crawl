@@ -75,9 +75,12 @@ Decided: "A is good". From the drawn proposal; the controls are built (S1-06), i
 - The stick has one speed. A thumb that goes further than the ring takes it along. A tap on the floor or on a fiend does nothing.
 - An attack is for the nearest fiend within 60 degrees of the stick, else the nearest all round, and stays with it until another is clearly nearer; a barrel only when no fiend is in reach. A Warrior who stands still steps up to a fiend just out of reach. A gold ring marks who it is for.
 - Abilities work when the finger goes up; dodge, potion, use and attack when it comes down. A call, a menu or falling lets go of everything.
+- A browser makes a click of the first finger only. So the pause, a line of the story, a deed and a quest's line take the press itself (`pressAtOnce.ts`), and work while the stick is held.
+- The attack goes on until the last finger on it is gone. While it or the stick is held, a tap on the room does nothing: it would take the hero to a door by mistake.
+- With no healers a Cleric's Mend and Healing Circle are for herself, and there is nothing to choose.
 - An ability all round the hero shows its reach while it is held, and has nothing to aim.
 - The pause is still the help panel (S1-08 gives it its look): options first, and on the left the floor, quests, gold and gear, which are not on the screen during play.
-- Tests: `apps/game/test/thumbs.test.ts`, and `e2e/playphone.spec.ts` with several fingers at once: each class clears a pack of floor 1, and no two controls overlap at 667x375, 844x390, 956x440 and 1180x820, with notch, for either hand.
+- Tests: `apps/game/test/thumbs.test.ts`, and `e2e/playphone.spec.ts` with several fingers at once: each class alone beats a pack of floor 1 (up to 8 fiends, the hero's health kept up by the test), what is held ends with a call, a menu or a fall, and no two controls overlap at 667x375, 844x390, 956x440 and 1180x820, with notch, for either hand.
 - Not built yet: the map in large, "Skip" by a tap on the boss's name, a sound of its own for the buttons, all settings but left-handed, game controllers. An iPhone gives web pages no vibration; the app needs a small plug-in for it.
 
 ### Rules
