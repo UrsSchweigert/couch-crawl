@@ -27,4 +27,4 @@ No game, studio or artist is named in any prompt. 16 calls, about 2.83 USD (`ops
 
 ## The website's copies
 
-`apps/site/img/key-*`, scaled down with Pillow (Lanczos, WebP, method 6); the number in the name is the width. Group: 1200 at quality 76 and 2000 at 72. Each hero: 480 at 78 and 800 at 76. Where they stand and why: `apps/site/README.md`, "Paintings".
+`apps/site/img/key-*`, scaled down with Pillow (Lanczos, WebP, method 6); the number in the name is the width. Group: 720 at quality 78 and 1200 at 76. Each hero: 480 at 78 and 800 at 76. Where they stand and why: `apps/site/README.md`, "Paintings".

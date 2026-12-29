@@ -129,23 +129,6 @@
         </ul>
       </div>
 
-      <!-- Painted, not from the game: the caption says so. -->
-      <figure class="band">
-        <img
-          src="../img/key-group-1200.webp"
-          srcset="../img/key-group-1200.webp 1200w, ../img/key-group-2000.webp 2000w"
-          sizes="(max-width: 800px) 100vw, min(100vw, 64rem, 108svh)"
-          width="1200"
-          height="802"
-          loading="lazy"
-          alt="Die drei Klassen Seite an Seite, gemalt: ein brüllender Warrior mit erhobenem Schwert und rundem Schild, hinter ihm ein Cleric, dessen Stab hell leuchtet, und ein kniender Ranger mit gespanntem Bogen"
-        />
-        <figcaption class="wrap">
-          Ein Gemälde der drei Klassen: Warrior, Cleric und Ranger. Der Film darunter zeigt das
-          Spiel selbst.
-        </figcaption>
-      </figure>
-
       <section id="watch" class="watch">
         <div class="wrap">
           <h2>Was würden wir da eigentlich tun?</h2>
@@ -399,6 +382,9 @@
                   von hinten.
                 </figcaption>
               </figure>
+              <p class="aside">
+                Die Fenster zeigen Gemälde. Die kleinen Figuren sind die aus dem Spiel.
+              </p>
               <ul class="roles" role="list">
                 <li>
                   <div class="niche">
@@ -406,7 +392,7 @@
                       class="painted"
                       src="../img/key-warrior-480.webp"
                       srcset="../img/key-warrior-480.webp 480w, ../img/key-warrior-800.webp 800w"
-                      sizes="(max-width: 560px) 45vw, min(30vw, 24rem)"
+                      sizes="(max-width: 560px) calc(45vw - 28px), min(30vw, 24rem)"
                       width="480"
                       height="720"
                       loading="lazy"
@@ -430,11 +416,11 @@
                       class="painted"
                       src="../img/key-cleric-480.webp"
                       srcset="../img/key-cleric-480.webp 480w, ../img/key-cleric-800.webp 800w"
-                      sizes="(max-width: 560px) 45vw, min(30vw, 24rem)"
+                      sizes="(max-width: 560px) calc(45vw - 28px), min(30vw, 24rem)"
                       width="480"
                       height="720"
                       loading="lazy"
-                      alt="Gemalt: Der Cleric streckt einen Stab mit leuchtendem Kristall ins Dunkel und schützt, wer dahinter steht"
+                      alt="Gemalt: Der Cleric streckt einen Stab mit leuchtendem Kristall ins Dunkel und hält die andere Hand schützend nach hinten"
                     />
                   </div>
                   <h4>Cleric <span>der Heiler</span></h4>
@@ -454,7 +440,7 @@
                       class="painted"
                       src="../img/key-ranger-480.webp"
                       srcset="../img/key-ranger-480.webp 480w, ../img/key-ranger-800.webp 800w"
-                      sizes="(max-width: 560px) 45vw, min(30vw, 24rem)"
+                      sizes="(max-width: 560px) calc(45vw - 28px), min(30vw, 24rem)"
                       width="480"
                       height="720"
                       loading="lazy"
@@ -473,9 +459,6 @@
                   />
                 </li>
               </ul>
-              <p class="aside">
-                Die Fenster zeigen Gemälde. Die kleinen Figuren sind die aus dem Spiel.
-              </p>
             </div>
           </li>
 
@@ -583,14 +566,18 @@
             </div>
           </div>
           <div class="closer">
-            <img
-              class="party"
-              src="../img/party.webp"
-              width="1040"
-              height="800"
-              loading="lazy"
-              alt="Zehn Helden aller drei Klassen, auf Steinstufen aufgereiht wie für ein Teamfoto, und ein kleines Biest drängt sich mit ins Bild"
-            />
+            <figure>
+              <img
+                src="../img/key-group-720.webp"
+                srcset="../img/key-group-720.webp 720w, ../img/key-group-1200.webp 1200w"
+                sizes="(max-width: 800px) calc(100vw - 2.5rem), min(50vw - 3.25rem, 37rem)"
+                width="720"
+                height="481"
+                loading="lazy"
+                alt="Die drei Klassen Seite an Seite, gemalt: ein brüllender Warrior mit erhobenem Schwert und rundem Schild, hinter ihm ein Cleric, dessen Stab hell leuchtet, und ein kniender Ranger mit gespanntem Bogen"
+              />
+              <figcaption>Ein Gemälde der drei Klassen: Warrior, Cleric und Ranger.</figcaption>
+            </figure>
             <div>
               <h3>Der Jobtitel zählt dort unten wenig</h3>
               <p>
@@ -1413,13 +1400,13 @@
           <p>Zu den Bildern:</p>
           <ul class="points" role="list">
             <li>
-              <b>Aufgenommen aus dem laufenden Spiel:</b> das erste Bild, die Bilder und Orte der
-              fünf Schritte und das Video, zusammengeschnitten aus mehreren Durchgängen.
+              <b>Aufgenommen aus dem laufenden Spiel:</b> das erste Bild, die Screenshots und Orte
+              der fünf Schritte und das Video, zusammengeschnitten aus mehreren Durchgängen.
             </li>
             <li><b>Darin:</b> Helden, gespielt von unseren Test-Bots, mit erfundenen Namen.</li>
             <li>
-              <b>Mit den eigenen Figuren des Spiels gerendert:</b> die einzelnen Helden, das
-              Teamfoto und das große Bild des Königs.
+              <b>Mit den eigenen Figuren des Spiels gerendert:</b> die kleinen einzelnen Helden und
+              das große Bild des Königs.
             </li>
           </ul>
         </div>

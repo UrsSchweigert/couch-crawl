@@ -431,24 +431,6 @@ source {
   font: 600 1.9rem / 1.15 var(--font-display);
   font-variant-numeric: lining-nums;
 }
-/* The painting of the three: its dark edges run out into the page. */
-.band {
-  overflow: clip;
-  padding-bottom: var(--space-2);
-  background: linear-gradient(var(--ink) 70%, var(--moss));
-}
-.band img {
-  width: min(100%, 64rem, 108svh);
-  margin-inline: auto;
-  mask:
-    linear-gradient(#000 86%, transparent),
-    linear-gradient(90deg, transparent, #000 12% 88%, transparent);
-  mask-composite: intersect;
-}
-.band figcaption {
-  max-width: none;
-  margin-top: 0;
-}
 .watch {
   padding-top: var(--space-5);
   background: var(--moss);
@@ -1038,9 +1020,9 @@ h4 {
 .closer p + p {
   margin-top: var(--space-2);
 }
-.party {
+.closer figure img {
   width: 100%;
-  mask: linear-gradient(#000 70%, transparent);
+  mask: linear-gradient(#000 88%, transparent);
 }
 video {
   display: block;

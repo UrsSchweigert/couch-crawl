@@ -304,10 +304,10 @@ describe("the paintings of the heroes", () => {
 
   it.each(homes)("are the three together and each alone on %s", (page) => {
     expect(paintings(page).map((tag) => attribute(tag, "src").match(/key-(\w+)-/)![1])).toEqual([
-      "group",
       "warrior",
       "cleric",
       "ranger",
+      "group",
     ]);
   });
 
@@ -332,13 +332,24 @@ describe("the paintings of the heroes", () => {
   });
 
   it.each([
-    ["index.html", /^Painted: |, painted: /, "The film below shows the game itself."],
-    ["de/index.html", /^Gemalt: |, gemalt: /, "Der Film darunter zeigt das Spiel selbst."],
-  ])("are called paintings, not pictures of the game, on %s", (page, painted, film) => {
+    [
+      "index.html",
+      /^Painted: |, painted: /,
+      "A painting of the three classes: Warrior, Cleric and Ranger.",
+    ],
+    [
+      "de/index.html",
+      /^Gemalt: |, gemalt: /,
+      "Ein Gemälde der drei Klassen: Warrior, Cleric und Ranger.",
+    ],
+  ])("are called paintings, not pictures of the game, on %s", (page, painted, caption) => {
     for (const tag of paintings(page))
       expect(attribute(tag, "alt").replace(/\s+/g, " ")).toMatch(painted);
     const text = words(page);
-    expect(text).toContain(film);
+    // Under the group, where the team photo of game figures was (the owner, 2026-12-29).
+    const closer = read(page).match(/<div class="closer">\s*(<figure>[\s\S]*?<\/figure>)/)![1]!;
+    expect(closer).toContain("key-group");
+    expect(closer).toContain(`<figcaption>${caption}</figcaption>`);
     expect(text).toMatch(
       page === "index.html"
         ? /The windows show paintings\. The small figures are those of the game\./
@@ -356,8 +367,15 @@ describe("the paintings of the heroes", () => {
       ...["step-fight", "step-boss", "hero-warrior", "hero-cleric", "hero-ranger"],
     ])
       expect(html).toContain(file.includes("/") ? file : `/img/${file}.webp"`);
-    // The first screen shows the game: the paintings come after it.
-    expect(html.indexOf("key-group")).toBeGreaterThan(html.indexOf('class="sill"'));
+    // The first screen and the film show the game: every painting comes after them.
+    const film = html.indexOf("video/montage.mp4");
+    expect(film).toBeGreaterThan(html.indexOf('class="sill"'));
+    expect(html.indexOf('class="sill"')).toBeGreaterThan(-1);
+    expect(html.indexOf("/key-")).toBeGreaterThan(film);
+    // What is painted is said before the three are seen.
+    const line = html.search(/The windows show paintings|Die Fenster zeigen Gemälde/);
+    expect(line).toBeGreaterThan(-1);
+    expect(html.indexOf("key-warrior")).toBeGreaterThan(line);
   });
 });
 
