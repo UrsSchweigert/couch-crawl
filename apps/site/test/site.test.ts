@@ -204,6 +204,22 @@ describe("the website", () => {
   });
 });
 
+describe("what search engines are told", () => {
+  it("lists every public page in the sitemap, and robots.txt names it", () => {
+    const listed = all(read("sitemap.xml"), /<loc>([^<]+)<\/loc>/g);
+    const own = pages.map((page) => read(page).match(/<link rel="canonical" href="([^"]+)"/)![1]!);
+    expect(listed.sort()).toEqual(own.sort());
+    const robots = read("robots.txt");
+    expect(robots).toContain("Sitemap: https://wickwardens.com/sitemap.xml");
+    // A page that may not be fetched cannot say that it is not to be listed.
+    expect(robots).not.toMatch(/^Disallow: *\S/m);
+  });
+
+  it.each(["index", "account", "operator", "overview"])("not to list admin/%s.html", (page) => {
+    expect(read(`../admin/${page}.html`)).toContain('<meta name="robots" content="noindex" />');
+  });
+});
+
 describe("a link pasted into a chat", () => {
   const SHARED = "https://wickwardens.com/img/share.jpg";
   const attribute = (tag: string, name: string): string | undefined =>
