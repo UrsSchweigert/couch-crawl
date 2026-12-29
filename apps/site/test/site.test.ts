@@ -27,6 +27,9 @@ const ELSEWHERE = /^(https:|data:|admin\/|play\/)/;
 /** A link of a page as seen from the root. A folder is answered by its index page. */
 const fromRoot = (page: string, link: string): string =>
   /^https:|^data:/.test(link) ? link : normalize(join(page, "..", link));
+/** The files an attribute names: a srcset may name several, each with its width. */
+const named = (attribute: string, value: string): string[] =>
+  attribute === "srcset" ? value.split(",").map((one) => one.trim().split(/\s+/)[0]!) : [value];
 
 /**
  * What the owner has approved (docs/decisions.md, 2026-12-26), word for word; without the flat-rate
@@ -168,7 +171,10 @@ describe("the website", () => {
 
   it.each(pages)("%s points only to what is there", (page) => {
     const html = read(page);
-    for (const link of all(html, /(?:href|src|srcset|poster)="([^"]+)"/g)) {
+    const links = [...html.matchAll(/\b(href|src|srcset|poster)="([^"]+)"/g)].flatMap(
+      ([, attribute, value]) => named(attribute!, value!),
+    );
+    for (const link of links) {
       const [path = "", anchor] = link.split("#");
       const seen = path ? fromRoot(page, path) : page;
       if (ELSEWHERE.test(seen)) continue;
@@ -278,6 +284,81 @@ describe("the first screen on a slow phone", () => {
       expect(all(read(page), /(<source\b)/g), page).toHaveLength(4);
     for (const page of ["story.html", "de/story.html"])
       expect(all(read(page), /(<source\b)/g), page).toHaveLength(1);
+  });
+});
+
+/** AI-made key art (docs/art/keyart): the owner wants it on the website, 2026-12-29. */
+describe("the paintings of the heroes", () => {
+  const homes = ["index.html", "de/index.html"];
+  const images = (page: string): string[] => read(page).match(/<img\b[^>]*>/g) ?? [];
+  const paintings = (page: string): string[] =>
+    images(page).filter((tag) => /\/key-\w+-\d+\.webp/.test(tag));
+  const attribute = (tag: string, name: string): string =>
+    tag.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1] ?? "";
+  /** Width and height of a lossy WebP, from its first frame. */
+  const size = (file: string): [number, number] => {
+    const bytes = readFileSync(join(SITE, file));
+    expect(bytes.toString("latin1", 12, 16), file).toBe("VP8 ");
+    return [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
+  };
+
+  it.each(homes)("are the three together and each alone on %s", (page) => {
+    expect(paintings(page).map((tag) => attribute(tag, "src").match(/key-(\w+)-/)![1])).toEqual([
+      "group",
+      "warrior",
+      "cleric",
+      "ranger",
+    ]);
+  });
+
+  it.each(homes)("load late, small, and without a jump on %s", (page) => {
+    for (const tag of paintings(page)) {
+      expect(attribute(tag, "loading"), tag).toBe("lazy");
+      expect(attribute(tag, "sizes"), tag).not.toBe("");
+      const files = attribute(tag, "srcset").split(",");
+      expect(files, tag).toHaveLength(2);
+      for (const one of files) {
+        const [link = "", said] = one.trim().split(/\s+/);
+        const file = fromRoot(page, link);
+        const [width, height] = size(file);
+        expect(said).toBe(`${width}w`);
+        // The room kept free has the shape of every file.
+        const ratio = Number(attribute(tag, "width")) / Number(attribute(tag, "height"));
+        expect(Math.abs(width / height - ratio)).toBeLessThan(0.005);
+        // Width times height times one eighth of a byte: more would be a file that was not made smaller.
+        expect(readFileSync(join(SITE, file)).length, file).toBeLessThan((width * height) / 8);
+      }
+    }
+  });
+
+  it.each([
+    ["index.html", /^Painted: |, painted: /, "The film below shows the game itself."],
+    ["de/index.html", /^Gemalt: |, gemalt: /, "Der Film darunter zeigt das Spiel selbst."],
+  ])("are called paintings, not pictures of the game, on %s", (page, painted, film) => {
+    for (const tag of paintings(page))
+      expect(attribute(tag, "alt").replace(/\s+/g, " ")).toMatch(painted);
+    const text = words(page);
+    expect(text).toContain(film);
+    expect(text).toMatch(
+      page === "index.html"
+        ? /The windows show paintings\. The small figures are those of the game\./
+        : /Die Fenster zeigen Gemälde\. Die kleinen Figuren sind die aus dem Spiel\./,
+    );
+    expect(text).toMatch(
+      /Painted with AI, not pictures of the game:|Mit KI gemalt, keine Bilder aus dem Spiel:/,
+    );
+  });
+
+  it.each(homes)("stand beside the pictures of the game, not in their place, on %s", (page) => {
+    const html = read(page);
+    for (const file of [
+      "video/montage.mp4",
+      ...["hero", "step-explore", "step-quest-cage", "step-quest-winch", "step-puzzle"],
+      ...["step-fight", "step-boss", "hero-warrior", "hero-cleric", "hero-ranger"],
+    ])
+      expect(html).toContain(file.includes("/") ? file : `/img/${file}.webp"`);
+    // The first screen shows the game: the paintings come after it.
+    expect(html.indexOf("key-group")).toBeGreaterThan(html.indexOf('class="sill"'));
   });
 });
 
@@ -424,7 +505,11 @@ describe.each(german)("%s says what the English page says", (page) => {
           .filter(([, key]) => !["alt", "aria-label", "content", "lang", "hreflang"].includes(key!))
           .map(([, key, value]) =>
             ["href", "src", "srcset", "poster"].includes(key!)
-              ? `${key}=${fromRoot(file, value!).replace(german.includes(file) ? /^de\// : /^\.\//, "")}`
+              ? `${key}=${named(key!, value!)
+                  .map((link) =>
+                    fromRoot(file, link).replace(german.includes(file) ? /^de\// : /^\.\//, ""),
+                  )
+                  .join(" ")} ${value!.match(/\s\d+w\b/g) ?? ""}`
               : `${key}=${value!.replace(/\s+/g, " ")}`,
           );
         return [

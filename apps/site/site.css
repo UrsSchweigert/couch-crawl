@@ -431,6 +431,24 @@ source {
   font: 600 1.9rem / 1.15 var(--font-display);
   font-variant-numeric: lining-nums;
 }
+/* The painting of the three: its dark edges run out into the page. */
+.band {
+  overflow: clip;
+  padding-bottom: var(--space-2);
+  background: linear-gradient(var(--ink) 70%, var(--moss));
+}
+.band img {
+  width: min(100%, 64rem, 108svh);
+  margin-inline: auto;
+  mask:
+    linear-gradient(#000 86%, transparent),
+    linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+  mask-composite: intersect;
+}
+.band figcaption {
+  max-width: none;
+  margin-top: 0;
+}
 .watch {
   padding-top: var(--space-5);
   background: var(--moss);
@@ -836,52 +854,61 @@ h4 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0 var(--space-5);
 }
-/* Each stands in front of a window in the colour of the class. */
-.niche {
-  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='none'%3E%3Cpath d='M0 140V52C2 30 26 12 50 0C74 12 98 30 100 52V140Z'/%3E%3C/svg%3E")
-    center / 100% 100% no-repeat;
-  position: relative;
+/* A window with the painting; beside the words stands the figure of the game. */
+.roles li {
   display: grid;
-  justify-items: center;
-  height: 30rem;
+  grid-template: "window window" auto "name figure" auto "text figure" 1fr / minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
 }
-.niche::before,
-.niche::after {
+.niche {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 168' preserveAspectRatio='none'%3E%3Cpath d='M0 168V36C2 20 26 9 50 0C74 9 98 20 100 36V168Z'/%3E%3C/svg%3E");
+  grid-area: window;
+  position: relative;
+  aspect-ratio: 100 / 168;
+  background: linear-gradient(#f0cd84, #a87a36);
+  mask: var(--shape) center / 100% 100% no-repeat;
+}
+.niche::before {
   content: "";
   position: absolute;
-  inset: 0 0 1.5rem;
-  background: linear-gradient(#f0cd84, #a87a36);
-  mask: var(--shape);
+  inset: 5px;
+  background: linear-gradient(var(--pane), var(--ink) 40%);
+  mask: var(--shape) center / 100% 100% no-repeat;
 }
-.niche::after {
-  inset: 5px 5px calc(1.5rem + 5px);
-  background:
-    radial-gradient(60% 45% at 50% 42%, rgb(255 236 190 / 0.4), transparent),
-    linear-gradient(transparent 40%, rgb(12 10 13 / 0.75)),
-    repeating-linear-gradient(60deg, rgb(12 10 13 / 0.55) 0 2px, transparent 2px 3.5rem),
-    repeating-linear-gradient(-60deg, rgb(12 10 13 / 0.55) 0 2px, transparent 2px 3.5rem),
-    var(--pane);
+/* A seventh less tall than the window, so that the arch cuts off no blade and no staff. */
+.painted {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  width: calc(100% - 10px);
+  mask:
+    var(--shape) bottom / 100% 114% no-repeat,
+    linear-gradient(transparent, #000 7%);
+  mask-composite: intersect;
 }
 .roles li:nth-child(1) {
-  --pane: #7d1d2c;
+  --pane: #4a2a12;
 }
 .roles li:nth-child(2) {
-  --pane: #8a5a12;
+  --pane: #3a1f10;
 }
 .roles li:nth-child(3) {
-  --pane: #1d5a3c;
+  --pane: #4a2c0c;
 }
-.niche img {
-  position: relative;
-  z-index: 1;
-  align-self: end;
+.figure {
+  grid-area: figure;
   width: auto;
-  height: 27.5rem;
-  filter: drop-shadow(0 0.6rem 0.8rem rgb(12 10 13 / 0.7));
+  height: 11rem;
+  margin-top: var(--space-2);
+  filter: drop-shadow(0 0.4rem 0.5rem rgb(12 10 13 / 0.7));
 }
 .roles h4 {
+  grid-area: name;
   margin-block: var(--space-2) var(--space-1);
   font-size: 2.3rem;
+}
+.roles p {
+  grid-area: text;
 }
 .roles span {
   display: block;
@@ -1346,6 +1373,12 @@ footer h2 {
   font-weight: 700;
 }
 
+/* Narrower windows: the figure below the words. */
+@media (min-width: 561px) and (max-width: 1000px) {
+  .roles li {
+    grid-template: "window" auto "name" auto "text" 1fr "figure" auto / minmax(0, 1fr);
+  }
+}
 /* The room in the plan is too small for the words: they go below the plan, at its edge. */
 @media (min-width: 801px) and (max-width: 1100px) {
   .explore figcaption {
@@ -1518,38 +1551,21 @@ footer h2 {
   .calls {
     gap: var(--space-2);
   }
-  /* Each class beside its figure. */
+  /* Each class beside its window. */
   .roles {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
+    gap: var(--space-3);
   }
   .roles li {
-    display: grid;
-    grid-template: "figure name" auto "figure text" 1fr / 8rem minmax(0, 1fr);
-    column-gap: var(--space-2);
-  }
-  .roles li + li {
-    margin-top: var(--space-2);
-  }
-  .niche {
-    grid-area: figure;
-    height: 13.5rem;
-  }
-  .niche::before {
-    bottom: 0.75rem;
-  }
-  .niche::after {
-    inset: 3px 3px calc(0.75rem + 3px);
-  }
-  .niche img {
-    height: 12.5rem;
+    grid-template: "window name" auto "window text" auto "window figure" 1fr / 45% minmax(0, 1fr);
   }
   .roles h4 {
-    grid-area: name;
-    margin-top: var(--space-4);
+    margin-top: var(--space-1);
+    font-size: 2rem;
   }
-  .roles p {
-    grid-area: text;
+  .figure {
+    align-self: end;
+    height: 7rem;
   }
   .names {
     font-size: 2rem;
