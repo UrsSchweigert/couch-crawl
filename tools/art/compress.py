@@ -4,12 +4,15 @@ all of them are there (apps/game/vite.config.ts). Not committed: scripts/solo.co
 to AWS make them. Needs `pip install etcpak pillow`.
 
 - bc7: for computers.
-- etc2: at half the size, for the phone page (docs/specs/phone.md). Phones know no BC7.
+- etc2: at half the size, for the phone page (docs/specs/phone.md) and the app for gamers (apps/solo).
+  Phones know no BC7.
 
-    python3 tools/art/compress.py
+    python3 tools/art/compress.py         both
+    python3 tools/art/compress.py etc2    one of them
 """
 
 import struct
+import sys
 from pathlib import Path
 
 import etcpak
@@ -70,7 +73,7 @@ def compress_all(kind):
 
 
 def main():
-    for kind in KINDS:
+    for kind in sys.argv[1:] or KINDS:
         compress_all(kind)
 
 

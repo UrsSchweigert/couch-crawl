@@ -25,7 +25,7 @@ Decided: future levels, campaigns, characters and the like are usable in both pr
 | Pictures, films, music, sounds | `apps/game/public/assets` | All files are copied but those named in `apps/solo/files.ts`, which only a session needs |
 | Smaller pictures for phones | made from the pictures by `tools/art/compress.py` | For every page there is; a build for a phone fails if one is missing |
 
-`apps/solo/test/content.test.ts` fails if the app lacks something that the shared game has: a class, a floor, a fiend or boss, a boon, a quest, a page of pictures, a sound. What a new class still needs by hand is said by the type check: a line of words for the start screen.
+`apps/solo/test/content.test.ts` fails if the app lacks something that the shared game has: a class, a floor, a fiend or boss, a film, a quest, a shrine, a page of pictures, a sound. `apps/solo/test/page.test.ts` fails if the game's page gets a part that is neither in the app's page nor named as one of a session. What a new class still needs by hand is said by the type check: a line of words for the start screen.
 
 New content must therefore work with one player and healers as well as with ten, and be playable with a finger. What the purchase covers is said by floor (task S1-13), so that new floors need no decision in the code each time; whether later campaigns are part of the 6.99 EUR is for the owner to say before the first one is made.
 
@@ -35,6 +35,10 @@ New content must therefore work with one player and healers as well as with ten,
 - `SOLO_APP` (`apps/game/src/soloApp.ts`) is a constant: `false` in the game, `true` in the app, whose build puts another file in its place. What stands behind it is cut out of the build, in either direction.
 - What belongs to sessions is not hidden but not there: `apps/solo/swaps.ts` names the modules that are replaced by empty ones (`apps/solo/src/instead/`). The build fails if one of them is not asked for any more, so that a renamed module cannot slip through. The types of the empty ones follow the real ones.
 - `apps/solo/test/build.test.ts` builds the app and searches what comes out for server addresses, ways to connect, and the words of sessions, voice, chat, accounts and the team lead.
+- The app is about 151 MB: 79 MB of compressed pictures, 51 MB of originals for a device that does not take the compressed ones, 19 MB of film and sound. Whether the originals can go is decided with S1-10.
+- `ios/` is the project for Xcode (Capacitor, as for the team lead's app): iPhone and iPad, both ways sideways, the screen stays on. Its icon is the game's own Warrior before lamplight, rendered for it (`apps/solo/tools/pictures.mjs`).
+- The start screen still offers every starting floor, as `/playphone/` does: for trying things out until S1-08 and S1-13.
+- Without the list of players a healer's health shows over their head once they are hurt (always, for a Cleric), and a Cleric heals by a tap on the friend, until the faces of layout A are there.
 - Left in the build and without effect: names of fields in the shared program (`net`, `chat`), and rules for absent parts in the shared stylesheet.
 
 ## Offline
