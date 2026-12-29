@@ -1,4 +1,4 @@
-# Painted key art of the three classes (2026-12-29)
+# Painted key art of the three classes and the Lantern King (2026-12-29)
 
 Made with AI image models from our own figures. The owner saw them and said: "i like them use them - also on the webpage". They are pictures for the website and for advertising, **not** sprites and not what the game looks like: wherever they are shown, the page says that they are paintings.
 
@@ -6,10 +6,12 @@ Made with AI image models from our own figures. The owner saw them and said: "i 
 | --- | --- | --- |
 | `warrior.webp`, `cleric.webp`, `ranger.webp` | 2720 x 4080 | One class each, in action |
 | `group.webp` | 4096 x 2736 | All three together |
+| `king.webp` | 6144 x 3072 | The three against the Lantern King |
 | `costume-*.webp` | 1374 x 2048 | The same three standing: the costume sheets that the action pictures were made from |
+| `layout-king.webp` | 2048 x 1143 | The sketch that the King's picture was made from: a collage of our own pictures |
 | `prompts/` | | The prompts, word for word |
 
-WebP at quality 95 (costume sheets 88), made from the PNG files, which are not kept.
+WebP at quality 95 (costume sheets and sketch 88), made from the PNG files, which are not kept.
 
 ## How they were made
 
@@ -21,10 +23,18 @@ WebP at quality 95 (costume sheets 88), made from the PNG files, which are not k
    - Cleric: the repainted hand blended in, cracks like those of plaster removed from the robe.
    - All four: scribbles that looked like a signature removed from the floor.
 
-No game, studio or artist is named in any prompt. 16 calls, about 2.83 USD (`ops/SPEND.md`).
+The King's picture, the same day, after the owner asked "could you also to try to imagine the picture with the king using the same characters?":
+
+1. `fal-ai/nano-banana-pro/edit` with a still of our own film for the King and `group.webp` for the heroes (`king-action2`), then again from the layout sketch (`king-final`).
+2. Two details by the same model: the hall goes on to the left (`king-extend2`), the plate with the seven-armed star on the floor (`king-star2`).
+3. By script: the sketch, putting both details into the picture, the upper half of the bowstring drawn to the Ranger's fingers.
+
+The King follows our model: a hovering colossus of stone without legs, hood, crown of stolen flames, horns with lanterns, the eye in his chest, a night-blue cloak.
+
+No game, studio or artist is named in any prompt. 24 calls, about 4.15 USD (`ops/SPEND.md`).
 
 **Open:** the terms of both models for commercial use have not been checked. That is for the owner (`ops/HUMAN_TODO.md`).
 
 ## The website's copies
 
-`apps/site/img/key-*`, scaled down with Pillow (Lanczos, WebP, method 6); the number in the name is the width. Group: 720 at quality 78 and 1200 at 76. Each hero: 480 at 78 and 800 at 76. Where they stand and why: `apps/site/README.md`, "Paintings".
+`apps/site/img/key-*`, scaled down with Pillow (Lanczos, WebP, method 6); the number in the name is the width. Group: 720 at quality 78 and 1200 at 76. Each hero: 480 at 78 and 800 at 76. King: 1400 and 2000 at 76. Where they stand and why: `apps/site/README.md`, "Paintings".

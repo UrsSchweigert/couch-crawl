@@ -1592,9 +1592,13 @@ footer h2 {
     max-width: none;
     margin-inline: calc(50% - 50vw);
   }
+  /* As much larger as the three heroes and the King's hand allow. */
   .king img {
-    aspect-ratio: 5 / 4;
-    object-fit: cover;
+    aspect-ratio: 7 / 4;
+    object-position: 100% 50%;
+  }
+  .king .wrap {
+    margin-top: -1rem;
   }
   .intro {
     gap: var(--space-2);

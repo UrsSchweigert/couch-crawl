@@ -302,11 +302,12 @@ describe("the paintings of the heroes", () => {
     return [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
   };
 
-  it.each(homes)("are the three together and each alone on %s", (page) => {
+  it.each(homes)("are each hero alone, the three before the King and the group on %s", (page) => {
     expect(paintings(page).map((tag) => attribute(tag, "src").match(/key-(\w+)-/)![1])).toEqual([
       "warrior",
       "cleric",
       "ranger",
+      "king",
       "group",
     ]);
   });
@@ -355,6 +356,10 @@ describe("the paintings of the heroes", () => {
         ? /The windows show paintings\. The small figures are those of the game\./
         : /Die Fenster zeigen Gemälde\. Die kleinen Figuren sind die aus dem Spiel\./,
     );
+    // The list of what comes from the game leaves out all that is painted.
+    const about = read(page).match(/<div class="note">([\s\S]*?)<\/div>/)![1]!;
+    expect(about).toMatch(/<b>(Rendered|Mit den eigenen)/);
+    expect(about).not.toMatch(/\b(King|Königs?|team photo|Teamfoto)\b/);
     // No notice about AI: the owner had it taken out, 2026-12-29.
     expect(text).not.toMatch(/Painted with AI|Mit KI gemalt/);
   });
