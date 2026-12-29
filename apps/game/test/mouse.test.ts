@@ -451,3 +451,46 @@ describe("typing with the mouse button held", () => {
     expect(pressedAt).toBeLessThanOrEqual(40);
   });
 });
+
+describe("a tap by somebody who walks with a stick", () => {
+  const DOOR = {
+    ...{ index: 0, x: 300, y: 100, open: true },
+    leaf: { hinge: { x: 280, y: 100 }, end: { x: 320, y: 100 } },
+  };
+  const friend = { id: 2, x: 200, y: 200, radius: 12, hurt: true };
+  const tap = (mouse: MouseControl, at: { x: number; y: number }): boolean =>
+    mouse.tap(at, at, [DOOR], hero(100, 100), [friend]);
+
+  it("goes to a door and uses it, and never to the floor", () => {
+    const mouse = new MouseControl(10);
+    const me = hero(100, 100);
+    expect(tap(mouse, { x: 100, y: 300 })).toBe(false);
+    expect(mouse.input(still, me, [], ARENA)).toEqual(still);
+    expect(tap(mouse, { x: 300, y: 100 })).toBe(true);
+    let used = false;
+    for (let t = 0; t < 300 && !used; t++) {
+      const input = mouse.input(still, me, [], ARENA);
+      used = (input.buttons & Button.Use) > 0;
+      moveHero(me, input, ARENA);
+    }
+    expect(used).toBe(true);
+    expect(Math.hypot(me.x - 300, me.y - 100)).toBeLessThanOrEqual(DOOR_REACH);
+  });
+
+  it("gives way to the stick", () => {
+    const mouse = new MouseControl(10);
+    tap(mouse, { x: 300, y: 100 });
+    const back = { stickX: -1, stickY: 0, buttons: 0 };
+    expect(mouse.input(back, hero(100, 100), [], ARENA)).toEqual(back);
+    expect(mouse.input(still, hero(100, 100), [], ARENA)).toEqual(still);
+  });
+
+  it("heals somebody hurt, if it is a Cleric's", () => {
+    const mouse = new MouseControl(10);
+    expect(tap(mouse, { x: 200, y: 200 })).toBe(false);
+    mouse.as(HeroClass.Cleric, false);
+    expect(tap(mouse, { x: 200, y: 200 })).toBe(true);
+    const input = mouse.input(still, hero(100, 100), [], ARENA, [friend]);
+    expect(input).toMatchObject({ buttons: Button.Skill1, target: 2 });
+  });
+});

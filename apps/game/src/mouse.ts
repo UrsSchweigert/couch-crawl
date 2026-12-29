@@ -50,7 +50,7 @@ const AIMED: Record<HeroClassValue, number> = {
   [HeroClass.Ranger]: Button.Skill1 | Button.Skill2,
 };
 /** How much nearer than its range a clicked enemy is shot at: it may step back. */
-const SHOT_SLACK = 20;
+export const SHOT_SLACK = 20;
 
 /** A click this close to an enemy's edge means the enemy, in world units. */
 const PICK_MARGIN = 16;
@@ -188,11 +188,40 @@ export class MouseControl {
     this.target = hit?.id;
     this.destination = hit ? undefined : this.meant(at);
     this.door = undefined;
-    const door = hit
-      ? undefined
-      : doors.find(
-          (d) => Math.min(toLeaf(at, d), toLeaf(body, d)) <= (d.margin ?? DOOR_MARGIN) + this.slack,
-        );
+    this.goTo(hit ? undefined : this.doorAt(at, body, doors), hero);
+  }
+
+  /**
+   * A tap by somebody who walks with a stick (thumbs.ts): it means a door, stairs, a shrine or, for a
+   * Cleric, somebody hurt, and never the floor or a fiend. False if there is none of them.
+   */
+  tap(
+    at: Point,
+    body: Point,
+    doors: readonly DoorTarget[],
+    hero: Point | undefined,
+    friends: readonly Friend[],
+  ): boolean {
+    const friend = pick(body, friends) ?? pick(at, friends);
+    if (this.heroClass === HeroClass.Cleric && friend?.hurt) {
+      this.cast(Button.Skill1, at, friend.id);
+      return true;
+    }
+    const door = this.doorAt(at, body, doors);
+    if (!door) return false;
+    this.stop();
+    this.goTo(door, hero);
+    return true;
+  }
+
+  private doorAt(at: Point, body: Point, doors: readonly DoorTarget[]): DoorTarget | undefined {
+    return doors.find(
+      (d) => Math.min(toLeaf(at, d), toLeaf(body, d)) <= (d.margin ?? DOOR_MARGIN) + this.slack,
+    );
+  }
+
+  /** Off to a door that was clicked, if one was. */
+  private goTo(door: DoorTarget | undefined, hero: Point | undefined): void {
     const atHand =
       hero && door && Math.hypot(door.x - hero.x, door.y - hero.y) <= (door.reach ?? DOOR_REACH);
     // Confused one still opens what is at hand, but walks away from what is not.
