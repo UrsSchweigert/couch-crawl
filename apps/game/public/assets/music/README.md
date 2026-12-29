@@ -7,4 +7,4 @@ takes `dungeon-3` again (`docs/specs/run.md`). `boss-1` plays while a floor boss
 `finale-1` during the final boss; `boss-2`, `boss-3`, `finale-2` and `finale-3` are kept for later. A
 track is downloaded only when first needed. `surface-1` and `surface-2` are kept for later.
 
-The model page says commercial use is allowed; confirm the licence before the game is sold.
+The model page says commercial use is allowed. On 2026-12-29 the owner stated: "sound and music is mine to use".

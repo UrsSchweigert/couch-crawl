@@ -14,7 +14,7 @@ Two sources: the clips of the fiends (`mudling-`, `puffcap-`, `boulderback-`, `b
   a -2 dBFS peak ceiling, mono, re-encoded with LAME at 80 kbit/s. In the clips of the newer fiends and of the bosses the
   peaks are bent softly under the ceiling, so that they reach the same loudness. `npm run audio:check` measures
   them on macOS or with ffmpeg. The agent cannot hear them; the owner has not judged the bosses' hit clips yet.
-- Licence: to be confirmed before the game is sold (fal.ai and ElevenLabs terms; see below)
+- Licence: confirmed by the owner, see below
 
 ## Burrs, a dark lamp, poison, confusion and the Supper bell
 
@@ -22,7 +22,7 @@ Two sources: the clips of the fiends (`mudling-`, `puffcap-`, `boulderback-`, `b
 - `poisoned-1`, `confused-1`: one clip each (#102)
 - Generator, settings and processing as for the fiend clips; prompts in `tools/fal/prompts.json`
 - Generated: 2026-12-24. Measured only: the agent cannot hear them, and the owner has not judged them yet.
-- Licence: to be confirmed before the game is sold, as for the fiend clips
+- Licence: confirmed by the owner, see below
 
 ## Taunt screams
 
@@ -31,7 +31,7 @@ Two sources: the clips of the fiends (`mudling-`, `puffcap-`, `boulderback-`, `b
 - Generated: 2026-12-22; prompt and settings in `tools/fal/prompts.json`; input was text only
 - Louder than the other clips (peak at full scale), so the game plays them at half gain
 - The three take turns across all Warriors one hears, so two tanks do not sound the same
-- Licence: to be confirmed before the game is sold, as for the fiend clips
+- Licence: confirmed by the owner, see below
 
 ## The owner's other clips
 
@@ -44,11 +44,11 @@ come from `sites/ffm/mobile/THIRD-PARTY-LICENSES.md` there.
 - Settings: `prompt_influence` 0.6 (0.65 to 0.75 for regenerated clips); loudness-normalised to RMS 0.09 with a -1 dBFS peak ceiling; `mp3_44100_96`
 - Input: text prompts only, no input audio, no voice model, no reference recording
 
-## Licence: to be confirmed before the game is sold
+## Licence
 
 ElevenLabs' Terms of Use (<https://elevenlabs.io/terms-of-use>) govern the output. Commercial
 use needs a paid ElevenLabs plan on the account that generated the clips; free-tier output is
-non-commercial only. The plan of that account has not been confirmed (`ops/HUMAN_TODO.md`).
+non-commercial only. On 2026-12-29 the owner stated: "sound and music is mine to use".
 
 ## Use in the game
 

@@ -19,8 +19,8 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] Confirm or raise the monthly caps in `ops/SPEND.md`. They now have to cover sound, music and speech as well as art; at 30 and 20 EUR per month the full content takes many months
 - [ ] Look at and listen to the asset gallery on the playtest site from time to time; the agent cannot judge audio by ear
 - [ ] Check the commercial-use terms of PixelLab and of each fal.ai model used (image, sound, music, speech) for a paid product
-- [ ] Before the game is sold: confirm that the account that generated the combat sound clips (ElevenLabs through fal.ai, 2026-11-11, `apps/game/public/assets/sfx/README.md`) was on a paid plan that allows commercial use
-- [ ] Before the game is sold: confirm that the fal.ai account and the terms of ElevenLabs allow commercial use of the fiend sounds generated on 2026-12-22 (README in `apps/game/public/assets/sfx/`). The ability icons from Ideogram are no longer in the game
+- [x] Before the game is sold: confirm that the account that generated the combat sound clips (ElevenLabs through fal.ai, 2026-11-11, `apps/game/public/assets/sfx/README.md`) was on a paid plan that allows commercial use. Done 2026-12-29, the owner: "sound and music is mine to use"
+- [x] Before the game is sold: confirm that the fal.ai account and the terms of ElevenLabs allow commercial use of the fiend sounds generated on 2026-12-22 (README in `apps/game/public/assets/sfx/`). The ability icons from Ideogram are no longer in the game. Done 2026-12-29, the owner: "sound and music is mine to use"
 
 ## Needed for online play between computers (before the M1 gate)
 
@@ -177,7 +177,7 @@ Exact steps: `apps/mobile/README.md`, "The owner's steps". You are registered wi
 
 What it is: `docs/specs/solo-app.md`. Only you can do these; nothing here is needed before the first build for your own iPhone but the signing.
 
-- [ ] **Sound and music rights.** Confirm that the accounts that made them may be used for a paid product (`apps/game/public/assets/sfx/README.md`, `apps/game/public/assets/music/README.md`). This also concerns the team product, which is on sale now; the app must not go to Apple before it is settled
+- [x] **Sound and music rights.** Confirm that the accounts that made them may be used for a paid product (`apps/game/public/assets/sfx/README.md`, `apps/game/public/assets/music/README.md`). This also concerns the team product, which is on sale now; the app must not go to Apple before it is settled. Done 2026-12-29, the owner: "sound and music is mine to use"
 - [ ] If the team lead's app is already registered in App Store Connect or in the Play Console: rename it to "Wickwardens Lead" there, so that "Wickwardens" is free for the game
 - [ ] Agree to the bundle id `com.wickwardens.game` before the first upload; afterwards it can never change
 - [ ] Xcode Cloud for the game, set up once on your Mac (`apps/solo/README.md`)
