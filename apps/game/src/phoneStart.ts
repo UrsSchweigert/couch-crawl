@@ -8,6 +8,9 @@ import { pressAtOnce } from "./pressAtOnce";
 import { LOOKS } from "./hudState";
 import { couldNotStart, loading, watchTheStart } from "./loadingScreen";
 import { OPENING } from "./loadingWords";
+import { goOnWith } from "./savedRun";
+import { offerSavedRun } from "./savedRunView";
+import { SOLO_APP } from "./soloApp";
 import {
   FLOORS,
   MOST_HEALERS,
@@ -15,6 +18,7 @@ import {
   addressWith,
   choiceIn,
   soloAddress,
+  type PhoneChoice,
   type PhoneClass,
 } from "./phoneChoice";
 
@@ -51,7 +55,16 @@ function choices<T extends string | number>(
 const upTo = (first: number, last: number): number[] =>
   Array.from({ length: last - first + 1 }, (_, i) => first + i);
 
-/** `before`: what comes between the tap on Start and the game. */
+/** `before`: what comes between the last tap and the game. */
+function play(choice: PhoneChoice, before: () => Promise<void>): void {
+  window.history.replaceState(null, "", addressWith(window.location.href, choice));
+  loading.say(OPENING);
+  watchTheStart();
+  void before()
+    .then(() => import("./main"))
+    .catch(couldNotStart);
+}
+
 function showStart(before: () => Promise<void>): void {
   const { heroClass, healers, floor } = choiceIn(window.location.href);
   choices("class", PHONE_CLASSES, heroClass, (name) => {
@@ -68,14 +81,8 @@ function showStart(before: () => Promise<void>): void {
     event.preventDefault();
     const chosen = new URL(window.location.href);
     for (const [name, value] of new FormData(form)) chosen.searchParams.set(name, String(value));
-    const choice = choiceIn(chosen.href);
-    window.history.replaceState(null, "", addressWith(window.location.href, choice));
     form.hidden = true;
-    loading.say(OPENING);
-    watchTheStart();
-    void before()
-      .then(() => import("./main"))
-      .catch(couldNotStart);
+    play(choiceIn(chosen.href), before);
   };
 }
 
@@ -90,5 +97,14 @@ export function startForFingers(before: () => Promise<void>, able: boolean): voi
   guardFreshPanels();
   pressAtOnce();
 
-  if (able) showStart(before);
+  if (!able) return;
+  if (!SOLO_APP) return showStart(before);
+  loading.hide();
+  offerSavedRun(
+    (run) => {
+      goOnWith(run);
+      play(run.choice, before);
+    },
+    () => showStart(before),
+  );
 }

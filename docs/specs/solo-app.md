@@ -102,6 +102,19 @@ A run takes 90 to 120 minutes, which nobody plays in one go on a phone.
 - The save lies on the device only. A save that cannot be read, or one of a version that cannot go on, is said so in words and never crashes the app.
 - The exact state comes from `packages/sim` (task S1-04), which knows nothing of files.
 
+### How it is built
+
+- `apps/game/src/savedRun.ts` keeps the run, `savedRunView.ts` is the first screen while there is one. Both stand behind `SOLO_APP`: `/play/` and `/playphone/` save nothing.
+- **What is saved:** the world as `packWorld` gives it, and the floor on which the run began, for "Play again". Class and healers are read from the world. The bots of a run that goes on are all heroes but the player's.
+- **Where:** in the web view's own storage (`localStorage`, key `cc.run`), because it is written within the event in which the app is left. A run takes up to about 120 kB of the 5 MB there. It needs no plug-in and sends nothing.
+- **When:** at the start of a run and on every new floor, which also gets the slow first save over with; whenever the pause opens; when the page is hidden, goes away or loses the focus (a call, the control centre, another app). Not in between: if the app crashes in front of the player, the run goes back to the last of these.
+- **Leaving opens the pause**, and a run that goes on waits behind it, so that nobody is hit before their thumbs are there. Not during the film of a boss, which lies over the pause and in which nothing can happen: it goes on by itself.
+- "Save and leave" is in the pause, in place of "Change class, healers or floor", and leads to the first screen. If the device takes no save, the button says so and the player stays; the save before then is kept.
+- **The first screen** offers "Continue" and "New run". A new run asks once more, and the old save is only replaced when the new run begins. A save that is damaged or of another version is said to be so, with "New run" below it.
+- **The end:** when the last hero has fallen, or the King, the save goes at once.
+- Tests: `apps/game/test/savedRun.test.ts`; `npm run e2e:solo` closes the page in the middle of a fight, opens the app again and compares the whole world, and tries leaving, asking, a damaged save and death.
+- **Not tried on an iPhone or iPad:** that iOS tells the page in time when the app is swiped away or a call comes in, and that the storage outlives that. Nor is it checked whether iOS clears a web view's storage when the device runs out of space. If S1-07 shows a loss, the save goes into a file through a plug-in of Capacitor; only `savedRun.ts` would change.
+
 ## What Apple requires
 
 As read on 2026-12-29 on developer.apple.com, for the report on prices and for this page. Read it again before the first submission.

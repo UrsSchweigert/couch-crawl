@@ -63,6 +63,8 @@ export class HelpView {
   private readonly hint = document.querySelector<HTMLButtonElement>("#help-hint")!;
   private readonly keys: KeySettings;
   private readonly rows: { option: Option; button: HTMLButtonElement }[];
+  /** Told each time it opens. */
+  onOpen: (() => void) | undefined;
 
   constructor(options: readonly Option[], local: boolean) {
     const list = this.panel.querySelector("dl")!;
@@ -121,6 +123,7 @@ export class HelpView {
     else if (!was) this.panel.focus({ preventScroll: true });
     this.hint.ariaPressed = String(open);
     this.refresh();
+    if (open && !was) this.onOpen?.();
   }
 
   /** Once per drawn frame: keys change the options too. */

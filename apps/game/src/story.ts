@@ -85,6 +85,8 @@ export class Story {
   private level: number | undefined;
   /** This run was seen before its start. */
   private waited = false;
+  /** The first run to come has been played before. */
+  private goesOn = false;
   private readonly shown = new Set<StoryKey>();
   private current: { key: StoryKey; left: number } | undefined;
   /** The boss of this floor, once seen asleep: whoever comes later has missed its entrance. */
@@ -102,6 +104,11 @@ export class Story {
     private kept = "",
     private readonly keep: (kept: string) => void = () => {},
   ) {}
+
+  /** The player takes up a saved run: nobody has to be told how it began. */
+  resume(): void {
+    this.goesOn = true;
+  }
 
   /** Once per drawn frame, with the time since the last one: the caption to be seen now. */
   frame(state: StoryState, ms: number): Line | undefined {
@@ -146,7 +153,8 @@ export class Story {
     this.shown.clear();
     this.level = level;
     this.arrive();
-    this.say(level === 0 ? "yard1" : "late");
+    if (!this.goesOn) this.say(level === 0 ? "yard1" : "late");
+    this.goesOn = false;
   }
 
   private enter({ run, level }: StoryState): void {

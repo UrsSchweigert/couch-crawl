@@ -6,3 +6,58 @@
 img {
   -webkit-user-drag: none;
 }
+
+/* The pause may open over the camp, which would show beside it: whoever leaves the app there. */
+body:has(#help:not([hidden])) #camp {
+  visibility: hidden;
+}
+
+/* The first screen while a run is saved. */
+#saved-run {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  box-sizing: border-box;
+  max-width: none;
+  max-height: none;
+  padding: 10px calc(var(--side) + 8px) var(--low-edge);
+  overflow: hidden auto;
+  display: grid;
+  align-content: safe center;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 35%, #1c1517 0, var(--ink) 70%) var(--ink);
+}
+#saved-run[hidden] {
+  display: none;
+}
+#saved-run h1 {
+  margin: 0;
+  font-size: 30px;
+}
+#saved-run b {
+  color: var(--gold);
+  font-size: 24px;
+}
+#saved-run p {
+  max-width: 32em;
+  text-wrap: balance;
+  margin: 0;
+  font-size: 18px;
+}
+#saved-run div {
+  display: flex;
+  gap: 14px;
+  margin-top: 10px;
+}
+#saved-run button {
+  min-width: 220px;
+  min-height: 58px;
+  font-size: 22px;
+}
+#saved-run button:first-child {
+  color: #1b1208;
+  font-weight: 700;
+  background: linear-gradient(#e6bb5c, #a87a2f);
+}

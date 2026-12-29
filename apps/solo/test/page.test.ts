@@ -14,7 +14,9 @@ const OF_SESSIONS = [
   ...["#no-link", "#unable", "#join", "#phone"],
 ];
 /** The start screen, which the phone page has too. */
-const OF_THE_APP = ["#phone-start", "#turn"];
+const START = ["#phone-start", "#turn"];
+/** What only the app has: a run that waits. */
+const OF_THE_APP = [...START, "#saved-run"];
 
 /** Every element as "place > in > the tree", by id, else by tag and class; without the `skipped`. */
 function outline(html: string, skipped: readonly string[]): string[] {
@@ -51,7 +53,7 @@ it("has every part of the game's page but those of a session", () => {
 
 it("has the phone page's start screen", () => {
   const start = (file: string): string[] =>
-    outline(read(file), []).filter((part) => OF_THE_APP.some((id) => part.startsWith(id)));
+    outline(read(file), []).filter((part) => START.some((id) => part.startsWith(id)));
   expect(start("index.html")).toEqual(start("../game/playphone.html"));
   expect(start("index.html").length).toBeGreaterThan(8);
 });

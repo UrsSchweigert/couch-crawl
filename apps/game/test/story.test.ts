@@ -91,6 +91,16 @@ describe("captions", () => {
     expect(story.frame({ ...deep, level: 1 }, 16)).toBeUndefined();
   });
 
+  it("welcome nobody who goes on with a saved run, but do in the next one", () => {
+    const story = new Story();
+    story.resume();
+    const deep = state({ level: 4, practising: false });
+    expect(long(story, deep)).toBeUndefined();
+    // What comes next is said as ever.
+    expect(story.frame({ ...deep, level: 7 }, 16)).toBe(STORY.placeIce);
+    expect(story.frame({ ...deep, run: 8 }, 16)).toBe(STORY.late);
+  });
+
   it("wait while something covers them", () => {
     const story = new Story();
     expect(story.frame(state({ covered: true }), 16)).toBeUndefined();

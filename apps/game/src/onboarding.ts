@@ -27,8 +27,16 @@ export class Onboarding {
   );
   private readonly caption = new StoryView(() => this.story.close());
 
-  /** `playing`: false where nobody plays, such as `?watch`. Then there is no card. */
-  constructor(private readonly playing: boolean) {}
+  /**
+   * `playing`: false where nobody plays, such as `?watch`. Then there is no card. `goesOn`: this is a
+   * saved run (savedRun.ts).
+   */
+  constructor(
+    private readonly playing: boolean,
+    goesOn = false,
+  ) {
+    if (goesOn) this.story.resume();
+  }
 
   get practising(): boolean {
     return this.playing && this.practice.running;

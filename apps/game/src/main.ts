@@ -209,6 +209,7 @@ import {
   stepHeight,
 } from "./stairs";
 import type { ShopView } from "./shopText";
+import { RunKeeper, healersIn, takeChosen, whenLeft } from "./savedRun";
 import { underAttack } from "./story";
 import { campLine } from "./storyText";
 import { followFocus, leaveFocus } from "./focus";
@@ -433,6 +434,8 @@ class GameScene extends Phaser.Scene {
   /** Kept from the start, so that midnight changes nothing on the floor. */
   private readonly day = startDay();
   private botSlots: number[] = [];
+  /** In the app for gamers: saves the run (savedRun.ts). */
+  private keeper: RunKeeper | undefined;
   private readonly ways = new HeroWays();
   private online = false;
   private net: ClientNet | undefined;
@@ -475,7 +478,9 @@ class GameScene extends Phaser.Scene {
     this.firstLevel = new URLSearchParams(window.location.search).has("stress") ? 1 : startFloor();
     const given = watching?.seed ?? startSeed();
     const seed = given !== undefined ? given >>> 0 : firstSeed(Date.now(), this.firstLevel);
+    const kept = SOLO_APP ? takeChosen() : undefined;
     this.world =
+      kept?.world ??
       watching?.newWorld(this.firstLevel, startPuzzle(), startQuests()) ??
       createWorld(seed, generateFloor(seed, this.firstLevel));
     this.online = wantsOnline();
@@ -516,7 +521,8 @@ class GameScene extends Phaser.Scene {
         },
         () => (this.unreachable = true),
       );
-    } else if (!watching) {
+    } else if (kept) this.botSlots.push(...healersIn(kept.world));
+    else if (!watching) {
       addHero(this.world, 0, startClass());
       catchUp(this.world, this.world.heroes[0]!);
       this.world.spawnPacks = true;
@@ -524,7 +530,7 @@ class GameScene extends Phaser.Scene {
       this.world.puzzle = startPuzzle();
       this.botSlots.push(...addHealers(this.world, startHealers()));
     }
-    if (!this.online) this.world.quests = startQuests();
+    if (!this.online && !kept) this.world.quests = startQuests();
 
     // To look at any moment of a run from the console; not in the built game.
     if (import.meta.env.DEV) Object.assign(window, { couchScene: this });
@@ -648,7 +654,7 @@ class GameScene extends Phaser.Scene {
       if (watching) watching.follow(slot);
       else this.mendRow(this.friends().find((f) => f.id === slot));
     });
-    this.onboarding = new Onboarding(!watching && !this.stress && !TOUCH);
+    this.onboarding = new Onboarding(!watching && !this.stress && !TOUCH, !!kept);
     this.pointer = this.add
       .graphics()
       .setDepth(HUD_DEPTH - 2)
@@ -725,7 +731,25 @@ class GameScene extends Phaser.Scene {
     if (!watching && !measuring && !TOUCH) this.listenForMouse();
     page.onChange = () => this.fitPage();
     this.fitPage();
+    this.keepRun(!!kept);
     this.input.mouse?.disableContextMenu();
+  }
+
+  /** The app for gamers saves the run by itself; one that goes on waits behind the pause. */
+  private keepRun(goesOn: boolean): void {
+    // Asked in here, so that the game's own build leaves all of it out.
+    if (!SOLO_APP) return;
+    const keeper = (this.keeper = new RunKeeper(this.firstLevel));
+    const pause = (): void => {
+      // The film of a boss lies over the pause, and nothing can happen to anybody in it.
+      if (!this.over() && !this.introState()) this.help.toggle(true);
+    };
+    this.help.onOpen = () => keeper.save(this.world);
+    whenLeft(() => {
+      pause();
+      keeper.save(this.world);
+    });
+    if (goesOn) pause();
   }
 
   /** The play area has moved or has another size: the pointer and the pixels follow. */
@@ -841,10 +865,20 @@ class GameScene extends Phaser.Scene {
           state: () => "",
           // The address has the choice of now: the page asks again.
           toggle: () => window.location.reload(),
-          shown: () => TOUCH,
+          shown: () => TOUCH && !SOLO_APP,
         },
         ...(SOLO_APP
-          ? []
+          ? [
+              {
+                name: "Save and leave",
+                state: () => (this.keeper?.failed ? "the device did not take the save" : ""),
+                // The start screen offers to go on.
+                toggle: () => {
+                  if (this.keeper?.save(this.world)) window.location.reload();
+                },
+                shown: () => !this.over(),
+              },
+            ]
           : [
               {
                 key: "voice",
@@ -1112,6 +1146,7 @@ class GameScene extends Phaser.Scene {
       if (watching && performance.now() - begun > WATCH_BUDGET_MS) this.accumulator = 0;
     }
     this.why?.probe.fought(performance.now() - begun);
+    this.keeper?.follow(this.world);
     this.draw(time);
     this.drawOnboarding(time);
     if (this.net?.room.level === FINAL_FLOOR && !this.hallMissing()) this.net.tellLoaded();
