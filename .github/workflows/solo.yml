@@ -1,0 +1,65 @@
+name: Solo app
+
+# Builds the game for iPhone and iPad (apps/solo, docs/specs/solo-app.md) to see that it compiles, and
+# plays its pages without a network. Nothing is signed or published, and no secret is used. Started by
+# hand or by a change to the app's own files; new content of the game comes in with the next build,
+# and `npm test` checks with every push that all of it is there.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - apps/solo/**
+      - .github/workflows/solo.yml
+
+concurrency:
+  group: solo
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: apps/solo/tools/art.sh
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e:solo -- --reporter=list
+
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      # Capacitor's tools need 24; the rest of the project is on 22.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # Apple's own Python is too old for the packages.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: apps/solo/tools/art.sh
+      - run: npm ci --ignore-scripts
+      - run: npm run build:app -w @couch-crawl/solo
+      - run: npx cap sync ios
+        working-directory: apps/solo
+      - name: Build for the simulator
+        working-directory: apps/solo/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO build
