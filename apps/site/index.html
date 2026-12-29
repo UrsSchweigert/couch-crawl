@@ -38,6 +38,28 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="./img/mark.svg" />
+    <!-- The fonts of the first screen, at once and not only when the styles ask for them. -->
+    <link
+      rel="preload"
+      href="./fonts/alegreya-sans-latin-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="./fonts/alegreya-sans-latin-700.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="./fonts/grenze-gotisch-latin-600.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="./site.css" />
   </head>
   <body>
@@ -64,16 +86,28 @@
     <main id="top">
       <section class="hero">
         <!-- One picture twice: dark over the whole width, and lit where the window is. -->
-        <img class="scene" src="./img/hero.webp" width="2560" height="1440" alt="" />
-        <img class="halo" src="./img/window.webp" width="1346" height="1268" alt="" />
-        <img
-          class="scene bright"
-          src="./img/hero.webp"
-          width="2560"
-          height="1440"
-          alt="A picture from the game, framed in stained glass: in a torchlit crypt two warriors with their names over their heads swing at a whole crowd of round fiends with shells, an archer behind them"
-        />
-        <img class="frame" src="./img/window.webp" width="1346" height="1268" alt="" />
+        <picture>
+          <source media="(max-width: 560px)" srcset="./img/small-hero.webp" />
+          <img class="scene" src="./img/hero.webp" width="2560" height="1440" alt="" />
+        </picture>
+        <picture>
+          <source media="(max-width: 560px)" srcset="./img/small-window.webp" />
+          <img class="halo" src="./img/window.webp" width="1346" height="1268" alt="" />
+        </picture>
+        <picture>
+          <source media="(max-width: 560px)" srcset="./img/small-hero.webp" />
+          <img
+            class="scene bright"
+            src="./img/hero.webp"
+            width="2560"
+            height="1440"
+            alt="A picture from the game, framed in stained glass: in a torchlit crypt two warriors with their names over their heads swing at a whole crowd of round fiends with shells, an archer behind them"
+          />
+        </picture>
+        <picture>
+          <source media="(max-width: 560px)" srcset="./img/small-window.webp" />
+          <img class="frame" src="./img/window.webp" width="1346" height="1268" alt="" />
+        </picture>
         <div class="wrap">
           <div class="say">
             <h1>A team event for 4&nbsp;to&nbsp;10 colleagues, wherever they sit</h1>

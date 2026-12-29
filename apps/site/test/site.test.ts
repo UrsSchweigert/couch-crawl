@@ -168,7 +168,7 @@ describe("the website", () => {
 
   it.each(pages)("%s points only to what is there", (page) => {
     const html = read(page);
-    for (const link of all(html, /(?:href|src|poster)="([^"]+)"/g)) {
+    for (const link of all(html, /(?:href|src|srcset|poster)="([^"]+)"/g)) {
       const [path = "", anchor] = link.split("#");
       const seen = path ? fromRoot(page, path) : page;
       if (ELSEWHERE.test(seen)) continue;
@@ -217,6 +217,43 @@ describe("what search engines are told", () => {
 
   it.each(["index", "account", "operator", "overview"])("not to list admin/%s.html", (page) => {
     expect(read(`../admin/${page}.html`)).toContain('<meta name="robots" content="noindex" />');
+  });
+});
+
+describe("the first screen on a slow phone", () => {
+  it.each(pages)("asks for every font at once on %s", (page) => {
+    const preloaded = all(read(page), /rel="preload"\s+href="([^"]+)"\s+as="font"/g);
+    const used = all(read("site.css"), /src: url\("([^"]+\.woff2)"\)/g);
+    expect(preloaded.map((link) => fromRoot(page, link)).sort()).toEqual(
+      used.map((link) => normalize(link)).sort(),
+    );
+  });
+
+  it("has letters of the same width until the fonts are there", () => {
+    const css = read("site.css");
+    for (const [face, near] of [
+      ["Alegreya Sans", ["Near Arial", "Near Roboto"]],
+      ["Grenze Gotisch", ["Near Times", "Near Noto Serif"]],
+    ] as const) {
+      expect(css).toContain(`"${face}", ${near.map((name) => `"${name}"`).join(", ")}, `);
+      for (const name of near)
+        expect(css).toMatch(new RegExp(`font-family: "${name}";[^}]*local\\([^}]*size-adjust: `));
+    }
+  });
+
+  it("sends phones smaller files of the large pictures", () => {
+    const size = (file: string): number => readFileSync(join(SITE, "img", file)).length;
+    for (const page of pages)
+      for (const [, small, large] of read(page).matchAll(
+        /<source[^>]*srcset="[^"]*\/(small-[^"]+)"[^>]*>\s*<img[^>]*?src="[^"]*\/([^"/]+)"/g,
+      )) {
+        expect(small).toBe(`small-${large}`);
+        expect(size(small!)).toBeLessThan(size(large!) / 2);
+      }
+    for (const page of ["index.html", "de/index.html"])
+      expect(all(read(page), /(<source\b)/g), page).toHaveLength(4);
+    for (const page of ["story.html", "de/story.html"])
+      expect(all(read(page), /(<source\b)/g), page).toHaveLength(1);
   });
 });
 
@@ -361,7 +398,7 @@ describe.each(german)("%s says what the English page says", (page) => {
         const kept = [...attributes!.matchAll(/([\w-]+)="([^"]*)"/g)]
           .filter(([, key]) => !["alt", "aria-label", "content", "lang", "hreflang"].includes(key!))
           .map(([, key, value]) =>
-            ["href", "src", "poster"].includes(key!)
+            ["href", "src", "srcset", "poster"].includes(key!)
               ? `${key}=${fromRoot(file, value!).replace(german.includes(file) ? /^de\// : /^\.\//, "")}`
               : `${key}=${value!.replace(/\s+/g, " ")}`,
           );

@@ -30,7 +30,7 @@
   min-height: clamp(28rem, 100svh - 9rem, 48rem);
   padding-block: var(--space-4);
 }
-.village > img {
+.village img {
   position: absolute;
   z-index: -2;
   inset: 0;
@@ -263,7 +263,7 @@
     min-height: 0;
     padding-block: min(62vw, 24rem) var(--space-4);
   }
-  .village > img {
+  .village img {
     height: min(76vw, 28rem);
     object-position: 88% 50%;
     mask: linear-gradient(#000 65%, transparent);

@@ -22,6 +22,68 @@
   src: url("./fonts/grenze-gotisch-latin-600.woff2") format("woff2");
 }
 
+/*
+ * Until the fonts are there, letters of the computer stand in at their width, so that no line breaks
+ * elsewhere and nothing jumps: Arial and Times (or Liberation, which is as wide), on Android Roboto
+ * and Noto Serif. size-adjust is the width of the words on these pages in our font divided by that in
+ * the other; ascent and descent are our font's, divided by it.
+ */
+@font-face {
+  font-family: "Near Arial";
+  font-weight: 400;
+  src: local("Arial"), local("Liberation Sans");
+  size-adjust: 86%;
+  ascent-override: 104.7%;
+  descent-override: 34.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Near Arial";
+  font-weight: 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+  size-adjust: 82.3%;
+  ascent-override: 109.4%;
+  descent-override: 36.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Near Roboto";
+  font-weight: 400;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 86.7%;
+  ascent-override: 103.8%;
+  descent-override: 34.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Near Roboto";
+  font-weight: 700;
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  size-adjust: 87.5%;
+  ascent-override: 102.8%;
+  descent-override: 34.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Near Times";
+  font-weight: 600;
+  src:
+    local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Liberation Serif Bold");
+  size-adjust: 85.1%;
+  ascent-override: 129.3%;
+  descent-override: 44.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Near Noto Serif";
+  font-weight: 600;
+  src: local("Noto Serif Bold"), local("NotoSerif-Bold");
+  size-adjust: 72.3%;
+  ascent-override: 152.2%;
+  descent-override: 52.6%;
+  line-gap-override: 0%;
+}
+
 :root {
   --ink: #0c0a0d;
   --stone: #231c1f;
@@ -39,8 +101,8 @@
   /* On bone. */
   --umber: #5b4526;
 
-  --font-display: "Grenze Gotisch", serif;
-  --font-body: "Alegreya Sans", system-ui, sans-serif;
+  --font-display: "Grenze Gotisch", "Near Times", "Near Noto Serif", serif;
+  --font-body: "Alegreya Sans", "Near Arial", "Near Roboto", system-ui, sans-serif;
 
   --space-1: 0.5rem;
   --space-2: 1rem;
@@ -231,7 +293,14 @@ a:hover {
   min-height: clamp(30rem, 100svh - var(--bar) - 7.5rem, 54rem);
   padding-block: var(--space-3);
 }
-.hero > img {
+/* A phone gets smaller files of the same pictures; what stands around them takes no part in the layout. */
+picture {
+  display: contents;
+}
+source {
+  display: none;
+}
+.hero img {
   position: absolute;
   z-index: -1;
   max-width: none;

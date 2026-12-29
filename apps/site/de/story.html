@@ -32,6 +32,28 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="../img/mark.svg" />
+    <!-- The fonts of the first screen, at once and not only when the styles ask for them. -->
+    <link
+      rel="preload"
+      href="../fonts/alegreya-sans-latin-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../fonts/alegreya-sans-latin-700.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../fonts/grenze-gotisch-latin-600.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="../site.css" />
     <link rel="stylesheet" href="../story.css" />
   </head>
@@ -59,12 +81,15 @@
     </header>
     <main id="top">
       <section class="village">
-        <img
-          src="../img/story-village.webp"
-          width="2200"
-          height="1163"
-          alt="Ein Dorfplatz bei Tageslicht mit strohgedeckten Hütten und erloschenen Laternenpfählen. Sechs Helden stehen an der vergitterten Treppe in die Tiefe; der Bürgermeister, der Wirt, ein Gärtner und eine Frau mit einem Karren voller Kerzen sehen zu."
-        />
+        <picture>
+          <source media="(max-width: 560px)" srcset="../img/small-story-village.webp" />
+          <img
+            src="../img/story-village.webp"
+            width="2200"
+            height="1163"
+            alt="Ein Dorfplatz bei Tageslicht mit strohgedeckten Hütten und erloschenen Laternenpfählen. Sechs Helden stehen an der vergitterten Treppe in die Tiefe; der Bürgermeister, der Wirt, ein Gärtner und eine Frau mit einem Karren voller Kerzen sehen zu."
+          />
+        </picture>
         <div class="wrap">
           <div class="say">
             <h1>Alle Lampen der Stadt sind erloschen</h1>

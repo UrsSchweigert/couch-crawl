@@ -36,6 +36,28 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="../img/mark.svg" />
+    <!-- The fonts of the first screen, at once and not only when the styles ask for them. -->
+    <link
+      rel="preload"
+      href="../fonts/alegreya-sans-latin-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../fonts/alegreya-sans-latin-700.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../fonts/grenze-gotisch-latin-600.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="../site.css" />
   </head>
   <body>
@@ -62,16 +84,28 @@
     <main id="top">
       <section class="hero">
         <!-- One picture twice: dark over the whole width, and lit where the window is. -->
-        <img class="scene" src="../img/hero.webp" width="2560" height="1440" alt="" />
-        <img class="halo" src="../img/window.webp" width="1346" height="1268" alt="" />
-        <img
-          class="scene bright"
-          src="../img/hero.webp"
-          width="2560"
-          height="1440"
-          alt="Ein Bild aus dem Spiel, gerahmt in Buntglas: In einer von Fackeln beleuchteten Crypt schlagen zwei Warriors mit ihren Namen über den Köpfen auf eine ganze Schar runder Biester mit Panzern ein, hinter ihnen steht ein Bogenschütze"
-        />
-        <img class="frame" src="../img/window.webp" width="1346" height="1268" alt="" />
+        <picture>
+          <source media="(max-width: 560px)" srcset="../img/small-hero.webp" />
+          <img class="scene" src="../img/hero.webp" width="2560" height="1440" alt="" />
+        </picture>
+        <picture>
+          <source media="(max-width: 560px)" srcset="../img/small-window.webp" />
+          <img class="halo" src="../img/window.webp" width="1346" height="1268" alt="" />
+        </picture>
+        <picture>
+          <source media="(max-width: 560px)" srcset="../img/small-hero.webp" />
+          <img
+            class="scene bright"
+            src="../img/hero.webp"
+            width="2560"
+            height="1440"
+            alt="Ein Bild aus dem Spiel, gerahmt in Buntglas: In einer von Fackeln beleuchteten Crypt schlagen zwei Warriors mit ihren Namen über den Köpfen auf eine ganze Schar runder Biester mit Panzern ein, hinter ihnen steht ein Bogenschütze"
+          />
+        </picture>
+        <picture>
+          <source media="(max-width: 560px)" srcset="../img/small-window.webp" />
+          <img class="frame" src="../img/window.webp" width="1346" height="1268" alt="" />
+        </picture>
         <div class="wrap">
           <div class="say">
             <h1>Ein Teamevent für 4&nbsp;bis&nbsp;10 Leute, wo immer sie sitzen</h1>
