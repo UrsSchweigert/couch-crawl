@@ -312,6 +312,18 @@ describe("the paintings of the heroes", () => {
     ]);
   });
 
+  it.each(homes)("say under the King that it is a painting on %s", (page) => {
+    const html = read(page);
+    const king = html.slice(html.indexOf('<section class="king">'));
+    const line = king.search(
+      page === "index.html"
+        ? /A painting of the last fight\./
+        : /Ein Gemälde des letzten Kampfes\./,
+    );
+    expect(line).toBeGreaterThan(king.indexOf("<img"));
+    expect(line).toBeLessThan(king.indexOf("<h2"));
+  });
+
   it.each(homes)("load late, small, and without a jump on %s", (page) => {
     for (const tag of paintings(page)) {
       expect(attribute(tag, "loading"), tag).toBe("lazy");
