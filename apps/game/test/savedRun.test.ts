@@ -159,6 +159,39 @@ it("keeps the last save and says so when the device takes no more", () => {
   expect(keeper.failed).toBe(false);
 });
 
+it("says that a new run is not saved, and its death leaves the older save alone", () => {
+  new RunKeeper(4).save(fight());
+  const older = stored.get(RUN_STORE);
+  const keeper = new RunKeeper(1);
+  const world = fight(5);
+  full = true;
+  keeper.follow(world);
+  expect(keeper.notice).toContain("not being saved");
+  full = false;
+  world.result = RunResult.Wiped;
+  keeper.follow(world);
+  expect(stored.get(RUN_STORE)).toBe(older);
+  // The next run is saved again, takes its place and ends with its own death.
+  const next = fight(5);
+  keeper.follow(next);
+  expect(keeper.notice).toBe("");
+  expect(found().world.room.level).toBe(5);
+  next.result = RunResult.Wiped;
+  keeper.follow(next);
+  expect(savedRun()).toBe("none");
+});
+
+it("ends the save of a run that goes on, also when the device takes no new one", () => {
+  new RunKeeper(4).save(fight());
+  const { world, choice } = found();
+  const keeper = new RunKeeper(choice.floor, true);
+  full = true;
+  keeper.follow(world);
+  world.result = RunResult.Wiped;
+  keeper.follow(world);
+  expect(savedRun()).toBe("none");
+});
+
 it("hands the chosen run to the game once", () => {
   expect(takeChosen()).toBeUndefined();
   const run: SavedRun = {

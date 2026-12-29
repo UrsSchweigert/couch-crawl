@@ -7,6 +7,11 @@ img {
   -webkit-user-drag: none;
 }
 
+/* That the run is not being saved. */
+#place .notice {
+  text-wrap: balance;
+}
+
 /* The pause may open over the camp, which would show beside it: whoever leaves the app there. */
 body:has(#help:not([hidden])) #camp {
   visibility: hidden;

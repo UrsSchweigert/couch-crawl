@@ -436,6 +436,8 @@ class GameScene extends Phaser.Scene {
   private botSlots: number[] = [];
   /** In the app for gamers: saves the run (savedRun.ts). */
   private keeper: RunKeeper | undefined;
+  /** The app was left during the film of a boss: the pause opens when that is over. */
+  private pauseDue = false;
   private readonly ways = new HeroWays();
   private online = false;
   private net: ClientNet | undefined;
@@ -739,10 +741,12 @@ class GameScene extends Phaser.Scene {
   private keepRun(goesOn: boolean): void {
     // Asked in here, so that the game's own build leaves all of it out.
     if (!SOLO_APP) return;
-    const keeper = (this.keeper = new RunKeeper(this.firstLevel));
+    const keeper = (this.keeper = new RunKeeper(this.firstLevel, goesOn));
     const pause = (): void => {
+      if (this.over()) return;
       // The film of a boss lies over the pause, and nothing can happen to anybody in it.
-      if (!this.over() && !this.introState()) this.help.toggle(true);
+      if (this.introState()) this.pauseDue = true;
+      else this.help.toggle(true);
     };
     this.help.onOpen = () => keeper.save(this.world);
     whenLeft(() => {
@@ -1127,6 +1131,13 @@ class GameScene extends Phaser.Scene {
     if (upright() || (TOUCH && this.help.open)) this.accumulator = 0;
     const begun = performance.now();
     while (this.accumulator >= TICK_SECONDS) {
+      // Before the first tick of the fight, also where the film ends within a frame.
+      if (this.pauseDue && !this.introState()) {
+        this.pauseDue = false;
+        this.help.toggle(true);
+        this.accumulator = 0;
+        break;
+      }
       if (this.online && this.net?.bot) {
         this.mouse.stop();
         this.net.sendInput({ stickX: 0, stickY: 0, buttons: 0 });
@@ -2408,7 +2419,9 @@ class GameScene extends Phaser.Scene {
       {
         name: known ? placeName(level) : "",
         goal: known ? words + perf : "",
-        notice: this.online ? notice(status, net?.phase, net?.secondsLeft()) : "",
+        notice: this.online
+          ? notice(status, net?.phase, net?.secondsLeft())
+          : (this.keeper?.notice ?? ""),
       },
       // Above ground there is nothing to be found.
       known && level > 0 && !net?.isHost

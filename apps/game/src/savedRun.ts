@@ -62,8 +62,19 @@ export class RunKeeper {
   /** The run and floor of the last save by itself. */
   private at: string | undefined;
 
-  /** `floor`: where the run began, for playing again. */
-  constructor(private readonly floor: number) {}
+  /**
+   * `floor`: where the run began, for playing again. `own`: the save on the device is of this run, as
+   * when it goes on or once a save has worked; until then it is another one's, which stays.
+   */
+  constructor(
+    private readonly floor: number,
+    private own = false,
+  ) {}
+
+  /** For the player, as long as the device takes no save. */
+  get notice(): string {
+    return this.failed ? "This run is not being saved: the device does not take it" : "";
+  }
 
   /** Once per drawn frame: saves on every new floor, and ends the save with the run. */
   follow(world: World): void {
@@ -71,7 +82,10 @@ export class RunKeeper {
     const at = over ? "over" : `${world.seed}:${world.room.level}`;
     if (at === this.at) return;
     this.at = at;
-    if (over) forget(browser, RUN_STORE);
+    if (over) {
+      if (this.own) forget(browser, RUN_STORE);
+      this.own = this.failed = false;
+    }
     // Also right after a start: the first save far down takes the longest, and here nobody sees it.
     else this.save(world);
   }
@@ -81,6 +95,7 @@ export class RunKeeper {
     if (world.result !== RunResult.None) return false;
     try {
       browser().setItem(RUN_STORE, JSON.stringify({ floor: this.floor, world: packWorld(world) }));
+      this.own = true;
       this.failed = false;
     } catch {
       this.failed = true;

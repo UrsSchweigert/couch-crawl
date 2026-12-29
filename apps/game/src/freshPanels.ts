@@ -62,15 +62,22 @@ export function guardFreshPanels(): void {
   const soon = (then: () => void): void => {
     requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(then, FRESH_MS)));
   };
+  const pause = document.querySelector<HTMLElement>("#help");
   for (const panel of document.querySelectorAll<HTMLElement>(PANELS)) {
+    // The pause may cover one that is open, which then comes up again under the finger that closes it.
+    const covered = (): boolean => getComputedStyle(panel).visibility === "hidden";
     const look = (): void =>
       panels.shows(
         panel,
-        panel.hidden ? undefined : TURNS.filter((c) => panel.classList.contains(c)).join(),
+        panel.hidden || covered()
+          ? undefined
+          : TURNS.filter((c) => panel.classList.contains(c)).join(),
         soon,
         (fresh) => panel.toggleAttribute(MARK, fresh),
       );
-    new MutationObserver(look).observe(panel, { attributeFilter: ["hidden", "class"] });
+    const watch = new MutationObserver(look);
+    watch.observe(panel, { attributeFilter: ["hidden", "class"] });
+    if (pause && pause !== panel) watch.observe(pause, { attributeFilter: ["hidden"] });
     look();
   }
   // Before anything else hears of it. Only the first finger makes clicks.

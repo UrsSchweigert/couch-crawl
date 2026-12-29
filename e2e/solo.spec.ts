@@ -4,9 +4,11 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { FRESH_MS } from "../apps/game/src/freshPanels";
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
   EnemyType,
+  FILMED,
   RunResult,
   addEnemy,
   addHero,
@@ -14,6 +16,7 @@ import {
   createWorld,
   generateFloor,
   packWorld,
+  startCamp,
   step,
   type PackedWorld,
   type World,
@@ -175,7 +178,8 @@ function surrounded(level: number, heroClass: HeroClassValue): World {
 test("closing the app in the middle of a fight loses nothing", async ({ page, context }) => {
   const world = surrounded(4, HeroClass.Warrior);
   for (let i = 0; i < 60; i++) step(world, new Map());
-  const before: Saved = { floor: 4, world: packWorld(world) };
+  // Begun on floor 2: that is where "Play again" begins, however often it goes on.
+  const before: Saved = { floor: 2, world: packWorld(world) };
   const { lacking, errors } = await openWith(page, JSON.stringify(before));
   await expect(page.locator("#saved-run")).toContainText("The Mossworks, floor 4");
   // So that what is there afterwards has been written by the run that goes on.
@@ -183,6 +187,7 @@ test("closing the app in the middle of a fight loses nothing", async ({ page, co
   await goOn(page);
   await expect.poll(() => saved(page)).not.toBeNull();
   expect((await saved(page))!.world.body).toEqual(before.world.body);
+  expect((await saved(page))!.floor).toBe(2);
 
   // On with the fight, until the game has heard the finger.
   await tapIn(page, "#help", "Close");
@@ -206,6 +211,7 @@ test("closing the app in the middle of a fight loses nothing", async ({ page, co
   await goOn(again);
   await expect.poll(() => saved(again)).not.toBeNull();
   expect((await saved(again))!.world.body).toEqual(left.world.body);
+  expect((await saved(again))!.floor).toBe(2);
   expect(lacking).toEqual([]);
   expect(errors).toEqual([]);
 });
@@ -287,4 +293,113 @@ test("death ends the run and its save", async ({ page }) => {
   await expect(page.locator("#phone-start")).toBeVisible();
   await expect(page.locator("#saved-run")).toBeHidden();
   expect(errors).toEqual([]);
+});
+
+/** The app is left, for a call or another one, which saves too. */
+const leave = (page: Page): Promise<unknown> =>
+  page.evaluate(() => window.dispatchEvent(new Event("blur")));
+
+/** In the hall of the first boss, who wakes at the next tick. */
+function atTheBoss(): World {
+  const world = createWorld(11, generateFloor(11, 3));
+  addHero(world, 0, HeroClass.Warrior);
+  catchUp(world, world.heroes[0]!);
+  Object.assign(world, { spawnPacks: true, intros: FILMED });
+  const { x, y, half } = world.room.arena!;
+  Object.assign(world.heroes[0]!, { x, y: y + half - 80 });
+  return world;
+}
+
+test("whoever leaves during the film of a boss finds the pause after it", async ({ page }) => {
+  await openWith(page, JSON.stringify({ floor: 1, world: packWorld(atTheBoss()) }));
+  await goOn(page);
+  await tapIn(page, "#help", "Close");
+  await expect(page.locator("#intro")).toBeVisible();
+  await leave(page);
+  await expect(page.locator("#help")).toBeHidden();
+  await tapIn(page, "#intro", "Skip");
+  await expect(page.locator("#help")).toBeVisible();
+});
+
+test("a run saved at the end of a film waits before the fight", async ({ page }) => {
+  const world = atTheBoss();
+  while (world.introTicks === 0) step(world, new Map());
+  while (world.introTicks > 6) step(world, new Map());
+  await openWith(page, JSON.stringify({ floor: 1, world: packWorld(world) }));
+  await goOn(page);
+  // The rest of the film and not one tick more.
+  await page.waitForTimeout(1000);
+  await leave(page);
+  expect(tickOf(await saved(page))).toBe(world.tick + 6);
+});
+
+test("a second tap on Close takes nothing of the camp below it", async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  const world = surrounded(4, HeroClass.Warrior);
+  Object.assign(world, { gold: 500, enemies: [] });
+  startCamp(world);
+  await openWith(page, JSON.stringify({ floor: 4, world: packWorld(world) }));
+  await goOn(page);
+  await expect(page.locator("#help")).not.toHaveAttribute("data-fresh");
+  // The moment in which a panel takes no tap lasts, however slow this machine is.
+  await page.evaluate((moment) => {
+    const later = window.setTimeout.bind(window);
+    window.setTimeout = ((then: () => void, ms?: number, ...rest: unknown[]) =>
+      ms === moment ? 0 : later(then, ms, ...rest)) as typeof window.setTimeout;
+  }, FRESH_MS);
+  const close = (await page.locator("#help .close").boundingBox())!;
+  await page.touchscreen.tap(close.x + close.width / 2, close.y + close.height / 2);
+  await expect(page.locator("#help")).toBeHidden();
+  const below = await page.evaluate(({ x, y, width, height }) => {
+    for (let i = 1; i < 20; i++)
+      for (let j = 1; j < 20; j++) {
+        const at = { x: x + (width * i) / 20, y: y + (height * j) / 20 };
+        if (document.elementFromPoint(at.x, at.y)?.closest(".cards button")) return at;
+      }
+    return undefined;
+  }, close);
+  // Otherwise this test says nothing.
+  expect(below).toBeDefined();
+  await page.touchscreen.tap(below!.x, below!.y);
+  await leave(page);
+  const [hero] = (await saved(page))!.world.body.world.heroes as { picked: number }[];
+  expect(hero!.picked).toBe(-1);
+});
+
+test("a new run that the device does not take says so", async ({ page }) => {
+  const world = surrounded(4, HeroClass.Warrior);
+  const older = JSON.stringify({ floor: 4, world: packWorld(world) });
+  await openWith(page, older);
+  await tapIn(page, "#saved-run", "New run");
+  await tapIn(page, "#saved-run", "Replace it");
+  await page.evaluate((key) => {
+    const { setItem } = Storage.prototype;
+    Storage.prototype.setItem = function (name: string, value: string) {
+      if (name === key) throw new Error("full");
+      setItem.call(this, name, value);
+    };
+  }, STORE);
+  await begin(page, "Warrior", 1);
+  await expect(page.locator("#loading")).toBeHidden();
+  await expect(page.locator("#place .notice")).toBeVisible();
+  await expect(page.locator("#place .notice")).toContainText("This run is not being saved");
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORE)).toBe(older);
+});
+
+test("the healers of a run that goes on still heal", async ({ page }) => {
+  const world = surrounded(4, HeroClass.Warrior);
+  Object.assign(world, { enemies: [], spawnPacks: false });
+  for (const slot of [1, 2]) {
+    addHero(world, slot, HeroClass.Cleric);
+    catchUp(world, world.heroes[slot]!);
+  }
+  world.heroes[0]!.health = 10;
+  await openWith(page, JSON.stringify({ floor: 4, world: packWorld(world) }));
+  await goOn(page);
+  await expect(page.locator("#bar .health span")).toHaveText(/^10\D/);
+  await tapIn(page, "#help", "Close");
+  const health = async (): Promise<number> =>
+    parseInt(await page.locator("#bar .health span").innerText());
+  // Far more than the hero gets back alone in this time, 40 at once and 40 half a minute later.
+  await expect.poll(health, { timeout: 30_000 }).toBeGreaterThan(120);
 });
