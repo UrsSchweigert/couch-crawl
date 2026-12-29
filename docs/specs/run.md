@@ -223,6 +223,16 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 
 `hashWorld` includes all of it; the protocol version goes up. Offers and drops come from the world's seeded generator. Puffcaps still stop at 8 shots, a boss's come on top; the boss is listed first in the snapshot.
 
+### A run saved at any moment
+
+For the offline game on a phone, which the system may close whenever it likes (`packages/sim/src/moment.ts`). `packWorld(world)` gives the whole world between two ticks as plain data for JSON, `unpackWorld(data)` the same world again, or `undefined`. With the same inputs it goes on tick for tick as if it had never stopped, luck included. The run kept from a staircase or a boss (`checkpoint.ts`) is something else: it brings a party to the start of a floor.
+
+- **The floor is not in it**, only its seed and level and a number made from the floor itself. If a later version generates another floor from that seed, the save is refused instead of putting heroes into walls.
+- **Refused** is also what has another `WORLD_FORMAT`, does not match its check number, or holds anything the game could not have made. `WORLD_FORMAT` goes up when the meaning of a field changes; a new, renamed or missing field is refused by itself, and the types do not let one be forgotten in `moment.ts`.
+- **Not in it**, because the world does not know it: what the app keeps beside the world (the player's name, settings, which slots are the healers', whether the game was paused). The bots that stand in remember nothing, a new `HeroWays` is enough for them.
+- Only generated floors can be saved. Save between two calls of `step`.
+- **Size and time** (2026-12-29, a cloud computer; a phone takes longer): 100 fiends and 10 heroes against a boss on floor 9 are 90 kB and take 1.6 ms to save and 5 ms to restore. The longest seen in whole runs of 3, 6 and 10 heroes was 119 kB. The maps of the floors above are a large part: 38 of the 90 kB.
+
 ## Ten heroes and network delay
 
 - Boss and elite warnings are the existing red shapes, only larger; the client draws size and time from `kind` and `radius`. One boss health bar at the top, with the boss's name.
