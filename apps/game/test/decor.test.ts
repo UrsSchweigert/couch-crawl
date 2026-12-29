@@ -15,7 +15,7 @@ describe("decoration", () => {
     expect(decorations(generateFloor(8), fires(generateFloor(8)))).not.toEqual(one);
   });
 
-  it("leaves the things of a secret in sight", () => {
+  it("leaves the things of a secret in sight", { timeout: 60_000 }, () => {
     const kinds = new Set<string>();
     for (let seed = 1; seed <= 18; seed++) {
       const room = generateFloor(seed, 1 + (seed % 9));

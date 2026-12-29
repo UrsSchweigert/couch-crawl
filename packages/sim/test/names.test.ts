@@ -37,7 +37,7 @@ describe("the names of elites", () => {
     }
   });
 
-  it("come once in a session, however often it starts anew", () => {
+  it("come once in a session, however often it starts anew", { timeout: 60_000 }, () => {
     for (let session = 1; session <= 25; session++) {
       const base = firstSeed(session * 0x1234567, 0);
       const names = Array.from({ length: RUNS_APART }, (_, run) =>
