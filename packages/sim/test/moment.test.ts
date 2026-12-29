@@ -8,6 +8,7 @@ import {
   FINAL_FLOOR,
   HeroWays,
   Missile,
+  RESOURCE_MAX,
   RunResult,
   WALL_TICKS,
   WORLD_FORMAT,
@@ -18,8 +19,10 @@ import {
   catchUp,
   createWorld,
   doneShopping,
+  dummyEnemy,
   generateFloor,
   hashWorld,
+  maxHealth,
   packWorld,
   pickBoon,
   propose,
@@ -35,6 +38,10 @@ import {
 } from "../src/index";
 import { FloorPlan, PROFILES, guard, newBot } from "../../../tools/playtest/bots";
 import { bossWorld, finalWorld, think } from "./bossBots";
+import expected from "./fixtures/expected.json";
+import floor8 from "./fixtures/floor8.json";
+import hall from "./fixtures/hall.json";
+import { meanings, outcome } from "./oldSaves";
 
 const EVERY_QUEST = 0b111111;
 
@@ -433,6 +440,63 @@ describe("a saved moment as it comes from a file", () => {
     }
   });
 
+  it("caps what a hero has by what there can be now, so that it can be saved again", () => {
+    const packed = forged(written(bossWorld(3, 3)), (body) => {
+      const { heroes, enemies } = body.world as unknown as World;
+      // As if a boon or a piece of armour had given more when it was saved.
+      for (const hero of heroes) if (hero) Object.assign(hero, { health: 400, resource: 130 });
+      enemies.push({ ...dummyEnemy(9, 100, 100, 50), health: 80 });
+    });
+    const back = unpackWorld(packed)!;
+    for (const hero of back.heroes) {
+      if (hero) expect([hero.health, hero.resource]).toEqual([maxHealth(hero), RESOURCE_MAX]);
+    }
+    expect(back.enemies[0]).toMatchObject({ health: 50, maxHealth: 50 });
+    // A circle of light over all of them, which has nothing to heal.
+    const { x, y } = back.heroes[0]!;
+    const light = { kind: Missile.Circle, ticks: 300, total: 300, radius: 200, might: 100 };
+    back.zones.push({ id: 1, x, y, owner: 1, ...light });
+    for (let t = 0; t < 120; t++) step(back, new Map());
+    expect(back.heroes[1]!.stats.healing).toBe(0);
+    expect(unpackWorld(written(back))).toBeDefined();
+  });
+
+  it("loses only the map of an earlier floor that is generated otherwise by now", () => {
+    const world = onTheWay(2, 2);
+    step(world, new Map());
+    Object.assign(world, { campTicks: 0, travel: 1, clearedTicks: 1 });
+    step(world, new Map());
+    // Up again: floor 3 is the deepest, and some of it is broken.
+    world.broken[0] = true;
+    Object.assign(world, { campTicks: 0, travel: -1, clearedTicks: 1 });
+    for (let t = 0; t < 20; t++) step(world, new Map());
+    expect([...world.exploredBefore.keys()]).toEqual([1, 2, 3]);
+    expect(world.deepBroken[0]).toBe(true);
+    const packed = written(world);
+    const without = (level: number): World => {
+      const changed = forged(packed, (body) => {
+        const floor = body.before.find((each) => each.level === level)!;
+        // Also larger than it is now.
+        Object.assign(floor, { print: 1, explored: "~zzz" });
+      });
+      return unpackWorld(changed)!;
+    };
+    const back = without(1);
+    expect([...back.exploredBefore.keys()]).toEqual([2, 3]);
+    expect(back.deepBroken).toEqual(world.deepBroken);
+    expect(back.explored).toEqual(world.explored);
+    expect(without(3).deepBroken).toEqual([]);
+    // Back there it is found anew, and all can be saved again.
+    Object.assign(back, { travel: -1, clearedTicks: 1 });
+    for (let t = 0; t < 20; t++) step(back, new Map());
+    expect(back.room.level).toBe(1);
+    expect(back.explored.size).toBeGreaterThan(0);
+    expect(unpackWorld(written(back))).toEqual(back);
+    // Of the same floor and yet no map: that is damage.
+    const damaged = forged(packed, (body) => (body.before[0]!.explored = "~zzz"));
+    expect(unpackWorld(damaged)).toBeUndefined();
+  });
+
   it(
     "is refused or can be played on, whatever is written in any one place",
     { timeout: 60_000 },
@@ -463,4 +527,32 @@ describe("a saved moment as it comes from a file", () => {
       expect(played).toBeLessThan(paths.length / 2);
     },
   );
+});
+
+/**
+ * Worlds saved by an earlier version of the game, and what became of them then. If one of these
+ * tests fails, the game has changed for the saves that players have on their phones. Decide:
+ *
+ * - A save still means the same and only goes on by new rules (damage, health, speed, what fiends
+ *   do): nothing is wrong. `npx tsx tools/playtest/moments.ts` writes down what is expected now; the
+ *   worlds stay the old ones.
+ * - Something in a save means something else (numbers given to other things, another unit, quest
+ *   things in another order or place, a field used otherwise), or it is refused: raise
+ *   `WORLD_FORMAT` in moment.ts, so that old saves are refused and not misread, and make new worlds
+ *   with `npx tsx tools/playtest/moments.ts --new`. Whoever was in a run loses it: is it worth that?
+ *
+ * Never write down what is expected anew without having decided which of the two it is.
+ */
+describe("a world saved by an earlier version", () => {
+  it.each([
+    ["on floor 8 with quests and shots", floor8, expected.floor8],
+    ["before the Lantern King", hall, expected.hall],
+  ])("goes on as it did then, %s", (_, saved, then) => {
+    expect(saved.format).toBe(WORLD_FORMAT);
+    expect(outcome(saved)).toEqual(then);
+  });
+
+  it("means the same by its numbers", () => {
+    expect(meanings()).toEqual(expected.meanings);
+  });
 });

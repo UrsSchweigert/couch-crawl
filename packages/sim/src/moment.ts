@@ -11,7 +11,7 @@ import { Ailment, ALL_HAZARDS } from "./ailments";
 import { Missile, type Bolt, type Zone } from "./bolts";
 import { BOON_COUNT, BOON_STACKS, OFFER_SIZE } from "./boons";
 import { MAX_INTERVENTIONS, isBoss, type Boss } from "./bosses";
-import { Action } from "./classes";
+import { Action, RESOURCE_MAX } from "./classes";
 import { openDoor } from "./doors";
 import { EnemyState, EnemyType, type Enemy, type Shot } from "./enemies";
 import { EXPLORE_CELL, exploreColumns } from "./explore";
@@ -27,7 +27,7 @@ import { openSecret, type Room } from "./room";
 import { FINAL_FLOOR, RunResult, type HeroStats } from "./run";
 import type { SecretState } from "./secrets";
 import { SHRINE_SPOTS, Shrine } from "./shrines";
-import { HEALTH_CAP } from "./strength";
+import { maxHealth } from "./strength";
 import type { Hero, Movable, World } from "./world";
 
 /** Goes up with every change after which an older save would be read wrongly without looking so. */
@@ -48,9 +48,10 @@ export interface PackedWorld {
       print: number;
     };
     rng: number;
-    /** The squares seen (`writeSquares`); left out in `before`: the same as here. */
+    /** The squares seen (`writeSquares`). */
     explored: string;
-    before: { level: number; explored?: string }[];
+    /** The same of the floors the party has left. With a level only: it is back there. */
+    before: { level: number; print?: number; explored?: string }[];
     /** Everything else of the world by its own names. */
     world: Record<string, unknown>;
   };
@@ -76,6 +77,19 @@ function floorPrint(room: Room): number {
     const shut = walls.map((wall, cell) => (wall || pale.has(cell) ? "#" : ".")).join("");
     known.set(room, (print = hashText(shut, hashText(JSON.stringify(rest)))));
   }
+  return print;
+}
+
+/** Another floor of the same run: its seed is the run's and its level, as `resetRoom` has it. */
+const floorOf = (room: Room, level: number): Room =>
+  generateFloor((room.seed! + level - room.level!) >>> 0, level);
+
+/** By the squares seen of a floor, its print: or every save would generate all floors anew. */
+const prints = new WeakMap<Set<number>, number>();
+
+function printOf(room: Room, level: number, seen: Set<number>): number {
+  let print = prints.get(seen);
+  if (print === undefined) prints.set(seen, (print = floorPrint(floorOf(room, level))));
   return print;
 }
 
@@ -144,13 +158,16 @@ export function packWorld(world: World): PackedWorld {
   const { seed, level, secret, walls } = room;
   if (seed === undefined || level === undefined) throw new Error("only a generated floor is saved");
   const opened = !!secret?.cells && !walls[secret.cells[0]!];
+  prints.set(explored, floorPrint(room));
   const body: PackedWorld["body"] = {
     floor: { seed, level, opened, print: floorPrint(room) },
     rng: rng.snapshot(),
     explored: writeSquares(explored),
     // Back on a floor the party has left, both are one and the same set.
     before: [...exploredBefore].map(([at, seen]) =>
-      seen === explored ? { level: at } : { level: at, explored: writeSquares(seen) },
+      seen === explored
+        ? { level: at }
+        : { level: at, print: printOf(room, at, seen), explored: writeSquares(seen) },
     ),
     world: plain(rest) as Record<string, unknown>,
   };
@@ -277,7 +294,7 @@ const heroIn = (room: Room): Read<Hero> =>
     heroClass,
     aimX: part,
     aimY: part,
-    health: whole(0, HEALTH_CAP),
+    health: count,
     stealthTicks: count,
     strikesHeld: count,
     resource: count,
@@ -530,11 +547,11 @@ const worldIn = (room: Room): Read<Named> =>
     deepBroken: list(flag, MANY),
   });
 
-const squares =
-  (most: number): Read<Set<number>> =>
+const squaresOf =
+  (room: Room): Read<Set<number>> =>
   (value) => {
     if (typeof value !== "string") return refuse();
-    const square = whole(0, most - 1);
+    const square = whole(0, exploreColumns(room) * Math.ceil(room.height / EXPLORE_CELL) - 1);
     const seen = new Set<number>();
     for (const each of readSquares(value)) {
       if (seen.has(square(each))) return refuse();
@@ -543,8 +560,46 @@ const squares =
     return seen;
   };
 
-/** All that can be written; no floor has so many. */
-const MOST_SQUARES = 36 ** AWAY_DIGITS;
+const earlierFloor = record({
+  level: whole(0, FINAL_FLOOR),
+  print: maybe(count),
+  explored: maybe((value) => (typeof value === "string" ? value : refuse())),
+});
+
+/**
+ * What was seen of the floors the party has left. One that is generated otherwise by now is as if
+ * nobody had been there: that costs its map, not the run.
+ */
+function readEarlier(value: unknown, room: Room, here: Set<number>): World["exploredBefore"] {
+  const before: World["exploredBefore"] = new Map();
+  for (const { level, print, explored } of list(earlierFloor, FINAL_FLOOR + 1)(value)) {
+    if (print === undefined) {
+      if (level !== room.level) return refuse();
+      before.set(level, here);
+      continue;
+    }
+    const floor = floorOf(room, level);
+    if (floorPrint(floor) !== print) continue;
+    const seen = squaresOf(floor)(explored);
+    prints.set(seen, print);
+    before.set(level, seen);
+  }
+  return before;
+}
+
+/**
+ * Nobody has more than there can be, which a change of the numbers may have lowered since: healing
+ * would take from them, and count it as less than nothing.
+ */
+function cap({ heroes, enemies }: Named): void {
+  for (const hero of heroes) {
+    if (!hero) continue;
+    hero.health = Math.min(hero.health, maxHealth(hero));
+    hero.resource = Math.min(hero.resource, RESOURCE_MAX);
+  }
+  // Fiends and bosses bring their own most: they stay as strong as they were made.
+  for (const enemy of enemies) enemy.health = Math.min(enemy.health, enemy.maxHealth);
+}
 
 /** What fits together only as a whole; each part was looked at on its own before. */
 function fits({ heroes, enemies, boss, travel, clearedTicks }: Named, room: Room): boolean {
@@ -573,18 +628,12 @@ function read(value: unknown): World {
   named.doorsOpen.forEach((open, i) => {
     if (open) openDoor(room, named.doorsOpen, i);
   });
-  const seen = squares(exploreColumns(room) * Math.ceil(room.height / EXPLORE_CELL))(explored);
-  const earlier = list(
-    record({ level: whole(0, FINAL_FLOOR), explored: maybe(squares(MOST_SQUARES)) }),
-    FINAL_FLOOR + 1,
-  )(before);
-  return {
-    ...named,
-    rng: new Rng(uint32(rng)),
-    room,
-    explored: seen,
-    exploredBefore: new Map(earlier.map((each) => [each.level, each.explored ?? seen])),
-  };
+  cap(named);
+  const seen = squaresOf(room)(explored);
+  const exploredBefore = readEarlier(before, room, seen);
+  // Broken things are known by their number on the floor, which is another one as well.
+  if (named.deepest !== room.level && !exploredBefore.has(named.deepest)) named.deepBroken = [];
+  return { ...named, rng: new Rng(uint32(rng)), room, explored: seen, exploredBefore };
 }
 
 /**
