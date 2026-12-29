@@ -19,6 +19,7 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 - [ ] Confirm or raise the monthly caps in `ops/SPEND.md`. They now have to cover sound, music and speech as well as art; at 30 and 20 EUR per month the full content takes many months
 - [ ] Look at and listen to the asset gallery on the playtest site from time to time; the agent cannot judge audio by ear
 - [ ] Check the commercial-use terms of PixelLab and of each fal.ai model used (image, sound, music, speech) for a paid product
+- [ ] Before the website with the painted heroes is released: check that fal.ai and the terms of the two models allow commercial use of the pictures: `fal-ai/nano-banana-pro/edit` and `fal-ai/bytedance/seedream/v4.5/edit` (`docs/art/keyart/README.md`). The agent could not open fal.ai's pages
 - [x] Before the game is sold: confirm that the account that generated the combat sound clips (ElevenLabs through fal.ai, 2026-11-11, `apps/game/public/assets/sfx/README.md`) was on a paid plan that allows commercial use. Done 2026-12-29, the owner: "sound and music is mine to use"
 - [x] Before the game is sold: confirm that the fal.ai account and the terms of ElevenLabs allow commercial use of the fiend sounds generated on 2026-12-22 (README in `apps/game/public/assets/sfx/`). The ability icons from Ideogram are no longer in the game. Done 2026-12-29, the owner: "sound and music is mine to use"
 
