@@ -348,9 +348,13 @@ source {
   gap: var(--space-3);
   max-width: 36rem;
 }
-.hero h1,
-.hero .lede {
+.hero :is(h1, .kind, .lede) {
   text-shadow: 0 0 1.2rem var(--ink);
+}
+/* What it is, for whoever skips the headline. */
+.kind {
+  color: var(--gold);
+  font-weight: 700;
 }
 /* The window lights up once. */
 @media (prefers-reduced-motion: no-preference) {
@@ -1493,6 +1497,11 @@ footer h2 {
     --space-6: 3rem;
     --text-lede: 1.3rem;
     --text-body: 1.125rem;
+  }
+  /* In one line, German too: the button below stays on the first screen. */
+  .kind {
+    margin-block: -0.25rem;
+    font-size: min(1rem, 3.9vw);
   }
   .actions {
     column-gap: var(--space-2);

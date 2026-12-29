@@ -204,7 +204,31 @@ describe("the website", () => {
   });
 });
 
+/** Title, description and the line under the headline, approved by the owner on 2026-12-29. */
+const CHEAPEST = Math.min(...Object.values(SIZE_TARIFFS).map(({ price }) => price));
+const APPROVED: Record<string, { title: string; description: string; line: string }> = {
+  "index.html": {
+    title: "Online team building game for 4 to 10 people | Wickwardens",
+    description: `A virtual team event for remote teams: one co-op dungeon, 90 to 120 minutes, from ${CHEAPEST} EUR per team. Nothing to install. Free trial.`,
+    line: "A virtual team event for remote and hybrid teams.",
+  },
+  "de/index.html": {
+    title: "Online-Teamevent für 4 bis 10 Personen | Wickwardens",
+    description: `Virtuelles Teamevent für Remote-Teams: ein Dungeon, 90 bis 120 Minuten, ab ${CHEAPEST} EUR pro Team. Nichts zu installieren. Kostenlos testen.`,
+    line: "Ein virtuelles Teamevent für Remote- und Hybrid-Teams.",
+  },
+};
+
 describe("what search engines are told", () => {
+  it.each(Object.entries(APPROVED))("is what the owner approved on %s", (page, said) => {
+    const html = read(page).replace(/\s+/g, " ");
+    expect(html).toContain(`<title>${said.title}</title>`);
+    expect(html).toContain(`property="og:title" content="${said.title}"`);
+    expect(html).toContain(`name="description" content="${said.description}"`);
+    expect(html).toContain(`property="og:description" content="${said.description}"`);
+    expect(html).toContain(`</h1> <p class="kind">${said.line}</p>`);
+  });
+
   it("lists every public page in the sitemap, and robots.txt names it", () => {
     const listed = all(read("sitemap.xml"), /<loc>([^<]+)<\/loc>/g);
     const own = pages.map((page) => read(page).match(/<link rel="canonical" href="([^"]+)"/)![1]!);
@@ -281,7 +305,8 @@ describe("a link pasted into a chat", () => {
     expect(tags["og:title"]).not.toBe("");
     expect(tags["og:description"]).toBe(tags.description);
     expect(tags["og:description"]!.length).toBeGreaterThan(50);
-    expect(tags["og:description"]).not.toMatch(/\d\s*(EUR|€)/);
+    // A price only where the owner wants it (2026-12-29); what it says there is tested below.
+    if (!(page in APPROVED)) expect(tags["og:description"]).not.toMatch(/\d\s*(EUR|€)/);
     expect(tags["og:image"]).toBe(SHARED);
     expect(tags["twitter:card"]).toBe("summary_large_image");
     expect(tags["og:locale"]).toBe(german.includes(page) ? "de_DE" : "en_US");
