@@ -25,13 +25,18 @@ import {
   HeroWays,
   hashWorld,
   questSpots,
+  addHero,
+  catchUp,
+  createWorld,
   generateFloor,
+  packWorld,
   standIn,
   step,
   unpackWorld,
   type HeroInput,
   type World,
 } from "../src/index";
+import { bossWorld, finalWorld, think } from "./bossBots";
 
 const PLAY_TICKS = 600;
 
@@ -95,3 +100,48 @@ export function outcome(saved: unknown): { loaded: number; played: number } | un
   const world = unpackWorld(saved);
   return world && { loaded: hashWorld(world), played: playOn(world) };
 }
+
+/** The number a save knows a floor by: another one if anything of the floor is different. */
+const printOf = (seed: number, level: number): number =>
+  packWorld(createWorld(seed, generateFloor(seed + level, level))).body.floor.print;
+
+/** The floor of a run with four heroes, played on for a while. */
+function visit(level: number): number {
+  const world = createWorld(RUN, generateFloor(RUN + level, level));
+  Object.assign(world, { spawnPacks: true, quests: 0b111111 });
+  for (let slot = 0; slot < 4; slot++) {
+    addHero(world, slot, (slot % 3) as 0 | 1 | 2);
+    catchUp(world, world.heroes[slot]!);
+  }
+  return playOn(world);
+}
+
+/** A whole boss fight; what it has left after a while is taken, so that it also falls. */
+function duel(world: World): { ticks: number; hash: number } {
+  const beaten = world.bossesBeaten;
+  let [ticks, weak] = [0, false];
+  for (; ticks < 9000 && world.result === 0 && world.bossesBeaten === beaten; ticks++) {
+    const hall = world.boss?.hall;
+    if (ticks >= 3000 && !weak && !hall?.window) {
+      weak = true;
+      for (const enemy of world.enemies) enemy.health = Math.min(enemy.health, 60);
+      if (hall) hall.thirds = 1;
+    }
+    step(world, new Map(world.heroes.flatMap((h) => (h ? [[h.slot, think(world, h)]] : []))));
+  }
+  for (let t = 0; t < 60; t++) step(world, new Map());
+  return { ticks, hash: hashWorld(world) };
+}
+
+/** Floors 1 to 10 from their seeds: how they are made, how a visit goes and how each boss fights. */
+export const asEver = () => ({
+  /** By floor, for three runs. */
+  prints: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((level) =>
+    [RUN, 4711, 0xfffffff0].map((seed) => printOf(seed, level)),
+  ),
+  visits: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(visit),
+  fights: Object.fromEntries([
+    ...[3, 6, 9].map((level) => [`floor ${level}`, duel(bossWorld(level, 4))]),
+    ...[1, 2, 3, 4, 5].map((puzzle) => [`puzzle ${puzzle}`, duel(finalWorld(4, puzzle))]),
+  ]) as Record<string, { ticks: number; hash: number }>,
+});

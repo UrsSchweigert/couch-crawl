@@ -22,7 +22,7 @@ import {
   type PackedWorld,
   type World,
 } from "@couch-crawl/sim";
-import { meanings, outcome } from "../../packages/sim/test/oldSaves";
+import { asEver, meanings, outcome } from "../../packages/sim/test/oldSaves";
 import { FloorPlan, PROFILES, guard, newBot } from "./bots";
 
 const PLAYERS = 4;
@@ -92,6 +92,6 @@ const outcomes = ["floor8", "hall"].map((name) => {
   if (!result) throw new Error(`${name} is refused: raise WORLD_FORMAT and use --new`);
   return [name, result] as const;
 });
-const expected = { ...Object.fromEntries(outcomes), meanings: meanings() };
+const expected = { ...Object.fromEntries(outcomes), meanings: meanings(), floors: asEver() };
 writeFileSync(file("expected"), `${JSON.stringify(expected, null, 2)}\n`);
 console.log(Object.fromEntries(outcomes));

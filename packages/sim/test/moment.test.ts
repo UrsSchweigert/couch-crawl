@@ -41,7 +41,7 @@ import { bossWorld, finalWorld, think } from "./bossBots";
 import expected from "./fixtures/expected.json";
 import floor8 from "./fixtures/floor8.json";
 import hall from "./fixtures/hall.json";
-import { meanings, outcome } from "./oldSaves";
+import { asEver, meanings, outcome } from "./oldSaves";
 
 const EVERY_QUEST = 0b111111;
 
@@ -554,5 +554,9 @@ describe("a world saved by an earlier version", () => {
 
   it("means the same by its numbers", () => {
     expect(meanings()).toEqual(expected.meanings);
+  });
+
+  it("is followed by floors 1 to 10 as they were made and fought then", { timeout: 60_000 }, () => {
+    expect(asEver()).toEqual(expected.floors);
   });
 });
