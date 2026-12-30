@@ -380,3 +380,8 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 - 2026-12-30: all four beaten is a count of its own (`allHands`), not a fifth boss and not a second win: "Bosses beaten" stays "of 4" on the account page. The account service has to be released before or with the game server: an older one refuses counts with floor 13.
 - 2026-12-30: where one plays alone "Restart from the Casting Hall" is on the end screen only. The save of the run ends with the fall, as with every death.
 - 2026-12-30: `?floor=13` opens the Casting Hall in development only; the built game ignores it.
+- 2026-12-30: whose turn is next and who threw a circle are worked out by the page in the Casting Hall (`turns.ts`, `throwers.ts`), not sent: no new protocol number, and the same in the app. Tested against the real clock. To undo: two fields in the snapshot.
+- 2026-12-30: the hall is measured by `?measure=hall`, not as a fourth floor of `?measure`: that one's answer goes to the check a customer's IT runs, and would give the hall away. To undo: add 13 to `FLOORS` in `measure.ts`.
+- 2026-12-30: without compressed pages the four bosses are at half size in the Casting Hall only; on their own floors they stay sharp. Limits of the hall: 640 MiB counted in original pages, 330 with the original ones.
+- 2026-12-30: the small faces of the four bosses on a phone came with the bars (#160) instead of #162: one list on the page, shown in two ways. Cut from pictures we have, no cost.
+- 2026-12-30: the King's music plays through the whole fight with all four, and the floor's warnings are shown there even if a player has switched them off.

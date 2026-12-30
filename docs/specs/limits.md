@@ -68,6 +68,8 @@ The game always has `atlas` (what every floor uses), `living` (small plants and 
 | Download a floor adds to the one before | under 7 MB | 6.6 MB (floor 9), 6.3 (floor 6), 6.0 (floor 10) |
 | The floors kept and all three heroes, counted in original pages; compressed it is a quarter | under 480 MiB (600 until #72) | 470 MiB (floor 7, where two places meet; 479.1 with the pages of quest, the King's Staff, host, holiday, shrines and secrets), 462 (floors 8 and 9); 594 (floors 9 and 10) while the last hall was loaded ahead |
 | Graphics memory with the original pages: one floor and all three heroes | under 480 MiB | 462 MiB (floor 9) |
+| The Casting Hall (floor 13, `foundry.md`) with all four bosses, all three heroes and every extra page, counted in original pages; compressed it is a quarter | under 640 MiB, its own limit | 633 MiB, so about 158 compressed |
+| The same with the original pages, where the four bosses are shown at half their size (`halvedPages`) | under 330 MiB, its own limit | 320 MiB; 633 at full size |
 | Better weapons and armour of the heroes (#65), on top of that; all looks of all classes worn at once | under 160 MiB, download under 8 MB | 148 MiB, 6.7 MB |
 | Of that, the quest page (`quests`), only with a quest on; not in the 462 | under 4 MiB | 2.1 MiB (1.8 until the new cage, #117; the new gates, #118, take no more) |
 | Of that, the things of the King's Staff (`staff1` to `staff9`, #74 to #76), only with that quest on, one page at a time, that of the floor the party is on; not in the 462 | under 2 MiB each (3.5 for one page until #75), under 0.12 MB of download each | 1.1 to 1.9 MiB, 0.05 to 0.10 MB; all nine 0.65 MB |
@@ -96,6 +98,8 @@ With every extra page at once (quests, the King's Staff, secrets, shrines, host'
 | Of that, the King's Staff | 1.1 | 1.1 | 1.3 | 1.3 | 1.8 | 1.2 | 1.2 | 1.4 | 1.4 | 1.9 | 0 |
 
 Measured in headless Chromium with the original pages, three heroes of three classes and the look of each floor's start gear, 2026-12-24 (#93): 181, 186, 226, 366, 207, 234, 406, 213, 233, 470 and 313 MiB for floors 0 to 10.
+
+The Casting Hall, measured in headless Chromium with the original pages, six bots in better gear (121 MiB of it), 2026-12-30 (#160): 722 MiB before, 412 with the bosses at half size. On the phone page with the phone's compressed copies, three heroes: 40 MiB. Nobody goes there by the way of another floor but the last hall, whose King is loaded anew at half size.
 
 Pages with few sprites of many sizes (`atlas`, `quests`, `staff1` to `staff9`, the secrets) and the second pages of figures are packed nested instead of in rows since 2026-12-25 (`nest` in `tools/blender/pack.py`): the same pictures on up to 5 MiB less. A page of at most eight sprites is tried in 2,500 orders since #118, which is what the larger arch needed: 0.08 MiB less for `quests`.
 
@@ -153,6 +157,7 @@ Written down on 2026-12-26 (#121), before anything was measured on a company lap
 
 `https://wickwardens.com/play/?measure` measures by itself, for people who are no developers (`apps/game/src/measure.ts`, `measureView.ts`): ten heroes of three classes in the gear of the floor fight a hundred of its fiends, with all effects, on floors 1, 7 and 9, each with the lights on and off, 16 seconds each. It takes about two minutes and the loading of the floors. Heroes and fiends are hurt but never beaten, floors and moves are the same every time, and there is no sound and no holiday.
 
+- **`?measure=hall`** does the same in the Casting Hall alone, about a minute: ten heroes among all four bosses, who attack by their own clock and call their fiends. It is apart, since few ever come there: it would make the answer for a computer stricter than the game most people play, longer, and give the hall away. It tells the connection check nothing. Not yet run on a computer with a graphics chip.
 - **The result** has mean, 95th percentile and slowest frame of each part, loading time, graphics chip, compressed art or not, size of the window, browser, plugged in or on battery (only Chrome and Edge tell), and how many pictures a second browser and screen show of an empty page. One button copies it. Nothing is sent and nothing is kept.
 - A part counts once nothing has loaded for three seconds; the art fetched ahead for the floors beside is waited for up to a minute a floor. The fight begins anew each time those three seconds do, so that it does not depend on how fast the art came. So the slowest frame leaves out what a new floor costs in its first seconds. If the window goes out of sight the part begins again.
 - The game does not give up sharpness or light by itself here, as it does in a session when it is slow. So "no" with the lights on does not mean that a session would be as slow: there the picture would become less sharp first, then lose its light.

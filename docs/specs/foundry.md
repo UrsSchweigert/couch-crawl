@@ -4,7 +4,7 @@ Whoever has beaten the Lantern King can go further down: into a foundry with lav
 
 Units: ticks (60 per second) and world units. Extends `run.md`; where they differ, this spec wins for the floors below the King.
 
-**State (2026-12-30):** built are the world with several bosses, the Casting Hall with its conductor (#158), and the offer with the vote, both second summaries and the restart (#159). Everything else on this page is still to be built, by the tasks at its end.
+**State (2026-12-30):** built are the world with several bosses, the Casting Hall with its conductor (#158), and the offer with the vote, both second summaries and the restart (#159), and the page with four bars (#160). Everything else on this page is still to be built, by the tasks at its end.
 
 ## What the owner has said
 
@@ -127,7 +127,16 @@ First look after #158, 12 fights each with the bots of `tools/playtest`, without
 
 Bots are not people. Before a release at least one session with people.
 
-**The page:** four boss bars side by side, small faces on a phone; the one whose turn is next lights up half a second before. The four bosses' pictures need about 632 MiB with the rest, against a limit of 480: the hall is loaded alone and on arrival, like the last one, with a limit of its own for compressed pages, and with the bosses' pictures at half size where there is no compression.
+**The page** (built, #160):
+
+- **Four bars side by side**, in the order of the turns, whoever has fallen struck through in its place; below them the one line of the King's puzzle, which names him. On a phone and in the app small faces, each in a ring that is its health (`bossView.ts`; the faces are cut from the atlas by `tools/art/faces.py`).
+- **The one whose turn is next lights up half a second before.** The clock is in no message: the page follows it by what it sees, and every attack that begins puts it right (`turns.ts`). Against the real clock in 4 fights at least 95% of the attacks are lit in time. Whoever loads the page in the middle of a fight sees the first light after the next attack.
+- **Who threw** a circle is not in a message either: it is the boss in its cast as the circle appears, the last to begin of those who throw circles of that size (`throwers.ts`; right for every circle of 3 fights). Colours, pictures on their way and landings go by that.
+- **Warnings on the floor** are always shown here, whatever the option says, with the dark edge they have on snow and grass.
+- **Sounds:** all four voices are loaded as the hall is entered. The King's music plays from the first blow to the last, also once he has fallen.
+- **Pictures:** the hall is loaded alone and on arrival, like the last one, with limits of its own (`limits.md`, "Atlas pages"). Without compressed pages the bosses come at half their size.
+- **Light:** the last hall's stone with a tint of its own, which takes the violet out of it, and bright orange light (`places.ts`), also with the lights off.
+- **`?measure=hall`** measures it, apart from the three floors by which a computer is judged.
 
 **In the app** the saved run stays until the player has chosen, and goes on in the hall. The healers need to spread out there and to keep off patches.
 
@@ -172,6 +181,6 @@ Several bosses on any other floor than 13 would each attack by its own clock and
 | M4-14 (#159) | The offer, the vote, the second summary, the restart (server, protocol, lead's controls, end screen, and the app's offer, saved run and gate). **Built** |
 | M4-15 (#160) | The page: four bars, warnings, sounds, loading, graphics memory |
 | M4-16 (#161) | Bots, readability tests and numbers for 4, 6 and 10 |
-| M4-17 (#162) | The app: faces, healers, numbers for one player (with S1-12) |
+| M4-17 (#162) | The app: healers (the faces came with #160), numbers for one player (with S1-12) |
 | M4-18 (#163) | The owner plays it with people; tuning |
 | M4-19 (#164) | Step B: the two lava floors |
