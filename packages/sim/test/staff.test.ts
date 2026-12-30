@@ -418,9 +418,9 @@ describe("the favour", () => {
     let patches = 0;
     for (let t = 0; t < ticks; t++) {
       for (const hero of heroes(world)) hero.health = 100;
-      const before = world.boss?.step ?? 0;
+      const before = world.bosses[0]?.step ?? 0;
       run(world, 1);
-      if ((world.boss?.step ?? 0) > before) steps.push(t);
+      if ((world.bosses[0]?.step ?? 0) > before) steps.push(t);
       patches += world.zones.length;
       for (const { id, radius = 0, patch = false } of world.shots) shots.set(id, { radius, patch });
     }
@@ -481,7 +481,7 @@ describe("the favour", () => {
       world.questDone = done;
       run(world, 1);
       const king = world.enemies.find((e) => e.type === EnemyType.King)!;
-      const { hall } = world.boss!;
+      const { hall } = world.bosses[0]!;
       for (let t = 0; t < 2000 && hall!.window === 0; t++) {
         for (const hero of heroes(world)) hero.health = 100;
         hall!.done = 99;

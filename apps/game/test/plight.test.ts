@@ -148,7 +148,7 @@ describe("the bell in sight", () => {
     const shot = { id: 4, x: 0, y: 0, fuse: 30, kind: Marked.Bell, slot: 0 };
     const party = [hero(0, BELL_RADIUS + 2), hero(1, 0), ...[2, 3, 4].map((s) => hero(s, 900))];
     expect(bellSight([shot], party)).toMatchObject({ inside: 2, needed: 3 });
-    const arena = { x: 0, y: 0, half: 300, boss: 10 } as const;
+    const arena = { x: 0, y: 0, half: 300, bosses: [10] } as const;
     expect(bellSight([shot], party, arena)).toMatchObject({ inside: 2, needed: 2 });
   });
 });

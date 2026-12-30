@@ -381,7 +381,7 @@ function generateHall(seed: number): Room {
     exit: undefined,
     packs: [],
     // Smaller than the hall, so that he does not wake while the party still stands on the stairs.
-    arena: { x: size / 2, y: size / 2, half: 290, boss: 13 },
+    arena: { x: size / 2, y: size / 2, half: 290, bosses: [13] },
   };
 }
 
@@ -727,7 +727,7 @@ export function generateFloor(seed: number, level = 1): Room {
             x: ((column(first) + 1) * SECTION + 0.5) * FLOOR_CELL,
             y: ((row(first) + 1) * SECTION + 0.5) * FLOOR_CELL,
             half: (SECTION - 0.5) * FLOOR_CELL,
-            boss: 9 + level / 3,
+            bosses: [9 + level / 3],
           },
         }),
   };

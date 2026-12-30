@@ -30,8 +30,14 @@ import { SHRINE_SPOTS, Shrine } from "./shrines";
 import { maxHealth } from "./strength";
 import type { Hero, Movable, World } from "./world";
 
-/** Goes up with every change after which an older save would be read wrongly without looking so. */
-export const WORLD_FORMAT = 1;
+/**
+ * Goes up with every change after which an older save would be read wrongly without looking so. Older
+ * formats that can be said in the words of this one are still read (`inWordsOfNow`):
+ *
+ * 1. One boss at most, as `boss`.
+ * 2. `bosses`, a list.
+ */
+export const WORLD_FORMAT = 2;
 
 /** What `packWorld` makes: nothing but numbers, strings, booleans, null, lists and records. */
 export interface PackedWorld {
@@ -67,12 +73,19 @@ function hashText(text: string, from = 0x811c9dc5): number {
 /** Only its doors ever change, and they are not part of it; it takes longer than all the rest. */
 const known = new WeakMap<Room, number>();
 
+/** An arena with one boss as it was written when there was never more, or every old save is refused. */
+function printed(arena: Room["arena"]): unknown {
+  if (arena?.bosses.length !== 1) return arena;
+  const { bosses, ...rest } = arena;
+  return { ...rest, boss: bosses[0] };
+}
+
 /** The same for a floor whatever has been opened in it, and another one if anything else differs. */
 function floorPrint(room: Room): number {
   let print = known.get(room);
   if (print === undefined) {
     const { walls, secret } = room;
-    const rest = { ...room, solid: undefined, walls: undefined };
+    const rest = { ...room, solid: undefined, walls: undefined, arena: printed(room.arena) };
     const pale = new Set(secret?.cells);
     const shut = walls.map((wall, cell) => (wall || pale.has(cell) ? "#" : ".")).join("");
     known.set(room, (print = hashText(shut, hashText(JSON.stringify(rest)))));
@@ -528,7 +541,7 @@ const worldIn = (room: Room): Read<Named> =>
     fallen: count,
     revives: count,
     bossesBeaten: count,
-    boss: maybe(boss),
+    bosses: list(boss, room.arena?.bosses.length ?? 0),
     interventions: exactly(4, whole(0, MAX_INTERVENTIONS)),
     puzzle: whole(0, PUZZLES),
     hazards: whole(0, ALL_HAZARDS),
@@ -603,21 +616,46 @@ function cap({ heroes, enemies }: Named): void {
   for (const enemy of enemies) enemy.health = Math.min(enemy.health, enemy.maxHealth);
 }
 
+/**
+ * Whether these are the bosses of the arena, all or none yet: only the King has his puzzle, and he
+ * can only be without it once he has fallen before the others.
+ */
+function bossesFit({ bosses, enemies }: Named, { arena }: Room): boolean {
+  const types = arena?.bosses ?? [];
+  const own = (e: Enemy): boolean => bosses.some(({ id }, i) => id === e.id && types[i] === e.type);
+  const stands = ({ id }: Boss): boolean =>
+    enemies.some((e) => e.id === id && isBoss(e.type) && e.state !== EnemyState.Dying);
+  return (
+    (bosses.length === 0 || bosses.length === types.length) &&
+    bosses.every((b, i) => (types[i] === EnemyType.King ? !!b.hall || !stands(b) : !b.hall)) &&
+    enemies.every((e) => !isBoss(e.type) || own(e))
+  );
+}
+
 /** What fits together only as a whole; each part was looked at on its own before. */
-function fits({ heroes, enemies, boss, travel, clearedTicks }: Named, room: Room): boolean {
+function fits(named: Named, room: Room): boolean {
+  const { heroes, travel, clearedTicks } = named;
   const next = room.level! + travel;
   return (
     heroes.every((hero, i) => !hero || hero.slot === i) &&
-    enemies.every((e) => !isBoss(e.type) || e.type === room.arena?.boss) &&
-    (!boss || (!!room.arena && !!boss.hall === (room.level === FINAL_FLOOR))) &&
+    bossesFit(named, room) &&
     (clearedTicks === 0 || (next >= 0 && next <= FINAL_FLOOR))
   );
 }
 
+/** A world of any format that is still read, by the names of this one. */
+function inWordsOfNow(format: unknown, world: Record<string, unknown>): Record<string, unknown> {
+  if (format === WORLD_FORMAT) return world;
+  if (format !== 1 || Object.hasOwn(world, "bosses")) return refuse();
+  const { boss, ...rest } = world;
+  return { ...rest, bosses: boss === undefined || boss === null ? [] : [boss] };
+}
+
 function read(value: unknown): World {
   const { format, check, body } = value as PackedWorld;
-  if (format !== WORLD_FORMAT || hashText(JSON.stringify(body)) !== check) return refuse();
-  const { floor, rng, explored, before, world } = body;
+  if (hashText(JSON.stringify(body)) !== check) return refuse();
+  const { floor, rng, explored, before } = body;
+  const world = inWordsOfNow(format, body.world);
   const uint32 = whole(0, 0xffffffff);
   let room = generateFloor(uint32(floor.seed), whole(0, FINAL_FLOOR)(floor.level));
   if (floorPrint(room) !== floor.print) return refuse();

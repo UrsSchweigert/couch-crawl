@@ -217,6 +217,7 @@ export {
   Puzzle,
   WINDOW_TICKS,
   WINDOW_TICKS_A_TOUGH,
+  hallOf,
   hallState,
   plateAt,
   puzzleOf,
@@ -356,5 +357,5 @@ export {
   type ShrineValue,
 } from "./shrines";
 export type { ShrineSpot } from "./room";
-export { inArena, openSecret } from "./room";
+export { inArena, loneBoss, openSecret } from "./room";
 export { WALL_RANGE, WALL_TICKS, CHEST_RANGE } from "./secrets";

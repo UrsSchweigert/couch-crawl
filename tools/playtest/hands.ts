@@ -78,7 +78,7 @@ const BRAIN = `(async () => {
     const use = near([world.room.exit, ...(world.room.shrines ?? []), ...doors].filter(Boolean));
     const said = pressed;
     pressed = 0;
-    const boss = world.enemies.find((e) => e.maxHealth > 1000 || e.type === world.room.arena?.boss);
+    const boss = world.enemies.find((e) => e.maxHealth > 1000 || world.room.arena?.bosses.includes(e.type));
     return {
       level: world.room.level ?? 0, tick: world.tick, result: world.result, health: hero.health,
       packs: world.packsSpawned.filter(Boolean).length + "/" + world.room.packs.length,

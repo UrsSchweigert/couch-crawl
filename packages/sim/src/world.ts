@@ -245,8 +245,11 @@ export interface World {
   fallen: number;
   revives: number;
   bossesBeaten: number;
-  /** The boss of this floor, once it is there. */
-  boss: Boss | undefined;
+  /**
+   * The bosses of this floor in the order of its arena, once they are there; the fallen stay in the
+   * list.
+   */
+  bosses: Boss[];
   /** By boss, 0 to 3: how often divine intervention has weakened it (bosses.ts). */
   interventions: number[];
   /** Which puzzle the last boss sets, 1 to 5; 0: as the seed says. */
@@ -351,7 +354,7 @@ export function createWorld(
     revives: 0,
     // Whoever starts further down has them behind them.
     bossesBeaten: Math.max(bossOf(room.level ?? 1) - 1, 0),
-    boss: undefined,
+    bosses: [],
     interventions: [0, 0, 0, 0],
     puzzle: 0,
     hazards: ALL_HAZARDS,
@@ -681,7 +684,7 @@ export function resetRoom(world: World): void {
   if (secretFound(world)) world.room = openSecret(world.room);
   world.drops = [];
   world.packsSpawned = floor.packs.map(() => cleared);
-  world.boss = undefined;
+  world.bosses = [];
   world.shrineCount = 0;
   world.departTicks = 0;
   world.loadTicks = floor.level === FINAL_FLOOR ? LOAD_TICKS : 0;
@@ -964,7 +967,9 @@ export function hashWorld(world: World): number {
     }
   }
   // Bosses are rare and their state small: as text, so that nothing is forgotten.
-  if (world.boss) for (const char of JSON.stringify(world.boss)) mix(char.charCodeAt(0));
+  for (const boss of world.bosses) {
+    for (const char of JSON.stringify(boss)) mix(char.charCodeAt(0));
+  }
   mix(world.room.seed ?? 0);
   for (const open of world.doorsOpen) mix(open ? 1 : 0);
   for (const held of world.doorsHeld) mix(held ? 1 : 0);

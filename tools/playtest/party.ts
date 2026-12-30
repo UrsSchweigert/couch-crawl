@@ -14,6 +14,8 @@ import {
   createWorld,
   doneShopping,
   generateFloor,
+  hallOf,
+  isBoss,
   pickBoon,
   step,
   type Hero,
@@ -122,9 +124,9 @@ export class BotParty {
 
   private unstick(plan: FloorPlan): void {
     const { world } = this;
-    const { hall } = world.boss ?? {};
+    const hall = hallOf(world);
     // In the last hall new fiends come for ever: there only the puzzle and the King count.
-    const foes = world.enemies.filter((e) => !hall || e.type === world.room.arena?.boss);
+    const foes = world.enemies.filter((e) => !hall || isBoss(e.type));
     const news = [
       world.packsSpawned.filter(Boolean).length,
       foes.reduce((sum, e) => sum + e.health, 0),

@@ -4,6 +4,7 @@ import {
   WALL_TICKS,
   distanceMap,
   breakContainer,
+  hallOf,
   SECRET_HINT_TICKS,
   STONE_TICKS,
   WINDOW_TICKS,
@@ -191,7 +192,7 @@ describe("the King's window", () => {
     ] as const) {
       const world = bossWorld(FINAL_FLOOR, 3, 1, 2);
       world.found = found;
-      const hall = (): number => world.boss?.hall?.window ?? 0;
+      const hall = (): number => hallOf(world)?.window ?? 0;
       for (let t = 0; t < 60 * 60 * 5 && hall() === 0; t++) {
         const inputs = new Map(world.heroes.flatMap((h) => (h ? [[h.slot, think(world, h)]] : [])));
         for (const hero of world.heroes) if (hero) hero.health = 1000;

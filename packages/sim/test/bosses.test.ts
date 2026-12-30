@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HeroClass } from "@couch-crawl/protocol";
 import {
+  hallOf,
   BOSSES,
   BOSS_FLOOR_ELITES,
   BOSS_FLOOR_PACKS,
@@ -36,7 +37,7 @@ import { bossWorld, fight, finalWorld, think } from "./bossBots";
 const run = (world: World, ticks: number): void => {
   for (let t = 0; t < ticks; t++) step(world, new Map());
 };
-const boss = (world: World) => world.enemies.find((e) => e.id === world.boss?.id)!;
+const boss = (world: World) => world.enemies.find((e) => e.id === world.bosses[0]?.id)!;
 
 describe("boss floors", () => {
   it("have an open arena with no pack in it, and a way to it", () => {
@@ -115,11 +116,11 @@ describe("a boss", () => {
     /** The power of its next ring. */
     const ring = (world: World): number => {
       world.shots = [];
-      Object.assign(world.boss!, { step: 0, wait: 1 });
+      Object.assign(world.bosses[0]!, { step: 0, wait: 1 });
       for (let t = 0; world.shots.length === 0 && t < 200; t++) {
         for (const hero of world.heroes) if (hero) Object.assign(hero, { health: 100 });
         run(world, 1);
-        if (world.shots.length === 0) world.boss!.step = 0;
+        if (world.shots.length === 0) world.bosses[0]!.step = 0;
       }
       return world.shots[0]!.power!;
     };
@@ -138,20 +139,20 @@ describe("a boss", () => {
 
     it("and grows with whoever comes, but never for a Cleric among them", () => {
       const world = awake(0, 5);
-      const { scaledFor, share } = world.boss!;
+      const { scaledFor, share } = world.bosses[0]!;
       const extra = { ...structuredClone(world.heroes[0]!), slot: 5, heroClass: Cleric };
       world.heroes[5] = extra;
       run(world, 2);
-      expect(world.boss!.scaledFor).toBe(scaledFor + 1);
-      expect(world.boss!.share).toBe(share);
+      expect(world.bosses[0]!.scaledFor).toBe(scaledFor + 1);
+      expect(world.bosses[0]!.share).toBe(share);
       // One hero alone has a share of their own; it does not stay for the party that comes.
       const alone = awake(0, 1);
-      expect(alone.boss!.share).toBe(100);
+      expect(alone.bosses[0]!.share).toBe(100);
       alone.heroes[1] = { ...structuredClone(alone.heroes[0]!), slot: 1 };
       run(alone, 2);
-      expect(alone.boss!.share).toBe(44);
+      expect(alone.bosses[0]!.share).toBe(44);
       const hash = hashWorld(alone);
-      alone.boss!.share = 100;
+      alone.bosses[0]!.share = 100;
       expect(hashWorld(alone)).not.toBe(hash);
     });
   });
@@ -197,7 +198,7 @@ describe("a boss", () => {
         };
         do run(world, 1);
         while (boss(world).state === EnemyState.Asleep);
-        Object.assign(world.boss!, { step: at, wait: 1 });
+        Object.assign(world.bosses[0]!, { step: at, wait: 1 });
         for (let t = 0; world.shots.length === 0 && t < 100; t++) {
           together();
           run(world, 1);
@@ -208,7 +209,7 @@ describe("a boss", () => {
         world.shots = world.shots.slice(0, left).map((s) => ({ ...s, ...spot, targetSlot: -1 }));
         while (world.shots.length > 0) {
           together();
-          world.enemies = world.enemies.filter((e) => e.id === world.boss!.id);
+          world.enemies = world.enemies.filter((e) => e.id === world.bosses[0]!.id);
           run(world, 1);
         }
         return world.heroes.flatMap((h) => (h ? [1000 - h.health] : []));
@@ -272,7 +273,7 @@ describe("a boss", () => {
     run(world, 40);
     const { x, half } = world.room.arena!;
     boss(world).x = x + half + 30;
-    world.boss!.wait = 1e6;
+    world.bosses[0]!.wait = 1e6;
     for (let t = 0; t < 400; t++) {
       world.heroes[0]!.health = 100;
       run(world, 1);
@@ -375,7 +376,7 @@ describe("a boss recovers", () => {
       const world = hurt(FINAL_FLOOR, 4);
       run(world, phase);
       const king = boss(world);
-      const hall = world.boss!.hall!;
+      const hall = world.bosses[0]!.hall!;
       const least = Math.round((2 * king.maxHealth) / 3);
       hall.window = 100;
       Object.assign(king, { least, health: least, immune: false, state: EnemyState.Dazed });
@@ -400,7 +401,7 @@ describe("a boss recovers", () => {
   it("but never past a third already broken off the King", () => {
     const world = hurt(FINAL_FLOOR, 4);
     const { maxHealth } = boss(world);
-    world.boss!.hall!.thirds = 2;
+    world.bosses[0]!.hall!.thirds = 2;
     boss(world).health = Math.round((2 * maxHealth) / 3) - 1;
     wait(world, 5);
     expect(boss(world).health).toBe(Math.round((2 * maxHealth) / 3));
@@ -461,12 +462,12 @@ describe("the Lantern King", () => {
       }
     };
     expect(king.immune).toBe(true);
-    Object.assign(hero, plateAt(world.room, world.boss!.hall!.plates[0]!.spot));
+    Object.assign(hero, plateAt(world.room, world.bosses[0]!.hall!.plates[0]!.spot));
     keep(92);
-    expect(world.boss!.hall!.window).toBeGreaterThan(WINDOW_TICKS - 5);
+    expect(world.bosses[0]!.hall!.window).toBeGreaterThan(WINDOW_TICKS - 5);
     expect([king.immune, king.least]).toEqual([false, 3467]);
     keep(WINDOW_TICKS);
-    expect([king.immune, world.boss!.hall!.round, king.health]).toEqual([true, 2, 5200]);
+    expect([king.immune, world.bosses[0]!.hall!.round, king.health]).toEqual([true, 2, 5200]);
   });
 
   it("calls no new fiends while embers of the last ones lie there", () => {
@@ -479,13 +480,13 @@ describe("the Lantern King", () => {
     Object.assign(hero, { x: 380, y: 480, health: 100 });
     run(world, 40);
     expect(world.enemies.filter((e) => e.type === 1)).toHaveLength(0);
-    expect(world.boss!.hall!.embers.length).toBe(fiends.length);
+    expect(world.bosses[0]!.hall!.embers.length).toBe(fiends.length);
   });
 
   it("shows the order again after a wrong plate", () => {
     const world = finalWorld(1, Puzzle.Echo);
     run(world, 1);
-    const { hall } = world.boss!;
+    const { hall } = world.bosses[0]!;
     const [hero] = world.heroes;
     Object.assign(hero!, { x: 380, y: 380 });
     for (let t = 0; t < 45 + 45 * 3; t++) {
@@ -513,7 +514,7 @@ describe("the Lantern King", () => {
           const ticks = fight(world, 60 * 60 * 15);
           console.info(
             `puzzle ${puzzle}, ${players}: ${world.result} after ${Math.round(ticks / 60)} s,` +
-              ` round ${world.boss?.hall?.round}, ${world.enemies.length} fiends`,
+              ` round ${hallOf(world)?.round}, ${world.enemies.length} fiends`,
           );
           return world.result === RunResult.Won;
         });

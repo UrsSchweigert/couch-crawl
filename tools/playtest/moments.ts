@@ -5,18 +5,21 @@
  *   npx tsx tools/playtest/moments.ts          the same worlds, what is expected of them anew
  *   npx tsx tools/playtest/moments.ts --new    new worlds, once `WORLD_FORMAT` has gone up
  *
- * For new ones the bots play until there is as much as can be going on at once.
+ * For new ones the bots play until there is as much as can be going on at once. The worlds of older
+ * formats stay as long as such saves are still read.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import {
   FINAL_FLOOR,
   KEYS_PER_PLACE,
   SHRINE_TICKS,
+  WORLD_FORMAT,
   Shrine,
   addHero,
   catchUp,
   createWorld,
   generateFloor,
+  hallOf,
   packWorld,
   step,
   type PackedWorld,
@@ -57,7 +60,7 @@ function variety(world: World): number {
     6 * Math.min(world.questWork.filter((ticks) => ticks > 0).length, 2) +
     2 * Math.min(held, 2) +
     4 * Math.min(world.shots.length, 2) +
-    (world.boss?.hall ? 4 * Math.min(world.boss.hall.embers.length, 2) : 0)
+    4 * Math.min(hallOf(world)?.embers.length ?? 0, 2)
   );
 }
 
@@ -84,10 +87,11 @@ const file = (name: string): URL => new URL(`${name}.json`, folder);
 if (process.argv.includes("--new")) {
   const worlds = { floor8: richest(start(8), 12_000), hall: richest(start(FINAL_FLOOR, 4), 5000) };
   for (const [name, saved] of Object.entries(worlds)) {
-    writeFileSync(file(name), `${JSON.stringify(saved)}\n`);
+    writeFileSync(file(`${name}-${WORLD_FORMAT}`), `${JSON.stringify(saved)}\n`);
   }
 }
-const outcomes = ["floor8", "hall"].map((name) => {
+// Without a number: format 1.
+const outcomes = ["floor8", "hall", "floor8-2", "hall-2"].map((name) => {
   const result = outcome(JSON.parse(readFileSync(file(name), "utf8")));
   if (!result) throw new Error(`${name} is refused: raise WORLD_FORMAT and use --new`);
   return [name, result] as const;

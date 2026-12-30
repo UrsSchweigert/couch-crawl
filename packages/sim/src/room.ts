@@ -21,7 +21,8 @@ export interface PackSpot extends Point {
 export interface Arena extends Point {
   /** From the middle to each side. */
   half: number;
-  boss: number;
+  /** Who sleeps there, by `EnemyType`: one on floors 1 to 10. */
+  bosses: readonly number[];
 }
 
 export interface Container extends Point {
@@ -227,6 +228,10 @@ export function isSolidTile(room: Room, column: number, row: number): boolean {
   if (column < 0 || row < 0 || column >= room.columns || row >= room.rows) return true;
   return room.solid[row * room.columns + column]!;
 }
+
+/** The boss of an arena that has only one: just those are introduced and announced by their name. */
+export const loneBoss = (arena: Arena | undefined): number | undefined =>
+  arena?.bosses.length === 1 ? arena.bosses[0] : undefined;
 
 export const inArena = (arena: Arena, at: Point): boolean =>
   Math.abs(at.x - arena.x) <= arena.half && Math.abs(at.y - arena.y) <= arena.half;

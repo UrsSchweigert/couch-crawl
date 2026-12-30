@@ -5,7 +5,7 @@
  * docs/specs/run.md.
  */
 import { HeroClass, MAX_PLAYERS, type HallState, type HeroClassValue } from "@couch-crawl/protocol";
-import { callFiends, isBoss } from "./bosses";
+import { byAnother, callFiends, isBoss, type Boss } from "./bosses";
 import { EnemyState, enter, nextId, type Enemy, type Shot } from "./enemies";
 import { favour } from "./quests";
 import { Rng, shuffled } from "./rng";
@@ -119,6 +119,10 @@ export function newHall(world: World): Hall {
   return hall;
 }
 
+/** The King's puzzle, where he is: not on other floors, nor once he has left the others alone. */
+export const hallOf = ({ bosses }: Pick<World, "bosses">): Hall | undefined =>
+  bosses.find((boss) => boss.hall)?.hall;
+
 const able = (world: World): Hero[] =>
   world.heroes.filter((h): h is Hero => !!h && h.health > 0 && !h.away);
 
@@ -172,7 +176,7 @@ const on = (world: World, hero: Point, spot: number): boolean => {
 };
 
 /** True while he sits dazed. */
-export function stepHall(world: World, king: Enemy, hall: Hall): boolean {
+export function stepHall(world: World, king: Enemy, boss: Boss, hall: Hall): boolean {
   if (hall.window > 0) {
     hall.window--;
     if (king.health > king.least && hall.window > 0) return true;
@@ -187,9 +191,9 @@ export function stepHall(world: World, king: Enemy, hall: Hall): boolean {
   hall.clock++;
   if (++hall.calls >= CALL_EVERY) {
     hall.calls = 0;
-    callFiends(world, Math.max(1, Math.floor(able(world).length * 1.5)));
+    callFiends(world, boss, Math.max(1, Math.floor(able(world).length * 1.5)));
   }
-  if (!solve(world, hall)) return false;
+  if (!solve(world, boss, hall)) return false;
   hall.window =
     WINDOW_TICKS +
     WINDOW_TICKS_A_TOUGH * (toughness(world.found, king.type) - 1) +
@@ -199,14 +203,14 @@ export function stepHall(world: World, king: Enemy, hall: Hall): boolean {
   hall.hands.fill(0);
   king.immune = false;
   king.least = Math.round((king.maxHealth * (hall.thirds - 1)) / 3);
-  // A hammer or lantern on its way is forgotten: now it is the heroes' turn.
-  world.shots = world.shots.filter((s) => s.damage === undefined);
+  // A hammer or lantern on its way is forgotten: now it is the heroes' turn. Not what others throw.
+  world.shots = world.shots.filter((s) => s.damage === undefined || byAnother(world, boss, s));
   enter(king, EnemyState.Dazed, 0);
   return true;
 }
 
 /** One tick of the puzzle; true when it is solved. */
-function solve(world: World, hall: Hall): boolean {
+function solve(world: World, boss: Boss, hall: Hall): boolean {
   switch (hall.puzzle) {
     case Puzzle.Echo:
       return echo(world, hall);
@@ -215,7 +219,7 @@ function solve(world: World, hall: Hall): boolean {
     case Puzzle.Callings:
       return callings(world, hall);
     case Puzzle.Embers:
-      return embers(world, hall);
+      return embers(world, boss, hall);
     default:
       return hall.done >= hall.need;
   }
@@ -302,7 +306,7 @@ function callings(world: World, hall: Hall): boolean {
   return hall.done >= hall.need;
 }
 
-function embers(world: World, hall: Hall): boolean {
+function embers(world: World, boss: Boss, hall: Hall): boolean {
   const { hands } = hall;
   hall.embers = hall.embers.filter((e) => --e.ticks > 0);
   for (let slot = 0; slot < hands.length; slot++) {
@@ -331,14 +335,14 @@ function embers(world: World, hall: Hall): boolean {
   // One just beaten has still to drop its ember.
   const fiends = world.enemies.some((e) => !isBoss(e.type) && e.state !== EnemyState.Dying);
   if (!more && !fiends) {
-    callFiends(world, Math.max(2, solvers(able(world).length)));
+    callFiends(world, boss, Math.max(2, solvers(able(world).length)));
   }
   return false;
 }
 
 /** What players see of it; undefined where there is no such hall or he still sleeps. */
 export function hallState(world: World): HallState | undefined {
-  const hall = world.boss?.hall;
+  const hall = hallOf(world);
   // Once it is decided there is nothing to tell any more.
   if (!hall || hall.round === 0 || world.result !== RunResult.None) return undefined;
   // Told in tenths, or it would be news with every tick.
@@ -357,7 +361,7 @@ export function hallState(world: World): HallState | undefined {
 
 /** Where a fiend has fallen lies an ember, if embers are wanted. */
 export function leaveEmber(world: World, at: Point): void {
-  const hall = world.boss?.hall;
+  const hall = hallOf(world);
   if (!hall || hall.puzzle !== Puzzle.Embers || hall.window > 0) return;
   hall.embers.push({ id: nextId(world), x: at.x, y: at.y, ticks: EMBER_TICKS });
 }
@@ -380,7 +384,7 @@ export function hammerTarget(
 
 /** The hammer has come down: a glowing plate under its middle breaks. */
 export function hammerFell(world: World, shot: Shot): void {
-  const hall = world.boss?.hall;
+  const hall = hallOf(world);
   if (!hall) return;
   for (const p of hall.plates) {
     if (p.look !== PlateLook.Glowing || !on(world, shot, p.spot)) continue;

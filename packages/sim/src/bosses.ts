@@ -1,7 +1,8 @@
 /**
  * The bosses: asleep in their arena until most of the party is inside, then one attack after
  * another in a fixed order. What is special about the last one is in king.ts. The design is in
- * docs/specs/run.md.
+ * docs/specs/run.md. An arena can have several, who wake together and must all fall
+ * (docs/specs/foundry.md); floors 1 to 10 have one each.
  */
 import { Hazard } from "./ailments";
 import {
@@ -25,6 +26,7 @@ import {
   nextId,
   partyPower,
   type Enemy,
+  type Shot,
 } from "./enemies";
 import { shareGear } from "./gear";
 import { startIntro } from "./intro";
@@ -33,7 +35,7 @@ import { HAMMER_FUSE, HAMMER_RADIUS, hammerTarget, newHall, stepHall, type Hall 
 import { Marked, Missile } from "./bolts";
 import { favour } from "./quests";
 import { shuffled } from "./rng";
-import { inArena, type Point } from "./room";
+import { inArena, type Arena, type Point } from "./room";
 import { FINAL_FLOOR, RunResult, floorHealth } from "./run";
 import { Ailment, BELL_RADIUS, BELL_TICKS, TICK_RATE, type AilmentValue } from "./constants";
 import type { Hero, World } from "./world";
@@ -151,6 +153,8 @@ export const BOSSES: Record<number, BossKind> = {
 };
 const HAMMER: Move = { do: "hammer", damage: 9, radius: 60, then: 150 };
 
+const KING = 13;
+
 export const isBoss = (type: number): boolean => type in BOSSES;
 /** What a boss's charge does, if it has one. */
 export const rushDamage = (type: number): number =>
@@ -262,24 +266,49 @@ export function intervene(world: World): InterventionTarget | undefined {
 export const barred = (world: World): boolean =>
   world.room.arena !== undefined && world.bossesBeaten < bossOf(world.room.level ?? 1);
 
-/** Puts the boss of the floor to sleep in the middle of its arena, once. */
-export function placeBoss(world: World): void {
+/** Towards the corners of the arena: clear of the plates in its middle, and of the stairs in the south. */
+const CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+] as const;
+/** Part of the way from the middle to such a corner. */
+const CORNER_AT = 0.7;
+
+/** Where each sleeps: one alone and the King in the middle, for the plates around him. */
+function sleepingPlaces({ x, y, half, bosses }: Arena): Point[] {
+  const [out, corners] = [half * CORNER_AT, [...CORNERS]];
+  return bosses.map((type) => {
+    if (bosses.length === 1 || type === KING) return { x, y };
+    const [dx, dy] = corners.shift()!;
+    return { x: x + dx * out, y: y + dy * out };
+  });
+}
+
+/** Puts the bosses of the floor to sleep in their arena, once. */
+export function placeBosses(world: World): void {
   const { arena } = world.room;
-  if (!arena || world.boss || !world.spawnPacks || !barred(world)) return;
-  const kind = BOSSES[arena.boss]!;
+  if (!arena || world.bosses.length > 0 || !world.spawnPacks || !barred(world)) return;
+  const places = sleepingPlaces(arena);
+  world.bosses = arena.bosses.map((type, i) => placeBoss(world, type, places[i]!));
+}
+
+function placeBoss(world: World, type: number, { x, y }: Point): Boss {
+  const kind = BOSSES[type]!;
   const id = nextId(world);
-  const strength = strengthOf(world, arena.boss - 9);
-  const tough = toughness(world.found, arena.boss);
+  const strength = strengthOf(world, type - 9);
+  const tough = toughness(world.found, type);
   const health = Math.round(kind.health * strength * tough);
   world.enemies.push({
-    ...dummyEnemy(id, arena.x, arena.y, health, kind.radius),
+    ...dummyEnemy(id, x, y, health, kind.radius),
     // Of its charge; what it throws takes the strength when it is thrown.
     power: Math.round(100 * strength),
-    type: arena.boss as Enemy["type"],
+    type: type as Enemy["type"],
     state: EnemyState.Asleep,
     immune: true,
   });
-  world.boss = {
+  return {
     id,
     step: 0,
     wait: FIRST_ATTACK,
@@ -289,7 +318,7 @@ export function placeBoss(world: World): void {
     company: 0,
     tough,
     lastTarget: -1,
-    ...(world.room.level === FINAL_FLOOR ? { hall: newHall(world) } : {}),
+    ...(type === KING ? { hall: newHall(world) } : {}),
   };
 }
 
@@ -343,11 +372,11 @@ function heal(world: World, boss: Boss, enemy: Enemy): void {
 }
 
 /** Small fiends of the place, all around. */
-export function callFiends(world: World, count: number): void {
+export function callFiends(world: World, boss: Boss, count: number): void {
   const { arena, level } = world.room;
-  const heroes = Math.max(world.boss?.scaledFor ?? 1, 1);
+  const heroes = Math.max(boss.scaledFor, 1);
   const percent = ((100 + 10 * (heroes - 1)) * floorHealth(level)) / 100;
-  const power = partyPower(world, heroes, world.boss?.share);
+  const power = partyPower(world, heroes, boss.share);
   const alive = world.enemies.filter((e) => e.health > 0 && !isBoss(e.type)).length;
   for (let i = 0; i < Math.min(count, mostCalled(heroes) - alive); i++) {
     const angle = world.rng.range(0, Math.PI * 2);
@@ -357,15 +386,18 @@ export function callFiends(world: World, count: number): void {
   }
 }
 
-/** The boss that is awake and on its feet: from its introduction to its fall. */
-export function bossAwake({ boss, enemies }: World): Enemy | undefined {
-  const enemy = boss && enemies.find((e) => e.id === boss.id);
-  return enemy && enemy.health > 0 && enemy.state !== EnemyState.Asleep ? enemy : undefined;
+/** The boss that is awake and on its feet, the first of several: from its introduction to its fall. */
+export function bossAwake({ bosses, enemies }: World): Enemy | undefined {
+  for (const { id } of bosses) {
+    const enemy = enemies.find((e) => e.id === id);
+    if (enemy && enemy.health > 0 && enemy.state !== EnemyState.Asleep) return enemy;
+  }
+  return undefined;
 }
 export const bossFight = (world: World): boolean => bossAwake(world) !== undefined;
 
 export function stepBoss(world: World, enemy: Enemy): void {
-  const { boss } = world;
+  const boss = world.bosses.find((b) => b.id === enemy.id);
   const { arena } = world.room;
   if (!boss || !arena) return;
   const kind = BOSSES[enemy.type]!;
@@ -375,7 +407,8 @@ export function stepBoss(world: World, enemy: Enemy): void {
     if (inside.filter((h) => !h.away).length * 2 <= standing) return;
     scale(world, boss, enemy, inside.length);
     enter(enemy, EnemyState.Recover, RECOVER);
-    startIntro(world, enemy.type - 9);
+    // Several have none of their own.
+    if (world.bosses.length === 1) startIntro(world, enemy.type - 9);
     return;
   }
   if (enemy.state === EnemyState.Dying) {
@@ -385,7 +418,7 @@ export function stepBoss(world: World, enemy: Enemy): void {
   if (enemy.health <= 0) {
     enter(enemy, EnemyState.Dying, DYING_TICKS);
     fall(world, enemy);
-    beaten(world, enemy);
+    beaten(world, enemy, boss);
     return;
   }
   scale(world, boss, enemy, inside.length);
@@ -394,7 +427,7 @@ export function stepBoss(world: World, enemy: Enemy): void {
   heal(world, boss, enemy);
   if (enemy.tauntTicks > 0)
     enemy.tauntTicks = inSight(world.heroes[enemy.taunter]) ? enemy.tauntTicks - 1 : 0;
-  if (boss.hall && stepHall(world, enemy, boss.hall)) return;
+  if (boss.hall && stepHall(world, enemy, boss, boss.hall)) return;
 
   if (enemy.state === EnemyState.Charge) {
     // A long rest counts from the beginning of its rush; the usual time stands still for as long.
@@ -418,7 +451,7 @@ export function stepBoss(world: World, enemy: Enemy): void {
   const share = enemy.health / enemy.maxHealth;
   if (!boss.hall && boss.calls < 2 && share < (2 - boss.calls) / 3) {
     boss.calls++;
-    callFiends(world, Math.max(3, boss.scaledFor));
+    callFiends(world, boss, Math.max(3, boss.scaledFor));
   }
   if (boss.wait === 0) {
     let next = boss.hall?.puzzle === 5 ? HAMMER : kind.cycle[boss.step % kind.cycle.length]!;
@@ -460,8 +493,8 @@ function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero
   const { Snuffed, None } = Ailment;
   const off = next.ailment === Snuffed && !(world.hazards & Hazard.Snuffed);
   const ailment = off ? None : (next.ailment ?? None);
-  // Its number among the attacks: one attack is one volley.
-  const volley = boss.step;
+  // Its number among the attacks: one attack is one volley, and no two bosses share a number.
+  const volley = boss.step * world.bosses.length + world.bosses.indexOf(boss);
   const drop = (at: Point, targetSlot: number): void => {
     const hammer = next.do === "hammer";
     const { x, y } = at;
@@ -525,8 +558,27 @@ function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero
   }
 }
 
-function beaten(world: World, enemy: Enemy): void {
+/** Whether this circle is of another boss than this one, and not of a fiend. */
+export const byAnother = ({ bosses }: World, boss: Boss, { volley }: Shot): boolean =>
+  volley !== undefined && bosses[volley % bosses.length] !== boss;
+
+/** One of several has fallen: what it threw goes with it, and the others fight on. */
+function oneLess(world: World, enemy: Enemy, boss: Boss): void {
+  const rings = BOSSES[enemy.type]!.cycle.some((move) => move.do === "bell");
+  world.shots = world.shots.filter((shot) =>
+    shot.bell ? !rings : shot.volley === undefined || byAnother(world, boss, shot),
+  );
+  // Nobody needs the King's puzzle any more.
+  delete boss.hall;
+}
+
+function beaten(world: World, enemy: Enemy, boss: Boss): void {
   const { level = 1 } = world.room;
+  const { Dying } = EnemyState;
+  if (world.enemies.some((e) => e !== enemy && isBoss(e.type) && e.state !== Dying)) {
+    oneLess(world, enemy, boss);
+    return;
+  }
   world.bossesBeaten = Math.max(world.bossesBeaten, bossOf(level));
   // Whoever it called goes with it, and nothing it threw lands any more.
   for (const other of world.enemies) {

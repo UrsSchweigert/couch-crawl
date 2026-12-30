@@ -434,7 +434,7 @@ function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
     run.fewestUp = Math.min(run.fewestUp, up);
     if (bossAwake(world)) {
       run.boss.seconds += 1 / TICK_RATE;
-      run.boss.tough ||= world.boss?.tough ?? 0;
+      run.boss.tough ||= world.bosses[0]?.tough ?? 0;
     }
     run.shrines.seconds += world.heroes.filter((h) => h && h.shrineTicks > 0).length / TICK_RATE;
     if (world.enemies.some(alive)) {

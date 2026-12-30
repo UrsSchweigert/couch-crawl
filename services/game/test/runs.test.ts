@@ -211,7 +211,7 @@ describe("a run after a restart of the game server", () => {
     before.travel();
     before.run(3);
     const { world } = before.session;
-    const boss = world.enemies.find((e) => e.id === world.boss?.id)!;
+    const boss = world.enemies.find((e) => e.id === world.bosses[0]?.id)!;
     Object.assign(boss, { state: EnemyState.Walk, immune: false, health: 0 });
     before.run(3);
     expect(world.bossesBeaten).toBe(1);

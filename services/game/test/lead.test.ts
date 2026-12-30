@@ -230,7 +230,7 @@ describe("a look at the world", () => {
       ...{ id: 77, type: 10, health: 50, maxHealth: 200, state: EnemyState.Asleep },
     } as never as (typeof world.enemies)[number];
     world.enemies = [boss];
-    world.boss = { id: 77 } as never;
+    world.bosses = [{ id: 77 } as never];
     expect(leadState(world)).toMatchObject({ boss: 0, bossHealth: 0 });
     boss.state = EnemyState.Walk;
     expect(leadState(world)).toMatchObject({ boss: 10, bossHealth: 25 });

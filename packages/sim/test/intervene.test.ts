@@ -15,7 +15,7 @@ import { bossWorld } from "./bossBots";
 const run = (world: World, ticks: number): void => {
   for (let t = 0; t < ticks; t++) step(world, new Map());
 };
-const boss = (world: World) => world.enemies.find((e) => e.id === world.boss?.id)!;
+const boss = (world: World) => world.enemies.find((e) => e.id === world.bosses[0]?.id)!;
 /** Everybody into the arena, so that it wakes. */
 function wake(world: World): void {
   const { x, y } = world.room.arena!;
@@ -59,7 +59,7 @@ describe("divine intervention", () => {
 
   it("counts for a boss still ahead, also when the party has grown", () => {
     const world = bossWorld(3, 4);
-    expect(world.boss).toBeUndefined();
+    expect(world.bosses).toEqual([]);
     // Still on the stairs: it sleeps.
     for (const hero of world.heroes) if (hero) Object.assign(hero, world.room.up);
     intervene(world);
@@ -86,13 +86,13 @@ describe("divine intervention", () => {
     wake(world);
     const king = boss(world);
     // In a window, near the end of its third.
-    world.boss!.hall!.window = 100;
+    world.bosses[0]!.hall!.window = 100;
     king.least = Math.round((king.maxHealth * 2) / 3);
     king.health = king.least + 1;
     intervene(world);
     expect(king.least).toBe(Math.round((king.maxHealth * 2) / 3));
     expect(king.health).toBeGreaterThan(king.least);
-    expect(world.boss!.hall!.thirds).toBe(3);
+    expect(world.bosses[0]!.hall!.thirds).toBe(3);
   });
 
   it("aims at the boss of the place, and at none that is beaten or in a run that is over", () => {

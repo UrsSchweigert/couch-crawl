@@ -4,6 +4,7 @@
  */
 import { Button, HeroClass } from "@couch-crawl/protocol";
 import {
+  hallOf,
   Action,
   Ailment,
   Boon,
@@ -121,7 +122,7 @@ function duel(world: World): { ticks: number; hash: number } {
   const beaten = world.bossesBeaten;
   let [ticks, weak] = [0, false];
   for (; ticks < 9000 && world.result === 0 && world.bossesBeaten === beaten; ticks++) {
-    const hall = world.boss?.hall;
+    const hall = hallOf(world);
     if (ticks >= 3000 && !weak && !hall?.window) {
       weak = true;
       for (const enemy of world.enemies) enemy.health = Math.min(enemy.health, 60);

@@ -2,6 +2,7 @@
 import { Button, HeroClass } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import {
+  hallOf,
   ALL_INTROS,
   Boon,
   EnemyType,
@@ -40,7 +41,9 @@ import { FloorPlan, PROFILES, guard, newBot } from "../../../tools/playtest/bots
 import { bossWorld, finalWorld, think } from "./bossBots";
 import expected from "./fixtures/expected.json";
 import floor8 from "./fixtures/floor8.json";
+import floor8b from "./fixtures/floor8-2.json";
 import hall from "./fixtures/hall.json";
+import hallB from "./fixtures/hall-2.json";
 import { asEver, meanings, outcome } from "./oldSaves";
 
 const EVERY_QUEST = 0b111111;
@@ -93,7 +96,7 @@ class Twins {
     if (open.shots.length > 0) this.seen.add("shots");
     if (open.bolts.length > 0) this.seen.add("bolts");
     for (const { kind } of open.zones) this.seen.add(`zone ${kind}`);
-    if (open.boss?.hall?.window) this.seen.add("window");
+    if (hallOf(open)?.window) this.seen.add("window");
     if (open.enemies.length > 0) this.seen.add("fiends");
   }
 
@@ -184,9 +187,9 @@ describe("a run saved at any moment", () => {
     for (let t = 0; t < 6000 && world.result === 0; t++) {
       if (t % 61 === 0) twins.reopen();
       // It has shown what it can: a few blows are left, and to the King the last third.
-      if (t >= 2500 && !weak && !world.boss?.hall?.window) {
+      if (t >= 2500 && !weak && !hallOf(world)?.window) {
         weak = true;
-        twins.both(({ boss, enemies }) => {
+        twins.both(({ bosses: [boss], enemies }) => {
           enemies.find((e) => e.id === boss!.id)!.health = 60;
           if (boss!.hall) boss!.hall.thirds = 1;
         });
@@ -201,10 +204,10 @@ describe("a run saved at any moment", () => {
     twins.reopen();
     expect(world.bossesBeaten).toBe(bossesBeaten + 1);
     for (const what of ["intro", "boss", "fiends", "shots"]) expect(twins.seen).toContain(what);
-    if (world.room.arena!.boss === EnemyType.Morel) {
+    if (world.room.arena!.bosses[0] === EnemyType.Morel) {
       expect(twins.seen).toContain(`zone ${Missile.Patch}`);
     }
-    if (world.boss?.hall) expect(twins.seen).toContain("window");
+    if (hallOf(world)) expect(twins.seen).toContain("window");
   });
 
   it("keeps the healers who stand in: they do the same as before", { timeout: 60_000 }, () => {
@@ -429,7 +432,10 @@ describe("a saved moment as it comes from a file", () => {
       "a class unheard of": (_, world) => Object.assign(world.heroes[0]!, { heroClass: 3 }),
       "too many boons": (_, world) => (world.heroes[0]!.boons[Boon.Sharp] = 4),
       "another boss": (_, world) => (world.enemies[0]!.type = 10),
-      "a boss without his hall": (_, world) => delete world.boss!.hall,
+      "a boss without his hall": (_, world) => delete world.bosses[0]!.hall,
+      "a boss who is not in the list": (_, world) => (world.bosses = []),
+      "a boss of another number": (_, world) => world.bosses[0]!.id++,
+      "a boss too many": (_, world) => world.bosses.push(world.bosses[0]!),
       "gear of nobody": (_, world) => delete world.drops.at(-1)!.owner,
       "a door too many": (_, world) => world.doorsOpen.push(true),
       "a way below the last floor": (_, world) => (world.clearedTicks = 5),
@@ -538,18 +544,45 @@ describe("a saved moment as it comes from a file", () => {
  *   worlds stay the old ones.
  * - Something in a save means something else (numbers given to other things, another unit, quest
  *   things in another order or place, a field used otherwise), or it is refused: raise
- *   `WORLD_FORMAT` in moment.ts, so that old saves are refused and not misread, and make new worlds
- *   with `npx tsx tools/playtest/moments.ts --new`. Whoever was in a run loses it: is it worth that?
+ *   `WORLD_FORMAT` in moment.ts and make new worlds with
+ *   `npx tsx tools/playtest/moments.ts --new`. Then either translate the old format there
+ *   (`inWordsOfNow`) and keep its worlds here, or let it be refused and not misread, and take its
+ *   worlds away. In that case whoever was in a run loses it: is it worth that?
  *
  * Never write down what is expected anew without having decided which of the two it is.
  */
 describe("a world saved by an earlier version", () => {
   it.each([
-    ["on floor 8 with quests and shots", floor8, expected.floor8],
-    ["before the Lantern King", hall, expected.hall],
-  ])("goes on as it did then, %s", (_, saved, then) => {
-    expect(saved.format).toBe(WORLD_FORMAT);
+    ["on floor 8 with quests and shots", 1, floor8, expected.floor8],
+    ["before the Lantern King", 1, hall, expected.hall],
+    ["on floor 8 with quests and shots", WORLD_FORMAT, floor8b, expected["floor8-2"]],
+    ["before the Lantern King", WORLD_FORMAT, hallB, expected["hall-2"]],
+  ])("goes on as it did then, %s, format %i", (_, format, saved, then) => {
+    expect(saved.format).toBe(format);
     expect(outcome(saved)).toEqual(then);
+  });
+
+  it("of format 1 has its one boss in the list, and is saved again in the format of today", () => {
+    for (const [saved, then] of [
+      [floor8, expected.floor8],
+      [hall, expected.hall],
+    ] as const) {
+      const world = unpackWorld(saved)!;
+      const { boss } = saved.body.world as { boss?: unknown };
+      expect(written(world).body.world["bosses"]).toEqual(boss ? [boss] : []);
+      expect(world.bosses.length).toBe(saved === hall ? 1 : 0);
+      const again = written(world);
+      expect(again.format).toBe(WORLD_FORMAT);
+      expect(outcome(again)).toEqual(then);
+    }
+  });
+
+  it("is refused if it is of another format than it says", () => {
+    expect(unpackWorld({ ...hall, format: WORLD_FORMAT })).toBeUndefined();
+    expect(unpackWorld({ ...hallB, format: 1 })).toBeUndefined();
+    for (const format of [0, 3, "1", null, undefined]) {
+      expect(unpackWorld({ ...hall, format })).toBeUndefined();
+    }
   });
 
   it("means the same by its numbers", () => {

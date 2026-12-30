@@ -562,7 +562,7 @@ describe("Stealth", () => {
       world.shots = [];
       const hero = world.heroes[0]!;
       const { arena } = world.room;
-      const boss = world.enemies.find((e) => e.id === world.boss?.id)!;
+      const boss = world.enemies.find((e) => e.id === world.bosses[0]?.id)!;
       expect(boss.state).toBe(EnemyState.Asleep);
       world.enemies = [boss];
       world.intros = 15;

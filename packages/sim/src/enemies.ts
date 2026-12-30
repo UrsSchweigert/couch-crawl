@@ -4,7 +4,7 @@
  */
 import { HeroClass, MAX_PLAYERS } from "@couch-crawl/protocol";
 import { Ailment, Hazard, bellFalls, followBell, inflict, type AilmentValue } from "./ailments";
-import { bossFight, bossPatch, isBoss, placeBoss, rushDamage, stepBoss } from "./bosses";
+import { bossFight, bossPatch, isBoss, placeBosses, rushDamage, stepBoss } from "./bosses";
 import { shareGear } from "./gear";
 import { hammerFell, leaveEmber } from "./king";
 import { ENEMY_WALL_RADIUS, HERO_RADIUS, RELAXED_DAMAGE_PERCENT } from "./constants";
@@ -441,7 +441,7 @@ export function taunt(enemy: Enemy, slot: number, ticks: number): void {
 
 /** Shots, enemies in array order, separation, removal and new packs: one tick. */
 export function stepEnemies(world: World): void {
-  placeBoss(world);
+  placeBosses(world);
   stepShots(world);
   const attackers = new Array<number>(MAX_PLAYERS).fill(0);
   for (const enemy of world.enemies) {

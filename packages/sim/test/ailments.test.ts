@@ -399,7 +399,7 @@ describe("confusion", () => {
   it("is over as a boss wakes: at once with its introduction, else with notice", () => {
     const world = bossWorld(9, 2);
     run(world, 1);
-    const boss = world.enemies.find((e) => e.id === world.boss!.id)!;
+    const boss = world.enemies.find((e) => e.id === world.bosses[0]!.id)!;
     const [hero] = world.heroes as [Hero];
     boss.state = EnemyState.Asleep;
     Object.assign(hero, { ailment: None, ailmentPause: 0 });
@@ -428,7 +428,7 @@ describe("confusion", () => {
   it("does not stick from a throw that lands after a boss has woken", () => {
     const world = bossWorld(9, 2);
     run(world, 1);
-    const boss = world.enemies.find((e) => e.id === world.boss!.id)!;
+    const boss = world.enemies.find((e) => e.id === world.bosses[0]!.id)!;
     const [hero] = world.heroes as [Hero];
     Object.assign(hero, { ailment: None, ailmentPause: 0, health: 100 });
     boss.state = EnemyState.Recover;
@@ -581,7 +581,7 @@ describe("the Supper bell", () => {
     const marked = world.heroes[bell.targetSlot]!;
     const others = world.heroes.filter((h): h is Hero => !!h && h !== marked);
     others.forEach((h, i) => Object.assign(h, { x: marked.x + (i < under - 1 ? 20 : 250) }));
-    world.enemies = world.enemies.filter((e) => e.id === world.boss!.id);
+    world.enemies = world.enemies.filter((e) => e.id === world.bosses[0]!.id);
     Object.assign(world.enemies[0]!, { state: EnemyState.Dazed, stateTicks: 9999 });
     world.shots = [bell];
     for (const h of world.heroes) if (h) Object.assign(h, { health: 1000, gear: [0, 0, 0] });
@@ -679,7 +679,7 @@ describe("the Supper bell", () => {
       const bell = bellOf(world);
       const marked = world.heroes[bell.targetSlot]!;
       const [friend, ...rest] = world.heroes.filter((h): h is Hero => !!h && h !== marked);
-      world.enemies = world.enemies.filter((e) => e.id === world.boss!.id);
+      world.enemies = world.enemies.filter((e) => e.id === world.bosses[0]!.id);
       Object.assign(world.enemies[0]!, { state: EnemyState.Dazed, stateTicks: 9999 });
       world.shots = [bell];
       bell.fuse = 1;

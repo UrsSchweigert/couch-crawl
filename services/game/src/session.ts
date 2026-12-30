@@ -94,6 +94,7 @@ import {
   generateFloor,
   hallState,
   isBoss,
+  loneBoss,
   paceOf,
   SHOT_RADIUS,
   shotKind,
@@ -897,7 +898,7 @@ export class Session {
       target: to?.type ?? 0,
       left: to?.left ?? 0,
       retry: this.checkpoint?.run.floor ?? 0,
-      intro: world.introTicks > 0 ? (world.room.arena?.boss ?? 0) : 0,
+      intro: world.introTicks > 0 ? (loneBoss(world.room.arena) ?? 0) : 0,
     };
     // The start is news too: from then on the page counts the time.
     const key = JSON.stringify([state, this.endsAt !== undefined]);

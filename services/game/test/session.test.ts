@@ -888,7 +888,7 @@ describe("a boss's introduction in a session", () => {
     const { s, run, ends, progress } = reached();
     expect(s.world.introTicks).toBeGreaterThan(0);
     expect(ends()).toBe(s.world.tick + s.world.introTicks);
-    expect(progress()).toMatchObject({ intro: s.world.room.arena!.boss });
+    expect(progress()).toMatchObject({ intro: s.world.room.arena!.bosses[0] });
     run(s.world.introTicks + 3);
     expect(ends()).toBe(0);
     expect(progress()).toMatchObject({ intro: 0 });
@@ -1237,7 +1237,7 @@ describe("the last hall", () => {
       const { world } = session;
       Object.assign(world.heroes[0]!, { x: 380, y: 480, health: 100 });
       run(3);
-      const king = world.enemies.find((e) => e.id === world.boss!.id)!;
+      const king = world.enemies.find((e) => e.id === world.bosses[0]!.id)!;
       Object.assign(king, { state: EnemyState.Walk, health: 0 });
       run(3);
     };
@@ -1258,7 +1258,7 @@ describe("the last hall", () => {
     const { session, messages, run, win } = hall();
     Object.assign(session.world.heroes[0]!, { x: 380, y: 480 });
     run(6);
-    session.world.boss!.hall!.window = 500;
+    session.world.bosses[0]!.hall!.window = 500;
     win();
     const before = messages.length;
     run(120);
@@ -1499,7 +1499,7 @@ describe("restarting from the last boss beaten", () => {
     };
     const beat = (): void => {
       const { world } = session;
-      const boss = world.enemies.find((e) => e.id === world.boss?.id)!;
+      const boss = world.enemies.find((e) => e.id === world.bosses[0]?.id)!;
       Object.assign(boss, { state: EnemyState.Walk, immune: false, health: 0 });
       run(3);
     };

@@ -69,7 +69,7 @@ function setup(players: number) {
   run(3);
   const beat = (): void => {
     const { world } = session;
-    const boss = world.enemies.find((e) => e.id === world.boss?.id)!;
+    const boss = world.enemies.find((e) => e.id === world.bosses[0]?.id)!;
     Object.assign(boss, { state: EnemyState.Walk, immune: false, health: 0 });
     run(3);
     // Nobody is hurt while these tests look at something else.

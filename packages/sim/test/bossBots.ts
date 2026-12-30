@@ -1,6 +1,7 @@
 /** Simple players for the boss fights: they step out of red circles, solve the puzzle and hit. */
 import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
+  hallOf,
   FINAL_FLOOR,
   addHero,
   catchUp,
@@ -60,7 +61,7 @@ export function think(world: World, hero: Hero): HeroInput {
     hero,
     foes.filter((e) => !e.immune),
   );
-  const prey = boss && !boss.immune && world.boss?.hall ? boss : foe;
+  const prey = boss && !boss.immune && hallOf(world) ? boss : foe;
   const down = nearest(
     hero,
     world.heroes.filter((h): h is Hero => !!h && h.health === 0),

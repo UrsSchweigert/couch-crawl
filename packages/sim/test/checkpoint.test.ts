@@ -43,7 +43,7 @@ function fallen(level = 3): World {
   world.questDone = [0b11, 0b1, 0b101, 0b1, 0, 0b1];
   world.floorTicks = [10, 200, 300, 400];
   world.interventions = [1, 0, 0, 0];
-  const boss = world.enemies.find((e) => e.id === world.boss?.id)!;
+  const boss = world.enemies.find((e) => e.id === world.bosses[0]?.id)!;
   Object.assign(boss, { state: EnemyState.Walk, immune: false, health: 0 });
   step(world, new Map());
   expect(world.bossesBeaten).toBe(level / 3);

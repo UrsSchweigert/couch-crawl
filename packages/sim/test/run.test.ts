@@ -103,7 +103,7 @@ describe("the end of a run", () => {
     expect([world.room.level, world.result]).toEqual([FINAL_FLOOR, RunResult.None]);
     world.campTicks = 0;
     run(world, 1);
-    const king = world.enemies.find((e) => e.id === world.boss?.id)!;
+    const king = world.enemies.find((e) => e.id === world.bosses[0]?.id)!;
     Object.assign(king, { state: EnemyState.Walk, health: 0 });
     run(world, 1);
     expect(world.result).toBe(RunResult.Won);

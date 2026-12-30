@@ -32,6 +32,7 @@ import {
   isBoss,
   lineOfSight,
   maxHealth,
+  hallOf,
   plateAt,
   propose,
   secretFound,
@@ -299,7 +300,7 @@ export function company(
 
 /** Where the puzzle wants this hero, if it does. */
 export function errand(world: World, hero: Hero, able: Hero[]): Point | undefined {
-  const hall = world.boss?.hall;
+  const hall = hallOf(world);
   if (!hall || hall.window > 0) return undefined;
   const at = (spot: number): Point => plateAt(world.room, spot);
   const open = hall.plates.filter((p) => p.look !== PlateLook.Done);
@@ -364,7 +365,8 @@ function escape(world: World, hero: Hero, bot: Bot, profile: Profile): Point | u
     const kind = ENEMY_KINDS[enemy.type as FiendType] as EnemyKind | undefined;
     // One key per attack: the tick it started on.
     const cooldown = kind?.cooldown;
-    const start = cooldown ? world.tick - (cooldown - enemy.cooldown) : (world.boss?.step ?? 0);
+    const steps = world.bosses.find((boss) => boss.id === enemy.id)?.step ?? 0;
+    const start = cooldown ? world.tick - (cooldown - enemy.cooldown) : steps;
     const key = `windup ${enemy.id} ${start}`;
     if (kind?.behaviour === "swipe") {
       if (Math.hypot(dx, dy) <= 46 && noticed(key)) return away(dx, dy);
@@ -426,7 +428,7 @@ export function decide(
   // The unarmoured stay by the nearest Warrior, if there is one.
   // Not around the last boss, where they would trample on the plates.
   const friend =
-    kit.ranged && !world.boss?.hall && !post
+    kit.ranged && !hallOf(world) && !post
       ? world.heroes
           .filter((h): h is Hero => !!h && h.health > 0 && h.heroClass === HeroClass.Warrior)
           .sort((a, b) => distance(a, hero) - distance(b, hero))[0]

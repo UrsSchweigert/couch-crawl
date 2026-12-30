@@ -42,7 +42,7 @@ describe("the line in a boss fight", () => {
 });
 
 describe("whether a boss has one hero alone before it", () => {
-  const arena = { x: 0, y: 0, half: 290, boss: 10 };
+  const arena = { x: 0, y: 0, half: 290, bosses: [10] };
   const clapper = { id: 5, type: 10, state: EnemyState.Walk as number };
   const [near, far] = [
     { x: 50, y: 0, health: 100 },

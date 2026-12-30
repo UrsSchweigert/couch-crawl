@@ -10,6 +10,7 @@ import {
   LAST_FLOOR,
   Puzzle,
   STAIR_TICKS,
+  hallOf,
   Ware,
   addEnemy,
   addHero,
@@ -270,12 +271,12 @@ describe("a bot in the last hall", () => {
     const stand = (ticks: number, spot: () => number): void => {
       for (let t = 0; t < ticks; t++) {
         for (const hero of world.heroes) if (hero) hero.invulnTicks = 5;
-        if (world.boss?.hall?.round) Object.assign(bot, plateAt(world.room, spot()));
+        if (hallOf(world)?.round) Object.assign(bot, plateAt(world.room, spot()));
         step(world, new Map());
       }
     };
-    stand(400, () => world.boss!.hall!.order[2]!);
-    const hall = world.boss!.hall!;
+    stand(400, () => world.bosses[0]!.hall!.order[2]!);
+    const hall = world.bosses[0]!.hall!;
     expect(hall.round).toBe(1);
     hall.done = 1;
     stand(300, () => hall.order[2]!);

@@ -21,7 +21,7 @@ import {
   type EnemyKind,
   type FiendType,
 } from "./enemies";
-import { plateAt } from "./king";
+import { hallOf, plateAt } from "./king";
 import { TrapPhase } from "./loot";
 import { collide, lineOfSight, type Point, type Room } from "./room";
 import { maxHealth } from "./strength";
@@ -166,7 +166,7 @@ function skillFor(world: World, hero: Hero, foes: readonly Enemy[]): number {
       );
     });
     // Not with the Lantern King: his hammer would follow the taunt instead of who lures it.
-    if (ready(2) && rescue && hero.health * 3 > maxHealth(hero) && !world.boss?.hall) {
+    if (ready(2) && rescue && hero.health * 3 > maxHealth(hero) && !hallOf(world)) {
       return Button.Skill3;
     }
     if (ready(0) && within(skills[0].range) >= 2) return Button.Skill1;
@@ -206,7 +206,7 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
   const { ranged, attack } = kitOf(hero);
   const red = dangers(world);
   const threats = red.filter(({ hits }) => hits(hero));
-  const hall = world.boss?.hall;
+  const hall = hallOf(world);
   const bell = world.shots.find((s) => s.bell && apart(s, hero) <= HELP_RANGE);
   const well = hero.ailment === Ailment.None;
   /** Whom to stand beside: a friend who can help, or one who needs it and has nobody yet. */

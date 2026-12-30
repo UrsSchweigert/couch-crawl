@@ -26,7 +26,7 @@ function waiting(level = 3): World {
   world.heroes.forEach((hero, i) => hero && Object.assign(hero, places[i], { away: false }));
   return world;
 }
-const boss = (world: World) => world.enemies.find((e) => e.id === world.boss?.id)!;
+const boss = (world: World) => world.enemies.find((e) => e.id === world.bosses[0]?.id)!;
 const run = (world: World, ticks: number): void => {
   for (let t = 0; t < ticks; t++) step(world, new Map([[0, { stickX: 1, stickY: 0, buttons: 0 }]]));
 };

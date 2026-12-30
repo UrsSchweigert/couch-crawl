@@ -33,6 +33,7 @@ import {
   wayUp,
   hallState,
   isBoss,
+  loneBoss,
   isSolidAt,
   lineOfSight,
   CONTAINER_RADIUS,
@@ -1371,7 +1372,7 @@ class GameScene extends Phaser.Scene {
   /** The introduction of a boss that everybody is being shown. */
   private introState(): IntroState | undefined {
     const { net, online } = this;
-    const boss = this.room().arena?.boss;
+    const boss = loneBoss(this.room().arena);
     if (boss === undefined || (online && net?.status !== "playing")) return undefined;
     const ends = online ? (net?.floor?.intro ?? 0) : this.world.tick + this.world.introTicks;
     const now = online ? net!.timerTick() : this.world.tick;
@@ -2191,7 +2192,7 @@ class GameScene extends Phaser.Scene {
         shots: shots.filter((s) => s.kind !== Marked.Burrs && s.kind !== Marked.Bell),
         bell: this.bell,
         over: this.over(),
-        bossHere: this.room().arena?.boss,
+        bossHere: loneBoss(this.room().arena),
         place: this.room().level === FINAL_FLOOR ? 0 : placeOf(this.room().level),
         missiles,
         traps: room.traps.map(({ x, y }, i) => ({ x, y, phase: traps.get(i) ?? TrapPhase.Armed })),
@@ -2297,11 +2298,9 @@ class GameScene extends Phaser.Scene {
     this.standIn.show(this.net?.status === "playing" && this.net.bot);
     this.standIn.warn(this.net?.idleFor());
     // Its film, if it has one, is fetched on its floor and dropped once the boss is beaten.
-    const ahead = room.arena && !this.exitOpen() && !this.over() && !watching;
+    const ahead = !this.exitOpen() && !this.over() && !watching ? loneBoss(room.arena) : undefined;
     const intros = import.meta.env.DEV ? ALL_INTROS : FILMED;
-    this.intro.expect(
-      ahead && isIntroduced(room.arena!.boss, intros) ? room.arena!.boss : undefined,
-    );
+    this.intro.expect(ahead !== undefined && isIntroduced(ahead, intros) ? ahead : undefined);
     this.intro.show(this.introState());
     // Greeted once a run: in its first camp.
     this.barrow.show(this.shopView(), room.walls, camp !== undefined, room.level === 2);
@@ -2623,7 +2622,7 @@ class GameScene extends Phaser.Scene {
   /** The bell in the air, and the card that says what is wrong and what helps. */
   private drawPlights(views: readonly HeroView[], own: HeroView | undefined, time: number): void {
     const marked = views.find((hero) => hero.slot === this.bell?.slot);
-    const here = this.room().arena?.boss === EnemyType.Clapper;
+    const here = !!this.room().arena?.bosses.includes(EnemyType.Clapper);
     this.plights.bell(here, this.bell, marked, own, time);
     this.plights.end();
     const left = this.online
@@ -2668,8 +2667,8 @@ class GameScene extends Phaser.Scene {
   }
 
   private bossName(): string | undefined {
-    const { arena } = this.room();
-    return arena && BOSSES[arena.boss]?.name;
+    const boss = loneBoss(this.room().arena);
+    return boss === undefined ? undefined : BOSSES[boss]?.name;
   }
 
   private exitOpen(): boolean {

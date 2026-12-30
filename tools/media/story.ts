@@ -211,8 +211,8 @@ async function take(page: Page, name: string, shot: Shot, folder: string): Promi
       world.campTicks = 0;
       world.enemies = world.enemies.filter((e: Enemy) => sim.isBoss(e.type));
       for (const hero of world.heroes) Object.assign(hero ?? {}, { offer: [], x: -999, y: -999 });
-      const { placeBoss } = await import(/* @vite-ignore */ SIM.replace("index", "bosses"));
-      placeBoss(world);
+      const { placeBosses } = await import(/* @vite-ignore */ SIM.replace("index", "bosses"));
+      placeBosses(world);
       const boss = world.enemies[0];
       const spots = sim.questSpots(room);
       let at = { x: room.spawn.x, y: room.spawn.y };
