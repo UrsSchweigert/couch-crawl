@@ -10,7 +10,7 @@ import { mountInvitations, type InviteAnswer } from "../invitations";
 import { box, element, line, plaque, rule, setRoom, tapped, type Room } from "../look";
 import { brazier } from "../loading";
 import { COME_BACK, WEBSITE_ABOUT, connect, leadParts, type Press } from "../parts";
-import { FLOORS, aboutRetry, clock, progressView, usedNow } from "../progress";
+import { FLOORS, aboutRetry, clock, placeOnTheWay, progressView, usedNow } from "../progress";
 import { QUEST_CHOICES } from "../quests";
 import { goTo, onScreen, replaceBy, screenNow } from "../route";
 import { colorOf, pane, signal, vial } from "./hero";
@@ -72,7 +72,7 @@ const figure = (n: number): string => n.toLocaleString("en-GB");
 function lanterns(floor: number): HTMLElement {
   const path = element("div", "", "path");
   path.setAttribute("role", "img");
-  path.setAttribute("aria-label", `Floor ${floor} of ${FLOORS}`);
+  path.setAttribute("aria-label", placeOnTheWay(floor));
   for (let at = 1; at <= FLOORS; at++) {
     const lit = at <= floor;
     const classes = [BOSS_FLOORS.includes(at) && "boss", lit && "lit", at === floor && "here"];

@@ -28,8 +28,10 @@ import {
   summarise,
   BOSSES,
   EnemyType,
-  FINAL_FLOOR,
+  ALL_SECRETS,
   LAST_FLOOR,
+  inCastingHall,
+  isHall,
   wayUp,
   hallState,
   isBoss,
@@ -1233,7 +1235,7 @@ class GameScene extends Phaser.Scene {
     if (SOLO_APP) gate.follow(this.world);
     this.draw(time);
     this.drawOnboarding(time);
-    if (this.net?.room.level === FINAL_FLOOR && !this.hallMissing()) this.net.tellLoaded();
+    if (this.net && isHall(this.net.room.level) && !this.hallMissing()) this.net.tellLoaded();
   }
 
   /** Told once a dungeon floor has been drawn for a while in a tab that is looked at. */
@@ -1256,9 +1258,10 @@ class GameScene extends Phaser.Scene {
     figures.frame(this.game.loop.rawDelta, ready, floor, scenery.lit, sharpness.sharp);
   }
 
-  /** The party is in the last hall, and this computer is still loading it. */
+  /** The party is in a hall, and this computer is still loading it. */
   private hallMissing(): boolean {
-    return this.room().level === FINAL_FLOOR && !hasFloor(this, FINAL_FLOOR);
+    const { level } = this.room();
+    return level !== undefined && isHall(level) && !hasFloor(this, level);
   }
 
   /** Seconds until the party goes down to the last hall, and those the hall waits at most. */
@@ -2193,7 +2196,7 @@ class GameScene extends Phaser.Scene {
         bell: this.bell,
         over: this.over(),
         bossHere: loneBoss(this.room().arena),
-        place: this.room().level === FINAL_FLOOR ? 0 : placeOf(this.room().level),
+        place: isHall(this.room().level) ? 0 : placeOf(this.room().level),
         missiles,
         traps: room.traps.map(({ x, y }, i) => ({ x, y, phase: traps.get(i) ?? TrapPhase.Armed })),
         containers: room.containers,
@@ -2223,7 +2226,9 @@ class GameScene extends Phaser.Scene {
       !!self && !!arena && Math.abs(self.x - arena.x) <= near && Math.abs(self.y - arena.y) <= near;
     const alone = this.lone.alone(enemies, views, arena, now);
     this.boss.show(
-      this.over() ? undefined : bossPanel(enemies, hall, now, this.foundSecrets(), before, alone),
+      this.over()
+        ? undefined
+        : bossPanel(enemies, hall, now, this.secretsThatCount(), before, alone),
     );
     this.help.refresh();
     this.party.draw(
@@ -2474,6 +2479,11 @@ class GameScene extends Phaser.Scene {
     if (net?.slot === undefined) return "waiting";
     if (net.status !== "playing") return "closed";
     return net.muted ? "muted" : "open";
+  }
+
+  /** Nobody is tougher for a missing one where all four bosses fight. */
+  private secretsThatCount(): number {
+    return inCastingHall({ room: this.room() }) ? ALL_SECRETS : this.foundSecrets();
   }
 
   private foundSecrets(): number {

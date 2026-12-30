@@ -128,6 +128,7 @@ describe("the words before a boss", () => {
 
   it("stand in the count too", () => {
     expect(countLine(0b1, 1, 0)).toBe("Secrets found: 1 of 9 · Old Clapper x2 · King x5");
+    expect(countLine(0, 13, 4)).toBe("Secrets found: 0 of 9");
     expect(countLine(0, 10, 3)).toBe("Secrets found: 0 of 9 · King x5.5");
   });
 });

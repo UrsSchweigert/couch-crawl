@@ -2,6 +2,7 @@
 import {
   BOSSES,
   EnemyType,
+  CASTING_HALL,
   FINAL_FLOOR,
   bossOf,
   foundCount,
@@ -47,7 +48,7 @@ export const chestLine = (): string => words().chest;
 /** What has been found, and how tough the boss of this place and the last one are for it. */
 export function countLine(found: number, level: number, beaten: number): string {
   const count = fill(words().count, { found: foundCount(found), all: FINAL_FLOOR - 1 });
-  if (level < 1) return count;
+  if (level < 1 || level === CASTING_HALL) return count;
   const king = `King x${decimal(toughness(found, 13))}`;
   if (level >= FINAL_FLOOR) return `${count} · ${king}`;
   if (beaten >= bossOf(level)) return `${count} · ${king}`;

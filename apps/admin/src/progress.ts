@@ -70,6 +70,14 @@ export function paceLine(progress: ProgressState, used: number): string {
   return "Slow: more than 3 hours at this pace, but inside the session.";
 }
 
+/** Below the last floor there is one hall more. */
+export const placeOnTheWay = (floor: number): string =>
+  floor > FLOORS
+    ? "The Casting Hall"
+    : floor === 0
+      ? "Not below yet"
+      : `Floor ${floor} of ${FLOORS}`;
+
 /** The two bars and the line under them. */
 export function progressView(progress: ProgressState, used: number): HTMLElement {
   const div = (className: string, text = ""): HTMLDivElement => {
@@ -95,7 +103,7 @@ export function progressView(progress: ProgressState, used: number): HTMLElement
   };
   const { floor, bosses, result, limit } = progress;
   const done = result === 1 ? FLOORS : Math.max(floor - 1, 0);
-  const where = floor === 0 ? "Not below yet" : `Floor ${floor} of ${FLOORS}`;
+  const where = placeOnTheWay(floor);
   // A trial is over before that.
   const planned = limit >= PLANNED.to;
   const root = div("progress");

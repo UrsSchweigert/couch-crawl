@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { ProgressState } from "@couch-crawl/protocol";
 import { ALL_BOSSES as TOGETHER, BOSSES } from "../../../packages/sim/src/index";
-import { ALL_BOSSES, aboutRetry, bossName, clock, paceLine, usedNow } from "../src/progress";
+import {
+  ALL_BOSSES,
+  aboutRetry,
+  bossName,
+  clock,
+  paceLine,
+  placeOnTheWay,
+  usedNow,
+} from "../src/progress";
 
 const at = (floor: number, result = 0, limit = 4 * 3600): ProgressState => ({
   floor,
@@ -21,6 +29,12 @@ describe("progress on the lead's page", () => {
   it("names the bosses as the game does", () => {
     for (const [type, { name }] of Object.entries(BOSSES)) expect(bossName(+type)).toBe(name);
     expect([ALL_BOSSES, bossName(TOGETHER)]).toEqual([TOGETHER, "All four bosses"]);
+  });
+
+  it("says where the party is, also below the last hall", () => {
+    expect([0, 4, 10, 13].map(placeOnTheWay)).toEqual([
+      ...["Not below yet", "Floor 4 of 10", "Floor 10 of 10", "The Casting Hall"],
+    ]);
   });
 
   it("says which boss a restart goes back to", () => {

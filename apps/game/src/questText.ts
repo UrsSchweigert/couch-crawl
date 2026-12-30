@@ -5,6 +5,7 @@
 import type { QuestState } from "@couch-crawl/protocol";
 import {
   FINAL_FLOOR,
+  isHall,
   FIRST_KEY,
   FIRST_STAFF,
   KEYS_PER_PLACE,
@@ -204,7 +205,7 @@ export function trackerLines({ room, quest, own, beaten }: QuestSight): TrackerL
     const staff = FIRST_STAFF + i;
     if (!questOn(quest, staff) || (staff === Quest.Card ? beaten > i : beaten !== i)) return;
     const next = stepAhead(quest, staff, room.level ?? 0);
-    if (next !== undefined && room.level === FINAL_FLOOR) return;
+    if (next !== undefined && isHall(room.level)) return;
     const done = steps.filter((_, node) => isDone(quest, staff, node)).length;
     const text =
       next === undefined

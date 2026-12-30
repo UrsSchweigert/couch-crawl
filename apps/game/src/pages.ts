@@ -26,7 +26,7 @@ export const FIGURE_PAGES: Readonly<Record<number, readonly string[]>> = {
 };
 
 /**
- * Who is on floors 0 to 10: in each place first the small fiend, then also the one that throws,
+ * Who is on floors 0 to 10 and 13: in each place first the small fiend, then also the one that throws,
  * then also the big one and the boss. Any other is loaded when it is first seen.
  */
 const WHO: readonly (readonly number[])[] = [
@@ -35,6 +35,9 @@ const WHO: readonly (readonly number[])[] = [
   ...[[4], [4, 5], [4, 5, 6, 11]],
   ...[[7], [7, 8], [7, 8, 9, 12]],
   [1, 13],
+  // Floors 11 and 12 are still to come; below them all four bosses at once.
+  ...[[], []],
+  [4, 10, 11, 12, 13],
 ];
 /**
  * The stone of a place, its props, and copies of what stands between its walls on every floor, so
@@ -48,6 +51,8 @@ const TILES: readonly (readonly string[])[] = [
   ...[["moss"], ["moss"], ["moss"]],
   ...[["ice"], ["ice"], ["ice"]],
   ["final"],
+  ...[[], []],
+  ["final"],
 ];
 
 /** What a floor needs besides the pages loaded at the start; nothing if there is no such floor. */
@@ -56,10 +61,10 @@ export const floorPages = (level: number): readonly string[] => [
   ...(WHO[level] ?? []).flatMap((type) => FIGURE_PAGES[type]!),
 ];
 
-/** The last hall, below which there is nothing and out of which nobody comes back. */
+/** The last hall, out of which nobody comes back; few go on, so nothing is fetched ahead for that. */
 const HALL = 10;
 /** Where the party can go from a floor: the next one first. */
-const beside = (level: number): readonly number[] => (level === HALL ? [] : [level + 1, level - 1]);
+const beside = (level: number): readonly number[] => (level >= HALL ? [] : [level + 1, level - 1]);
 
 /**
  * All that stays in graphics memory on a floor. Compressed: its own, the next one's and the one's

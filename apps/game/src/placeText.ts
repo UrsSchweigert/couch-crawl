@@ -1,6 +1,6 @@
 /** The words in the corner of the game: where the party is and what to do. No DOM. */
 import type { Phase } from "@couch-crawl/protocol";
-import { FINAL_FLOOR } from "@couch-crawl/sim";
+import { CASTING_HALL, isHall } from "@couch-crawl/sim";
 import { say } from "./keymap";
 import { placeLook } from "./places";
 import { SOLO_APP } from "./soloApp";
@@ -22,7 +22,7 @@ export interface Whereabouts {
 export function placeName(level: number): string {
   if (level === 0) return "The Surface";
   const { name } = placeLook(level);
-  return level === FINAL_FLOOR ? name : `${name}, floor ${level}`;
+  return isHall(level) ? name : `${name}, floor ${level}`;
 }
 
 export function goal({
@@ -39,11 +39,12 @@ export function goal({
     return "The team rests and picks its rewards. It goes on in a moment";
   if (!SOLO_APP && host) return "You are the host: walk along and talk to everybody";
   if (level === 0) return say("Pick your hero, then click the stairs to go down");
+  if (level === CASTING_HALL && !exitOpen) return "Beat all four of them";
   if (boss && !exitOpen) {
     const who = boss.replace(/^The /, "the ");
-    return level === FINAL_FLOOR ? `Beat ${who}` : `Find and beat ${who}`;
+    return isHall(level) ? `Beat ${who}` : `Find and beat ${who}`;
   }
-  return level === FINAL_FLOOR ? "The run is won" : "Find the stairs down";
+  return isHall(level) ? "The run is won" : "Find the stairs down";
 }
 
 /** What a player in the session has to know; mostly nothing. Who is not in it: `trouble.ts`. */

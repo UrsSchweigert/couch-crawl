@@ -76,6 +76,15 @@ describe("the pages of the last hall", () => {
     expect(nearPages(9, false)).toEqual(expect.arrayContaining([...hall]));
   });
 
+  it("are not kept for all four bosses below, who are loaded on arrival", () => {
+    const four = floorPages(13);
+    expect(four).toEqual(expect.arrayContaining(["final", "finalboss", "clapper", "morel", "hog"]));
+    for (const compressed of [true, false]) {
+      expect(keptPages(13, compressed)).toEqual(four);
+      expect(nearPages(13, compressed)).toEqual([]);
+    }
+  });
+
   it("are alone there: nobody goes back up", () => {
     for (const compressed of [true, false]) {
       expect(keptPages(10, compressed)).toEqual(hall);

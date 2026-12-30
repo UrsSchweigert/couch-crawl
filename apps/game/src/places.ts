@@ -2,7 +2,7 @@
  * How the places of the run differ to eye and ear: how bright they are, the tint of the stone, what
  * stands, lies and flies about, how they ring, and their trap. No Phaser.
  */
-import { FINAL_FLOOR, placeOf } from "@couch-crawl/sim";
+import { CASTING_HALL, FINAL_FLOOR, placeOf } from "@couch-crawl/sim";
 import type { CritterKind } from "./critters";
 import type { SproutName } from "./living";
 import type { PlacePage } from "./pages";
@@ -265,7 +265,26 @@ const LAST_HALL: PlaceLook = {
   },
 };
 
+/** The last hall's stone in the light of a furnace, until it has its own: orange, never the red of a warning. */
+const CASTING_HALL_LOOK: PlaceLook = {
+  ...LAST_HALL,
+  name: "The Casting Hall",
+  light: { ambient: 0x2a1608, hero: 0xffe0b0, radius: 520, power: 1.6, fires: 1.2 },
+  lamp: {
+    frame: "finalBrazierLit",
+    dx: 0,
+    rise: 78,
+    color: 0xffb050,
+    halo: 0xf08a28,
+    motes: [0xffd890, 0xffa040],
+  },
+};
+
 const PLACES = [CRYPT, MOSSWORKS, ICEHOUSE];
 
 export const placeLook = (level: number | undefined): PlaceLook =>
-  level === FINAL_FLOOR ? LAST_HALL : PLACES[placeOf(level)]!;
+  level === CASTING_HALL
+    ? CASTING_HALL_LOOK
+    : level === FINAL_FLOOR
+      ? LAST_HALL
+      : PLACES[placeOf(level)]!;

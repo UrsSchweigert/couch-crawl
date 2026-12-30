@@ -13,13 +13,14 @@ describe("the words in the corner", () => {
   });
 
   it("name every place of a run", () => {
-    expect([0, 1, 3, 4, 9, 10].map(placeName)).toEqual([
+    expect([0, 1, 3, 4, 9, 10, 13].map(placeName)).toEqual([
       "The Surface",
       "The Crypt, floor 1",
       "The Crypt, floor 3",
       "The Mossworks, floor 4",
       "The Icehouse, floor 9",
       "The Last Hall",
+      "The Casting Hall",
     ]);
   });
 
@@ -33,6 +34,9 @@ describe("the words in the corner", () => {
     expect(goal({ level: 10, boss: "The Lantern King", exitOpen: false, leaving: false })).toBe(
       "Beat the Lantern King",
     );
+    const four = { level: 13, boss: "Old Clapper", exitOpen: false, leaving: false };
+    expect(goal(four)).toBe("Beat all four of them");
+    expect(goal({ ...four, exitOpen: true })).toBe("The run is won");
     expect(goal({ ...floor, boss: "Old Clapper" })).toBe("Find the stairs down");
     expect(goal({ ...floor, leaving: true, goingUp: true })).toBe("Up the stairs");
   });
