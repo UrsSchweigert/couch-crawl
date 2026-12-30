@@ -2,7 +2,7 @@
  * The run against the session's time, as the team lead reads it. No DOM here but in
  * `progressView`, so the words are tested in Node.
  */
-import type { ProgressState } from "@couch-crawl/protocol";
+import { CASTING_HALL, type ProgressState, type VoteCount } from "@couch-crawl/protocol";
 
 /** As in packages/sim (`BOSSES`), which this app does not load; a test holds them together. */
 const BOSS_NAMES: Record<number, string> = {
@@ -18,8 +18,17 @@ export const bossName = (boss: number): string => BOSS_NAMES[boss] ?? "the boss"
 
 export const FLOORS = 10;
 
+/** "Restart from floor 4", as the button for it says. */
+export const retryWords = (floor: number): string =>
+  `Restart from ${floor === CASTING_HALL ? "the Casting Hall" : `floor ${floor}`}`;
+
 /** What going back to the floor below the last boss beaten brings. */
 export const aboutRetry = (floor: number): string =>
+  floor === CASTING_HALL ? ABOUT_HALL : aboutFloor(floor);
+const ABOUT_HALL =
+  "Restart from the Casting Hall: everybody has the class, gear and boons, and the party the gold, " +
+  "from when it went down there. The win over the King stands. The session's time goes on.";
+const aboutFloor = (floor: number): string =>
   `Restart from floor ${floor}: everybody has the class, gear and boons, and the party the gold, ` +
   // Down to the last hall there is no way back, so what was found until then is kept as well.
   `from when ${floor === FLOORS ? "it left floor 9 or, before that, from when " : ""}` +
@@ -46,6 +55,15 @@ export const clock = (seconds: number): string =>
 
 export function paceLine(progress: ProgressState, used: number): string {
   const { floor, result, limit, since } = progress;
+  // The run itself is won: what is down there comes on top, and there is no pace to it.
+  if (floor === CASTING_HALL) {
+    if (result === 1) return "The run is won, and all four bosses at once are beaten too.";
+    const next =
+      result === 0
+        ? "Now all four bosses at once."
+        : `The whole party is down. ${retryWords(floor)}, or start a new run.`;
+    return `The King is beaten, and that win stands. ${next}`;
+  }
   if (result === 1) return "The run is won.";
   if (result === 2) {
     return progress.retry > 0
@@ -69,6 +87,10 @@ export function paceLine(progress: ProgressState, used: number): string {
     return "Slower than planned, still fine: on course for under 3 hours.";
   return "Slow: more than 3 hours at this pace, but inside the session.";
 }
+
+/** How the players' vote on going on below the King stands. */
+export const voteLine = ({ yes, voters, needed }: VoteCount): string =>
+  `${yes} of ${voters} ${yes === 1 ? "wants" : "want"} to go down, ${needed} needed`;
 
 /** Below the last floor there is one hall more. */
 export const placeOnTheWay = (floor: number): string =>
@@ -102,13 +124,16 @@ export function progressView(progress: ProgressState, used: number): HTMLElement
     return node;
   };
   const { floor, bosses, result, limit } = progress;
-  const done = result === 1 ? FLOORS : Math.max(floor - 1, 0);
+  const done = result === 1 ? FLOORS : Math.min(Math.max(floor - 1, 0), FLOORS);
   const where = placeOnTheWay(floor);
   // A trial is over before that.
   const planned = limit >= PLANNED.to;
   const root = div("progress");
   root.append(
-    div("label", `${where} · ${bosses} of ${BOSS_FLOORS.length} bosses beaten`),
+    div(
+      "label",
+      `${where} · ${Math.min(bosses, BOSS_FLOORS.length)} of ${BOSS_FLOORS.length} bosses beaten`,
+    ),
     bar(
       "floors",
       share(done, FLOORS),

@@ -3,6 +3,7 @@
  * Knows only the `Transport` interface; used by the admin page and the panel in the game.
  */
 import {
+  CASTING_HALL,
   decodeServerMessage,
   encodeMessage,
   type AdminCommand,
@@ -85,7 +86,12 @@ export class AdminClient {
         const are = message.boss === ALL_BOSSES ? "are" : "is";
         this.say(`Done: ${bossName(message.boss)} ${are} weakened.`);
       } else if (message?.type === "resumed") {
-        const from = message.floor === 0 ? "the surface" : `the start of floor ${message.floor}`;
+        const from =
+          message.floor === 0
+            ? "the surface"
+            : message.floor === CASTING_HALL
+              ? "the way into the Casting Hall"
+              : `the start of floor ${message.floor}`;
         this.say(`The game server was restarted. The run goes on from ${from}.`, RESUMED_MS);
       } else if (message?.type === "roster") this.roster = message.players;
       else if (message?.type === "reward") {

@@ -2,16 +2,14 @@
  * How far the team got, in words, for the account page and the app: of a session that is over, and
  * the best of those that are kept. Of the team as a whole only (D17). No DOM, so it is tested in Node.
  */
-import { BESTS, type TeamResult } from "@couch-crawl/protocol";
+import { BESTS, CASTING_HALL, LAST_HALL, type TeamResult } from "@couch-crawl/protocol";
 import type { Booking } from "./api";
 
 export type Row = [name: string, value: string];
 
-/** The hall of the last boss, below the nine floors. */
-const LAST_HALL = 10;
-
 export function floorWords(floor: number): string {
   if (floor === 0) return "The surface";
+  if (floor === CASTING_HALL) return "The Casting Hall";
   return floor === LAST_HALL ? "The Last Hall" : `Floor ${floor} of ${LAST_HALL - 1}`;
 }
 
@@ -24,8 +22,12 @@ export function timeWords(minutes: number): string {
 
 type Bests = Pick<TeamResult, keyof typeof BESTS>;
 /** What an older game server has not counted is left out, and so are quests where there were none. */
-const bestRows = ({ bosses, quests, secrets }: Bests): Row[] => [
+const bestRows = ({ bosses, quests, secrets, allHands }: Bests): Row[] => [
   ...(bosses === undefined ? [] : [["Bosses beaten", `${bosses} of ${BESTS.bosses}`] as Row]),
+  // Only of those who went down there: it is no part of a run.
+  ...(allHands === undefined
+    ? []
+    : [["All four bosses at once", allHands > 0 ? "Beaten" : "Not this time"] as Row]),
   ...(quests === undefined ? [] : [["Quests done", `${quests}`] as Row]),
   ...(secrets === undefined ? [] : [["Secrets found", `${secrets} of ${BESTS.secrets}`] as Row]),
 ];
@@ -65,7 +67,10 @@ export function bestSoFar(bookings: readonly Pick<Booking, "result">[]): Best | 
     const known = results.flatMap((result) => result[name] ?? []);
     return known.length > 0 ? Math.max(...known) : undefined;
   };
-  const all = { bosses: most("bosses"), quests: most("quests"), secrets: most("secrets") };
+  const all = {
+    ...{ bosses: most("bosses"), allHands: most("allHands") },
+    ...{ quests: most("quests"), secrets: most("secrets") },
+  };
   return {
     rows: [
       ["Sessions won", `${results.filter(({ won }) => won).length} of ${results.length}`],

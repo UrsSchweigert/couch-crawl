@@ -107,6 +107,42 @@ describe("what the lead's first screen offers", () => {
     expect(now.sub).not.toBe("");
   });
 
+  it("shows the vote below the King, which the lead can hold and has no say in", () => {
+    const vote = { yes: 4, needed: 4, voters: 6, seconds: 95 };
+    const won = progress({ result: 1, floor: 10, retry: 0 });
+    const voting = at({ phase: "over", progress: won, lead: lead({ level: 10, vote }) });
+    expect(situation(voting)).toMatchObject({
+      ...{ kind: "vote", room: "hall", title: "The King is beaten. One more shift?" },
+      sub: "4 of 6 want to go down, 4 needed · 1:35 left",
+    });
+    expect(all(voting)).toEqual(["pause", "chronicle", "restart"]);
+    const paused = situation({ ...voting, phase: "paused" });
+    expect(paused).toMatchObject({ kind: "paused", main: { command: "resume" } });
+    expect(paused.sub).toBe("The vote waits: 4 of 6 want to go down, 4 needed");
+    // Decided against it.
+    expect(situation({ ...voting, lead: lead({ level: 10 }) }).kind).toBe("won");
+  });
+
+  it("knows how it went in the hall below him", () => {
+    const below = (result: number, more: Partial<LeadState> = {}, phase: Known["phase"] = "over") =>
+      situation(
+        at({
+          ...{ phase, progress: progress({ result, floor: 13, retry: 13 }) },
+          lead: lead({ level: 13, ...more }),
+        }),
+      );
+    expect(below(2)).toMatchObject({
+      ...{ kind: "wiped", sub: "The win over the King stands. 2:00 of your session left" },
+      main: { command: "retry", words: "Restart from the Casting Hall" },
+    });
+    expect(below(1)).toMatchObject({
+      ...{ kind: "won", title: "All four bosses are beaten" },
+      sub: "The King, then all four at once, in 1:38",
+    });
+    expect(below(0, {}, "running")).toMatchObject({ kind: "exploring", title: "The Casting Hall" });
+    expect(below(0, { camp: 42 }, "running").sub).toMatch(/^Down to the Casting Hall in 0:42/);
+  });
+
   it("keeps pausing within reach while something else comes first", () => {
     expect(all(at({ lead: lead({ boss: 11 }) }))).toContain("pause");
     expect(all(at({ progress: progress({ intro: 11 }) }))).toContain("pause");

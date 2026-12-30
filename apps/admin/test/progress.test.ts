@@ -8,7 +8,9 @@ import {
   clock,
   paceLine,
   placeOnTheWay,
+  retryWords,
   usedNow,
+  voteLine,
 } from "../src/progress";
 
 const at = (floor: number, result = 0, limit = 4 * 3600): ProgressState => ({
@@ -42,6 +44,25 @@ describe("progress on the lead's page", () => {
     expect(aboutRetry(7)).toMatch(/floor 7: .*Mother Morel fell/);
     expect(aboutRetry(7)).not.toContain("left floor");
     expect(aboutRetry(10)).toMatch(/floor 10: .*left floor 9.*Hoarfrost Hog fell/);
+  });
+
+  it("has words of its own for the hall below the King, where the win stands", () => {
+    expect([4, 13].map(retryWords)).toEqual([
+      "Restart from floor 4",
+      "Restart from the Casting Hall",
+    ]);
+    expect(aboutRetry(13)).toMatch(/Casting Hall: .*The win over the King stands/);
+    expect(aboutRetry(13)).not.toContain("floor 13");
+    const line = (result: number) => paceLine({ ...at(13, result), retry: 13 }, minutes(200));
+    expect(line(0)).toBe("The King is beaten, and that win stands. Now all four bosses at once.");
+    expect(line(1)).toBe("The run is won, and all four bosses at once are beaten too.");
+    expect(line(2)).toMatch(/win stands\. .*down\. Restart from the Casting Hall, or/);
+  });
+
+  it("says how the vote stands", () => {
+    const vote = { yes: 4, voters: 6, needed: 4, seconds: 90 };
+    expect(voteLine(vote)).toBe("4 of 6 want to go down, 4 needed");
+    expect(voteLine({ ...vote, yes: 1 })).toBe("1 of 6 wants to go down, 4 needed");
   });
 
   it("says whether the team is on pace", () => {

@@ -2,11 +2,17 @@
  * What the lead's first screen says and offers, by what the players are in right now. No DOM, so
  * it is tested in Node.
  */
-import { HeroClass, type AdminCommand, type LeadHero, type LeadState } from "@couch-crawl/protocol";
+import {
+  CASTING_HALL,
+  HeroClass,
+  type AdminCommand,
+  type LeadHero,
+  type LeadState,
+} from "@couch-crawl/protocol";
 import type { Phase, ProgressState, RosterEntry } from "@couch-crawl/protocol";
 import { afterEnding, canReopen } from "../ending";
 import type { Room, Tone } from "../look";
-import { ALL_BOSSES, bossName, clock, paceLine, usedNow } from "../progress";
+import { ALL_BOSSES, bossName, clock, paceLine, retryWords, usedNow, voteLine } from "../progress";
 import type { IconName } from "./icons";
 
 /** Three floors each, then the last hall; a test holds them to packages/sim and the game. */
@@ -14,6 +20,10 @@ const ROOMS: readonly Room[] = ["crypt", "moss", "ice", "hall"];
 export const PLACE_NAMES = ["The Crypt", "The Mossworks", "The Icehouse", "The Last Hall"] as const;
 const placeOf = (floor: number): number =>
   Math.min(Math.floor((Math.max(floor, 1) - 1) / 3), ROOMS.length - 1);
+
+/** As the game calls it; floor 0 has a title of its own. */
+const placeAt = (floor: number): string =>
+  floor === CASTING_HALL ? "The Casting Hall" : PLACE_NAMES[placeOf(floor)]!;
 
 /** By the number of the ware, as in the game's shop. */
 export const WARES = [
@@ -45,7 +55,17 @@ export const signalOf = (delay: number): Signal | undefined =>
   delay < 0 ? undefined : delay <= 100 ? 3 : delay <= 250 ? 2 : 1;
 
 export type SituationKind =
-  "lobby" | "exploring" | "away" | "camp" | "boss" | "intro" | "paused" | "wiped" | "won" | "ended";
+  | "lobby"
+  | "exploring"
+  | "away"
+  | "camp"
+  | "boss"
+  | "intro"
+  | "paused"
+  | "wiped"
+  | "vote"
+  | "won"
+  | "ended";
 
 /** One thing to tap: a command to the server, or the way to another screen. */
 export type Action = { icon: IconName; words: string; sub: string; tone?: Tone } &
@@ -154,6 +174,26 @@ export function situation(known: Known): Situation {
     };
   }
 
+  const below = floor === CASTING_HALL;
+  if (phase === "over" && lead?.vote) {
+    return {
+      ...{ kind: "vote", room, title: "The King is beaten. One more shift?" },
+      sub: `${voteLine(lead.vote)} · ${seconds(lead.vote.seconds)} left`,
+      main: {
+        ...PAUSE,
+        sub: "Your players vote on the fight with all four bosses. Holds the vote",
+      },
+      others: [CHRONICLE, NEW_RUN],
+    };
+  }
+  if (phase === "over" && progress?.result === 1 && below) {
+    return {
+      ...{ kind: "won", room, title: "All four bosses are beaten" },
+      sub: lead ? `The King, then all four at once, in ${clock(lead.seconds)}` : "All in one run",
+      main: CHRONICLE,
+      others: [NEW_RUN],
+    };
+  }
   if (phase === "over" && progress?.result === 1) {
     return {
       ...{ kind: "won", room: "hall", title: "The King is beaten" },
@@ -166,19 +206,24 @@ export function situation(known: Known): Situation {
     const back = progress?.retry ?? 0;
     const left = endsAt === undefined ? 0 : Math.max(0, Math.floor((endsAt - now) / 1000));
     const retry: Action = {
-      ...{ icon: "stairs", words: `Restart from floor ${back}`, command: "retry" },
+      ...{ icon: "stairs", words: retryWords(back), command: "retry" },
       sub: "With class, gear and gold from before",
     };
     return {
       ...{ kind: "wiped", room, title: "Everybody is down" },
-      sub: left > 0 ? `${clock(left)} of your session left` : "The run is over",
+      sub:
+        (below ? "The win over the King stands. " : "") +
+        (left > 0 ? `${clock(left)} of your session left` : "The run is over"),
       main: back > 0 ? retry : NEW_RUN,
       others: [...(back > 0 ? [NEW_RUN] : []), CHRONICLE],
     };
   }
   if (phase === "paused") {
     return {
-      ...{ kind: "paused", room, title: "Paused", sub: "The dungeon stands still for everybody" },
+      ...{ kind: "paused", room, title: "Paused" },
+      sub: lead?.vote
+        ? `The vote waits: ${voteLine(lead.vote)}`
+        : "The dungeon stands still for everybody",
       main: {
         ...{ icon: "play", words: "Resume", sub: "The dungeon goes on" },
         ...{ tone: "emerald", command: "resume" },
@@ -198,7 +243,7 @@ export function situation(known: Known): Situation {
   if (lead && lead.camp > 0) {
     return {
       ...{ kind: "camp", room, title: lead.shop ? "The merchant" : "Choosing boons" },
-      sub: `Down to floor ${floor} in ${seconds(lead.camp)} at the latest`,
+      sub: `Down to ${below ? "the Casting Hall" : `floor ${floor}`} in ${seconds(lead.camp)} at the latest`,
       main: { ...PAUSE, sub: "Holds the countdown" },
       others: [],
     };
@@ -228,7 +273,7 @@ export function situation(known: Known): Situation {
     return {
       ...{ kind: "away", room },
       title: gone.length === 1 ? `${first!.name} is away` : `${gone.length} players are away`,
-      sub: `${floor === 0 ? "On the surface" : `In ${PLACE_NAMES[place]!.replace("The", "the")}`}. Their ${gone.length === 1 ? "hero waits" : "heroes wait"}`,
+      sub: `${floor === 0 ? "On the surface" : `In ${placeAt(floor).replace("The", "the")}`}. Their ${gone.length === 1 ? "hero waits" : "heroes wait"}`,
       main: {
         ...{ icon: "bot", words: "Let a bot play", sub: `For ${first!.name}, until they are back` },
         ...{ command: "bot", slot: first!.slot },
@@ -240,7 +285,7 @@ export function situation(known: Known): Situation {
     kind: "exploring",
     room,
     // Floor 0, as the game calls it: heroes are chosen there, and the stairs lead down.
-    title: floor === 0 ? "The Surface" : PLACE_NAMES[place]!,
+    title: floor === 0 ? "The Surface" : placeAt(floor),
     sub: floor === 0 ? "Before the first floor, at the stairs down" : pace,
     main: PAUSE,
     others: [],

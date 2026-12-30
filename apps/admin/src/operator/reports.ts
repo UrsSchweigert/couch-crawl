@@ -3,6 +3,7 @@
  * when somebody looks at it, and again only on a tap.
  */
 import {
+  CASTING_HALL,
   CRASH_FREE_GOAL,
   PRODUCTS,
   SMALL_BUSINESS,
@@ -430,7 +431,9 @@ export function reportPage(
           pair(
             columnChart({
               title: `Where parties fell, by floor, ${name}`,
-              labels: FLOORS.map((floor) => (floor === 0 ? "Surface" : String(floor))),
+              labels: FLOORS.map((floor) =>
+                floor === 0 ? "Surface" : floor === CASTING_HALL ? "Hall" : String(floor),
+              ),
               series: [
                 {
                   ...{ name: "times", color: 1 },

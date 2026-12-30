@@ -1,10 +1,12 @@
 /** What the reports say, as tables: the numbers and words, no DOM. The rules: docs/specs/reports.md */
 import {
   BROWSERS,
+  CASTING_HALL,
   FAILURES,
   HOSTS,
   HOST_HOURS,
   KICKOFF_MINUTES,
+  LAST_HALL,
   LEAD_DAYS,
   PRODUCTS,
   SLOW_LOAD_SECONDS,
@@ -346,8 +348,9 @@ export const playedTable = (
     ]),
 });
 
-export const FLOORS = Array.from({ length: 11 }, (_, floor) => floor);
-const floorName = (floor: number): string => (floor === 0 ? "Surface" : `Floor ${floor}`);
+export const FLOORS = [...Array.from({ length: LAST_HALL + 1 }, (_, floor) => floor), CASTING_HALL];
+const floorName = (floor: number): string =>
+  floor === 0 ? "Surface" : floor === CASTING_HALL ? "Casting Hall" : `Floor ${floor}`;
 
 /** How deep sessions came, and where parties fell. */
 export const floorTable = (totals: Totals, period: string): Table => ({

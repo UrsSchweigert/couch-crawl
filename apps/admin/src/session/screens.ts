@@ -10,7 +10,15 @@ import { mountInvitations, type InviteAnswer } from "../invitations";
 import { box, element, line, plaque, rule, setRoom, tapped, type Room } from "../look";
 import { brazier } from "../loading";
 import { COME_BACK, WEBSITE_ABOUT, connect, leadParts, type Press } from "../parts";
-import { FLOORS, aboutRetry, clock, placeOnTheWay, progressView, usedNow } from "../progress";
+import {
+  FLOORS,
+  aboutRetry,
+  clock,
+  placeOnTheWay,
+  progressView,
+  retryWords,
+  usedNow,
+} from "../progress";
 import { QUEST_CHOICES } from "../quests";
 import { goTo, onScreen, replaceBy, screenNow } from "../route";
 import { colorOf, pane, signal, vial } from "./hero";
@@ -73,9 +81,15 @@ function lanterns(floor: number): HTMLElement {
   const path = element("div", "", "path");
   path.setAttribute("role", "img");
   path.setAttribute("aria-label", placeOnTheWay(floor));
-  for (let at = 1; at <= FLOORS; at++) {
+  // The hall with all four has a lantern only once the party is there: nobody has to go.
+  const all = Array.from({ length: FLOORS }, (_, i) => i + 1);
+  for (const at of floor > FLOORS ? [...all, floor] : all) {
     const lit = at <= floor;
-    const classes = [BOSS_FLOORS.includes(at) && "boss", lit && "lit", at === floor && "here"];
+    const classes = [
+      (BOSS_FLOORS.includes(at) || at > FLOORS) && "boss",
+      lit && "lit",
+      at === floor && "here",
+    ];
     const step = element("i", "", classes.filter(Boolean).join(" "));
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 24 34");
@@ -543,9 +557,7 @@ export function mountSession(page: SessionPage): void {
       ...(progress?.intro
         ? [act("play", command("Skip the introduction", "skip"), "For everybody, at once")]
         : []),
-      ...(back > 0
-        ? [act("stairs", command(`Restart from floor ${back}`, "retry"), aboutRetry(back))]
-        : []),
+      ...(back > 0 ? [act("stairs", command(retryWords(back), "retry"), aboutRetry(back))] : []),
       ...(phase === "lobby"
         ? []
         : [

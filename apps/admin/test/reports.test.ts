@@ -234,7 +234,13 @@ describe("the figures of the reports", () => {
     const some = report({}, { sessions: [session] });
     expect(playedTable(some, "2027-03", String).rows).toEqual([]);
     expect(playedTable(some, "2027", String).rows[0]!.slice(2, 6)).toEqual([1, 2, 0, undefined]);
-    expect(floorTable({ "fell.10": 2 }, "2027").rows.at(-1)).toEqual(["Floor 10", 0, 2]);
+    const { rows } = floorTable({ "fell.10": 2, "reached.13": 3, "fell.13": 1 }, "2027");
+    expect(rows.slice(-2)).toEqual([
+      ["Floor 10", 0, 2],
+      // There is nothing between them yet.
+      ["Casting Hall", 3, 1],
+    ]);
+    expect(rows).toHaveLength(12);
     expect(healthTable({ "browser.edge": 3 }, "2027").rows).toContainEqual(["Browser: Edge", 3]);
     expect(hoursText(125.5)).toBe("2:05 h");
   });

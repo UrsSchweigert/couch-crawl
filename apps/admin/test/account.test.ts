@@ -551,6 +551,10 @@ describe("how far the team got", () => {
       ["Time played", "2 h 5 min"],
       ["Players at the same time", "8"],
     ]);
+    const below = resultRows({ ...result, floor: 13, won: true, bosses: 4, allHands: 0 });
+    expect(below).toContainEqual(["Deepest floor", "The Casting Hall"]);
+    expect(below).toContainEqual(["Bosses beaten", "4 of 4"]);
+    expect(below).toContainEqual(["All four bosses at once", "Not this time"]);
     const old = resultRows({ floor: 10, won: true, minutes: 0, players: 2 });
     expect(old.map(([name]) => name)).not.toContain("Bosses beaten");
     expect(old).toContainEqual(["Deepest floor", "The Last Hall"]);
@@ -560,6 +564,7 @@ describe("how far the team got", () => {
   it("is in the line of a session, and none is not zero", () => {
     expect(resultShort({ result })).toBe("Floor 7");
     expect(resultShort({ result: { ...result, won: true } })).toBe("Won");
+    expect(resultShort({ result: { ...result, won: true, floor: 13 } })).toBe("Won");
     expect(resultShort({ result: null })).toBe("No result");
     // Did not take place, or the service is older than the page.
     expect(resultShort({})).toBe("");
@@ -572,6 +577,15 @@ describe("how far the team got", () => {
       ["Sessions won", "1 of 2"],
       ["Deepest floor", "Floor 9 of 9"],
       ["Bosses beaten", "2 of 4"],
+      ["Secrets found", "4 of 9"],
+    ]);
+    const hall = { ...other, floor: 13, bosses: 4, allHands: 1 };
+    const deepest = bestSoFar([{ result }, { result: { ...hall, allHands: 0 } }, { result: hall }]);
+    expect(deepest!.rows).toEqual([
+      ["Sessions won", "2 of 3"],
+      ["Deepest floor", "The Casting Hall"],
+      ["Bosses beaten", "4 of 4"],
+      ["All four bosses at once", "Beaten"],
       ["Secrets found", "4 of 9"],
     ]);
   });

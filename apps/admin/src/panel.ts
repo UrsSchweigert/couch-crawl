@@ -13,7 +13,8 @@ import {
 import { afterEnding, canReopen } from "./ending";
 import { element } from "./look";
 import { COME_BACK, connect, leadParts, type Press } from "./parts";
-import { aboutRetry, progressView, usedNow } from "./progress";
+import { aboutRetry, progressView, retryWords, usedNow, voteLine } from "./progress";
+import { seconds } from "./session/situation";
 
 const stateOf = ({ away, bot }: RosterEntry): string => {
   const words = [away ? "away" : "", bot ? "a bot plays" : ""].filter(Boolean);
@@ -180,12 +181,14 @@ export function mountControls(
 
     const run = row();
     if (phase === "lobby") run.append(button(command("Start", "start")));
-    if (phase === "running") run.append(button(command("Pause", "pause")));
+    const { vote } = client.lead ?? {};
+    const voting = phase === "over" && vote;
+    if (phase === "running" || voting) run.append(button(command("Pause", "pause")));
     if (phase === "paused") run.append(button(command("Resume", "resume")));
     // For everybody: the players themselves cannot.
     if (progress?.intro) run.append(button(command("Skip the introduction", "skip")));
     const back = phase === "lobby" ? 0 : (progress?.retry ?? 0);
-    if (back > 0) run.append(button(command(`Restart from floor ${back}`, "retry")));
+    if (back > 0) run.append(button(command(retryWords(back), "retry")));
     if (phase !== "lobby") run.append(button(command("New run", "restart")));
     run.append(button(locked ? command("Unlock", "unlock") : command("Lock", "lock")));
     if (!ending) run.append(button(once("ask", "End session", () => (ending = true))));
@@ -197,6 +200,10 @@ export function mountControls(
     note.setAttribute("role", "status");
     body.append(run);
     if (back > 0) body.append(about(aboutRetry(back)));
+    if (vote) {
+      const left = `${seconds(vote.seconds)} left`;
+      body.append(about(`Your players vote on the Casting Hall: ${voteLine(vote)}, ${left}.`));
+    }
     if (ending) body.append(endQuestion());
     if (progress) {
       const help = mercy();
