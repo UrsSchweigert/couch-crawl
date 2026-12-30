@@ -70,15 +70,21 @@ describe("who has thrown a circle", () => {
 
 describe("whose turn is next", () => {
   /** Every attack that came with a beat, and for how long the bar of its boss was lit just before. */
-  function watch(world: World, ticks: number, every: number) {
+  function watch(world: World, ticks: number, every: number, fallen: number[] = []) {
     const turns = new TurnWatch();
     // They all sleep as the party comes in.
-    turns.next(seen(world), ORDER, 0, true);
+    // They are not placed before the first step, so they are given here.
+    const asleep = ORDER.map((type, id) => ({ id, type, state: EnemyState.Asleep }));
+    turns.next(asleep, ORDER, 0, true);
     const beats: { type: number; lit: number }[] = [];
     let [on, since, wrong] = [undefined as number | undefined, 0, 0];
     for (let t = 1; t <= ticks; t++) {
       const [was, turn] = [world.conductor?.wait, world.conductor?.turn ?? 0];
       const steps = world.bosses.map(({ step }) => step);
+      if (t === 900)
+        for (const boss of world.enemies)
+          if (fallen.includes(boss.type))
+            Object.assign(boss, { state: EnemyState.Walk, immune: false, health: 0 });
       play(world);
       const up = world.enemies.filter((e) => isBoss(e.type) && e.health > 0);
       // The clock has gone from a turn to the next, and somebody has begun: that was its attack.
@@ -117,5 +123,21 @@ describe("whose turn is next", () => {
     expect(late.length / beats.length, JSON.stringify(late)).toBeLessThan(0.05);
     expect(wrong / beats.length).toBeLessThan(0.05);
     expect(LIT_TICKS).toBe(30);
+  });
+
+  it("is lit for the first attack of the fight", () => {
+    for (const seed of [1, 2, 3, 4]) {
+      expect(watch(hall(seed), 600, 1).beats[0]!.lit).toBeGreaterThanOrEqual(LIT_TICKS);
+    }
+  });
+
+  // Their rest after a rush is longer than the light: with few standing, one is often still at it.
+  it("is not lit for a boss still resting from a rush, with two left", () => {
+    const all = [1, 2, 3, 4, 5].map((seed) =>
+      watch(hall(seed), 6000, 3, [EnemyType.Clapper, EnemyType.King]),
+    );
+    const beats = all.reduce((sum, one) => sum + one.beats.length, 0);
+    const wrong = all.reduce((sum, one) => sum + one.wrong, 0);
+    expect(wrong / beats, `${wrong} of ${beats}`).toBeLessThan(0.05);
   });
 });

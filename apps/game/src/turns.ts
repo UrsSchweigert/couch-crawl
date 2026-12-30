@@ -4,7 +4,7 @@
  * follows it by what it sees, and every attack that begins puts it right again. No Phaser, so it is
  * tested in Node, against the real clock.
  */
-import { BEATS, BOSSES, EnemyState, isBoss } from "@couch-crawl/sim";
+import { BEATS, BOSSES, ENEMY_KINDS, EnemyState, isBoss } from "@couch-crawl/sim";
 
 /** So long before its attack the next one is lit, in ticks: half a second. */
 export const LIT_TICKS = 30;
@@ -12,8 +12,10 @@ export const LIT_TICKS = 30;
 const FIRST_BEAT = 90;
 /** A rush that follows the last one does so at once: after so many ticks on its feet none does. */
 const RESTS = 9;
+/** How long a boss stands still after a rush. */
+const AFTER_RUSH = ENEMY_KINDS[3].recover;
 
-const { Asleep, Dying, Walk, Recover, Windup, Cast } = EnemyState;
+const { Asleep, Dying, Walk, Recover, Windup, Cast, Charge } = EnemyState;
 
 interface Seen {
   id: number;
@@ -28,6 +30,8 @@ interface Known {
   rushes: number;
   /** Ticks on its feet since the last thing it did. */
   walked: number;
+  /** Ticks it still rests from a rush. */
+  resting: number;
 }
 
 /** So many rushes make one turn: three of the Hog's. */
@@ -65,7 +69,7 @@ export class TurnWatch {
     }
     if (this.slept) [this.slept, this.wait, this.turn] = [false, FIRST_BEAT, 0];
     if (this.wait !== undefined && !stands) this.wait -= passed;
-    const began = this.began(up, stands ? 0 : passed);
+    const began = this.began(up, stands ? 0 : passed, passed);
     if (began !== undefined) this.beat(order.indexOf(began), up.length);
     if (this.wait === undefined) return undefined;
     const boss = this.upNext(up, order);
@@ -77,12 +81,14 @@ export class TurnWatch {
       this.wait += late;
       return undefined;
     }
-    const soon = boss.state === Recover || boss.state === Walk;
+    // Seen between two snapshots, a rest may seem a little longer than it is.
+    const rests = this.last.get(boss.id)?.resting ?? 0;
+    const soon = (boss.state === Recover && rests <= this.wait + 2) || boss.state === Walk;
     return this.wait <= LIT_TICKS && soon && !this.rushesOn(boss) ? boss.type : undefined;
   }
 
   /** The boss that has just begun an attack with a beat of its own. */
-  private began(up: readonly Seen[], passed: number): number | undefined {
+  private began(up: readonly Seen[], walked: number, passed: number): number | undefined {
     let found: number | undefined;
     const now = new Map<number, Known>();
     for (const boss of up) {
@@ -95,7 +101,13 @@ export class TurnWatch {
       now.set(id, {
         state,
         rushes: !begins ? rushes : state === Cast ? 0 : goesOn ? rushes + 1 : 1,
-        walked: state === Walk ? (was?.walked ?? 0) + passed : 0,
+        walked: state === Walk ? (was?.walked ?? 0) + walked : 0,
+        resting:
+          state !== Recover
+            ? 0
+            : was?.state === Charge
+              ? AFTER_RUSH
+              : (was?.resting ?? passed) - passed,
       });
     }
     this.last = now;

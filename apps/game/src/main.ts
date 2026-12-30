@@ -869,7 +869,14 @@ class GameScene extends Phaser.Scene {
     this.meter.reset();
   }
 
+  /** In the hall of all four bosses they are shown whatever is chosen. */
+  private marksState(): string {
+    return this.room().level === CASTING_HALL ? "always on here" : onOff(this.marks);
+  }
+
   private toggleMarks(): void {
+    // Nothing to be seen would change, so nothing is changed.
+    if (this.room().level === CASTING_HALL) return;
     this.marks = !this.marks;
     write(browser, MARKS_STORE, this.marks ? "1" : "0");
   }
@@ -899,7 +906,7 @@ class GameScene extends Phaser.Scene {
         LARGER_TEXT,
         {
           name: "Attack warnings on the floor",
-          state: () => onOff(this.marks),
+          state: () => this.marksState(),
           toggle: () => this.toggleMarks(),
         },
         {
@@ -963,7 +970,7 @@ class GameScene extends Phaser.Scene {
         {
           key: "marks",
           name: "Attack warnings on the floor",
-          state: () => onOff(this.marks),
+          state: () => this.marksState(),
           toggle: () => this.toggleMarks(),
         },
         {
