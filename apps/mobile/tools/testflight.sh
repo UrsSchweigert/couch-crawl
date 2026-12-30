@@ -10,7 +10,7 @@
 set -euo pipefail
 : "${KEY:?}" "${CERT:?}" "${PROFILE:?}" "${API:?}" "${API_ID:?}" "${ISSUER:?}"
 archive=${1:?which archive?}
-app="$archive/Products/Applications/App.app"
+app="$archive/Products/Applications/Wickwardens Lead.app"
 entitlements="$(cd "$(dirname "$0")/.." && pwd)/ios/App/App/App.entitlements"
 umask 077
 work=$(mktemp -d)
@@ -101,7 +101,7 @@ xcodebuild -exportArchive -archivePath "$archive" -exportPath "$work/look" \
   -exportOptionsPlist "$work/export.plist"
 mkdir "$work/ipa"
 unzip -q "$work"/look/*.ipa -d "$work/ipa"
-codesign -d --entitlements - --xml "$work/ipa/Payload/App.app" > "$work/signed.plist"
+codesign -d --entitlements - --xml "$work/ipa/Payload/Wickwardens Lead.app" > "$work/signed.plist"
 grep -q "applinks:wickwardens.com" "$work/signed.plist" ||
   { echo "the signed app has lost the links of the website; nothing uploaded" >&2; exit 1; }
 

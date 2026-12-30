@@ -8,7 +8,7 @@ Wickwardens for one player on iPhone and iPad, sold in the Apple App Store (D20,
 - All three classes, all ten floors, bosses, quests, secrets, merchant and story of the team product, in English and German as there.
 - **Not in it:** sessions, accounts, voice, chat, the list of players, pictures of a session, reports of failures, ads, tracking, links to the website, any word of the team sessions or their prices.
 - **Later multiplayer (decided):** at most 3 players. Whether it comes is decided after the app has sold.
-- **Names (decided):** the game is "Wickwardens" (`com.wickwardens.game`), the team lead's app "Wickwardens Lead" (`com.wickwardens.lead`).
+- **Names (decided):** the game is "Wickwardens" (`com.wickwardens.game`), in the App Store "Wickwardens: Dungeon Run" because "Wickwardens" alone is taken there (2026-12-30), the team lead's app "Wickwardens Lead" (`com.wickwardens.lead`).
 
 ## Price
 

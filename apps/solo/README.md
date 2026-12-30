@@ -33,9 +33,9 @@ cd apps/solo && npx cap sync ios && open ios/App/App.xcodeproj
 
 1. In [App Store Connect](https://appstoreconnect.apple.com): if the team lead's app is there under the name "Wickwardens", rename it to "Wickwardens Lead" first. Names are taken once in the whole store.
 2. Agree to the bundle id `com.wickwardens.game`. After the first upload it can never change.
-3. On your Mac, in the clone: the commands under "Into Xcode" above. Target "App", Signing & Capabilities: "Automatically manage signing", choose your team. Run it in the simulator once.
-4. Product, Scheme, Manage Schemes: tick "Shared" for "App". Commit what Xcode made (the team in `project.pbxproj`, `xcshareddata/xcschemes/App.xcscheme`, `xcshareddata/swiftpm/Package.resolved`) and ship it: Xcode Cloud looks for none of the three itself.
-5. Product, Xcode Cloud, Create Workflow. Apple offers to create the app in App Store Connect: bundle id `com.wickwardens.game`, name Wickwardens. No environment variables. Start condition: by hand, or branch `main` when files in `apps/solo` change. Action: Archive, iOS, "TestFlight (Internal Testing Only)". Post-action: TestFlight Internal Testing, with a group you are in.
+3. On your Mac, in the clone: the commands under "Into Xcode" above. Target "Wickwardens Dungeon Run", Signing & Capabilities: "Automatically manage signing", choose your team. Run it in the simulator once.
+4. The scheme "Wickwardens Dungeon Run" is in git as a shared one. Commit what Xcode made (the team in `project.pbxproj`, `xcshareddata/swiftpm/Package.resolved`) and ship it: Xcode Cloud looks for none of the three itself.
+5. Product, Xcode Cloud, Create Workflow. Apple offers to create the app in App Store Connect: bundle id `com.wickwardens.game`, name in the store "Wickwardens: Dungeon Run" ("Wickwardens" alone is taken). No environment variables. Start condition: by hand, or branch `main` when files in `apps/solo` change. Action: Archive, iOS, "TestFlight (Internal Testing Only)". Post-action: TestFlight Internal Testing, with a group you are in.
 6. Start a build, then install it from the TestFlight app on your iPhone and iPad.
 
 The menus are described from Apple's documentation, as for the team lead's app, and may be named a little differently.

@@ -65,9 +65,9 @@ The owner's choice (2026-12-26): Apple builds from `main`, signs with certificat
 Once, on your Mac, with Xcode 27 and Node 24:
 
 1. In the clone: `npm ci`, then `VITE_ACCOUNT_URL=$(gh variable get ACCOUNT_URL) VITE_SERVER_URL=https://game.couchcrawl.derschweigert.de npm run sync -w @couch-crawl/mobile`, then `open apps/mobile/ios/App/App.xcodeproj`.
-2. Target "App", Signing & Capabilities: "Automatically manage signing", choose your team, and see that "Associated Domains" is listed without an error. Run it in the simulator once.
-3. Product, Scheme, Manage Schemes: tick "Shared" for "App". Xcode Cloud only sees shared schemes.
-4. Commit what Xcode made and ship it: the team in `project.pbxproj`, `App.xcodeproj/xcshareddata/xcschemes/App.xcscheme` and `App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` (Xcode Cloud does not look for package versions itself). Put the Team ID into `links.json`.
+2. Target "Wickwardens Lead", Signing & Capabilities: "Automatically manage signing", choose your team, and see that "Associated Domains" is listed without an error. Run it in the simulator once.
+3. The scheme "Wickwardens Lead" is in git as a shared one, as Xcode Cloud needs it: nothing to tick.
+4. Commit what Xcode made and ship it: the team in `project.pbxproj`, what is new in `App.xcodeproj/xcshareddata` and `App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` (Xcode Cloud does not look for package versions itself). Put the Team ID into `links.json`.
 5. Product, Xcode Cloud, Create Workflow. Let Apple's GitHub app see this repository only. Apple offers to create the app in App Store Connect: bundle id `com.wickwardens.lead`, name Wickwardens Lead.
 6. In the workflow: Environment, two variables, `VITE_ACCOUNT_URL` (`gh variable get ACCOUNT_URL`) and `VITE_SERVER_URL` (`https://game.couchcrawl.derschweigert.de`). Start condition: branch `main`, only when files in `apps/mobile`, `apps/admin` or `packages/protocol` change, so that not every push builds. Action: Archive, iOS, "TestFlight (Internal Testing Only)". Post-action: TestFlight Internal Testing, with a group you are in.
 
