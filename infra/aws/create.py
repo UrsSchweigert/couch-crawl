@@ -39,13 +39,10 @@ STRIPE_PARAMETER = "/crawl/stripe-mode"
 MAIL_BUCKET = "crawl-mail-couchcrawl"
 # The pages call the functions from either.
 ORIGINS = [f"https://{SITE}", f"https://{NEW_SITE}"]
-# The team lead's app (apps/mobile): its pages come with it, on Android and on iPhones. No website
-# can have either; what a program on somebody's own computer serves at the first one gets no more
-# than any program does without a browser, as every call needs a sign-in and there are no cookies.
-APP_ORIGINS = ["https://localhost", "capacitor://localhost"]
-# Who may call the account service. The start function stays with the pages.
+# Who may call the account service from a browser page. The team lead's app (apps/mobile) is not
+# one of them: its requests are sent by the phone itself (CapacitorHttp), where this does not apply.
 ACCOUNT_CORS = {
-    "AllowOrigins": [*ORIGINS, *APP_ORIGINS],
+    "AllowOrigins": ORIGINS,
     "AllowMethods": ["GET", "POST", "PUT", "DELETE"],
     "AllowHeaders": ["authorization", "content-type"],
     "MaxAge": 600,

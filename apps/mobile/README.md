@@ -42,8 +42,6 @@ Both need the repository variable `ACCOUNT_URL`, the account service's address. 
 
 On your Mac, in an up-to-date clone, after `npm ci`, with Node 22 or later and `gh auth login` done. The menus are described from the stores' documentation and may be named a little differently. The script prints no secret; the keys stay in `~/wickwardens-app-keys`.
 
-**Before everything:** the account service has to let the app in. As in `infra/aws/README.md`, "The app's origins".
-
 ### Try it on an Android phone (needs no store)
 
 GitHub, Actions, "App", newest run, artifact `wickwardens-android-debug`: unpack it, send `app-debug.apk` to the phone, open it and allow the installation. Remove it before you install another one or the one from Google Play.

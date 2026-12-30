@@ -85,8 +85,8 @@ describe("the native projects", () => {
     expect(config.server?.url).toBeUndefined();
   });
 
-  it("come from the origins that the account service lets in, and only that one", () => {
-    const { hostname, androidScheme } = config.server!;
+  it("reaches the account service from the phone, as AWS lets no page of an iPhone app in", () => {
+    expect(config.plugins?.CapacitorHttp).toEqual({ enabled: true });
     const script =
       "import json,runpy; m=runpy.run_path('create.py'); " +
       "print(json.dumps([m['ACCOUNT_CORS'], m['ORIGINS']]))";
@@ -97,9 +97,8 @@ describe("the native projects", () => {
         env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
       }),
     ) as [{ AllowOrigins: string[] }, string[]];
-    const app = [`${androidScheme}://${hostname}`, `capacitor://${hostname}`];
-    expect(cors.AllowOrigins).toEqual([...pages, ...app]);
-    // The start function takes the owner's key, which the app never has.
+    // AWS refuses any other kind of address, so the setup script would stop there.
+    expect(cors.AllowOrigins).toEqual(pages);
     expect(pages).toEqual(["https://couchcrawl.derschweigert.de", "https://wickwardens.com"]);
   });
 });

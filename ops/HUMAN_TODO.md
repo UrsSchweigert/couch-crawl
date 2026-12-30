@@ -164,7 +164,6 @@ No new permission and no setup script. At a time without a session within the ne
 Exact steps: `apps/mobile/README.md`, "The owner's steps". You are registered with both (2026-12-25).
 
 - [x] Agree to the bundle id `com.wickwardens.lead` before the first upload; afterwards it can never change. Registered (your word, 2026-12-30)
-- [ ] `python3 -I infra/aws/create.py --account` once, or the app cannot reach the account service
 - [ ] Google Play: upload key by script, first bundle by hand, fingerprint, service account
 - [ ] Apple: Xcode Cloud, set up once on your Mac (`apps/mobile/README.md`, "Apple: Xcode Cloud")
 - [ ] Try the app on an iPhone and an Android phone: sign in, share a link, control a session, open a link from a mail

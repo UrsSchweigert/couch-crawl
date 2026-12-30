@@ -250,20 +250,9 @@ python3 -I infra/aws/create.py --check
 - **Payment:** the operator marks bookings as paid, until `setup_stripe.py` has run ("Payments", above).
 - **Logs:** `/crawl/account`, 14 days.
 
-## The app's origins (#89)
+## The app and the account function (#89)
 
-The pages of the team lead's app (`apps/mobile`) come from `https://localhost` on Android and `capacitor://localhost` on iPhones. `create.py` lets both call the account function (`ACCOUNT_CORS`), not the start function. A release does not change this. Once, from an up-to-date `main` after `npm ci`; it also puts the pages and the function of that checkout live:
-
-```
-python3 -I infra/aws/create.py --account
-for origin in https://localhost capacitor://localhost; do
-  curl -si -X OPTIONS "$ACCOUNT_URL/account" -H "Origin: $origin" \
-    -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: authorization" |
-    grep -i "^access-control-allow-origin"
-done
-```
-
-Each has to be answered with its own origin. AWS does not say whether it takes `capacitor://`: if `create.py` stops there or the second line is missing, the iPhone app needs Capacitor's own HTTP calls (`CapacitorHttp`) instead. The game server lets every origin in and needs nothing.
+The pages of the team lead's app (`apps/mobile`) come from `https://localhost` on Android and `capacitor://localhost` on iPhones. AWS takes no `capacitor://` address among those a function URL lets in (seen 2026-12-30), so the app's requests are sent by the phone itself (`CapacitorHttp` in `apps/mobile/capacitor.config.ts`), where no such list applies. Nothing has to be set up on AWS. The game server lets every origin in.
 
 The files that let links open the app come from `apps/mobile/links.json` with every release (`publish.sh`).
 
