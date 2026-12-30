@@ -375,7 +375,8 @@ describe("the game's names when the server stops", () => {
     });
     return readFileSync(join(dir, "calls"), "utf8");
   }
-  it("are given up, the second only once there is one", () => {
+  // crawl-park needs GNU's timeout, which a Mac does not have.
+  it.runIf(process.platform === "linux")("are given up, the second only once there is one", () => {
     expect(parked("").match(/game\.[a-z.]+/g)).toEqual([`game.${OLD_SITE}`]);
     rmSync(join(dir, "calls"));
     const both = parked(`NEW_SITE=${NEW_SITE}\nNEW_ZONE_ID=ZNEW\n`);

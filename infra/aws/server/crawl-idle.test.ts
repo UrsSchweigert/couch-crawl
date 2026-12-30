@@ -16,6 +16,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const SCRIPT = fileURLToPath(new URL("./crawl-idle", import.meta.url));
 const HOUR = 3600;
+// The server runs Linux, and these parts of its scripts need GNU's date, stat and timeout, which a
+// Mac does not have. They run on GitHub and wherever Linux is.
+const onLinux = process.platform === "linux";
 
 let dir: string;
 beforeEach(() => void (dir = mkdtempSync(join(tmpdir(), "crawl-idle-"))));
@@ -94,7 +97,7 @@ describe("switching the game server off", () => {
   });
 });
 
-describe("taking a new program", () => {
+describe.runIf(onLinux)("taking a new program", () => {
   const FETCHED = 1_800_000_000;
   const nobody: Health = { idleSeconds: 60, players: 0, empty: true };
   const starts = (): number => {
@@ -149,7 +152,7 @@ describe("taking a new program", () => {
   });
 });
 
-describe("setting up beside a running game", () => {
+describe.runIf(onLinux)("setting up beside a running game", () => {
   const nobody: Health = { idleSeconds: 60, players: 0, empty: true };
   const here = (name: string): string => fileURLToPath(new URL(name, import.meta.url));
 

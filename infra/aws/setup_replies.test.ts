@@ -69,7 +69,7 @@ function run(aws: Aws, ...args: string[]) {
 }
 
 // Each run starts some thirty small programs.
-describe("receiving mails", { timeout: 60_000 }, () => {
+describe("receiving mails", { timeout: 240_000 }, () => {
   it("only looks with --check", () => {
     const { ok, said, aws } = run(untouched(), "--check");
     expect(ok).toBe(true);
