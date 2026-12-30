@@ -9,7 +9,7 @@ There is no game in here. The program and the art are those of `apps/game`, so a
 - `index.html`: the parts of the game's page that are not of a session, and the screens before a game
 - `src/solo.css`: how those look, and what of the paintings is seen
 - `licences`: notices that come in no file of their own
-- `ios`: the project for Xcode; `art` and `tools/pictures.mjs`: its icon and launch screen
+- `ios`: the project for Xcode; `tools/pictures.mjs`: its icon and launch screen
 
 ## Commands
 
