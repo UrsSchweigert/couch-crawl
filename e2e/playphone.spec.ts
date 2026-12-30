@@ -949,6 +949,8 @@ for (const [width, height, heroClass] of [
   [740, 360, "cleric"],
 ] as const) {
   test(`down the stairs and through every panel at ${width} by ${height}`, async ({ page }) => {
+    // A long way through the game: 3 to 5 minutes on GitHub's machines, too near the usual limit.
+    test.setTimeout(8 * 60_000);
     await page.setViewportSize({ width, height });
     await holdFresh(page);
     await begin(page, `?class=${heroClass}&healers=4&floor=2`);
