@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { Button, HeroClass } from "@couch-crawl/protocol";
 import {
+  CASTING_HALL,
   FINAL_FLOOR,
   RunResult,
   addHero,
@@ -18,6 +19,7 @@ import {
   type World,
 } from "@couch-crawl/sim";
 import { describe, expect, it, vi } from "vitest";
+import { Below } from "../../game/src/below";
 import * as inBrowser from "../../game/src/fullGame";
 import { FREE_FLOORS, FullGame, SAYS, beyondFree, gate, type Store } from "../src/instead/fullGame";
 import { at } from "./built";
@@ -75,6 +77,19 @@ describe("what is free", () => {
   it("does not shut a run that is over, which may be played again from the top", () => {
     const world = run(FINAL_FLOOR);
     expect(beyondFree({ ...world, result: RunResult.Wiped })).toBe(false);
+  });
+
+  it("sells the hall below the King with the rest: before the first try and before the next", () => {
+    const world = run(FINAL_FLOOR);
+    Object.assign(world, { result: RunResult.Won, bossesBeaten: 4, deepest: FINAL_FLOOR });
+    const below = new Below();
+    // The offer itself can be read; the way down cannot be gone.
+    expect(beyondFree(world)).toBe(false);
+    below.go(world);
+    expect(beyondFree(world)).toBe(true);
+    expect(gate.holds(world)).toBe(true);
+    const fallen = { ...world, room: generateFloor(14, CASTING_HALL), result: RunResult.Wiped };
+    expect(beyondFree(below.again(fallen))).toBe(true);
   });
 
   it("is everything in a browser", () => {

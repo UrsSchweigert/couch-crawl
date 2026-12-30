@@ -2,7 +2,7 @@
  * The line everybody sees when the team lead's divine intervention has weakened a boss, or when the
  * run goes on after a restart of the game server.
  */
-import { ALL_BOSSES, BOSSES, INTERVENTION_PERCENT } from "@couch-crawl/sim";
+import { ALL_BOSSES, BOSSES, CASTING_HALL, INTERVENTION_PERCENT } from "@couch-crawl/sim";
 
 const SHOWN_MS = 8000;
 /** Longer: the page has just come back, and not everybody is looking. */
@@ -17,7 +17,7 @@ export const mercyLine = (boss: number): string => {
 };
 
 export const resumedLine = (floor: number): string =>
-  `The game server was restarted. The run goes on from ${floor === 0 ? "the surface" : `the start of floor ${floor}`}.`;
+  `The game server was restarted. The run goes on from ${floor === 0 ? "the surface" : floor === CASTING_HALL ? "the way into the Casting Hall" : `the start of floor ${floor}`}.`;
 
 export class MercyView {
   private readonly panel = document.querySelector<HTMLElement>("#mercy")!;

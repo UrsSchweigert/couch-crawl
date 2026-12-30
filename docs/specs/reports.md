@@ -48,8 +48,9 @@ The game server counts each booked session (`services/game/src/tally.ts`), for a
 | --- | --- |
 | Players | The most connected at the same time, against the seats booked |
 | Minutes | With the game running and somebody connected; no lobby, no pauses |
-| Floors | The deepest floor; on which floor the whole party fell; runs begun from the start (a retry from a checkpoint is not counted, and the page says so) and won, also after a retry |
+| Floors | The deepest floor; on which floor the whole party fell; runs begun from the start (a retry from a checkpoint is not counted, and the page says so) and won, also after a retry. The Casting Hall (`foundry.md`) is floor 13, and there is nothing between 10 and it yet. Winning there is no second win |
 | Bosses, quests, secrets | The most of each in one run. For the team lead only ("What the team lead sees"): in no report and no sum. Quests only if a run had any |
+| All four at once | Only of parties that went down to the Casting Hall: beaten or not. For the team lead only, like the bosses |
 | Came back | A lost connection, or the page loaded again |
 | Loading | Seconds from opening the page until the game was loaded; 20 or more is slow |
 | Poor frame rate | The game had to make the light cheaper or give up sharpness or light by itself, or was still under 45 frames a second. After a minute on a dungeon floor in a visible tab each computer says so once (message `health`) |
@@ -92,7 +93,7 @@ What it cannot see: a page that was closed at once and never came back can take 
 
 ## What the team lead sees
 
-Issue #125. Once the booked time of a session is over, its page in the account and in the app says "How far your team got", from the counts above: won or not, deepest floor, bosses beaten, quests done, secrets found, time played, players at the same time. Its line under "Past sessions" says "Won", the floor or "No result".
+Issue #125. Once the booked time of a session is over, its page in the account and in the app says "How far your team got", from the counts above: won or not, deepest floor, bosses beaten, all four at once (only if they tried), quests done, secrets found, time played, players at the same time. Its line under "Past sessions" says "Won", the floor or "No result".
 
 - **What counts.** Floor, bosses, quests and secrets are the most in one run, the time is of all runs together. A quest counts once it is done to the end: all fifty prisoners, all three sealed doors, or one of the four favours of the King's Staff; six at most.
 - **"Your best so far"** stands above the past sessions once two of them have a result: the best of each figure, and how many sessions were won. It is worked out on the page from what is kept, and nothing of it is stored.

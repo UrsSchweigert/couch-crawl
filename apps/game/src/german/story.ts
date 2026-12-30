@@ -103,4 +103,10 @@ export const STORY_DE: Words<typeof STORY> = {
   wiped: {
     text: "Der König schickt euch mit einem Zettel nach Hause: „Netter Versuch. Bringt nächstes Mal etwas zu knabbern mit.“ Die Lampen können noch eine Nacht warten.",
   },
+  hands: {
+    text: "Vier Bosse sitzen auf dem warmen Boden und schnaufen. „Der beste Ausflug seit dreißig Jahren“, sagt der König. Mother Morel hat belegte Brote dabei. Sie reichen für alle.",
+  },
+  handsWiped: {
+    text: "Mother Morel verteilt Decken, und Old Clapper lässt euch ausschlafen. „Nächstes Jahr um dieselbe Zeit?“, fragt der König. Die Lampen in der Stadt brennen trotzdem.",
+  },
 };

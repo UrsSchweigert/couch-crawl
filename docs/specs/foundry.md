@@ -4,7 +4,7 @@ Whoever has beaten the Lantern King can go further down: into a foundry with lav
 
 Units: ticks (60 per second) and world units. Extends `run.md`; where they differ, this spec wins for the floors below the King.
 
-**State (2026-12-30):** the world can hold several bosses ("Several bosses in the world"). Everything else on this page is still to be built, by the tasks at its end.
+**State (2026-12-30):** built are the world with several bosses, the Casting Hall with its conductor (#158), and the offer with the vote, both second summaries and the restart (#159). Everything else on this page is still to be built, by the tasks at its end.
 
 ## What the owner has said
 
@@ -53,6 +53,24 @@ The same rule as for the stairs and at the merchant's, so that nobody has to lea
 | Once more after a no? | No. One vote for each King beaten, also after a restart from the last boss |
 
 Everybody sees who wants to go ("4 of 6, 4 needed"), without who has said no. The lead's controls show the same count and the time left, no button.
+
+### How it is built (#159, protocol 51)
+
+| Where | What |
+| --- | --- |
+| Constants | `OFFER_SECONDS` (75 minutes) and `VOTE_SECONDS` (2 minutes) in `services/game/src/limits.ts` |
+| The rule | `decided` in `services/game/src/offer.ts`: a pure function of what each player at the controls has said and whether the time is up |
+| The session | The vote runs while the phase is `over`, tick by tick, so it stands still in a pause. After "Resume" the phase is `over` again as long as the run has a result. A word goes with the connection: whoever comes back votes anew, and so does whoever a bot has played for. In a pause no word is taken |
+| To the server | `deeper` with `yes`: the last word counts. It also counts as being back at the controls |
+| To players and host | `offer`: until which tick, the slots of those who want to go, how many it takes, how many vote, and one's own word. Who has said no is told to nobody, the lead included |
+| To the lead | `vote` in the message `lead`, once a second: how many, of how many, how many it takes, seconds left. Missing without a vote, so an older page or server goes on as before |
+| Down | `goDeeper`, the phase `running` again, and the checkpoint at once: "Restart from the Casting Hall" leads to the moment the King fell |
+| The win stands | The summary, the reward and the farewell of a session go by the King. A session that ends in the middle of the fight shows floor 10 and the win; the reward can no longer be changed down there |
+| Restart of the game server | In the hall the run goes on there, as on any floor. **During the vote** it is as after any win: the session is in the lobby, and the vote is gone |
+| Counts | A win counts once for a run. The Casting Hall is floor 13 in "deepest floor" and "party fell"; whether all four were beaten is a figure of its own (`allHands`, `reports.md`) |
+| Alone, and in the app | `apps/game/src/below.ts`: "Go down" or "End here", then "Restart from the Casting Hall". The countdown to a new run waits for the choice. The gate of the purchase holds before the first tick on the way down |
+
+After a fall or a win in the hall nobody is asked again.
 
 ## All Hands (step A)
 
@@ -151,9 +169,9 @@ Several bosses on any other floor than 13 would each attack by its own clock and
 | Id | Task |
 | --- | --- |
 | M4-13 (#158) | The Casting Hall and the conductor (simulation). **Built** |
-| M4-14 (#159) | The offer, the vote, the second summary, the restart (server, protocol, lead's controls, end screen) |
+| M4-14 (#159) | The offer, the vote, the second summary, the restart (server, protocol, lead's controls, end screen, and the app's offer, saved run and gate). **Built** |
 | M4-15 (#160) | The page: four bars, warnings, sounds, loading, graphics memory |
 | M4-16 (#161) | Bots, readability tests and numbers for 4, 6 and 10 |
-| M4-17 (#162) | The app: offer, saved run, faces, healers, numbers for one player (with S1-12) |
+| M4-17 (#162) | The app: faces, healers, numbers for one player (with S1-12) |
 | M4-18 (#163) | The owner plays it with people; tuning |
 | M4-19 (#164) | Step B: the two lava floors |

@@ -178,6 +178,35 @@ body:not([data-around="none"]) #hero {
   font-size: 17px;
   box-shadow: 0 6px 30px #000000a0;
 }
+/* The offer to go on below the King, between the win and its figures. */
+#summary .offer {
+  max-width: 34em;
+  margin: 10px 0 14px;
+  padding: 8px 14px 12px;
+  border: 1px solid var(--gold);
+}
+#summary .offer h2 {
+  margin: 0 0 4px;
+  color: var(--gold);
+}
+#summary .offer p + p {
+  margin-top: 6px;
+}
+#summary .offer .ways {
+  display: flex;
+  gap: 10px;
+  margin: 10px 0 8px;
+}
+#summary .offer .ways:not(:has(button:not([hidden]))) {
+  display: none;
+}
+#summary .offer button {
+  flex: 1;
+}
+/* In a pause. */
+#summary .offer button:disabled {
+  opacity: 0.5;
+}
 h1 {
   margin: 0 0 12px;
   font: var(--title);

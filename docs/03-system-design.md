@@ -185,7 +185,7 @@ The team lead's screens follow the party (#111, protocol 50): the place behind t
 - **Connections.** The server pings each player's socket and averages the time there and back; an answer that is overdue counts with the time it has taken so far. Rounded to 5 ms. Three bars up to 100 ms, two up to 250, one above.
 - **Nothing is stored.** The figures live as long as the run; those of the last run stay in the server's memory until the session is gone, so that they can be read after the end. The privacy text names them.
 - **Versions apart.** The message is only added. An older page or app ignores it and works as before. A newer page with an older server has no such figures: it takes the floor from the progress, shows no health, connection, gold or statistics, and every control works. Admin connections carry no version; players' tabs with another protocol are told to reload, as always.
-- **The situations** are worked out in one pure function (`apps/admin/src/session/situation.ts`): waiting to start, exploring, somebody away, camp and merchant, boss fight, introduction, everybody down, paused, won, ended. Each has a main action.
+- **The situations** are worked out in one pure function (`apps/admin/src/session/situation.ts`): waiting to start, exploring, somebody away, camp and merchant, boss fight, introduction, everybody down, paused, the players' vote below the King (#159, protocol 51), won, ended. Each has a main action.
 
 ## A bot stands in
 

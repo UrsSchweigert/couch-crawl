@@ -104,6 +104,13 @@ export const STORY = {
   wiped: {
     text: 'The King sends you home with a note: "Nice try. Bring snacks next time." The lamps can wait one more night.',
   },
+  /** Below him, with all four at once beaten. */
+  hands: {
+    text: 'Four bosses sit on the warm floor and catch their breath. "Best outing in thirty years," says the King. Mother Morel has brought sandwiches. There are enough for everybody.',
+  },
+  handsWiped: {
+    text: 'Mother Morel hands out blankets, and Old Clapper lets you sleep in. "Same time next year?" asks the King. The lamps in town are lit all the same.',
+  },
 } satisfies Record<string, Line>;
 export type StoryKey = keyof typeof STORY;
 

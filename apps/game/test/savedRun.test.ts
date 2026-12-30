@@ -1,7 +1,9 @@
 /** The run the app for gamers keeps on the device (docs/specs/solo-app.md, "Saving"). */
 import { HeroClass } from "@couch-crawl/protocol";
 import {
+  CASTING_HALL,
   EnemyType,
+  FINAL_FLOOR,
   HeroWays,
   RunResult,
   addEnemy,
@@ -14,6 +16,7 @@ import {
   type World,
 } from "@couch-crawl/sim";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { Below } from "../src/below";
 import { addHealers, botInputs } from "../src/bots";
 import {
   RUN_STORE,
@@ -197,6 +200,7 @@ it("hands the chosen run to the game once", () => {
   const run: SavedRun = {
     choice: { heroClass: "ranger", healers: 2, floor: 1 },
     world: fight(),
+    below: new Below(),
   };
   goOnWith(run);
   expect(takeChosen()).toBe(run);
@@ -213,4 +217,46 @@ it("hears that the app is left, and not that it comes back", () => {
   heard.get("pagehide")!();
   heard.get("blur")!();
   expect(left).toHaveBeenCalledTimes(3);
+});
+
+it("keeps the run while the player is asked about the hall below the King, and on down there", () => {
+  const below = new Below();
+  const keeper = new RunKeeper(4, false, below);
+  const world = fight(FINAL_FLOOR);
+  keeper.follow(world);
+  Object.assign(world, { result: RunResult.Won, bossesBeaten: 4, deepest: FINAL_FLOOR });
+  keeper.follow(world);
+  // The app was closed over the offer: it is there again.
+  const asked = found();
+  expect(asked.world).toMatchObject({ result: RunResult.Won, bossesBeaten: 4 });
+  expect(asked.below.offered(asked.world)).toBe(true);
+  expect(keeper.save(world)).toBe(true);
+
+  below.go(world);
+  keeper.follow(world);
+  for (let i = 0; i < 200; i++) step(world, new Map());
+  keeper.follow(world);
+  const kept = found();
+  expect(kept.world.room.level).toBe(CASTING_HALL);
+  expect(kept.below.canReturn({ ...kept.world, result: RunResult.Wiped })).toBe(true);
+
+  world.result = RunResult.Wiped;
+  keeper.follow(world);
+  expect(savedRun()).toBe("none");
+  // The next try is a run like any other.
+  keeper.follow(below.again(world));
+  expect(found().world.result).toBe(RunResult.None);
+});
+
+it("ends the save once the player has had enough", () => {
+  const below = new Below();
+  const keeper = new RunKeeper(4, false, below);
+  const world = fight(FINAL_FLOOR);
+  Object.assign(world, { result: RunResult.Won, bossesBeaten: 4, deepest: FINAL_FLOOR });
+  keeper.follow(world);
+  expect(found().world.result).toBe(RunResult.Won);
+  below.stay(world);
+  keeper.follow(world);
+  expect(savedRun()).toBe("none");
+  expect(keeper.save(world)).toBe(false);
 });

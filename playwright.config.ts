@@ -9,6 +9,7 @@ export default defineConfig({
     "voice.spec.ts",
     "account.spec.ts",
     "restart.spec.ts",
+    "offer.spec.ts",
     "operator.spec.ts",
     "discounts.spec.ts",
     "feedback.spec.ts",

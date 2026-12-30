@@ -2,10 +2,12 @@
  * The run that the app for gamers keeps on the device, to go on at the very same moment
  * (docs/specs/solo-app.md, "Saving"). One at a time, in the browser's own storage: that is written
  * at once, while the app is being left. The world comes from packages/sim (moment.ts); beside it
- * stands only what the world does not know, the floor on which the run began.
+ * stands only what the world does not know: the floor on which the run began, and once the party has
+ * gone on below the King, how it stood when he fell.
  */
 import { HeroClass } from "@couch-crawl/protocol";
 import { RunResult, packWorld, unpackWorld, type World } from "@couch-crawl/sim";
+import { Below } from "./below";
 import { FLOORS, PHONE_CLASSES, USUAL, type PhoneChoice } from "./phoneChoice";
 import { browser, forget, read } from "./profile";
 
@@ -15,6 +17,7 @@ export interface SavedRun {
   /** With what it began. */
   choice: PhoneChoice;
   world: World;
+  below: Below;
 }
 
 /** Everybody but the one who plays: in the app those are the healers. */
@@ -25,7 +28,7 @@ export const healersIn = (world: World): number[] =>
 export function savedRun(): SavedRun | "none" | "unreadable" {
   const text = read(browser, RUN_STORE);
   if (text === undefined) return "none";
-  let saved: { floor?: unknown; world?: unknown } | null;
+  let saved: { floor?: unknown; world?: unknown; below?: unknown } | null;
   try {
     saved = JSON.parse(text) as typeof saved;
   } catch {
@@ -43,6 +46,7 @@ export function savedRun(): SavedRun | "none" | "unreadable" {
       floor: known && begun >= 1 && begun <= FLOORS ? begun : USUAL.floor,
     },
     world,
+    below: Below.from(saved?.below),
   };
 }
 
@@ -69,17 +73,26 @@ export class RunKeeper {
   constructor(
     private readonly floor: number,
     private own = false,
+    private readonly below = new Below(),
   ) {}
+
+  /** Nothing goes on any more. Not while the player is asked about the hall below the King. */
+  private over(world: World): boolean {
+    return world.result !== RunResult.None && !this.below.offered(world);
+  }
 
   /** For the player, as long as the device takes no save. */
   get notice(): string {
     return this.failed ? "This run is not being saved: the device does not take it" : "";
   }
 
-  /** Once per drawn frame: saves on every new floor, and ends the save with the run. */
+  /**
+   * Once per drawn frame: saves on every new floor and when the King has fallen, and ends the save with
+   * the run.
+   */
   follow(world: World): void {
-    const over = world.result !== RunResult.None;
-    const at = over ? "over" : `${world.seed}:${world.room.level}`;
+    const over = this.over(world);
+    const at = over ? "over" : `${world.seed}:${world.room.level}:${world.result}`;
     if (at === this.at) return;
     this.at = at;
     if (over) {
@@ -92,9 +105,11 @@ export class RunKeeper {
 
   /** The moment between two ticks. False if the device did not take it; the save before then stays. */
   save(world: World): boolean {
-    if (world.result !== RunResult.None) return false;
+    if (this.over(world)) return false;
     try {
-      browser().setItem(RUN_STORE, JSON.stringify({ floor: this.floor, world: packWorld(world) }));
+      const { floor } = this;
+      const saved = { floor, world: packWorld(world), below: this.below.packed(world) };
+      browser().setItem(RUN_STORE, JSON.stringify(saved));
       this.own = true;
       this.failed = false;
     } catch {

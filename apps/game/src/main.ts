@@ -184,7 +184,7 @@ import { codeIn, hostKeyIn } from "./link";
 import { MIC_STORE, joinFromAddress } from "./join";
 import { Voice } from "./voice";
 import { MicButton } from "./voiceView";
-import { namesWebsite, whatNext } from "./summary";
+import { fellBelow, namesWebsite, offerScreen, whatNext, type OfferScreen } from "./summary";
 import { SummaryView } from "./summaryView";
 import { outForGood, troubleOf } from "./trouble";
 import { TroubleView } from "./troubleView";
@@ -218,6 +218,7 @@ import {
   stepHeight,
 } from "./stairs";
 import type { ShopView } from "./shopText";
+import { Below } from "./below";
 import { RunKeeper, healersIn, takeChosen, whenLeft } from "./savedRun";
 import { underAttack } from "./story";
 import { campLine } from "./storyText";
@@ -423,6 +424,8 @@ class GameScene extends Phaser.Scene {
   private hands: ThumbView | undefined;
   private aim: AimView | undefined;
   private overTicks = 0;
+  /** Going on below the King, where no server says how. */
+  private below = new Below();
   private hall!: HallRenderer;
   private quests!: QuestView;
   private readonly boss = new BossView();
@@ -495,6 +498,7 @@ class GameScene extends Phaser.Scene {
     const given = watching?.seed ?? startSeed();
     const seed = given !== undefined ? given >>> 0 : firstSeed(Date.now(), this.firstLevel);
     const kept = SOLO_APP ? takeChosen() : undefined;
+    if (kept) this.below = kept.below;
     this.world =
       kept?.world ??
       watching?.newWorld(this.firstLevel, startPuzzle(), startQuests()) ??
@@ -695,6 +699,7 @@ class GameScene extends Phaser.Scene {
               window.location.reload(),
           }
         : {},
+      { decide: (yes) => this.goBelow(yes), again: () => this.againBelow() },
     );
     this.trouble = new TroubleView();
     this.camp = new CampView((index) => this.chooseBoon(index));
@@ -760,7 +765,7 @@ class GameScene extends Phaser.Scene {
   private keepRun(goesOn: boolean): void {
     // Asked in here, so that the game's own build leaves all of it out.
     if (!SOLO_APP) return;
-    const keeper = (this.keeper = new RunKeeper(this.firstLevel, goesOn));
+    const keeper = (this.keeper = new RunKeeper(this.firstLevel, goesOn, this.below));
     const pause = (): void => {
       if (this.over()) return;
       // The film of a boss lies over the pause, and nothing can happen to anybody in it.
@@ -1281,11 +1286,14 @@ class GameScene extends Phaser.Scene {
 
   /** Local play has no team lead to restart a run that is over. */
   private restartWhenOver(): void {
-    if (this.world.result === RunResult.None) this.overTicks = 0;
+    // Neither before the player has chosen, nor from under who may try the hall once more.
+    const asked = this.offeredHere();
+    if (this.world.result === RunResult.None || asked) this.overTicks = 0;
     // Whoever has watched a run to its good end may look at it for as long as they like.
     else if (!watching || this.world.result === RunResult.Wiped) this.overTicks++;
     // On a phone only the button starts anew (RESTART_TICKS at once).
-    if (TOUCH && this.overTicks < RESTART_TICKS) this.overTicks = 0;
+    const waits = TOUCH || this.below.canReturn(this.world);
+    if (waits && this.overTicks < RESTART_TICKS) this.overTicks = 0;
     if (this.overTicks < RESTART_TICKS) return;
     this.overTicks = 0;
     const seed = (this.world.seed + RUN_STEP) >>> 0;
@@ -1301,6 +1309,39 @@ class GameScene extends Phaser.Scene {
       addHero(this.world, hero.slot, hero.heroClass);
       catchUp(this.world, this.world.heroes[hero.slot]!);
     }
+  }
+
+  /** Alone, with the King beaten: it is this player's to say whether it goes on. */
+  private offeredHere(): boolean {
+    return !this.online && !watching && !this.stress && this.below.offered(this.world);
+  }
+
+  /** "Go down", or not: a vote in a session, and decided at once where one plays alone. */
+  private goBelow(yes: boolean): void {
+    if (this.online) this.net?.deeper(yes);
+    else if (!this.offeredHere()) return;
+    else if (yes) this.below.go(this.world);
+    else this.below.stay(this.world);
+  }
+
+  /** In a session that is the team lead's. */
+  private againBelow(): void {
+    if (this.online || !this.below.canReturn(this.world)) return;
+    this.world = this.below.again(this.world);
+    this.accumulator = 0;
+  }
+
+  /** The offer as the end screen shows it. */
+  private offerSight(): OfferScreen | undefined {
+    if (this.offeredHere()) return offerScreen();
+    const { net } = this;
+    if (SOLO_APP || !net?.offer || !this.over()) return undefined;
+    const { yes, needed, voters, own } = net.offer;
+    return offerScreen({
+      ...{ needed, voters, own, seconds: net.offerFor(), left: net.secondsLeft() },
+      ...{ yes: yes.map((slot) => this.nameOf(slot)), host: net.isHost },
+      paused: net.phase === "paused",
+    });
   }
 
   /** The floor as it is now: the local world's, or the one the server named. */
@@ -2317,24 +2358,30 @@ class GameScene extends Phaser.Scene {
           ? this.net?.summary
           : this.localSummary()
         : undefined;
+    const offer = summary && this.offerSight();
+    const again = !this.online && this.below.canReturn(this.world);
     this.summary.show(
       summary,
       (slot) => this.nameOf(slot),
       ended
         ? troubleOf("ended")!.text
         : this.online
-          ? whatNext(this.net?.summary ?? { won: false, bosses: 0 })
+          ? whatNext(this.net?.summary ?? { won: false, floor: 0, bosses: 0 })
           : watching && this.world.result === RunResult.Won
             ? say("Press {again} to watch another run.")
             : TOUCH
               ? ""
-              : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press ${keyMap.name("again")}.`,
+              : again
+                ? say("Or press {again} for a new run.")
+                : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press ${keyMap.name("again")}.`,
       ended && !this.over(),
-      namesWebsite(summary?.won === true, {
+      // It is the end only once nothing more is asked, and not where the hall may be tried again.
+      namesWebsite(summary?.won === true && !offer && (ended || !fellBelow(summary)), {
         ended,
         allowed: !this.online || this.net?.website === true,
         host: this.net?.isHost === true,
       }),
+      { offer, again },
     );
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
     const calls = this.net?.calls.others(ownSlot) ?? [];
@@ -2694,7 +2741,10 @@ class GameScene extends Phaser.Scene {
   }
 
   private over(): boolean {
-    return this.online ? this.net?.phase === "over" : this.world.result !== RunResult.None;
+    if (!this.online) return this.world.result !== RunResult.None;
+    // The team lead can pause the vote below the King, which stands on the end screen.
+    const phase = this.net?.phase;
+    return phase === "over" || (phase === "paused" && this.net?.offer !== undefined);
   }
 
   /** Around a downed hero: where to stand, and how far they are on the way up. */

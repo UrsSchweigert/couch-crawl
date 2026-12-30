@@ -1,7 +1,14 @@
 import type { RunSummary } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import { STORY } from "../src/storyText";
-import { endScreen, namesWebsite, whatNext } from "../src/summary";
+import {
+  endScreen,
+  fellBelow,
+  namesWebsite,
+  offerScreen,
+  whatNext,
+  type Vote,
+} from "../src/summary";
 
 const run = {
   ...{ won: false, floor: 4, bosses: 1, seconds: 605, beaten: 210, revives: 1 },
@@ -30,8 +37,12 @@ describe("the end screen", () => {
 
   it("says what the team lead can do next", () => {
     expect(whatNext(run)).toContain("below the last boss");
-    expect(whatNext({ won: false, bosses: 0 })).toBe("Your team lead can start a new run.");
-    expect(whatNext({ won: true, bosses: 4 })).toBe("Your team lead can start a new run.");
+    expect(whatNext({ won: false, floor: 1, bosses: 0 })).toBe(
+      "Your team lead can start a new run.",
+    );
+    expect(whatNext({ won: true, floor: 10, bosses: 4 })).toBe(
+      "Your team lead can start a new run.",
+    );
   });
 
   it("names the website at the end, to players, unless the lead has switched it off", () => {
@@ -85,5 +96,89 @@ describe("the end screen", () => {
     expect(won.title).toContain("did it");
     expect(won.reward).toBe("Pizza");
     expect(endScreen({ ...run, awards: [], reward: "Pizza" }).reward).toBeUndefined();
+  });
+});
+
+describe("the offer below the King", () => {
+  const vote: Vote = {
+    ...{ yes: ["Ada", "Bo", "Cleo", "Dan"], needed: 4, voters: 6, own: 1, seconds: 65 },
+    ...{ left: 105 * 60 + 20, paused: false, host: false },
+  };
+
+  it("says what it is, how long it takes and how much of the session is left", () => {
+    const { title, text, time } = offerScreen(vote);
+    expect(title).toBe("One more shift?");
+    expect(text).toBe(
+      "All four of them, together, in the Casting Hall. Very hard: almost nobody beats it. About 15 minutes.",
+    );
+    expect(time).toBe("Your session still runs for 1 h 45 min.");
+    expect(offerScreen({ ...vote, left: 3 * 3600 }).time).toBe("Your session still runs for 3 h.");
+    expect(offerScreen({ ...vote, left: undefined }).time).toBe("");
+  });
+
+  it("names who wants to and says how many it takes, but never who does not", () => {
+    const count = (yes: string[]): string => offerScreen({ ...vote, yes }).count;
+    expect(count([])).toBe("Who wants to go down? 0 of 6, 4 needed.");
+    expect(count(["Ada"])).toBe("Who wants to go down? Ada wants to: 1 of 6, 4 needed.");
+    expect(count(["Ada", "Bo", "Cleo"])).toBe(
+      "Who wants to go down? Ada, Bo and Cleo want to: 3 of 6, 4 needed.",
+    );
+  });
+
+  it("has two buttons with the own word marked, which wait in a pause", () => {
+    expect(offerScreen(vote)).toMatchObject({
+      clock: "The vote ends in 1:05.",
+      ways: [
+        { yes: true, words: "Go down", chosen: true, able: true },
+        { yes: false, words: "Not today", chosen: false, able: true },
+      ],
+    });
+    const paused = offerScreen({ ...vote, own: -1, paused: true });
+    expect(paused.clock).toBe("Paused by the team lead: the vote waits.");
+    expect(paused.ways.map(({ chosen, able }) => [chosen, able])).toEqual([
+      [false, false],
+      [false, false],
+    ]);
+    // The host sees how it stands.
+    expect(offerScreen({ ...vote, host: true })).toMatchObject({
+      ...{ ways: [], count: expect.stringContaining("4 of 6, 4 needed") },
+    });
+  });
+
+  it("is one press and no clock where one plays alone", () => {
+    expect(offerScreen()).toMatchObject({ time: "", count: "", clock: "" });
+    expect(offerScreen().ways).toEqual([
+      { yes: true, words: "Go down", able: true },
+      { yes: false, words: "End here", able: true },
+    ]);
+  });
+});
+
+describe("the end screen of the Casting Hall", () => {
+  const below = { ...run, won: true, floor: 13, bosses: 4, awards: [] };
+
+  it("keeps the win for who has fallen there, and says what can come next", () => {
+    const screen = endScreen(below);
+    expect(screen.title).toBe("You fell in the Casting Hall. Your win stands.");
+    expect(screen.story).toBe(STORY.handsWiped.text);
+    expect(screen.lines[0]).toBe(
+      "All 9 floors and the Lantern King in one run, then down to the Casting Hall",
+    );
+    expect(fellBelow(below)).toBe(true);
+    expect(whatNext(below)).toBe(
+      "Your team lead can restart from the Casting Hall, or start a new run.",
+    );
+  });
+
+  it("is another one for all four beaten, and that of the King stays what it was", () => {
+    const screen = endScreen({ ...below, bosses: 5 });
+    expect(screen.title).toBe("All Hands: beaten");
+    expect(screen.story).toBe(STORY.hands.text);
+    expect(screen.lines[0]).toMatch(/, then all four bosses at once$/);
+    expect(whatNext({ ...below, bosses: 5 })).toBe("Your team lead can start a new run.");
+    expect(fellBelow({ ...below, bosses: 5 })).toBe(false);
+    const king = endScreen({ ...below, floor: 10 });
+    expect(king.title).toBe("You did it: the dungeon is yours");
+    expect(king.lines[0]).toBe("All 9 floors and the Lantern King in one run");
   });
 });

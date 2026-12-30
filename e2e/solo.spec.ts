@@ -4,13 +4,16 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { Below } from "../apps/game/src/below";
 import { FRESH_MS } from "../apps/game/src/freshPanels";
 import { PAD } from "../apps/game/src/gamepad";
 import { FREE_FLOORS } from "../apps/solo/src/instead/fullGame";
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
+  CASTING_HALL,
   EnemyType,
   FILMED,
+  FINAL_FLOOR,
   RunResult,
   addEnemy,
   addHero,
@@ -1426,4 +1429,86 @@ test("a window that gets another size during a run is filled again, and the map 
   await expect(note).toBeHidden();
   const from = await tick(page);
   await expect.poll(() => tick(page)).toBeGreaterThan(from);
+});
+
+/**
+ * The King has just fallen: the run as the app keeps it while it asks. It goes on with the question, not
+ * behind a pause.
+ */
+function kingBeaten(): World {
+  const world = createWorld(11, generateFloor(11, FINAL_FLOOR));
+  addHero(world, 0, HeroClass.Warrior);
+  catchUp(world, world.heroes[0]!);
+  return Object.assign(world, {
+    ...{ result: RunResult.Won, bossesBeaten: 4, deepest: FINAL_FLOOR, spawnPacks: true },
+  });
+}
+/** SHOTS names a folder for the pictures. */
+const shot = (page: Page, name: string): Promise<unknown> =>
+  page.screenshot({
+    path: process.env.SHOTS
+      ? join(process.env.SHOTS, `${name}.png`)
+      : test.info().outputPath(`${name}.png`),
+  });
+
+test("after the King one goes down to all four, and may try that again", async ({ page }) => {
+  const world = kingBeaten();
+  const { lacking, errors } = await openWith(
+    page,
+    JSON.stringify({ floor: 1, world: packWorld(world) }),
+  );
+  await tapIn(page, "#title", /^Continue/);
+  const summary = page.locator("#summary");
+  await expect(summary).toContainText("One more shift?");
+  await expect(summary).not.toContainText("session");
+  await expect(summary.getByRole("button")).toHaveText(["Go down", "End here"]);
+  await shot(page, "8-app-offer");
+  await tapIn(page, "#summary", "Go down");
+  await expect(summary).toBeHidden();
+  await expect(page.locator("#place b")).toContainText("The Casting Hall");
+  const floorOf = (run: Saved | null): unknown => run?.world.body.world.deepest;
+  await expect.poll(async () => floorOf(await saved(page))).toBe(CASTING_HALL);
+
+  // Later, at the end of a fight down there.
+  const below = new Below();
+  below.go(world);
+  const lost = surrounded(CASTING_HALL, HeroClass.Warrior);
+  Object.assign(lost, { bossesBeaten: 4, deepest: CASTING_HALL });
+  Object.assign(lost.heroes[0]!, { health: 1, secondWindUsed: true });
+  const text = JSON.stringify({ floor: 1, world: packWorld(lost), below: below.packed(world) });
+  await page.goto("about:blank");
+  await page.goto(`${APP}/`);
+  await page.evaluate(([key, value]) => localStorage.setItem(key!, value!), [STORE, text]);
+  await page.reload();
+  await goOn(page);
+  await tapIn(page, "#help", "Go on");
+  await expect(summary.locator("h1")).toHaveText("You fell in the Casting Hall. Your win stands.");
+  await expect(summary.getByRole("button")).toHaveText([
+    ...["Restart from the Casting Hall", "Play again", "Back to the start"],
+  ]);
+  await shot(page, "9-app-fell-below");
+  await tapIn(page, "#summary", "Restart from the Casting Hall");
+  await expect(summary).toBeHidden();
+  await expect(page.locator("#place b")).toContainText("The Casting Hall");
+  expect(lacking).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("after the King the run can end there, and then nothing of it is left", async ({ page }) => {
+  await openWith(page, JSON.stringify({ floor: 1, world: packWorld(kingBeaten()) }));
+  await tapIn(page, "#title", /^Continue/);
+  await tapIn(page, "#summary", "End here");
+  const summary = page.locator("#summary");
+  await expect(summary.getByRole("button")).toHaveText(["Play again", "Back to the start"]);
+  await expect(summary.locator("h1")).toHaveText("You did it: the dungeon is yours");
+  await shot(page, "10-app-end-here");
+  await expect.poll(() => saved(page)).toBeNull();
+});
+
+test("the hall below the King belongs to the full game", async ({ page }) => {
+  await openWith(page, JSON.stringify({ floor: 1, world: packWorld(kingBeaten()) }), FOR_SALE);
+  await tapIn(page, "#title", /^Continue/);
+  await tapIn(page, "#summary", "Go down");
+  await expect(page.locator("#unlock")).toBeVisible();
+  await shot(page, "11-app-full-game");
 });
