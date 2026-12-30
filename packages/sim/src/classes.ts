@@ -64,29 +64,32 @@ export const SWING = {
 export const SKILLS = [
   { action: Action.BigSweep, range: 80, cos: -1, damage: 30, cost: 35, cooldown: 240 },
   { action: Action.BackOff, range: 96, cos: 0, damage: 10, cost: 25, cooldown: 360 },
-  { action: Action.Taunt, range: 200, cos: -1, damage: 0, cost: 30, cooldown: 600 },
+  { action: Action.Taunt, range: 140, cos: -1, damage: 0, cost: 30, cooldown: 600 },
 ] as const satisfies readonly Skill[];
 export const GRIT_PER_SWING = 8;
 /** How long a taunted enemy goes for the taunter, whoever else is nearer. */
 export const TAUNT_TICKS = 240;
 
 export const MEND_HEAL = 45;
-export const CIRCLE_RADIUS = 90;
+export const CIRCLE_RADIUS = 130;
 export const CIRCLE_TICKS = 300;
 /** The circle heals this much each time. */
-export const CIRCLE_HEAL = 4;
+export const CIRCLE_HEAL = 6;
 export const CIRCLE_EVERY = 24;
 
-/** Arrows in a Volley, and the angle between two of them. */
+/** Arrows in a Volley, and the angle between two that fly without a fiend to go for. */
 export const VOLLEY_ARROWS = 5;
 export const VOLLEY_SPREAD = 0.16;
+/** So many of them go for one fiend at most, once every fiend in front has one; and how they part. */
+export const VOLLEY_ON_ONE = 3;
+export const VOLLEY_PAIR = 0.04;
 export const SNARE_RADIUS = 80;
 export const SNARE_TICKS = 240;
 /** Speed of an enemy in the net. */
 export const SNARE_SLOW = 0.25;
 /** How long Stealth lasts, and the wait that starts when it ends. */
 export const STEALTH_TICKS = 1800;
-export const STEALTH_COOLDOWN = 1800;
+export const STEALTH_COOLDOWN = 7200;
 
 export const CLASSES: Record<HeroClassValue, ClassKit> = {
   [HeroClass.Warrior]: {
@@ -122,7 +125,7 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
     attack: { action: Action.Shot, range: 300, cos: 1, damage: 11, cooldown: 30 },
     ranged: true,
     skills: [
-      { action: Action.Volley, range: 260, cos: 0.9, damage: 12, cost: 35, cooldown: 240 },
+      { action: Action.Volley, range: 260, cos: 0.5, damage: 12, cost: 35, cooldown: 240 },
       { action: Action.Snare, range: 300, cos: 0.5, damage: 0, cost: 30, cooldown: 480 },
       // Its cooldown starts when it ends (`STEALTH_COOLDOWN`).
       { action: Action.Stealth, range: 0, cos: -1, damage: 0, cost: 0, cooldown: 0 },

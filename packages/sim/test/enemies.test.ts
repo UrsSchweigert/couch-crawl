@@ -187,7 +187,7 @@ describe("Taunt", () => {
       [300, 270],
       [440, 270],
     ]);
-    const near = ([1, 2, 3] as const).map((type, i) => enemy(type, 450, 230 + i * 40));
+    const near = ([1, 2, 3] as const).map((type, i) => enemy(type, 420, 230 + i * 40));
     const far = enemy(1, 560, 270);
     run(world, 1);
     expect(near.map((e) => e.targetSlot)).toEqual([1, 1, 1]);

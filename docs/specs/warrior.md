@@ -22,7 +22,7 @@ The reference is a party of two of each (owner, 2026-12-22). Who does not choose
 | Swing | Space | 12 damage to every target in the arc | 56 | 60 deg (0.5) | gives 8 | 30 |
 | Big Sweep | 1 | 30 damage all around | 80 | all (-1) | 35 | 240 |
 | Back Off | 2 | 10 damage, pushes 96 away | 96 | 90 deg (0) | 25 | 360 |
-| Taunt | 3 | every enemy around goes for the taunter for 240 ticks | 200 | all (-1) | 30 | 600 |
+| Taunt | 3 | every enemy around goes for the taunter for 240 ticks | 140 (200 until 2026-12-30) | all (-1) | 30 | 600 |
 | Dodge | Shift | 96 distance in 12 ticks, invulnerable 18 ticks | | | 0 | 60 |
 | Potion | Q | heals 40, self only | | | 0 | 1200 |
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ARENA,
   Action,
+  CIRCLE_RADIUS,
   CIRCLE_TICKS,
   CLASSES,
   EnemyState,
@@ -137,7 +138,21 @@ describe("the Cleric", () => {
     expect(world.zones).toMatchObject([{ kind: Missile.Circle, x: 200, y: 200 }]);
     run(world, press(), CIRCLE_TICKS);
     expect(world.zones).toEqual([]);
-    expect(heroes.slice(1).map((h) => h.health)).toEqual([98, 108, 60]);
+    expect(heroes.slice(1).map((h) => h.health)).toEqual([122, 132, 60]);
+    expect([CIRCLE_RADIUS, world.heroes[2]!.y - 200]).toEqual([130, 30]);
+  });
+
+  it("reaches 130 with the circle, and not further", () => {
+    const { world, heroes } = party(Cleric, Warrior, Warrior, Warrior);
+    const [, hurt, edge, out] = heroes as [Hero, Hero, Hero, Hero];
+    for (const h of heroes.slice(1)) h.health = 100;
+    hurt.health = 60;
+    Object.assign(edge, { x: hurt.x + 129, y: hurt.y });
+    Object.assign(out, { x: hurt.x + 132, y: hurt.y });
+    foe(world, 500, 500);
+    run(world, press(Button.Skill2));
+    run(world, press(), CIRCLE_TICKS);
+    expect([edge.health, out.health]).toEqual([172, 100]);
   });
 
   it("shoves everybody around away with the Flash", () => {
@@ -150,14 +165,46 @@ describe("the Cleric", () => {
 });
 
 describe("the Ranger", () => {
-  it("spreads a Volley", () => {
+  /** Fiends around the Ranger, by angle from the way they aim and by distance. */
+  function volley(...at: readonly (readonly [angle: number, away: number])[]): number[] {
     const { world } = party(Ranger);
-    const row = [-0.32, -0.16, 0, 0.16, 0.32].map((a) =>
-      foe(world, 200 + Math.cos(a) * 200, 100 + Math.sin(a) * 200),
-    );
-    run(world, press(Button.Skill1));
+    Object.assign(world.heroes[0]!, { x: 400, y: 270 });
+    const row = at.map(([a, r]) => foe(world, 400 + Math.cos(a) * r, 270 + Math.sin(a) * r));
+    run(world, press(Button.Skill1, { aimX: 1, aimY: 0 }));
+    expect(world.bolts).toHaveLength(5);
     run(world, press(), 25);
-    expect(row.every((e) => e.health === 988)).toBe(true);
+    return row.map((e) => (1000 - e.health) / 12);
+  }
+
+  it("sends every arrow of a Volley to another fiend in front, wherever they stand there", () => {
+    expect(volley([-1, 200], [-0.6, 120], [0.1, 220], [0.5, 90], [1, 240])).toEqual([
+      1, 1, 1, 1, 1,
+    ]);
+  });
+
+  it("gives the spare arrows of a Volley to the nearest, at most three to one", () => {
+    expect(volley([0.9, 200], [-0.9, 120])).toEqual([2, 3]);
+    expect(volley([0.7, 220])).toEqual([3]);
+    // Of six the furthest gets none.
+    expect(volley([-1, 100], [-0.6, 110], [-0.2, 120], [0.2, 130], [0.6, 140], [1, 150])).toEqual([
+      1, 1, 1, 1, 1, 0,
+    ]);
+  });
+
+  it("shoots a Volley as a fan where nobody is in front, and never behind or through a wall", () => {
+    expect(volley([Math.PI, 100], [1.3, 200])).toEqual([0, 0]);
+    const alone = party(Ranger).world;
+    run(alone, press(Button.Skill1, { aimX: 1, aimY: 0 }));
+    const angles = alone.bolts.map(({ dx, dy }) => Math.atan2(dy, dx)).sort((a, b) => a - b);
+    [-0.32, -0.16, 0, 0.16, 0.32].forEach((a, i) => expect(angles[i]).toBeCloseTo(a));
+
+    const room = parseRoom(["#########", "#H..#...#", "#.......#", "#########"]);
+    const world = createWorld(1, room, "normal");
+    addHero(world, 0, Ranger);
+    Object.assign(world.heroes[0]!, { x: 60, y: 60 });
+    foe(world, 220, 60);
+    run(world, press(Button.Skill1, { aimX: 1, aimY: 0 }));
+    expect(world.bolts.filter(({ dy }) => Math.abs(dy) < 0.1)).toHaveLength(1);
   });
 
   it("slows down who is in the net, and stops a charge from starting", () => {
@@ -211,13 +258,13 @@ describe("Stealth", () => {
   }
   const east = press(0, { stickX: 1 });
 
-  it("lasts 30 seconds, and its wait starts when it ends", () => {
+  it("lasts 30 seconds, and its wait of 2 minutes starts when it ends", () => {
     const { world, hero } = ranger(ARENA, 200, 200);
     run(world, press(), STEALTH_TICKS - 2);
     expect([hero.stealthTicks, hero.skillCooldown[2]]).toEqual([1, 0]);
     run(world, press());
     expect([hero.stealthTicks, hero.skillCooldown[2]]).toEqual([0, STEALTH_COOLDOWN]);
-    expect(STEALTH_TICKS).toBe(30 * 60);
+    expect([STEALTH_TICKS, STEALTH_COOLDOWN]).toEqual([30 * 60, 120 * 60]);
   });
 
   it("ends with a new attack, not with one held since before", () => {

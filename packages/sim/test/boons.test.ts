@@ -212,7 +212,7 @@ describe("what boons do", () => {
     const cleric = lone(Cleric, [Boon.BroadCircle, Sharp]);
     cleric.hero.health = 10;
     press(cleric.world, Button.Skill2);
-    expect(cleric.world.zones[0]).toMatchObject({ radius: 110, total: 360, might: 108 });
+    expect(cleric.world.zones[0]).toMatchObject({ radius: 150, total: 360, might: 108 });
     const ranger = lone(Ranger, [Boon.FullQuiver, Boon.KeenArrows]);
     press(ranger.world, Button.Skill1);
     expect(ranger.world.bolts.map((b) => b.damage)).toEqual([12, 12, 12, 24, 12, 12, 12]);

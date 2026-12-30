@@ -192,6 +192,13 @@ describe("Warrior", () => {
     expect([hero.resource, hero.skillCooldown[2], hero.health]).toEqual([70, 600, 50]);
   });
 
+  it("is heard by a Taunt within 140, and no further", () => {
+    const { world, target } = setup();
+    const [near, far] = [target(138), target(-180)];
+    run(world, hold(Button.Skill3), 1);
+    expect([near.tauntTicks > 0, far.tauntTicks]).toEqual([true, 0]);
+  });
+
   it("keeps swinging while a Taunt waits for somebody to hear it", () => {
     const { world, hero } = setup();
     run(world, hold(Button.Attack | Button.Skill3), 1);

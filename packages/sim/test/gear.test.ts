@@ -121,7 +121,7 @@ describe("gear", () => {
     hero.heroClass = HeroClass.Ranger;
     hero.stealthTicks = 1;
     press(0);
-    expect(hero.skillCooldown[2]).toBe(1800 * 0.8);
+    expect(hero.skillCooldown[2]).toBe(7200 * 0.8);
   });
 
   it("is not lost on the stairs, and given to who starts further down", () => {

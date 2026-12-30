@@ -8,7 +8,7 @@ Units: ticks (60 per second) and world units. Numbers are in `packages/sim/src/c
 | --- | --- | --- | --- | --- | --- |
 | Bolt | Space | light that flies and deals 9 to the first enemy it meets | 280 | 0 | 36 |
 | Mend | 1 | heals one hero 45 | 360 | 20 | 60 |
-| Healing Circle | 2 | a circle of radius 90 for 300 ticks; heals everybody inside 4 every 24 ticks | 360 | 45 | 720 |
+| Healing Circle | 2 | a circle of radius 130 for 300 ticks; heals everybody inside 6 every 24 ticks, 72 in all (until 2026-12-30: radius 90, 4 each time) | 360 | 45 | 720 |
 | Flash | 3 | 15 damage all around, pushes 96 away and interrupts like Back Off | 100 | 30 | 480 |
 | Dodge, Potion | Shift, Q | as the Warrior | | 0 | 60, 1200 |
 

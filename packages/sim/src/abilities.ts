@@ -11,6 +11,8 @@ import {
   GRIT_PER_SWING,
   RESOURCE_MAX,
   STEALTH_TICKS,
+  VOLLEY_ON_ONE,
+  VOLLEY_PAIR,
   VOLLEY_SPREAD,
   kitOf,
   type ActionValue,
@@ -225,6 +227,32 @@ function shoot(world: World, hero: Hero, { action, range, damage }: Attack, turn
   });
 }
 
+/**
+ * Where the arrows of a Volley go, as angles from the aim: one to each fiend in front, the nearest
+ * first, then round again up to `VOLLEY_ON_ONE` each. The rest flies past them, in the outer places of
+ * a fan; with nobody there that is all of it.
+ */
+function volleyTurns(world: World, hero: Hero, skill: Skill): number[] {
+  const arrows = volleyArrows(hero);
+  const aim = Math.atan2(hero.aimY, hero.aimX);
+  const away = (e: Enemy): number => Math.hypot(e.x - hero.x, e.y - hero.y);
+  const fiends = targetsHit(world, hero, skill.range, skill.cos)
+    .filter((e) => !e.immune && away(e) > 0)
+    .sort((a, b) => away(a) - away(b) || a.id - b.id)
+    .slice(0, arrows);
+  const aimed = Math.min(arrows, fiends.length * VOLLEY_ON_ONE);
+  const turns = Array.from({ length: aimed }, (_, i) => {
+    const { x, y } = fiends[i % fiends.length]!;
+    const round = Math.floor(i / fiends.length);
+    // The second a little to one side, the third to the other, so that one sees them all.
+    const aside = round === 0 ? 0 : round % 2 === 1 ? VOLLEY_PAIR : -VOLLEY_PAIR;
+    return Math.atan2(y - hero.y, x - hero.x) - aim + aside;
+  });
+  const fan = Array.from({ length: arrows }, (_, i) => (i - (arrows - 1) / 2) * VOLLEY_SPREAD);
+  fan.sort((a, b) => Math.abs(b) - Math.abs(a));
+  return [...turns, ...fan.slice(0, arrows - aimed)];
+}
+
 function lay(world: World, hero: Hero, kind: Zone["kind"], at: Point): void {
   const { radius, ticks } = kind === Missile.Circle ? circleSize(hero) : netSize(hero);
   world.zones.push({
@@ -265,10 +293,7 @@ function cast(world: World, hero: Hero, index: number): boolean {
       lay(world, hero, Missile.Net, prey(world, hero, skill)!);
       break;
     case Action.Volley: {
-      const arrows = volleyArrows(hero);
-      for (let i = 0; i < arrows; i++) {
-        shoot(world, hero, skill, (i - (arrows - 1) / 2) * VOLLEY_SPREAD);
-      }
+      for (const turn of volleyTurns(world, hero, skill)) shoot(world, hero, skill, turn);
       break;
     }
     case Action.Stealth:

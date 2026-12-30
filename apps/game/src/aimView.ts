@@ -4,7 +4,7 @@
  */
 import type Phaser from "phaser";
 import type { HeroClassValue } from "@couch-crawl/protocol";
-import { Action, CLASSES, VOLLEY_ARROWS, type Point } from "@couch-crawl/sim";
+import { CLASSES, type Point } from "@couch-crawl/sim";
 import { pointer } from "./practice";
 import { ringWidth } from "./ringView";
 import type { Aiming } from "./thumbView";
@@ -12,13 +12,8 @@ import { kindOf } from "./thumbs";
 import { screenDirToWorld, toScreen } from "./view";
 
 const GOLD = 0xf0c766;
-const PALE = 0xffe9b0;
 const GREEN = 0xb9f07a;
 const DARK = 0x0a080b;
-/** As in packages/sim, where the arrows of a Volley part by this. */
-const VOLLEY_SPREAD = 0.16;
-/** The way of an arrow, along its line on the screen. */
-const DASH = { from: 26, long: 13, gap: 8 };
 /** Points of an arc. */
 const STEPS = 28;
 /** The arrow to a healer who is down: a dart, pointing right. */
@@ -90,7 +85,7 @@ export class AimView {
 
   /** How far a skill gets, and which way if it is aimed. */
   private skill({ hero, heroClass }: AimScene, { skill, way }: Aiming): void {
-    const { action, range, cos } = CLASSES[heroClass].skills[skill]!;
+    const { range, cos } = CLASSES[heroClass].skills[skill]!;
     const kind = kindOf(heroClass, skill);
     if (range === 0 || kind === "friend" || (kind === "way" && !way)) return;
     const to = way && screenDirToWorld(way.x, way.y);
@@ -107,22 +102,6 @@ export class AimView {
     if (kind === "way") g.moveTo(x, y);
     edge.forEach((p, i) => (i === 0 && kind !== "way" ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
     g.closePath().fillPath().strokePath();
-    if (action !== Action.Volley) return;
-    for (let arrow = 0; arrow < VOLLEY_ARROWS; arrow++) {
-      const angle = middle + (arrow - (VOLLEY_ARROWS - 1) / 2) * VOLLEY_SPREAD;
-      this.dashes(at(angle, 0), at(angle, range), PALE);
-    }
-  }
-
-  private dashes(from: Point, to: Point, color: number): void {
-    const long = Math.hypot(to.x - from.x, to.y - from.y);
-    const on = (far: number): Point => ({
-      x: from.x + ((to.x - from.x) * far) / long,
-      y: from.y + ((to.y - from.y) * far) / long,
-    });
-    this.floor.lineStyle(3, color, 0.95);
-    for (let far = DASH.from; far < long; far += DASH.long + DASH.gap)
-      this.path([on(far), on(Math.min(far + DASH.long, long))]);
   }
 
   /** From the healer to whom the Mend is for. */

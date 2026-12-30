@@ -50,11 +50,12 @@ const SKILL_TEXTS: Record<HeroClassValue, readonly ((damage: number) => string)[
   [HeroClass.Cleric]: [
     () => `Give a hurt friend, or yourself, ${MEND_HEAL} health.`,
     () =>
-      `A circle on the floor heals everybody in it, ${(CIRCLE_TICKS / CIRCLE_EVERY) * CIRCLE_HEAL} health over ${seconds(CIRCLE_TICKS)}.`,
+      `A circle on the floor heals everybody in it, ${Math.floor(CIRCLE_TICKS / CIRCLE_EVERY) * CIRCLE_HEAL} health over ${seconds(CIRCLE_TICKS)}.`,
     (d) => `A burst of light pushes the fiends around you away and hits them for ${d}.`,
   ],
   [HeroClass.Ranger]: [
-    (d) => `Shoot ${VOLLEY_ARROWS} arrows at once, ${d} damage each.`,
+    (d) =>
+      `Shoot ${VOLLEY_ARROWS} arrows at once, each at another fiend in front of you, ${d} damage each.`,
     () =>
       `Throw a net: fiends in it walk at ${SNARE_SLOW * 100}% of their speed for ${seconds(SNARE_TICKS)}.`,
     () => `Fiends do not see you for ${seconds(STEALTH_TICKS)}. Attacking ends it.`,

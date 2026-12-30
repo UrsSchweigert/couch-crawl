@@ -11,6 +11,7 @@ import {
   HAMMER_RADIUS,
   Missile,
   SHOT_RADIUS,
+  SKILLS,
   TrapPhase,
 } from "@couch-crawl/sim";
 import { HitFinder, type Impact } from "./effectsHits";
@@ -216,7 +217,7 @@ const LATE_MS = 250;
 /** The server sends each player only so many missiles, the nearest ones. */
 const SENT = 16;
 /** A Taunt is heard this far. */
-const TAUNT_RANGE = 200;
+const TAUNT_RANGE = SKILLS[2].range;
 
 /** Where a shot was sent from: the boss, the nearest Puffcap, or straight above it. */
 export function spitter(frame: EffectFrame, shot: EffectShot): Place {
