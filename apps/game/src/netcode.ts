@@ -260,6 +260,8 @@ export class ClientNet {
       } else {
         this.status = message.type;
         this.awaitsWelcome = false;
+        // Nothing is left to vote on; the server sends no last word about it.
+        this.offer = undefined;
         this.onOut(true);
         if (message.type === "removed") this.onRemoved();
       }

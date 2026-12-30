@@ -538,8 +538,9 @@ export class Session {
       this.sendLead();
       this.sendResumed(peer);
     } else if (this.admins.has(peer) && message?.type === "reward") {
-      // What has been won stays as it was promised, also on the way further down.
-      if (!kingBeaten(this.world)) this.reward = message.text;
+      // What has been won stays as it was promised, also on the way further down. None is kept
+      // over a restart of the server, so an empty one can still be filled.
+      if (!kingBeaten(this.world) || this.reward === "") this.reward = message.text;
       this.sendReward();
     } else if (this.admins.has(peer) && message?.type === "decorations") {
       this.decorations = message.on;

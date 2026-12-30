@@ -414,4 +414,18 @@ describe("in the Casting Hall", () => {
     const late = again.join();
     expect(late.summary()).toMatchObject({ won: true, floor: FINAL_FLOOR });
   });
+
+  it("a restart of the server loses the promise, and the lead can give it once more", () => {
+    const { session, arrive } = below();
+    arrive();
+    const store = new RunStore();
+    const until = 1e9 + PLANS.team.seconds * 1000;
+    store.take("TEST", until);
+    store.keep("TEST", session.saved);
+    const again = setup(0);
+    again.session.restore(store.take("TEST", until)!);
+    again.send({ type: "reward", text: "Pizza" });
+    again.send({ type: "reward", text: "Nothing" });
+    expect(again.rewards().at(-1)).toMatchObject({ text: "Pizza" });
+  });
 });

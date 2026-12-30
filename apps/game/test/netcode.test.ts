@@ -34,6 +34,42 @@ const TICK_MS = 1000 / TICK_RATE;
 const HALF_TILE = 16;
 let tokens = 0;
 
+describe("a session that ends during the vote", () => {
+  it("leaves no offer on the screen", () => {
+    const network = new MemoryNetwork();
+    const room = generateFloor(5, FINAL_FLOOR);
+    const session = new Session("TEST", network.server, 5, () => `t${++tokens}`, "key", room);
+    session.plan = "team";
+    session.spawnPacks = true;
+    const run = (ticks: number): void => {
+      for (let i = 0; i < ticks; i++) {
+        network.advance(1);
+        session.tick();
+      }
+      network.advance(1);
+    };
+    const lead = network.connect("admin");
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    const client = new ClientNet(network.connect("client"), () => 0, room);
+    client.join("");
+    run(6);
+    lead.sendReliable(encodeMessage({ type: "admin", command: "start" }));
+    run(6);
+    for (const hero of session.world.heroes) if (hero) Object.assign(hero, { x: 380, y: 480 });
+    run(6);
+    for (const { id } of [...session.world.bosses]) {
+      const boss = session.world.enemies.find((e) => e.id === id);
+      if (boss) Object.assign(boss, { state: EnemyState.Walk, immune: false, health: 0 });
+    }
+    run(6);
+    expect(client.offer).toBeDefined();
+    lead.sendReliable(encodeMessage({ type: "admin", command: "end" }));
+    run(6);
+    expect(client.status).toBe("ended");
+    expect(client.offer).toBeUndefined();
+  });
+});
+
 /** Server and clients in lockstep over a simulated network. */
 function setup(link: { latencyMs: number; jitterMs: number; loss: number }, players = 1) {
   const random = new Rng(7);

@@ -1335,7 +1335,7 @@ class GameScene extends Phaser.Scene {
   private offerSight(): OfferScreen | undefined {
     if (this.offeredHere()) return offerScreen();
     const { net } = this;
-    if (SOLO_APP || !net?.offer || !this.over()) return undefined;
+    if (SOLO_APP || !net?.offer || net.status !== "playing" || !this.over()) return undefined;
     const { yes, needed, voters, own } = net.offer;
     return offerScreen({
       ...{ needed, voters, own, seconds: net.offerFor(), left: net.secondsLeft() },
