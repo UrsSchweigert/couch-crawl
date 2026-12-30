@@ -529,7 +529,8 @@ body[data-around="none"] #bar > div {
 body[data-around="none"] #place {
   zoom: 1;
   left: var(--from);
-  top: 8px;
+  /* High enough that four lines in the largest letters end above the hero on the smallest phone. */
+  top: 4px;
   width: calc(100vw - var(--from) - var(--to));
   font-size: calc(14px * var(--c));
   line-height: 1.2;
@@ -827,6 +828,10 @@ body[data-around="none"] #help #place {
   margin-inline: 0;
   font-size: calc(15px * var(--device));
   text-align: left;
+  pointer-events: auto;
+}
+/* Faded in its corner, the line still takes a finger in the pause. */
+#help #place.faded #quests button {
   pointer-events: auto;
 }
 #help .map {

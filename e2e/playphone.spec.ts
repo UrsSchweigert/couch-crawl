@@ -679,25 +679,17 @@ test("what opens and closes works while the stick is held", async ({ page, conte
   const line = await middle(page, "#help #quests button");
   await thumbs.down(1, line);
   for (const far of [15, 30, 60]) await thumbs.move(1, { x: line.x, y: line.y - far });
-  // The finger rests before it lifts: a fling would still be on its way, and the next tap would
-  // only stop it.
-  await page.waitForTimeout(300);
   await thumbs.up(1);
   await expect(clicks).toHaveAttribute("data-clicks", "+");
   await expect(page.locator("#help")).toBeVisible();
-  // What the browser makes of the tap, to be read where it is not a click.
-  await page.evaluate(() => {
-    const kinds = ["pointerdown", "pointerup", "pointercancel", "touchcancel", "click", "scroll"];
-    for (const type of kinds)
-      window.addEventListener(
-        type,
-        (e) => console.log(`${type} on ${(e.target as Element).tagName} at ${e.timeStamp}`),
-        true,
-      );
+  // The floor's words fade in their corner after half a minute; in the pause they still take a finger.
+  const takes = await page.evaluate(() => {
+    document.querySelector("#place")!.classList.add("faded");
+    return getComputedStyle(document.querySelector("#help #quests button")!).pointerEvents;
   });
-  page.on("console", (message) => console.log(message.text()));
+  expect(takes).toBe("auto");
   // A tap is one, by the browser's own click.
-  await page.locator("#help #quests button").tap();
+  await thumbs.tap(1, line);
   await expect(clicks).toHaveAttribute("data-clicks", "++");
   await expect(page.locator("#help")).toBeHidden();
 
@@ -884,6 +876,8 @@ for (const [width, height, side, bottom] of [
       });
       await expect(page.locator("#use")).toBeVisible();
       await expect(page.locator(slot(4))).toBeVisible();
+      // The longest of the floor's words: a few seconds in, the secrets are counted.
+      await expect(page.locator("#secrets")).toContainText("Secrets found");
       const boxes = await page.evaluate(
         (all) =>
           all.map((name) => {
