@@ -365,3 +365,4 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 - 2026-12-30: the team lead's app sends its requests from the phone (`CapacitorHttp`), and the account function lets only the two websites in: AWS refused `capacitor://localhost` as an origin. Replaces the origins decision of 2026-12-25. The app's native requests other than GET do not heed the pages' time limit. Not yet tried on a phone.
 - 2026-12-30: the game app's icon is the lead app's window with a steel sword hilt standing in it (the owner's choice, B of three). It replaces the Warrior's portrait; `apps/solo/art` is gone.
 - 2026-12-30: the game app's icon takes the website's stained glass window as its frame, in place of the logo's brass (owner). Same sword, couch and glass.
+- 2026-12-30: the game app's icon is the W of the game's gothic lettering with horns, as large as it goes, before a stylised red flame (owner). It replaces the stained glass window with the sword.
