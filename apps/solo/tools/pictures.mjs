@@ -3,9 +3,9 @@
  *
  *   node apps/solo/tools/pictures.mjs
  *
- * CHROMIUM=<program>: with this browser instead of Playwright's own. The icon is the W of the game's
- * gothic lettering with horns, as large as the rounded corners allow, before a red flame (the owner,
- * 2026-12-30).
+ * CHROMIUM=<program>: with this browser instead of Playwright's own. The icon is the logo's glass
+ * and couch, as on the team lead's app, in the website's stained glass window, with a sword standing
+ * in it from above (the owner, 2026-12-30).
  */
 /* global document */
 import { mkdirSync, readFileSync } from "node:fs";
@@ -16,70 +16,74 @@ import { chromium } from "@playwright/test";
 
 const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const ASSETS = "ios/App/App/Assets.xcassets";
-const wordmark = readFileSync(at("../../docs/art/logo/2-window-wordmark-on-dark.svg"), "utf8");
+const logo = (name) => readFileSync(at(`../../docs/art/logo/2-window-${name}.svg`), "utf8");
+const wordmark = logo("wordmark-on-dark");
+const mark = logo("icon");
+const defs = mark.match(/<defs>(.*)<\/defs>/s)[1];
+/** The couch and its seams: all that is drawn between the logo's glass and its brass. */
+const couch = mark
+  .match(/<g transform[^>]*>(.*)<\/g>/s)[1]
+  .match(/<path [^>]*\/>/g)
+  .slice(1, -1)
+  .join("");
+// The website's window, and the outline of what is seen through it.
+const site = (path) => readFileSync(at(`../site/img/${path}`));
+const stained = `data:image/webp;base64,${site("window.webp").toString("base64")}`;
+const opening = site("arch.svg")
+  .toString()
+  .match(/ d="([^"]+)"/)[1];
+/** Where the window stands, in its picture's shape, and how large the couch is in it. */
+const width = 700;
+const height = (width * 1268) / 1346;
+const left = 512 - width / 2;
+const top = 996 - height;
+const scale = 12.5;
+const onSill = top + (height * 589) / 635 - 22;
 
-/** The W of Grenze Gotisch 600 as a path, 300 to the em, its feet on 0. */
-const W =
-  "M178.2 -160.5 163.2 -165.9V-180.6Q171.3 -181.5 179.5 -182.7Q187.8 -183.9 194.2 -184.7Q200.7 -185.4 202.8 -184.8Q206.4 -184.2 210.0 -180.0Q213.6 -175.8 214.8 -173.1L178.2 -27.6Q176.1 -24.0 171.3 -19.5Q166.5 -15.0 160.3 -10.5Q154.2 -6.0 148.2 -2.4Q142.2 1.2 137.7 3.0L149.7 -17.4ZM110.7 -3.3Q109.8 -3.9 106.7 -6.8Q103.5 -9.6 100.7 -12.8Q97.8 -15.9 97.5 -17.4L70.2 -156.6L57.6 -166.2L66.3 -185.1Q72.3 -185.1 79.7 -184.2Q87.0 -183.3 93.0 -182.1Q99.0 -180.9 101.1 -179.7Q102.9 -177.9 104.8 -175.2Q106.8 -172.5 107.7 -170.1L131.1 -30.6L160.8 -20.7L137.7 3.0Q135.0 2.7 129.6 1.6Q124.2 0.6 118.9 -0.9Q113.7 -2.4 110.7 -3.3ZM46.2 -3.3Q45.3 -3.9 42.0 -7.2Q38.7 -10.5 35.8 -14.1Q33.0 -17.7 32.4 -19.5L2.1 -156.6L-10.5 -166.2L-1.5 -185.1Q4.5 -185.1 11.7 -184.2Q18.9 -183.3 24.9 -182.1Q30.9 -180.9 33.0 -179.7Q34.8 -177.9 36.8 -175.2Q38.7 -172.5 39.6 -170.1L67.2 -27.6L86.1 -21.9L117.6 -22.5V-18.0Q108.3 -12.6 99.4 -7.6Q90.6 -2.7 84.3 0.2Q78.0 3.0 76.5 3.0Q75.3 3.0 71.4 2.4Q67.5 1.8 62.4 0.7Q57.3 -0.3 52.8 -1.3Q48.3 -2.4 46.2 -3.3ZM129.6 -181.8H137.7L153.9 -82.8Q154.2 -81.6 154.3 -74.7Q154.5 -67.8 154.6 -58.2Q154.8 -48.6 154.9 -38.7Q155.1 -28.8 155.1 -21.3L148.5 -17.7L124.8 -159.6Q124.5 -162.9 126.3 -169.3Q128.1 -175.8 129.6 -181.8Z";
-// Two horns grow from its outer tops, with a few rings each.
-const HORNS = [
-  "M-9 -168C-64 -172 -100 -222 -70 -280C-58 -232 -22 -214 36 -180Z",
-  "M214 -171C266 -176 292 -222 262 -280C254 -232 224 -214 166 -182Z",
-];
-const RINGS =
-  "M-46 -188Q-40 -206 -24 -208M-68 -212Q-58 -226 -44 -226M248 -188Q242 -206 226 -208M264 -212Q256 -226 242 -226";
-/** A flame about the middle of the picture, its foot on 985; drawn three times, smaller each time. */
-const FLAME =
-  "M512 985C296 985 140 862 140 680C140 560 208 500 222 398C256 448 282 476 314 488C298 356 390 300 420 196C448 262 430 318 472 358C470 256 548 190 520 55C646 150 696 268 662 370C712 344 738 300 738 246C806 328 820 420 782 502C822 486 850 454 860 416C908 500 888 570 882 646C884 858 732 985 512 985Z";
-/** `wide` below zero turns it round, so that the tongues of the three do not run side by side. */
-const flame = (fill, wide, high) =>
-  `<path d="${FLAME}" fill="${fill}" transform="translate(512 985) scale(${wide} ${high}) translate(-512 -985)"/>`;
-const down = (id, from, to, stops) =>
-  `<linearGradient id="${id}" x1="0" y1="${from}" x2="0" y2="${to}" gradientUnits="userSpaceOnUse">${stops
+const paint = (id, direction, stops) =>
+  `<linearGradient id="${id}" ${direction}>${stops
     .map(([colour, offset]) => `<stop offset="${offset}" stop-color="${colour}"/>`)
     .join("")}</linearGradient>`;
-const edge = 'stroke="#140b0c" stroke-linejoin="round" paint-order="stroke"';
+const PAINTS = [
+  paint("steel", 'x1="0" y1="0" x2="0" y2="1"', [
+    ["#f4f1ea", 0],
+    ["#b9bcc4", 0.45],
+    ["#646874", 1],
+  ]),
+  paint("leather", 'x1="0" y1="0" x2="1" y2="0"', [
+    ["#4f0f0e", 0],
+    ["#a5251f", 0.4],
+    ["#45100d", 1],
+  ]),
+  '<clipPath id="grip"><rect x="-36" y="-196" width="72" height="168" rx="14"/></clipPath>',
+  // Above the glass: what of the sword lies in front of the window.
+  '<clipPath id="above"><rect x="-400" y="-400" width="800" height="448"/></clipPath>',
+].join("");
+
+/** A sword's hilt about the middle of its crossguard: pommel above, a piece of blade below. */
+const HILT = `<g stroke="#140d0f" stroke-width="9" stroke-linejoin="round">
+<path d="M-44 0H44L36 150H-36Z" fill="url(#steel)"/>
+<path d="M0 22V150" stroke="#777b86" stroke-width="10" fill="none"/>
+<rect x="-36" y="-196" width="72" height="168" rx="14" fill="url(#leather)"/>
+<g clip-path="url(#grip)" stroke="#2a0807" stroke-width="9"><path d="M-44 -168L44 -196M-44 -132L44 -160M-44 -96L44 -124M-44 -60L44 -88M-44 -24L44 -52" fill="none"/></g>
+<rect x="-46" y="-206" width="92" height="24" rx="10" fill="url(#steel)"/>
+<circle cx="0" cy="-246" r="48" fill="url(#steel)"/>
+<circle cx="0" cy="-246" r="17" fill="#c4362c" stroke-width="7"/>
+<path d="M-232 -52C-190 -40 -110 -40 -60 -44H60C110 -40 190 -40 232 -52C236 -20 214 14 178 18C120 8 72 16 46 40H-46C-72 16 -120 8 -178 18C-214 14 -236 -20 -232 -52Z" fill="url(#steel)"/>
+<path d="M0 -34L26 -6L0 24L-26 -6Z" fill="#c4362c" stroke-width="7"/>
+</g>`;
+const sword = (clip = "") =>
+  `<g transform="translate(512 ${top - 10}) scale(.94)"><g ${clip}>${HILT}</g></g>`;
+
+// The blade goes behind the window; the crossguard is drawn once more in front of it.
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<defs>
-${down("gold", -190, 0, [
-  ["#ffe6a8", 0],
-  ["#e0ac55", 0.55],
-  ["#9a6a2c", 1],
-])}
-${down("bone", -280, -165, [
-  ["#fff6dd", 0],
-  ["#d9b98a", 0.6],
-  ["#8a5a34", 1],
-])}
-${down("blaze", 60, 985, [
-  ["#9a1d13", 0],
-  ["#72110e", 0.6],
-  ["#2c090b", 1],
-])}
-${down("flare", 250, 985, [
-  ["#d4391a", 0],
-  ["#a92014", 0.6],
-  ["#4a0e0c", 1],
-])}
-${down("core", 450, 985, [
-  ["#f07a24", 0],
-  ["#c93e18", 0.55],
-  ["#6e150f", 1],
-])}
-<filter id="haze" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="11"/></filter>
-<radialGradient id="ember" cx=".5" cy=".5" r=".62"><stop offset="0" stop-color="#5a2a17"/><stop offset=".55" stop-color="#241317"/><stop offset="1" stop-color="#0c0a0d"/></radialGradient>
-</defs>
-<rect width="1024" height="1024" fill="url(#ember)"/>
-<g filter="url(#haze)" opacity=".62">
-${flame("url(#blaze)", 1, 1)}
-${flame("url(#flare)", -0.76, 0.76)}
-${flame("url(#core)", 0.5, 0.52)}
-</g>
-<g transform="translate(258 883) scale(2.65)">
-${HORNS.map((d) => `<path d="${d}" fill="url(#bone)" ${edge} stroke-width="11"/>`).join("")}
-<path d="${RINGS}" fill="none" stroke="#6e4426" stroke-width="4" stroke-linecap="round"/>
-<path d="${W}" fill="url(#gold)" ${edge} stroke-width="9"/>
-</g>
+<defs>${defs}${PAINTS}</defs>
+<rect width="1024" height="1024" fill="url(#ground)"/>
+${sword()}
+<svg x="${left}" y="${top}" width="${width}" height="${height}" viewBox="0 0 676 635" preserveAspectRatio="none"><path d="${opening}" fill="url(#glass)" stroke="url(#glass)" stroke-width="10"/></svg>
+<g transform="translate(${512 - 32 * scale} ${onSill - 56 * scale}) scale(${scale})">${couch}</g>
+<image style="filter:brightness(1.35) saturate(1.15)" href="${stained}" x="${left}" y="${top}" width="${width}" height="${height}"/>
+${sword('clip-path="url(#above)"')}
 </svg>`;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
