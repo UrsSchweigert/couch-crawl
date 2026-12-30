@@ -27,6 +27,7 @@ import {
   type Refusal,
   type PartyRow,
   type HallState,
+  type OfferState,
   type RunSummary,
   type RosterEntry,
   type SelfState,
@@ -172,6 +173,8 @@ export class ClientNet {
   party: PartyRow[] = [];
   /** The last boss's puzzle, in his hall. */
   hall: HallState | undefined;
+  /** The vote on going on below the King, while it runs. */
+  offer: OfferState | undefined;
   /** The server tick at which a bot takes over the own hero, for want of any key; 0: none does. */
   private idleUntil = 0;
   /** Of the last run that ended. */
@@ -232,6 +235,7 @@ export class ClientNet {
       else if (message.type === "party") this.party = message.heroes;
       else if (message.type === "summary") this.summary = message;
       else if (message.type === "hall") this.hall = message.puzzle ? message : undefined;
+      else if (message.type === "offer") this.offer = message.until > 0 ? message : undefined;
       else if (message.type === "idle") {
         if (message.until > 0 && this.idleUntil === 0) this.onIdle();
         this.idleUntil = message.until;
@@ -307,6 +311,7 @@ export class ClientNet {
   private resync(): void {
     this.calls.clear();
     this.idleUntil = 0;
+    this.offer = undefined;
     this.toldLoad = 0;
     this.snapshots = [];
     this.clockOffset = undefined;
@@ -480,6 +485,18 @@ export class ClientNet {
     this.transport.sendReliable(encodeMessage({ type: "back" }));
     this.idleUntil = 0;
     this.roster = this.roster.map((p) => (p.slot === this.slot ? { ...p, bot: false } : p));
+  }
+
+  /** Seconds until the vote below the King is over at the latest. It stands still in a pause. */
+  offerFor(): number {
+    if (!this.offer) return 0;
+    return Math.max(Math.ceil((this.offer.until - this.timerTick()) / TICK_RATE), 0);
+  }
+
+  /** Wants to go on below the King, or not today. */
+  deeper(yes: boolean): void {
+    if (this.status !== "playing") return;
+    this.transport.sendReliable(encodeMessage({ type: "deeper", yes }));
   }
 
   /** Writes a line in the chat; it comes back from the server like everybody's. */

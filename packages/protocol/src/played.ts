@@ -3,6 +3,7 @@
  * reports.md). The game server counts, the account service adds up. Nothing about one player: no
  * name, no address, no chat, no hero.
  */
+import { CASTING_HALL, isLevel } from "./levels";
 import { decodeStays, type StayCounts } from "./stays";
 
 /** Families only: a version or a system could point at somebody. */
@@ -27,8 +28,8 @@ const COUNTS = {
   players: 10,
   /** In which the game ran with somebody connected; pauses and the lobby are not in it. */
   minutes: 600,
-  /** The deepest floor of all runs. */
-  floor: 10,
+  /** The deepest floor of all runs; there is none between the last hall and the Casting Hall. */
+  floor: CASTING_HALL,
   runs: 1000,
   won: 1000,
   /** Times somebody came back: a lost connection, or the page loaded again. */
@@ -48,6 +49,8 @@ export const BESTS = {
   /** Quests done to the end; also missing while no run has had any. */
   quests: 6,
   secrets: 9,
+  /** All four bosses at once: 1 beaten, 0 tried. Missing where no party has gone that far. */
+  allHands: 1,
 } as const;
 type Best = keyof typeof BESTS;
 
@@ -105,6 +108,7 @@ export function decodePlayed(value: unknown): Played | undefined {
   const within = (n: unknown, max: number): boolean =>
     Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
   if (!names.every((name) => within(given[name], COUNTS[name]))) return undefined;
+  if (!isLevel(given.floor)) return undefined;
   if (!bests.every((name) => given[name] === undefined || within(given[name], BESTS[name]))) {
     return undefined;
   }
@@ -114,7 +118,7 @@ export function decodePlayed(value: unknown): Played | undefined {
     const right = all.length <= 20 && all.every(([key, n]) => known(key) && within(n, MAX_COUNT));
     return right ? (Object.fromEntries(all) as Record<string, number>) : undefined;
   };
-  const fell = table(given.fell, (key) => /^([0-9]|10)$/.test(key));
+  const fell = table(given.fell, (key) => isLevel(Number(key)) && String(Number(key)) === key);
   const browsers = table(given.browsers, (key) => BROWSERS.includes(key as Browser));
   if (!fell || !browsers) return undefined;
   const stays = given.stays === undefined ? undefined : decodeStays(given.stays);

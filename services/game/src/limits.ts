@@ -14,6 +14,13 @@ export type Plan = keyof typeof PLANS;
 /** Lines a player can write in the chat at once, and how long until there is one more. */
 export const CHAT_BURST = 5;
 export const CHAT_REFILL_MS = 2000;
+/**
+ * So much of the session has to be left when the King falls for the party to be offered all four
+ * bosses at once (docs/specs/foundry.md). A trial is shorter than that and never sees it.
+ */
+export const OFFER_SECONDS = 75 * 60;
+/** So long the players vote on it at most; a pause does not count. */
+export const VOTE_SECONDS = 2 * 60;
 /** How long before the end everybody is warned. */
 export const WARNING_SECONDS = 10 * 60;
 /** Session codes: no 0/O or 1/I, so a code can be read out loud. */

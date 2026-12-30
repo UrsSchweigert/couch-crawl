@@ -119,6 +119,9 @@ export function giveAwards(
 /** The run is won, and a party that has gone on from there keeps that. */
 export const kingBeaten = ({ bossesBeaten }: Pick<World, "bossesBeaten">): boolean =>
   bossesBeaten >= bossOf(FINAL_FLOOR);
+/** And all four at once after him. */
+export const allHandsBeaten = ({ bossesBeaten }: Pick<World, "bossesBeaten">): boolean =>
+  bossesBeaten >= bossOf(CASTING_HALL);
 
 export function summarise(world: World): RunSummary {
   const heroes = world.heroes.filter((h): h is Hero => h !== undefined);

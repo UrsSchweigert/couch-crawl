@@ -332,6 +332,7 @@ export {
   isBossFloor,
   isFloor,
   isHall,
+  allHandsBeaten,
   kingBeaten,
   RunResult,
   giveAwards,

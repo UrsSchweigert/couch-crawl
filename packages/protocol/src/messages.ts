@@ -3,6 +3,7 @@ import { isHeroClass, type HeroClassValue } from "./classes";
 import { isColor } from "./colors";
 import { isHoliday, type Holiday } from "./holidays";
 import { MAX_PLAYERS } from "./index";
+import { isLevel } from "./levels";
 import { PROTOCOL_VERSION } from "./version";
 import type { VoiceRequest } from "./voice";
 import { PICTURE_STATES, isTicket, type Pictures } from "./pictures";
@@ -120,6 +121,9 @@ export const NO_QUESTS: QuestState = {
   gift: 0,
   rubbed: 0,
 };
+
+/** The four bosses, and all of them at once after the last. */
+const MOST_BEATEN = 5;
 
 /** The secrets of the run as far as the players see them (packages/sim, secrets.ts). */
 export interface SecretProgress {
@@ -329,6 +333,31 @@ export type LeadHero = [
   explored: number,
 ];
 
+/**
+ * The King is beaten, and the players vote on going on to all four bosses at once
+ * (docs/specs/foundry.md, "The offer").
+ */
+export interface OfferState {
+  /** The tick at which the vote is over at the latest; 0: there is none, or it has been decided. */
+  until: number;
+  /** Slots of those who want to go down, and how many of them it takes. */
+  yes: number[];
+  needed: number;
+  /** The players at the controls: so many have a vote. */
+  voters: number;
+  /** What the player this goes to has said: 1 down, 0 not today, -1 nothing yet, or no vote. */
+  own: number;
+}
+
+/** The same vote for the team lead, who sees how it stands and has no say in it. */
+export interface VoteCount {
+  yes: number;
+  needed: number;
+  voters: number;
+  /** Until it is over at the latest. */
+  seconds: number;
+}
+
 /** How the party does right now, for the team lead's controls and nobody else. */
 export interface LeadState {
   /** The floor the party is on, which is not always the lowest it has reached. */
@@ -353,6 +382,8 @@ export interface LeadState {
   heroes: LeadHero[];
   /** Only once the session has ended, when the roster is empty: who the heroes were. */
   names: [slot: number, name: string, color: number][];
+  /** While the players vote on going on below the King. */
+  vote?: VoteCount;
 }
 
 /** The Lantern King's puzzle as it stands. */
@@ -389,6 +420,8 @@ export type ServerMessage =
   | ({ type: "self" } & SelfState)
   /** Once a run is over, and to whoever comes later. */
   | ({ type: "summary" } & RunSummary)
+  /** To every player and the host while the vote runs, on every change, and once when it is over. */
+  | ({ type: "offer" } & OfferState)
   /** Sent to everyone on joining and on every change. */
   | { type: "party"; heroes: PartyRow[] }
   /** In the last hall only, on every change. */
@@ -516,6 +549,12 @@ export interface BoonMessage {
   index: number;
 }
 
+/** A player wants to go on to all four bosses, or not today; the last word counts. */
+export interface DeeperMessage {
+  type: "deeper";
+  yes: boolean;
+}
+
 export const SHOP_ACTS = ["propose", "yes", "no", "done"] as const;
 export type ShopAct = (typeof SHOP_ACTS)[number];
 
@@ -568,6 +607,7 @@ export function encodeMessage(
     | FailureMessage
     | BackMessage
     | ShopMessage
+    | DeeperMessage
     | ProfileMessage
     | ChatMessage
     | SignalMessage
@@ -651,6 +691,14 @@ export function decodeShopMessage(text: string): ShopMessage | undefined {
   if (!Number.isInteger(ware) || (ware as number) < 0) return undefined;
   if (!Number.isInteger(target) || (target as number) < -1) return undefined;
   return { type: "shop", act, ware: ware as number, target: target as number };
+}
+
+/** Returns undefined for anything that is not a vote on going on below the King. */
+export function decodeDeeperMessage(text: string): DeeperMessage | undefined {
+  const m = parseObject(text);
+  return m?.type === "deeper" && typeof m.yes === "boolean"
+    ? { type: "deeper", yes: m.yes }
+    : undefined;
 }
 
 /** Returns undefined for anything that is not a line with something in it. */
@@ -781,7 +829,7 @@ function shopOf(value: unknown): ShopState | undefined {
 function secretOf(value: unknown): SecretProgress | undefined {
   const m = (value ?? {}) as Record<string, unknown>;
   const { found, beaten, step, lit, hint } = m;
-  if (!Number.isInteger(beaten) || (beaten as number) < 0 || (beaten as number) > 4) {
+  if (!Number.isInteger(beaten) || (beaten as number) < 0 || (beaten as number) > MOST_BEATEN) {
     return undefined;
   }
   // Floors 1 to 9, four stones and three lamps.
@@ -844,11 +892,12 @@ function questOf(value: unknown): QuestState | undefined {
   } as QuestState;
 }
 
-const LAST_HALL = 10;
-/** All four bosses at once; the two floors above it are still to come. */
-const CASTING_HALL = 13;
-const isLevel = (level: unknown): level is number =>
-  within(level, 0, LAST_HALL) || level === CASTING_HALL;
+function voteOf(value: unknown): VoteCount | undefined {
+  const { yes, needed, voters, seconds } = (value ?? {}) as Record<string, unknown>;
+  const heads = [yes, needed, voters].every((n) => within(n, 0, MAX_PLAYERS));
+  if (!heads || !within(seconds, 0, Number.MAX_SAFE_INTEGER)) return undefined;
+  return { yes, needed, voters, seconds } as VoteCount;
+}
 
 function leadOf(m: Record<string, unknown>): LeadState | undefined {
   const { level, seconds, beaten, gold, camp, shop, bought, boss, bossHealth, delay } = m;
@@ -880,10 +929,12 @@ function leadOf(m: Record<string, unknown>): LeadState | undefined {
         typeof row[1] === "string" &&
         isColor(row[2]),
     );
-  if (!good) return undefined;
+  const vote = m.vote === undefined ? undefined : voteOf(m.vote);
+  if (!good || (m.vote !== undefined && !vote)) return undefined;
   return {
     ...{ level, seconds, beaten, gold, camp, shop, bought, boss, bossHealth, delay },
     ...{ heroes, names },
+    ...(vote ? { vote } : {}),
   } as LeadState;
 }
 
@@ -1031,6 +1082,13 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       ...{ type: "summary", won, floor, bosses, seconds, beaten, revives, awards, quests },
       ...reward,
     } as { type: "summary" } & RunSummary;
+  }
+  if (m.type === "offer") {
+    const { until, yes, needed, voters, own } = m;
+    if (!within(until, 0, Number.MAX_SAFE_INTEGER) || !within(own, -1, 1)) return undefined;
+    if (!within(needed, 0, MAX_PLAYERS) || !within(voters, 0, MAX_PLAYERS)) return undefined;
+    if (!ints(yes) || !yes.every((slot) => within(slot, 0, MAX_PLAYERS - 1))) return undefined;
+    return { type: "offer", until, yes, needed, voters, own };
   }
   if (m.type === "reward") {
     return typeof m.text === "string" ? { type: "reward", text: cleanReward(m.text) } : undefined;

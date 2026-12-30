@@ -8,6 +8,7 @@ import { PROTOCOL_VERSION } from "./version";
 export * from "./cancelling";
 export * from "./check";
 export * from "./classes";
+export * from "./levels";
 export * from "./messages";
 export * from "./colors";
 export * from "./failed";

@@ -13,6 +13,8 @@ import {
   ARENA,
   Ailment,
   EnemyState,
+  FINAL_FLOOR,
+  RunResult,
   cure,
   inflict,
   STEALTH_TICKS,
@@ -258,6 +260,44 @@ describe("team lead states", () => {
     network.advance(1);
     expect(client.status).toBe("removed");
     expect(removed).toBe(true);
+  });
+});
+
+describe("the vote below the King", () => {
+  it("is known to the page with the time left, stands in a pause, and ends with the way down", () => {
+    const { session, clients, tick, network } = setup({ latencyMs: 0, jitterMs: 0, loss: 0 }, 2);
+    const [ada, bo] = clients as [ClientNet, ClientNet];
+    const run = (ticks: number): void => {
+      for (let i = 0; i < ticks; i++) tick(() => stick(0));
+    };
+    const lead = network.connect("admin");
+    const command = (name: "start" | "pause" | "resume"): void => {
+      lead.sendReliable(encodeMessage({ type: "admin", command: name }));
+      run(12);
+    };
+    lead.sendReliable(encodeMessage({ type: "auth", key: "key" }));
+    session.plan = "team";
+    command("start");
+    expect(ada.offer).toBeUndefined();
+    session.world.room = generateFloor(5, FINAL_FLOOR);
+    Object.assign(session.world, { result: RunResult.Won, bossesBeaten: 4 });
+    run(12);
+    expect(ada.offer).toMatchObject({ yes: [], voters: 2, needed: 2, own: -1 });
+    expect(ada.offerFor()).toBeGreaterThan(115);
+    ada.deeper(true);
+    run(12);
+    expect(ada.offer).toMatchObject({ yes: [ada.slot], own: 1 });
+    expect(bo.offer).toMatchObject({ yes: [ada.slot], own: -1 });
+    command("pause");
+    const left = bo.offerFor();
+    run(300);
+    expect([bo.phase, bo.offerFor()]).toEqual(["paused", left]);
+    command("resume");
+    expect([bo.phase, bo.offer?.yes.length]).toEqual(["over", 1]);
+    expect(bo.offerFor()).toBeGreaterThan(left - 3);
+    bo.deeper(true);
+    run(12);
+    expect([ada.phase, ada.offer, bo.offer]).toEqual(["running", undefined, undefined]);
   });
 });
 

@@ -24,6 +24,7 @@ import {
   voiceIdentity,
   type ProfileMessage,
   decodeClassMessage,
+  decodeDeeperMessage,
   decodeFailure,
   decodeHealthMessage,
   decodeInput,
@@ -35,6 +36,7 @@ import {
   neededClass,
   toRuns,
   type AdminCommand,
+  CASTING_HALL,
   type Browser,
   type HeroClassValue,
   type Holiday,
@@ -82,6 +84,9 @@ import {
   resumeRun,
   saveRun,
   LAST_FLOOR,
+  FINAL_FLOOR,
+  goDeeper,
+  kingBeaten,
   type KeptHero,
   shopState,
   skipIntro,
@@ -115,7 +120,16 @@ import {
 } from "@couch-crawl/sim";
 import { DIGEST_MARK, Decisions, digest } from "./decisions";
 import { leadState, roundDelay } from "./leadState";
-import { CHAT_BURST, CHAT_REFILL_MS, PLANS, WARNING_SECONDS, type Plan } from "./limits";
+import {
+  CHAT_BURST,
+  CHAT_REFILL_MS,
+  OFFER_SECONDS,
+  PLANS,
+  VOTE_SECONDS,
+  WARNING_SECONDS,
+  type Plan,
+} from "./limits";
+import { decided, neededOf } from "./offer";
 import type { Photographer } from "./photographer";
 import type { Checkpoint, SavedMember, SavedSession } from "./runs";
 import { isSeatToken, seatToken } from "./seats";
@@ -165,6 +179,8 @@ export const IDLE_WARNING_TICKS = 40 * TICK_RATE;
 export const IDLE_TICKS = 60 * TICK_RATE;
 /** So long bots alone may take to get somebody up again; then their heroes fall as well. */
 export const BOTS_ALONE_TICKS = 120 * TICK_RATE;
+/** So long the players vote on going on below the King, at most. */
+export const VOTE_TICKS = VOTE_SECONDS * TICK_RATE;
 /** The autopilot stops this close to the hero it follows. */
 const FOLLOW_DISTANCE = 60;
 /** How far the autopilot goes out of its way for a fallen teammate. */
@@ -236,6 +252,13 @@ export interface Player {
   toldFloor: string;
   toldParty: string;
   toldHall: string;
+  /** The vote as last told; empty: nothing, or that it is over. */
+  toldOffer: string;
+  /**
+   * What they have said to going on below the King. It goes with the connection: whoever comes back
+   * votes anew.
+   */
+  deeper?: boolean | undefined;
   /** The squares of the floor already sent: how many of which set. */
   toldExplored: { of: Set<number> | undefined; count: number };
   /** Has said that the last hall is loaded, since the party came there. */
@@ -322,6 +345,8 @@ export class Session {
   onEnded: (() => void) | undefined;
   /** The counts as `keepCounts` last had them kept. */
   private keptCounts: string | undefined;
+  /** Ticks left of the vote on going on below the King, while there is one. */
+  private voteTicks: number | undefined;
   /** After a restart of the server nothing goes on before the first player is back. */
   private held = false;
   /** The floor the run went on from after a restart, while the party is on it. */
@@ -467,15 +492,18 @@ export class Session {
       const wanted = decodeShopMessage(text);
       const call = decodeSignalMessage(text);
       const line = decodeChatMessage(text);
+      const deeper = decodeDeeperMessage(text);
       if (isBackMessage(text) || wish || profile || boon || wanted || call || line) {
         if (this.world.heroes[player.slot]!.health > 0) this.idleTicks = 0;
       }
       // Whoever does any of this is at the controls again. A line in the chat may be a goodbye.
-      if (wish || profile || boon || wanted || call) this.setBot(player.member, false);
+      if (wish || profile || boon || wanted || call || deeper) this.setBot(player.member, false);
       if (wish) this.changeClass(player.member, wish.heroClass);
       if (profile) this.changeProfile(player.member, profile);
       if (boon && this.phase !== "paused") pickBoon(this.world, player.slot, boon.index);
       if (wanted && this.phase !== "paused") this.shop(player.slot, wanted);
+      if (deeper && this.voteTicks !== undefined && this.phase === "over")
+        player.deeper = deeper.yes;
       if (line) this.chat(peer, player.member, line.text);
       if (call) this.signal(peer, player, call.signal, call.on);
       if (decodeVoiceRequest(text)) this.offerVoice(player);
@@ -510,8 +538,8 @@ export class Session {
       this.sendLead();
       this.sendResumed(peer);
     } else if (this.admins.has(peer) && message?.type === "reward") {
-      // What has been won stays as it was promised.
-      if (this.world.result !== RunResult.Won) this.reward = message.text;
+      // What has been won stays as it was promised, also on the way further down.
+      if (!kingBeaten(this.world)) this.reward = message.text;
       this.sendReward();
     } else if (this.admins.has(peer) && message?.type === "decorations") {
       this.decorations = message.on;
@@ -798,14 +826,19 @@ export class Session {
     else if (command === "restart" && phase !== "lobby") this.startRun();
     else if (command === "retry" && phase !== "lobby" && this.checkpoint) {
       this.retryRun(this.checkpoint);
-    } else if (command === "pause" && phase === "running") {
+    } else if (
+      command === "pause" &&
+      (phase === "running" || (phase === "over" && this.voteTicks !== undefined))
+    ) {
       this.phase = "paused";
       // A dodge is over once the game stops; the clients drop theirs too.
       for (const hero of this.world.heroes) if (hero) hero.dodgeTicks = 0;
     } else if (command === "resume" && phase === "paused") {
-      this.phase = "running";
+      // The vote below the King is after the end of the run.
+      this.phase = this.world.result === RunResult.None ? "running" : "over";
       // What ends at a tick ends later now: told first, so that nothing seems to be over.
       this.sendFloor();
+      this.sendOffer();
     } else if (command === "end") {
       this.tally?.ended(true);
       this.end();
@@ -850,7 +883,9 @@ export class Session {
     // What the one pressed last does not swallow the first press of the other.
     if (hero) hero.prevButtons = hero.strikesHeld = 0;
     for (const player of this.players.values()) {
-      if (player.member === member) this.forgetInput(player);
+      if (player.member !== member) continue;
+      this.forgetInput(player);
+      player.deeper = undefined;
     }
     if (on) this.hush(member);
     this.onChange?.();
@@ -930,10 +965,15 @@ export class Session {
 
   private leadState(): LeadState {
     const peers = new Map([...this.players.values()].map(({ slot, peer }) => [slot, peer]));
-    return leadState(this.world, (slot) => {
+    const state = leadState(this.world, (slot) => {
       const peer = peers.get(slot);
       return peer === undefined ? undefined : this.delayOf(peer);
     });
+    if (this.voteTicks === undefined) return state;
+    const { length: voters } = this.voters;
+    const yes = this.voters.filter(({ deeper }) => deeper).length;
+    const seconds = Math.ceil(this.voteTicks / TICK_RATE);
+    return { ...state, vote: { yes, needed: neededOf(voters), voters, seconds } };
   }
 
   /** A new run is a new floor. */
@@ -954,6 +994,7 @@ export class Session {
     const end = this.endsAt ?? this.deadline;
     if (end !== undefined && end <= this.now()) return;
     this.world = this.freshWorld((this.lastRun + RUN_STEP) >>> 0);
+    this.voteTicks = undefined;
     this.phase = "lobby";
     this.tally?.ended(false);
     // Nobody is known any more, so a lock would keep everybody out.
@@ -976,6 +1017,7 @@ export class Session {
     this.lastRun = (this.lastRun + RUN_STEP) >>> 0;
     this.farewell = this.lastWords();
     this.world = this.runWorld(this.lastRun);
+    this.voteTicks = undefined;
     this.floorStart = undefined;
     this.resumed = undefined;
     for (const { member } of [...this.players.values(), ...this.away.values()]) {
@@ -997,8 +1039,8 @@ export class Session {
   }
 
   /**
-   * After a boss has fallen, unless it was the last one: nothing is below that. And when the party
-   * goes down to the last hall.
+   * After a boss has fallen, unless it was the last one: below that the party goes only if it wants to.
+   * And when it goes down to a hall.
    */
   private saveCheckpoint(): void {
     if (this.world.result === RunResult.Won) {
@@ -1230,6 +1272,7 @@ export class Session {
 
   private end(): void {
     this.farewell = this.lastWords();
+    this.voteTicks = undefined;
     this.phase = "ended";
     for (const peer of [...this.players.keys()]) {
       this.players.delete(peer);
@@ -1273,13 +1316,74 @@ export class Session {
     return played ? this.goodbye() : farewell;
   }
 
+  /** Whether the players are asked about all four bosses at once: the King has just fallen. */
+  private get mayGoDeeper(): boolean {
+    const { endsAt, world } = this;
+    if (world.room.level !== FINAL_FLOOR || endsAt === undefined) return false;
+    return endsAt - this.now() >= OFFER_SECONDS * 1000;
+  }
+
+  /** Who has a vote: the players at the controls. */
+  private get voters(): Player[] {
+    return [...this.players.values()].filter(({ member }) => !member.bot);
+  }
+
+  /** One tick of the vote; whoever comes, leaves or is played by a bot counts from here on. */
+  private stepVote(): void {
+    if (this.voteTicks === undefined) return;
+    this.voteTicks--;
+    const deeper = decided(
+      this.voters.map((player) => player.deeper),
+      this.voteTicks <= 0,
+    );
+    if (deeper === undefined) return;
+    this.voteTicks = undefined;
+    if (deeper && goDeeper(this.world)) {
+      // From here the lead can restart, as the party stood when the King fell.
+      this.saveCheckpoint();
+      this.phase = "running";
+      this.onChange?.();
+      this.sendState();
+      this.sendProgress();
+    }
+    this.sendOffer();
+    this.sendLead();
+  }
+
+  /** To each with what they have said themselves; who has said no is told to nobody else. */
+  private sendOffer(): void {
+    const { voteTicks, voters } = this;
+    const none = { until: 0, yes: [], needed: 0, voters: 0 };
+    const state =
+      voteTicks === undefined
+        ? none
+        : {
+            until: this.world.tick + voteTicks,
+            yes: voters.filter(({ deeper }) => deeper).map(({ slot }) => slot),
+            needed: neededOf(voters.length),
+            voters: voters.length,
+          };
+    for (const player of this.here) {
+      const { toldOffer: told, deeper } = player;
+      // In a pause only the end of it moves; newcomers need telling all the same.
+      if (this.phase === "paused" && told !== "") continue;
+      if (voteTicks === undefined && told === "") continue;
+      const own = voteTicks === undefined || deeper === undefined ? -1 : deeper ? 1 : 0;
+      const message = encodeMessage({ type: "offer", ...state, own });
+      if (message === told) continue;
+      player.toldOffer = voteTicks === undefined ? "" : message;
+      this.transport.sendReliable(message, player.peer);
+    }
+  }
+
   private goodbye(): Farewell {
     // The roster is empty by the time the lead reads it.
     const names = this.people()
       .filter(({ slot }) => slot !== HOST_SLOT)
       .map(({ slot, name, color }): [number, string, number] => [slot, name, color]);
     return {
-      phase: this.phase === "over" ? "over" : "ended",
+      // After the King it is a win, also in the middle of what comes after him.
+      phase: this.phase === "over" || kingBeaten(this.world) ? "over" : "ended",
       // For somebody who may know nothing of the session: who they were, too.
       messages: [this.rosterMessage(), this.summaryMessage()],
       lead: { ...this.leadState(), names },
@@ -1333,10 +1437,15 @@ export class Session {
   }
 
   private summaryMessage(): string {
+    const { world, reward } = this;
+    const summary = summarise(world);
+    // Stopped in the fight with all four, nobody has fallen there: what is told is the win before it.
+    const stopped = summary.won && world.result === RunResult.None;
     return encodeMessage({
       type: "summary",
-      ...summarise(this.world),
-      ...(this.world.result === RunResult.Won ? { reward: this.reward || DEFAULT_REWARD } : {}),
+      ...summary,
+      ...(stopped ? { floor: FINAL_FLOOR } : {}),
+      ...(summary.won ? { reward: reward || DEFAULT_REWARD } : {}),
     });
   }
 
@@ -1507,6 +1616,7 @@ export class Session {
       toldFloor: "",
       toldParty: "",
       toldHall: "",
+      toldOffer: "",
       toldExplored: { of: undefined, count: 0 },
       loaded: false,
     };
@@ -1523,7 +1633,8 @@ export class Session {
     this.sendTimeLeft(peer);
     this.sendRoster();
     this.retell();
-    if (this.phase === "over") this.sendSummary(peer);
+    // The vote is on the end screen, also in a pause.
+    if (this.phase === "over" || this.voteTicks !== undefined) this.sendSummary(peer);
     this.offerVoice(player);
   }
 
@@ -1770,19 +1881,25 @@ export class Session {
       this.phase = "over";
       if (this.world.result === RunResult.Won) {
         this.won = this.goodbye();
-        this.tally?.won();
+        // Once for a run: all four at once are counted by themselves.
+        if (this.world.room.level !== CASTING_HALL) this.tally?.won();
+        if (this.mayGoDeeper) {
+          this.voteTicks = VOTE_TICKS;
+          for (const player of this.players.values()) player.deeper = undefined;
+        }
       } else this.tally?.fell(this.world.room.level ?? 0);
       this.onChange?.();
       this.sendState();
       this.sendSummary();
       this.sendLead();
-    }
+    } else if (this.phase === "over") this.stepVote();
     if (this.world.tick % TICKS_PER_LEAD === 0) this.sendLead();
     if (this.world.tick % TICKS_PER_SNAPSHOT === 0) {
       this.sendProgress();
       this.sendFloor();
       this.sendParty();
       this.sendHall();
+      this.sendOffer();
       this.sendExplored();
       this.sendSelf();
       this.sendIdle();
@@ -2016,8 +2133,9 @@ export class Session {
     }
     const { bossesBeaten, room, clearedTicks, travel } = this.world;
     if (clearedTicks === 1 && room.seed !== undefined) {
-      // Nobody comes back from the last hall: what was found after the boss fell is kept too.
-      if (travel === 1 && room.level === LAST_FLOOR) this.saveCheckpoint();
+      // Nobody comes back from a hall: what was found after the boss fell is kept too.
+      const toHall = room.level === LAST_FLOOR || room.level === FINAL_FLOOR;
+      if (travel === 1 && toHall) this.saveCheckpoint();
       else this.floorStart = this.pointAt(travel);
     }
     step(this.world, inputs);

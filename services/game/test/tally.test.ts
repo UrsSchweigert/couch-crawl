@@ -137,6 +137,8 @@ describe("the counts of a session", () => {
       bosses: Object.keys(BOSSES).length,
       quests: QUESTS.length,
       secrets: foundCount(ALL_SECRETS),
+      // All four at once: beaten or not.
+      allHands: 1,
     });
   });
 

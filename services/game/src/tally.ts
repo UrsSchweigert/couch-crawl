@@ -13,7 +13,13 @@ import {
   type HealthMessage,
   type Played,
 } from "@couch-crawl/protocol";
-import { foundCount, questResults, type World } from "@couch-crawl/sim";
+import {
+  CASTING_HALL,
+  allHandsBeaten,
+  foundCount,
+  questResults,
+  type World,
+} from "@couch-crawl/sim";
 import { Stays, savedStays, type SavedStays } from "./stays";
 
 /** Hands the counts to where they are kept. False: nobody wants to know (any more). */
@@ -87,6 +93,9 @@ export class Tally {
     counts.floor = Math.max(counts.floor, world.deepest);
     counts.bosses = Math.max(counts.bosses ?? 0, world.bossesBeaten);
     counts.secrets = Math.max(counts.secrets ?? 0, foundCount(world.found));
+    if (world.deepest === CASTING_HALL) {
+      counts.allHands = Math.max(counts.allHands ?? 0, allHandsBeaten(world) ? 1 : 0);
+    }
     if (!world.quests) return;
     const done = questResults(world).filter(([, part, whole]) => part === whole).length;
     counts.quests = Math.max(counts.quests ?? 0, done);
