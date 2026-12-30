@@ -13,10 +13,12 @@ import {
 } from "./why";
 
 const param = (name: string): boolean => new URLSearchParams(window.location.search).has(name);
+const measured = (): string | null => new URLSearchParams(window.location.search).get("measure");
 export const wantsMeasure = (): boolean => param("measure");
 /** What the time goes on, instead of whether it is enough. */
-export const wantsWhy = (): boolean =>
-  new URLSearchParams(window.location.search).get("measure") === "why";
+export const wantsWhy = (): boolean => measured() === "why";
+/** The hall of all four bosses instead of the three floors. */
+export const wantsHall = (): boolean => measured() === "hall";
 export const wantsFigures = (): boolean => param("figures");
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -70,7 +72,7 @@ export class MeasureView {
     element("b", "Measuring the game on this computer", root);
     element(
       "p",
-      `It runs by itself for about ${wantsWhy() ? "four" : "three"} minutes. Leave this window open and in front.`,
+      `It runs by itself for about ${wantsHall() ? "a minute" : wantsWhy() ? "four minutes" : "three minutes"}. Leave this window open and in front.`,
       root,
     );
     this.bar = element("progress", "", root);
@@ -115,7 +117,8 @@ export class MeasureView {
       machine,
       () => report(`Wickwardens, measured by itself. ${answer}`, run.done, machine, notes),
     );
-    tellOpener(answer);
+    // The check of a computer asks about the floors that everybody plays.
+    if (!wantsHall()) tellOpener(answer);
   }
 
   why(run: Run<WhyPart>, costs: readonly Costs[], machine: Machine): void {

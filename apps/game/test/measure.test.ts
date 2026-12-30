@@ -1,5 +1,13 @@
 import { HeroClass, MAX_PLAYERS } from "@couch-crawl/protocol";
-import { EnemyState, MAX_ENEMIES, TICK_RATE, isSolidAt, step } from "@couch-crawl/sim";
+import {
+  CASTING_HALL,
+  EnemyState,
+  MAX_ENEMIES,
+  TICK_RATE,
+  isBoss,
+  isSolidAt,
+  step,
+} from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import {
   AHEAD_MS,
@@ -9,6 +17,7 @@ import {
   Run,
   SETTLE_MS,
   SessionFrames,
+  hallParts,
   keepStanding,
   measuredInputs,
   measuredWorld,
@@ -42,6 +51,16 @@ describe("the course of a measurement", () => {
 
   it("leaves out the lit parts where there are no lights", () => {
     expect(parts(false).map(({ lit }) => lit)).toEqual([false, false, false]);
+  });
+
+  it("measures the hall of all four bosses only when asked to, with and without lights", () => {
+    expect(hallParts()).toEqual([
+      { floor: CASTING_HALL, lit: true },
+      { floor: CASTING_HALL, lit: false },
+    ]);
+    expect(hallParts(false)).toEqual([{ floor: CASTING_HALL, lit: false }]);
+    // What a computer is judged by stays the three floors that everybody plays.
+    expect(parts().map(({ floor }) => floor)).not.toContain(CASTING_HALL);
   });
 
   it("does not count while something loads, nor right after", () => {
@@ -160,4 +179,30 @@ describe("the fight that is measured", () => {
     },
     30_000,
   );
+
+  it("has all four bosses awake in their hall, who attack all the time, the same every time", () => {
+    const play = () => {
+      const world = measuredWorld(CASTING_HALL);
+      const attacked = new Set<number>();
+      let fiends = 0;
+      for (let tick = 0; tick < 20 * TICK_RATE; tick++) {
+        step(world, measuredInputs(world));
+        keepStanding(world);
+        for (const { type, state } of world.enemies) {
+          if (isBoss(type) && [EnemyState.Cast, EnemyState.Windup].includes(state as never))
+            attacked.add(type);
+        }
+        fiends = Math.max(fiends, world.enemies.filter(({ type }) => !isBoss(type)).length);
+      }
+      return { world, attacked, fiends };
+    };
+    const { world, attacked, fiends } = play();
+    expect([...attacked].sort()).toEqual([10, 11, 12, 13]);
+    expect(world.enemies.filter(({ type }) => isBoss(type))).toHaveLength(4);
+    expect(world.heroes.filter((hero) => hero && hero.health > 0)).toHaveLength(MAX_PLAYERS);
+    expect(fiends).toBeGreaterThan(0);
+    expect(play().world.enemies.map(({ x, y }) => [x, y])).toEqual(
+      world.enemies.map(({ x, y }) => [x, y]),
+    );
+  }, 30_000);
 });

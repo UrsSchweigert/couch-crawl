@@ -5,6 +5,7 @@
  */
 import { Button, HeroClass, MAX_PLAYERS } from "@couch-crawl/protocol";
 import {
+  CASTING_HALL,
   MAX_ENEMIES,
   TICK_RATE,
   addEnemy,
@@ -35,6 +36,15 @@ export interface Part {
 /** `lights`: false where the browser cannot draw them at all. */
 export const parts = (lights = true): Part[] =>
   FLOORS.flatMap((floor) => (lights ? [true, false] : [false]).map((lit) => ({ floor, lit })));
+
+/**
+ * `?measure=hall`: the hall where all four bosses fight at once (docs/specs/foundry.md). Apart from
+ * the others: few ever come there, so it says nothing about whether a computer is fit for the game.
+ */
+export const hallParts = (lights = true): Part[] =>
+  parts(lights)
+    .filter(({ floor }) => floor === FLOORS[0])
+    .map((part) => ({ ...part, floor: CASTING_HALL }));
 
 /** So long nothing may have loaded before a part counts. Longer than between two pages in art.ts. */
 export const SETTLE_MS = 3000;
@@ -222,13 +232,30 @@ const TOUGH = 3000;
 /** One in so many is an elite, which has a light of its own. */
 const ELITE_EVERY = 14;
 
-/** A floor with ten heroes in the gear one has there, and a hundred of its own fiends about them. */
+/**
+ * A floor with ten heroes in the gear one has there, and a hundred of its own fiends about them; in
+ * the hall of all four bosses these instead.
+ */
 export function measuredWorld(level: number): World {
   const world = createWorld(SEED, generateFloor(SEED, level));
   const classes = Object.values(HeroClass);
   for (let slot = 0; slot < MAX_PLAYERS; slot++) {
     addHero(world, slot, classes[slot % classes.length]);
     catchUp(world, world.heroes[slot]!);
+  }
+  const { arena } = world.room;
+  if (level === CASTING_HALL && arena) {
+    // They wake as the party is among them, and call their own fiends.
+    world.spawnPacks = true;
+    world.heroes.forEach((hero, slot) => {
+      const angle = (slot * 2 * Math.PI) / MAX_PLAYERS;
+      const out = arena.half / 2;
+      Object.assign(hero!, {
+        x: arena.x + Math.cos(angle) * out,
+        y: arena.y + Math.sin(angle) * out,
+      });
+    });
+    return world;
   }
   const places = around(world.room, MAX_ENEMIES);
   for (let i = 0; i < MAX_ENEMIES; i++) {

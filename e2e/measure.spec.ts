@@ -42,6 +42,17 @@ test("?measure=why switches off one thing after another", async ({ page }) => {
   expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
 });
 
+test("?measure=hall measures the hall of all four bosses", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`${GAME}/?measure=hall`);
+  await expect(page.locator("#measure")).toContainText("Floor 13, lights on");
+  await expect(page.locator("#boss li")).toHaveCount(4, { timeout: 60_000 });
+  // One after the other is lit before it attacks.
+  await expect(page.locator("#boss li.next")).toHaveCount(1, { timeout: 60_000 });
+  expect(errors).toEqual([]);
+});
+
 test("&figures shows frame times in a session, and only then", async ({ browser }) => {
   const ada = await (await browser.newContext()).newPage();
   const errors: string[] = [];

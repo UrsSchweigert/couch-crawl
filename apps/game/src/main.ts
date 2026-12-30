@@ -158,8 +158,15 @@ import { boonList } from "./boonCards";
 import { keyMap, say } from "./keymap";
 import { followKeys } from "./keysOnPage";
 import { downloadedMB, emptyPace, machine } from "./machine";
-import { Run, keepStanding, measuredInputs, measuredWorld, parts } from "./measure";
-import { Figures, MeasureView, wantsFigures, wantsMeasure, wantsWhy } from "./measureView";
+import { hallParts, Run, keepStanding, measuredInputs, measuredWorld, parts } from "./measure";
+import {
+  Figures,
+  MeasureView,
+  wantsFigures,
+  wantsHall,
+  wantsMeasure,
+  wantsWhy,
+} from "./measureView";
 import { WHY_TIMES, whyParts, type WhyPart } from "./why";
 import { WhyProbe } from "./whyProbe";
 import { HeroGear } from "./heroGear";
@@ -1033,7 +1040,7 @@ class GameScene extends Phaser.Scene {
       const why = new Run(whyParts(possible, this.sharpness.scale), WHY_TIMES);
       this.why = { run: why, probe: new WhyProbe(this, this.sharpness, this.oneBatch, why) };
       run = why;
-    } else run = new Run(parts(possible));
+    } else run = new Run(wantsHall() ? hallParts(possible) : parts(possible));
     this.measured = run;
     // The parts say how it is drawn, not the frame meter.
     this.chosen = true;

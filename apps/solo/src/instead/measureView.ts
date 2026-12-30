@@ -3,6 +3,7 @@ import type * as Game from "../../../game/src/measureView";
 
 export const wantsMeasure: typeof Game.wantsMeasure = () => false;
 export const wantsWhy: typeof Game.wantsWhy = () => false;
+export const wantsHall: typeof Game.wantsHall = () => false;
 export const wantsFigures: typeof Game.wantsFigures = () => false;
 
 export class MeasureView implements Pick<Game.MeasureView, keyof Game.MeasureView> {
