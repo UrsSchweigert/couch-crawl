@@ -1246,25 +1246,6 @@ figcaption {
 .price .ask > * {
   padding-bottom: var(--space-3);
 }
-.price .tiers {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.price .tiers li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 var(--space-2);
-}
-.price .tiers li + li {
-  margin-top: 0.4rem;
-}
-.price small {
-  display: block;
-  margin-top: 0.4rem;
-  font-size: var(--text-small);
-}
 
 .it {
   padding-block: var(--space-6);
