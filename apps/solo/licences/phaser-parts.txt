@@ -1,5 +1,6 @@
 Phaser holds work of others. What stands of them in Phaser's own files, word for word.
-Where only a name or an address follows, those files say no more of it.
+Where only a name or an address follows, those files say no more of it;
+what the projects themselves say is under "The projects behind those parts".
 
 == phaser/src/physics/matter-js/lib/license.js
 

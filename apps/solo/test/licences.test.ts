@@ -17,6 +17,55 @@ const files = [...list.matchAll(/from "(?:\.\.\/)+([^"?]+)\?url/g)].map(([, path
 /** Phaser's own; two formulas; and a program that Phaser asks for but has not in it. */
 const NOT_TAKEN = /Phaser Studio|Davey|Conversion formula from|requires the pathseg polyfill/;
 
+/** A text in which the pieces begin with one or more lines "== name". */
+const pieces = (path: string): (readonly [names: string, words: string])[] =>
+  [...read(path).matchAll(/((?:^== .+\n)+)([^]*?)(?=^== |$(?![^]))/gm)].map(
+    ([, names, words]) => [names!, words!] as const,
+  );
+const PARTS = "apps/solo/licences/phaser-parts.txt";
+const PROJECTS = "apps/solo/licences/phaser-projects.txt";
+
+/** A licence, and not only the name of one. */
+const TERMS =
+  /Permission is hereby granted|Permission to use, copy|Redistribution and use in source|You just DO WTF YOU WANT TO/;
+/** What Phaser's files say of whose work it is, and the piece of PROJECTS with the terms. */
+const BEHIND: Readonly<Record<string, string>> = {
+  "github.com/stegu/psrdnoise": "psrdnoise",
+  "Stefan Hedman": "poly-decomp",
+  "@author       Vladimir Agafonkin\n@author       Richard Davey": "rbush",
+  "github.com/mourner/rbush": "rbush",
+  "github.com/niklasvh/base64-arraybuffer": "base64-arraybuffer",
+  "mattdesl/line-circle-collision": "line-circle-collision",
+  "mgechev/javascript-algorithms": "javascript-algorithms",
+  "mattdesl/klasse": "klasse",
+  "toji/gl-matrix": "gl-matrix",
+  "mattdesl/vecmath": "vecmath",
+  "three.js Curve classes": "three.js",
+  "mrdoob/three.js": "three.js",
+  "gist.github.com/1308368": "gist 1308368 (UUID)",
+  "Angry Bytes": "Two-Screen/stable 0.1.8",
+  "Two-Screen/stable": "Two-Screen/stable 0.1.8",
+  "npmjs.com/~mourner": "quickselect",
+  "Mike Reinstein": "remove-array-items by Mike Reinstein",
+  "@tylerjpeterson": "ios-inner-height by tylerjpeterson",
+  "Pixi NineSlicePlane": "Pixi",
+  "bjornharrtell.github.io/jsts": "jsts",
+  "wout/svg.topoly.js": "svg.topoly.js",
+};
+/** Those without terms that could be used: why, and what is to be decided, is in the document. */
+const OPEN = [
+  "ThaUnknown/rvfc-polyfill",
+  "phrogz.net",
+  "Matt DesLauriers (@mattdesl)",
+  "article1199",
+  "MrPolywhirl",
+  "mjijackson",
+  "pnpoly",
+  "mutoo/5617691",
+];
+/** Terms of their own in Phaser's files, or in another piece of them. */
+const SAID = [TERMS, /\(use permitted\)/, /mourner\.github\.io\/simplify-js/];
+
 let app: Built;
 beforeAll(async () => void (app = await builtApp()), 120_000);
 
@@ -65,17 +114,42 @@ describe("the licences", () => {
     const plain = (text: string): string =>
       text.replace(/^[ \t]*(\/\*+|\*\/|\*|\/\/)?/gm, "").replace(/\s+/g, " ");
     // One part may stand in several files, each with a line of its own over it.
-    const parts = [
-      ...read("apps/solo/licences/phaser-parts.txt").matchAll(
-        /((?:^== .+\n)+)([^]*?)(?=^== |$(?![^]))/gm,
-      ),
-    ];
+    const parts = pieces(PARTS);
     expect(parts.length).toBeGreaterThan(20);
-    for (const [, files, words] of parts) {
-      expect(words!.trim(), files).not.toBe("");
-      for (const file of files!.trim().split("\n"))
-        expect(plain(read(`node_modules/${file.slice(3)}`)), file).toContain(plain(words!).trim());
+    for (const [files, words] of parts) {
+      expect(words.trim(), files).not.toBe("");
+      for (const file of files.trim().split("\n"))
+        expect(plain(read(`node_modules/${file.slice(3)}`)), file).toContain(plain(words).trim());
     }
+  });
+
+  it("have the terms of every project that Phaser's files name, or say in the document why not", () => {
+    const parts = pieces(PARTS);
+    const terms = new Map(
+      pieces(PROJECTS).map(([names, words]) => [names.slice(3).trim(), words] as const),
+    );
+    // Nothing named in vain, nothing without terms, and nobody forgotten.
+    const document = read("docs/specs/solo-app.md");
+    for (const name of [...Object.keys(BEHIND), ...OPEN])
+      expect(
+        parts.some(([, words]) => words.includes(name)),
+        name,
+      ).toBe(true);
+    expect([...terms.keys()].sort()).toEqual([...new Set(Object.values(BEHIND))].sort());
+    for (const [name, words] of terms) {
+      expect(words, name).toMatch(TERMS);
+      // The address that it is from.
+      expect(document).toMatch(
+        new RegExp(`^\\| ${name.replace(/[.()]/g, "\\$&")} \\|.*https://`, "m"),
+      );
+    }
+    for (const name of OPEN) expect(document).toContain(`| \`${name}\` |`);
+    for (const [files, words] of parts)
+      expect(
+        SAID.some((said) => said.test(words)) ||
+          [...Object.keys(BEHIND), ...OPEN].some((name) => words.includes(name)),
+        files,
+      ).toBe(true);
   });
 
   // What a program without its comments would otherwise be shipped without.
@@ -91,7 +165,7 @@ describe("the licences", () => {
     ["the address of a program", /^\W*https?:\/\/(gist\.)?github\.com\/\S+\.js$/, 2],
     ["an author", /@author.*(mattdesl|Agafonkin|Hedman|Hertzen|Angry Bytes)/, 5],
   ])("leave out nothing that Phaser's files name with: %s", (_, names, least) => {
-    const parts = read("apps/solo/licences/phaser-parts.txt");
+    const parts = read(PARTS);
     const lines = read("node_modules/phaser/dist/phaser.esm.js")
       .split(/\r?\n/)
       .filter((line) => names.test(line) && !NOT_TAKEN.test(line));

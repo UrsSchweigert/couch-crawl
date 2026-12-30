@@ -101,7 +101,43 @@ Decided: "A is good". From the drawn proposal, and built: the controls with S1-0
 - **The title** (`titleView.ts`): the painting of the last fight, the logo, "Continue" with class and floor if there is a saved run, "New run", "Settings", "How to play". Without a saved run "New run" is the gold one.
 - **A new run**: three cards with the painted heroes, the healer bots, "Start". "Back" leads to the title.
 - The paintings are the files of the website (`apps/site/img/key-*`), taken in by `apps/solo/src/solo.css`, which also says what of them is seen: the Ranger's bow without the string beside his hood, the Cleric without the spike of her crown and without the hem of her robe. On the title the menu lies over the Ranger and the Cleric. A new class needs a painting and a rule there; `e2e/solo.spec.ts` fails without.
-- **Licences** (from "Settings"): `apps/solo/src/instead/licences.ts` lists every library and font in the app with its own licence file, `apps/solo/licences/phaser-parts.txt` the notices inside Phaser's sources word for word. `apps/solo/test/licences.test.ts` compares the list with what the build really took in. Not to be found in the repository: the text behind two links in Phaser's sources (Gavin Kistner, Matt DesLauriers), and copyright lines for poly-decomp, rbush and base64, which Phaser only names as MIT. Nor any terms for what Phaser's sources name only by who made it or where it is from: klasse, gl-matrix, vecmath, three.js (curves, interpolation), rvfc-polyfill, Two-Screen/stable, svg.topoly.js, the Pixi NineSlicePlane, jsts, pnpoly, and pieces by Vladimir Agafonkin (quickselect), Michael Jackson, Mike Reinstein, tylerjpeterson, mutoo, MrPolywhirl, a gist (1308368) and an article on gamedev.net. The notices say so, and nothing is made up; the texts have to be fetched from their projects before a release.
+- **Licences** (from "Settings"): `apps/solo/src/instead/licences.ts` lists every library and font in the app with its own licence file, `apps/solo/licences/phaser-parts.txt` the notices inside Phaser's sources word for word. `apps/solo/test/licences.test.ts` compares the list with what the build really took in. What Phaser's files name without terms has them in a second file, see below; the test fails for a name that is neither there nor in the open list.
+
+**The projects behind Phaser's parts** (`apps/solo/licences/phaser-projects.txt`): their terms, copied word for word on 2026-12-30. "By name only": the project names the licence but has neither its text nor a copyright line; the text is then the one of the SPDX License List (https://raw.githubusercontent.com/spdx/license-list-data/main/text/, `MIT.txt` and `BSD-2-Clause.txt`), with its blanks left as they are, and the file says so. Phaser names only the author of three pieces; which project is meant was found by comparing: quickselect and ios-inner-height have the same code, remove-array-items is the likeliest of Mike Reinstein's. jsts was under the LGPL until 2015, which may be when Phaser took its piece; the same function is in the project today under the terms below.
+
+| Project | Licence | From |
+| --- | --- | --- |
+| Two-Screen/stable 0.1.8 | MIT | https://registry.npmjs.org/stable/-/stable-0.1.8.tgz (`README.md`) |
+| base64-arraybuffer | MIT | https://raw.githubusercontent.com/niklasvh/base64-arraybuffer/master/LICENSE |
+| gist 1308368 (UUID) | WTFPL 2 | https://gist.github.com/LeverOne/1308368 (`LICENSE.txt`) |
+| gl-matrix | MIT | https://raw.githubusercontent.com/toji/gl-matrix/master/LICENSE.md |
+| ios-inner-height by tylerjpeterson | MIT, by name only | https://raw.githubusercontent.com/tylerjpeterson/ios-inner-height/master/package.json |
+| javascript-algorithms | MIT | https://raw.githubusercontent.com/mgechev/javascript-algorithms/master/LICENSE |
+| jsts | EDL 1.0 (BSD), our choice of "EDL or EPL" | https://raw.githubusercontent.com/bjornharrtell/jsts/master/LICENSE_EDLv1.txt and `package.json` beside it |
+| klasse | BSD 2-Clause, by name only | https://raw.githubusercontent.com/mattdesl/klasse/master/package.json |
+| line-circle-collision | MIT | https://raw.githubusercontent.com/mattdesl/line-circle-collision/master/LICENSE.md |
+| Pixi | MIT | https://raw.githubusercontent.com/pixijs/pixijs/dev/LICENSE |
+| poly-decomp | MIT | https://raw.githubusercontent.com/schteppe/poly-decomp.js/master/LICENSE |
+| psrdnoise | MIT | https://raw.githubusercontent.com/stegu/psrdnoise/main/README.md |
+| quickselect | ISC | https://raw.githubusercontent.com/mourner/quickselect/main/LICENSE |
+| rbush | MIT | https://raw.githubusercontent.com/mourner/rbush/main/LICENSE |
+| remove-array-items by Mike Reinstein | MIT | https://raw.githubusercontent.com/mreinstein/remove-array-items/master/LICENSE |
+| svg.topoly.js | MIT | https://raw.githubusercontent.com/wout/svg.topoly.js/master/LICENSE |
+| three.js | MIT | https://raw.githubusercontent.com/mrdoob/three.js/dev/LICENSE |
+| vecmath | BSD 2-Clause (`package.json`) or MIT (readme), by name only | https://raw.githubusercontent.com/mattdesl/vecmath/master/package.json and `readme.md` beside it |
+
+**Open, for the owner, before a release:** what Phaser names and for which there are no terms that could be used. "Not reached": the agent's network did not allow the address, so the terms are unknown.
+
+| In Phaser's files | What is known |
+| --- | --- |
+| `ThaUnknown/rvfc-polyfill` | **GPL 3.0.** Phaser has the code of version 1.0.7 but for spaces and a comment (`src/polyfills/requestVideoFrame.js`). `package.json` says "GPL-3.0" since 1.0.5 and "GPT-3" before, and the licence file is the GPL; no version has other terms. The GPL does not allow it in a closed app. It is in every build with Phaser, so in `/play/` too. It only helps videos in browsers without `requestVideoFrameCallback`; the game shows no video through Phaser |
+| `mjijackson` | No licence. The gist (https://gist.github.com/mjackson/5311256) has been asked for one since 2014, without an answer from its author on the page |
+| `mutoo/5617691` | No licence in the gist (https://gist.github.com/mutoo/5617691) |
+| `Matt DesLauriers (@mattdesl)` | Phaser names the author but no project: a test of the byte order and a line beside it |
+| `pnpoly` | Not reached: www.ecse.rpi.edu. Phaser also names Jonas Raoni Soares Silva, without an address |
+| `phrogz.net` | Not reached: phrogz.net (`/js/_ReuseLicense.txt`, Gavin Kistner) |
+| `MrPolywhirl` | Not reached: jsfiddle.net (`/MrPolywhirl/NH42z/`) |
+| `article1199` | Not reached: www.gamedev.net. A formula for a rotation about an axis |
 
 ## Settings
 
