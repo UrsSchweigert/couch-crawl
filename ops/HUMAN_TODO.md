@@ -214,3 +214,9 @@ What it is: `docs/specs/solo-app.md`. Only you can do these; nothing here is nee
 
 - [ ] Before the app is sold: Phaser names eight small pieces without terms that could be used (`docs/specs/solo-app.md`, "Licences", with what is to be decided). Four sit on sites the agent's network does not reach; open them in a browser, or allow the hosts
 - [ ] The copy of rvfc-polyfill (GPL 3.0) is out of the builds from 2026-12-30 on; the website as released before still carries it until the next release. Say so to the lawyer
+
+## Node.js 24 for the functions (before spring 2027)
+
+- [ ] In CloudShell (eu-central-1), one line each; `nodejs22.x` puts it back:
+  `aws lambda update-function-configuration --region eu-central-1 --function-name crawl-start --runtime nodejs24.x`
+  `aws lambda update-function-configuration --region eu-central-1 --function-name crawl-account --runtime nodejs24.x`

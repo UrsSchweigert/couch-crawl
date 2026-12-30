@@ -199,7 +199,7 @@ def start_function(account, key, folder):
         out.write(HERE / "start" / "index.mjs", "index.mjs")
     environment = private_file(folder, "env.json", json.dumps({"Variables": {"CREATE_KEY": key}}))
     settings = [
-        "--function-name", FUNCTION, "--runtime", "nodejs22.x", "--handler", "index.handler",
+        "--function-name", FUNCTION, "--runtime", "nodejs24.x", "--handler", "index.handler",
         "--role", f"arn:aws:iam::{account}:role/crawl-pass-start", "--timeout", "20",
         "--memory-size", "256", "--environment", f"file://{environment}",
         # Its role may write only under /crawl/.
@@ -348,7 +348,7 @@ def account_service():
             **stripe_settings(parameter(STRIPE_PARAMETER)),
         }}))
         put_function(ACCOUNT, [
-            "--function-name", ACCOUNT, "--runtime", "nodejs22.x", "--handler", "index.handler",
+            "--function-name", ACCOUNT, "--runtime", "nodejs24.x", "--handler", "index.handler",
             "--role", f"arn:aws:iam::{account}:role/{ACCOUNT_ROLE}", "--timeout", "30",
             "--memory-size", "512", "--environment", f"file://{environment}",
             "--logging-config", "LogFormat=Text,LogGroup=/crawl/account",
