@@ -14,7 +14,7 @@ Colleagues with another keyboard, one hand or weak sight should be able to take 
 
 ## Mouse alone, keyboard alone
 
-- **Mouse alone:** the skills, the potion and the dodge below the game can be clicked. A skill then finds its own aim, and the right button has it from then on. Auto-attack (help panel) saves holding the button. Typing a name or a message needs keys.
+- **Mouse alone:** the skills, the potion and the dodge below the game can be clicked. A skill then finds its own aim, and the right button has it from then on. Auto-attack, on unless switched off in the help panel, saves holding the button. Each button can be given a skill of its own (help panel, "Left mouse button on a fiend" and "Right mouse button"): with the left one the click on a fiend uses the skill first and then attacks. Typing a name or a message needs keys.
 - **Keyboard alone:** Tab goes to every button, with a gold line around it, and Enter or Space presses it; Esc goes back to the game, from a button or a field, and shuts the help. A button that was clicked gives the keys back at once (`apps/game/src/focus.ts`), and so does a key once it is chosen. In a camp the number keys work the cards; "For whom?" at the merchant's then has the focus. Aiming freely and choosing whom to heal need the mouse: with the keys, attacks and skills go to the nearest fiend ahead, or straight ahead if there is none, and a Cleric heals whom the game chooses.
 - **Tried** with `tools/playtest/hands.ts`, which plays the real page with key presses or mouse clicks only; results below.
 

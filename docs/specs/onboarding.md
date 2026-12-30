@@ -40,6 +40,15 @@ The Lantern King was the town's night watchman. For thirty years he lit every la
 
 The `won` text gives the team lead a wrap-up question: who keeps our lights on without being thanked?
 
+## The page on entering
+
+The owner's first players went down without asking anybody in the yard (#165). So a short page comes first, over the game, and says what to do in five lines: the King ten floors down, staying together and helping up, the secrets, gear and gold, red on the floor. The words are in `apps/game/src/welcomeText.ts` and `german/welcome.ts`, the rules there too, drawn by `welcomeView.ts`.
+
+- It comes by itself where a run begins (the yard; where one plays alone with thumbs, the first floor of the run) and until "Got it" has been pressed once in this browser (`cc.welcome`). Whoever joins further down, or goes on with a saved run, does not get it.
+- With mouse and keys the game goes on under it: one can walk, only the button takes a click, and the key that closes a caption closes it. It goes by itself when the party goes down. Whoever plays alone with thumbs reads it while the game waits.
+- The practice card and the first caption come after it.
+- Again: "What to do" in the help panel; on a phone and in the app the same lines are at the top of "How to play".
+
 ## The guided first minute
 
 A card above the skill bar, only on the own screen, one step at a time. An action done before its step ticks it silently, so people who play ahead skip through. Target: under 60 s for a first-timer.

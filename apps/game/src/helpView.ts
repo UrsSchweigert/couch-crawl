@@ -20,11 +20,12 @@ export interface Option {
 /** In braces the keys (keymap.ts). */
 const CONTROLS: readonly (readonly [string, string])[] = [
   ["Click the ground, or {walk}", "walk; hold the button to steer"],
-  ["Click a fiend, or {attack}", "attack once; hold to keep attacking"],
+  ["Click a fiend", "attack it until it falls; with auto-attack off, once, or hold to go on"],
+  ["{attack}", "attack once; hold to keep attacking"],
   ["{skill1}, {skill2}, {skill3}", "your three skills"],
   ["Click a skill, the potion or dodge below the game", "use it, without a key"],
   ["Ctrl / Cmd + click", "attack towards the pointer without walking; hold to go on"],
-  ["Right click", "the skill you used last, at the pointer"],
+  ["Right click", "the skill you used last, or the one you choose below, at the pointer"],
   ["Click a hurt friend, or their name on the left", "heal them (Cleric)"],
   ["Click a door, or {use}", "open or shut it"],
   ["Click the stairs, or {use} on them", "ready to take them"],

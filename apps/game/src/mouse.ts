@@ -1,7 +1,8 @@
 /**
  * Mouse controls: click the ground to walk, click an enemy to walk up and attack it once,
- * hold to go on attacking (with `auto` a click is enough), Ctrl or Cmd with the left button to attack towards the pointer without walking, right click to use a skill at the pointer. It only produces the same input a keyboard would, so
- * the simulation and the server know nothing about it. No Phaser, so it is tested in Node.
+ * hold to go on attacking (with `auto` a click is enough), Ctrl or Cmd with the left button to attack
+ * towards the pointer without walking, right click to use a skill at the pointer. Each button can be
+ * given a skill of its own. It only produces the same input a keyboard would, so the simulation and the server know nothing about it. No Phaser, so it is tested in Node.
  */
 import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
@@ -18,6 +19,7 @@ import {
   type Point,
   type Room,
 } from "@couch-crawl/sim";
+import type { ButtonSkill } from "./mouseButtons";
 import { TAP_TICKS } from "./input";
 
 export interface DoorTarget {
@@ -125,6 +127,14 @@ export class MouseControl {
   /** The skill of the right button: the last one used from the keys. */
   private skill: number = Button.Skill1;
 
+  /** Chosen for a button by the player (mouseButtons.ts); undefined: as usual. */
+  leftSkill: ButtonSkill;
+  rightChoice: ButtonSkill;
+  /** The click on a fiend still owes it the skill of the left button. */
+  private owed = false;
+  /** With the button held on a fiend: ticks until that skill is pressed once more. */
+  private again = 0;
+
   private goesOn = false;
 
   /** Whether one click on an enemy is enough to attack it until it falls. */
@@ -141,7 +151,7 @@ export class MouseControl {
 
   /** Which skill the right button uses, 0 to 2. */
   get rightSkill(): number {
-    return SKILLS.indexOf(this.skill as (typeof SKILLS)[number]);
+    return this.rightChoice ?? SKILLS.indexOf(this.skill as (typeof SKILLS)[number]);
   }
 
   /** The own hero's class, and whether it is in Stealth, which ends the attack under way. */
@@ -198,6 +208,8 @@ export class MouseControl {
     this.letGo();
     this.target = hit?.id;
     this.byItself = false;
+    this.owed = this.leftSkill !== undefined && !!hit && hit.id >= 0;
+    this.again = 0;
     this.destination = hit ? undefined : this.meant(at);
     this.door = undefined;
     this.goTo(hit ? undefined : this.doorAt(at, body, doors), hero);
@@ -255,7 +267,7 @@ export class MouseControl {
 
   rightPress(at: Point, body: Point = at, friends: readonly Friend[] = []): void {
     this.move(at, body);
-    this.cast(this.skill, at, (pick(body, friends) ?? pick(at, friends))?.id);
+    this.cast(SKILLS[this.rightSkill]!, at, (pick(body, friends) ?? pick(at, friends))?.id);
   }
 
   /**
@@ -334,6 +346,25 @@ export class MouseControl {
     return attack.range + (ranged ? -SHOT_SLACK : enemy.radius - 4);
   }
 
+  /**
+   * The skill of the left button, for the fiend that was clicked: once it is near enough, and with the
+   * button held over and over, so that it comes as soon as it is ready. True while the hero has to go
+   * nearer for it than for an attack.
+   */
+  private useLeft(hero: Point, enemy: Target, room: Room): boolean {
+    if (this.again > 0) this.again--;
+    if (this.leftSkill === undefined || enemy.id < 0 || this.byItself) return false;
+    if (!this.owed && (!this.leftDown || this.again > 0)) return false;
+    const { range } = CLASSES[this.heroClass].skills[this.leftSkill];
+    const away = Math.hypot(enemy.x - hero.x, enemy.y - hero.y) - enemy.radius;
+    const near = range > 0 ? away <= range : this.inReach(hero, enemy, room);
+    if (!near || !lineOfSight(room, hero, enemy)) return this.owed;
+    this.cast(SKILLS[this.leftSkill]!, { x: enemy.x, y: enemy.y }, undefined);
+    this.owed = false;
+    this.again = EARLY_PRESS_TICKS;
+    return false;
+  }
+
   private inReach(hero: Point, enemy: Target, room: Room): boolean {
     const away = Math.hypot(enemy.x - hero.x, enemy.y - hero.y);
     return away <= this.reach(enemy) && lineOfSight(room, hero, enemy);
@@ -408,7 +439,8 @@ export class MouseControl {
       if (enemy) [this.target, this.byItself] = [enemy.id, true];
     }
     if (enemy) {
-      if (this.inReach(hero, enemy, room)) {
+      const nearer = this.useLeft(hero, enemy, room);
+      if (!nearer && this.inReach(hero, enemy, room)) {
         aimAt = enemy;
         if (this.auto || this.struck) input.buttons |= Button.Attack;
         // A press that follows another at once needs a tick without in between.

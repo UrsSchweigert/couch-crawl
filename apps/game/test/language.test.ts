@@ -47,6 +47,7 @@ import { SHRINES_DE } from "../src/german/shrines";
 import { STAIRS_DE } from "../src/german/stairs";
 import { STORY_DE } from "../src/german/story";
 import { TALK_HINTS_DE, VILLAGE_TALK_DE } from "../src/german/village";
+import { WELCOME_DE } from "../src/german/welcome";
 import { CAMP_WORDS, boonList, boonText } from "../src/boonCards";
 import { GEAR_WORDS, gearCard } from "../src/gearText";
 import { say } from "../src/keymap";
@@ -65,6 +66,7 @@ import { STORY, campLine } from "../src/storyText";
 import { endScreen } from "../src/summary";
 import { LINE_LENGTH } from "../src/villageTalk";
 import { TALK_HINTS, VILLAGE_TALK, talkOf } from "../src/villageText";
+import { WELCOME } from "../src/welcomeText";
 
 afterEach(() => speak("en"));
 
@@ -78,12 +80,12 @@ const all = (tables: Readonly<Record<string, unknown>>): [string, string][] =>
 const ENGLISH = all({
   ...{ story: STORY, quests: QUEST_WORDS, village: VILLAGE_TALK, hints: TALK_HINTS },
   ...{ secrets: SECRET_WORDS, camp: CAMP_WORDS, shop: SHOP_WORDS, gear: GEAR_WORDS },
-  ...{ shrines: SHRINE_WORDS, stairs: LAST_STAIRS },
+  ...{ shrines: SHRINE_WORDS, stairs: LAST_STAIRS, welcome: WELCOME },
 });
 const GERMAN = all({
   ...{ story: STORY_DE, quests: QUESTS_DE, village: VILLAGE_TALK_DE, hints: TALK_HINTS_DE },
   ...{ secrets: SECRET_WORDS_DE, camp: CAMP_DE, shop: SHOP_DE, gear: GEAR_DE },
-  ...{ shrines: SHRINES_DE, stairs: STAIRS_DE },
+  ...{ shrines: SHRINES_DE, stairs: STAIRS_DE, welcome: WELCOME_DE },
 });
 
 /** Names are the same in both. */

@@ -404,6 +404,81 @@ describe("skills with the mouse", () => {
   });
 });
 
+describe("a skill of its own for each button", () => {
+  const fiend: Target = { id: 1, x: 300, y: 100, radius: 12 };
+  const near = { x: 260, y: 100 };
+  function ranger() {
+    const mouse = new MouseControl();
+    mouse.as(HeroClass.Ranger, false);
+    return mouse;
+  }
+
+  it("is used by the right one whatever was used last", () => {
+    const mouse = new MouseControl();
+    mouse.rightChoice = 2;
+    mouse.input({ ...still, buttons: Button.Skill2 }, near, [], ARENA);
+    expect(mouse.rightSkill).toBe(2);
+    mouse.rightPress({ x: 100, y: 200 });
+    expect(mouse.input(still, near, [], ARENA).buttons).toBe(Button.Skill3);
+    mouse.rightChoice = undefined;
+    expect(mouse.rightSkill).toBe(1);
+  });
+
+  it("is used by the left one at the fiend that is clicked, and the attack follows", () => {
+    const mouse = ranger();
+    mouse.auto = true;
+    mouse.leftSkill = 0;
+    mouse.leftPress(fiend, [fiend]);
+    mouse.leftRelease();
+    const sent = Array.from({ length: 200 }, () => mouse.input(still, near, [fiend], ARENA));
+    expect(sent[0]).toMatchObject({ buttons: Button.Attack | Button.Skill1, aimX: 40, stickX: 0 });
+    // Once for a click.
+    expect(sent.filter(({ buttons }) => buttons & Button.Skill1)).toHaveLength(CAST_TICKS);
+    expect(sent.every(({ buttons }) => buttons & Button.Attack)).toBe(true);
+  });
+
+  it("is pressed again and again while the left one is held", () => {
+    const mouse = ranger();
+    mouse.leftSkill = 1;
+    mouse.leftPress(fiend, [fiend]);
+    let [presses, before] = [0, 0];
+    for (let t = 0; t < 4 * EARLY_PRESS_TICKS; t++) {
+      const { buttons } = mouse.input(still, near, [fiend], ARENA);
+      if (buttons & ~before & Button.Skill2) presses++;
+      before = buttons;
+    }
+    expect(presses).toBe(4);
+  });
+
+  it("brings the hero near enough for it first", () => {
+    const mouse = ranger();
+    mouse.leftSkill = 0;
+    // A Volley goes 260, an arrow 300.
+    const far = { ...fiend, x: 540 };
+    mouse.leftPress(far, [far]);
+    mouse.leftRelease();
+    expect(mouse.input(still, { x: 262, y: 100 }, [far], ARENA)).toMatchObject({
+      ...{ stickX: 1, buttons: 0 },
+    });
+    expect(
+      mouse.input(still, { x: 270, y: 100 }, [far], ARENA).buttons & Button.Skill1,
+    ).toBeTruthy();
+  });
+
+  it("leaves clicks on the floor and on barrels as they are", () => {
+    const mouse = ranger();
+    mouse.leftSkill = 0;
+    mouse.leftPress({ x: 400, y: 100 }, [fiend]);
+    mouse.leftRelease();
+    const walk = mouse.input(still, near, [fiend], ARENA);
+    expect([walk.buttons, walk.stickX > 0]).toEqual([0, true]);
+    const barrel = { ...fiend, id: -1 };
+    mouse.leftPress(barrel, [barrel]);
+    mouse.leftRelease();
+    expect(mouse.input(still, near, [barrel], ARENA).buttons).toBe(Button.Attack);
+  });
+});
+
 describe("skills, potion and dodge clicked below the game", () => {
   it("are pressed long enough to arrive, and once", () => {
     const mouse = new MouseControl();

@@ -1,0 +1,62 @@
+/** The short page on entering, and when it is there; docs/specs/onboarding.md. No DOM, so it is tested. */
+import { WELCOME_DE } from "./german/welcome";
+import { inLanguage } from "./language";
+
+export const WELCOME = {
+  title: "Bring the lights back.",
+  lines: [
+    "Ten floors down waits the Lantern King.",
+    "Stay together. Help up whoever has fallen: just stand beside them.",
+    "Each floor hides a secret. Every secret found makes the bosses weaker.",
+    "Better gear puts itself on. Spend your gold together at the merchant.",
+    "Red on the floor means: step out.",
+  ],
+  button: "Got it",
+} as const;
+export const welcomeWords = inLanguage(WELCOME, WELCOME_DE);
+
+/**
+ * It comes by itself where a run begins, until somebody has said "Got it" once in this browser, and
+ * goes when the party goes down. From the help it can be had again on any floor.
+ */
+export class Welcome {
+  private floor: number | undefined;
+  private due: boolean;
+
+  /** `due`: it comes by itself. `keep`: remembers that it has been read. */
+  constructor(
+    due: boolean,
+    private readonly keep: () => void,
+  ) {
+    this.due = due;
+  }
+
+  /** Once per drawn frame; `begins`: a run begins on this floor. */
+  frame(level: number | undefined, begins: boolean): boolean {
+    if (level === undefined) return false;
+    if (this.due) {
+      this.due = false;
+      if (begins) this.floor = level;
+    }
+    if (this.floor !== level) this.floor = undefined;
+    return this.open;
+  }
+
+  get open(): boolean {
+    return this.floor !== undefined;
+  }
+
+  /** From the help. */
+  again(level: number | undefined): void {
+    this.due = false;
+    this.floor = level;
+  }
+
+  /** "Got it", or the key that closes what is open; false if it was not there. */
+  close(): boolean {
+    if (!this.open) return false;
+    this.floor = undefined;
+    this.keep();
+    return true;
+  }
+}

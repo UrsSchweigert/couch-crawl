@@ -128,7 +128,18 @@ import {
 import { OneBatch } from "./oneBatch";
 import { SCREEN_HEIGHT, SCREEN_WIDTH, Sharpness } from "./sharpness";
 import { SOLO_APP } from "./soloApp";
-import { AUTO_STORE, MARKS_STORE, SHARP_STORE } from "./stores";
+import {
+  BUTTON_NAME,
+  BUTTON_STORE,
+  buttonSkill,
+  buttonWords,
+  keptAs,
+  nextSkill,
+  type MouseButton,
+} from "./mouseButtons";
+import { AUTO_STORE, MARKS_STORE, SHARP_STORE, WELCOME_STORE } from "./stores";
+import { Welcome } from "./welcomeText";
+import { WelcomeView } from "./welcomeView";
 import { BossView } from "./bossView";
 import { DepartView, type Departing } from "./departView";
 import { IntroView, type IntroState } from "./introView";
@@ -423,6 +434,9 @@ class GameScene extends Phaser.Scene {
   private mic!: MicButton;
   /** At the names of those who are speaking. */
   private waves!: Phaser.GameObjects.Graphics;
+  /** The short page on entering. */
+  private welcome!: Welcome;
+  private welcomeView!: WelcomeView;
   private onboarding!: Onboarding;
   /** Another hero lies on the ground, in the picture. */
   private fallenNear = false;
@@ -687,11 +701,20 @@ class GameScene extends Phaser.Scene {
       setOwnColor(watching ? 0 : (wishedColor() ?? 0));
     }
     this.mouse.auto = switchedOn(browser, AUTO_STORE);
+    // A phone has no mouse, whatever a computer has kept.
+    if (!TOUCH) {
+      this.mouse.leftSkill = buttonSkill(read(browser, BUTTON_STORE.left));
+      this.mouse.rightChoice = buttonSkill(read(browser, BUTTON_STORE.right));
+    }
     this.party = new PartyList((slot) => {
       if (watching) watching.follow(slot);
       else this.mendRow(this.friends().find((f) => f.id === slot));
     });
     this.onboarding = new Onboarding(!watching && !this.stress && !TOUCH, !!kept);
+    // Not over a film, nor in the middle of a run that goes on.
+    const due = !watching && !this.stress && !kept && read(browser, WELCOME_STORE) !== "1";
+    this.welcome = new Welcome(due, () => write(browser, WELCOME_STORE, "1"));
+    this.welcomeView = new WelcomeView(() => this.welcome.close());
     this.pointer = this.add
       .graphics()
       .setDepth(HUD_DEPTH - 2)
@@ -822,6 +845,12 @@ class GameScene extends Phaser.Scene {
   private toggleAuto(): void {
     this.mouse.auto = !this.mouse.auto;
     write(browser, AUTO_STORE, this.mouse.auto ? "1" : "0");
+  }
+
+  private nextButtonSkill(button: MouseButton): void {
+    const field = button === "left" ? "leftSkill" : "rightChoice";
+    this.mouse[field] = nextSkill(this.mouse[field]);
+    write(browser, BUTTON_STORE[button], keptAs(this.mouse[field]));
   }
 
   private rename(name: string): void {
@@ -968,6 +997,15 @@ class GameScene extends Phaser.Scene {
           state: () => onOff(this.mouse.auto),
           toggle: () => this.toggleAuto(),
         },
+        ...(["left", "right"] as const).map((button) => ({
+          name: BUTTON_NAME[button],
+          state: () => {
+            const choice = button === "left" ? this.mouse.leftSkill : this.mouse.rightChoice;
+            return buttonWords(button, choice, this.ownClass() ?? HeroClass.Warrior);
+          },
+          toggle: () => this.nextButtonSkill(button),
+          shown: () => this.ownClass() !== undefined,
+        })),
         {
           key: "marks",
           name: "Attack warnings on the floor",
@@ -1013,6 +1051,15 @@ class GameScene extends Phaser.Scene {
           state: () => (this.guide.visible ? "shown" : "hidden"),
           toggle: () => this.guide.toggle(),
           shown: () => surface(),
+        },
+        {
+          name: "What to do",
+          state: () => "",
+          toggle: () => {
+            this.welcome.again(this.room().level);
+            this.help.toggle(false);
+          },
+          shown: () => !watching && !this.stress && !this.net?.isHost,
         },
         {
           name: "Practice again",
@@ -1149,7 +1196,7 @@ class GameScene extends Phaser.Scene {
         case "help":
           return this.help.toggle();
         case "close":
-          if (!this.quests.closeBox()) this.onboarding.skip();
+          if (!this.quests.closeBox() && !this.welcome.close()) this.onboarding.skip();
           return;
         case "lights":
           return this.toggleLights();
@@ -1221,8 +1268,8 @@ class GameScene extends Phaser.Scene {
     // The measured fight goes by the clock its parts go by.
     const passed = measuring ? this.game.loop.rawDelta : deltaMs;
     this.accumulator = Math.min(this.accumulator + (passed / 1000) * pace, 0.25 * pace);
-    // Alone on a phone the game waits: while it is held upright, and behind the help.
-    if (upright() || (TOUCH && this.help.open)) this.accumulator = 0;
+    // Alone on a phone the game waits: while it is held upright, behind the help and the first page.
+    if (upright() || (TOUCH && (this.help.open || this.welcome.open))) this.accumulator = 0;
     const begun = performance.now();
     while (this.accumulator >= TICK_SECONDS) {
       // The one way to every tick, so nothing of what has to be bought is played before that.
@@ -1921,7 +1968,8 @@ class GameScene extends Phaser.Scene {
       (this.ownHealth() ?? 0) > 0 &&
       !this.covered &&
       !this.over() &&
-      this.quests.boxTop === undefined
+      this.quests.boxTop === undefined &&
+      !this.welcome.open
     );
   }
 
@@ -1929,7 +1977,8 @@ class GameScene extends Phaser.Scene {
   private get covered(): boolean {
     const beside = page.cramped && (this.chat.open || this.guide.open);
     const waiting = this.campState() !== undefined || this.introState() !== undefined;
-    return this.help.open || beside || waiting || (SOLO_APP && gate.shut);
+    const first = TOUCH && this.welcome.open;
+    return this.help.open || beside || waiting || first || (SOLO_APP && gate.shut);
   }
 
   /** What the own input means for the guided first minute. */
@@ -1962,7 +2011,7 @@ class GameScene extends Phaser.Scene {
             run: seed - level,
             level,
             lobby: this.online && this.net?.phase === "lobby",
-            covered: this.covered || this.over(),
+            covered: this.covered || this.over() || this.welcome.open,
             // Only a boss has something to say.
             enemies: room.arena ? this.enemyViews().enemies : [],
             exitOpen: this.exitOpen(),
@@ -1971,6 +2020,10 @@ class GameScene extends Phaser.Scene {
             attacked: () => !!own && underAttack(own, this.enemyViews().enemies),
           }
         : undefined;
+    // Where a run on a phone begins there is no yard; a ghost has nothing to do down there.
+    const begins = level === 0 || (TOUCH && level === this.firstLevel);
+    const first = this.welcome.frame(known && !this.net?.isHost ? level : undefined, begins);
+    this.welcomeView.show(first && !this.help.open && !this.over());
     this.onboarding.draw(this.cardVisible, state, this.game.loop.rawDelta);
 
     const whole = (): Point[] => {

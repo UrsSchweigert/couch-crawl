@@ -8,7 +8,8 @@ export const FRESH_MS = 600;
 /** Marks a panel that does not take presses yet. */
 const MARK = "data-fresh";
 /** The panels with buttons that come up by themselves, or in the place of something tapped. */
-const PANELS = "#camp, #intro, #summary, #help, #deed, #title, #leaf, #phone-start, #unlock";
+const PANELS =
+  "#camp, #intro, #summary, #help, #deed, #title, #leaf, #phone-start, #unlock, #welcome";
 /** Classes with which a panel puts other buttons under the finger: the camp's; the title's, the film's. */
 const TURNS = ["chosen", "asking"];
 
