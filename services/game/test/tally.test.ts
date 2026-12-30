@@ -85,6 +85,8 @@ describe("the counts of a session", () => {
     const { session, tally, join, command, run } = setup();
     join();
     join();
+    // The team lead has unticked them all.
+    session.quests = 0;
     command("start");
     run(1);
     expect(tally.played).toMatchObject({ bosses: 0, secrets: 0 });

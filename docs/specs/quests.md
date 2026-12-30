@@ -15,7 +15,7 @@ Extends `run.md`. Units: ticks (60 per second), world units.
 - Finished nodes and found keys are part of the run: they survive going down and back up. Half-done work does not.
 - Nodes have no collision and change no wall, door, stairs or boss. Downed and away heroes do nothing.
 - Everything works with 1 to 10 heroes. "Alone" below means only one hero is standing and steered.
-- **Admin page:** "Quests (from the next new run)", off by default. Local play: `?quests=fifty,doors,staff`.
+- **Admin page:** "Quests (from the next new run)": all three ticked since 2026-12-30 (owner; before that none), and the team lead can untick them. The app, `/play/` and `/playphone/` have them all; there `?quests=fifty,doors,staff` picks some and `?quests=none` none. A run that was saved keeps what it had.
 
 | Quest | Admin text |
 | --- | --- |

@@ -3,6 +3,7 @@
  * Knows only the `Transport` interface; used by the admin page and the panel in the game.
  */
 import {
+  ALL_QUESTS,
   CASTING_HALL,
   decodeServerMessage,
   encodeMessage,
@@ -31,7 +32,7 @@ export class AdminClient {
   /** Whether the players' end screen names the website; undefined: the server has no switch for it. */
   website: boolean | undefined;
   /** Which quests the next start has, one bit for each. */
-  quests = 0;
+  quests = ALL_QUESTS;
   /** Whether pictures of the best fights are taken; "none": they cannot be kept here. */
   pictures: Pictures = "none";
   roster: RosterEntry[] = [];

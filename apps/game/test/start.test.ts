@@ -1,6 +1,7 @@
-import { HeroClass } from "@couch-crawl/protocol";
+import { ALL_QUESTS, HeroClass } from "@couch-crawl/protocol";
+import { STAFF } from "@couch-crawl/sim";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { startClass, startFloor, startPuzzle, startSeed } from "../src/start";
+import { startClass, startFloor, startPuzzle, startQuests, startSeed } from "../src/start";
 
 function gameAt(search: string, dev: boolean): void {
   vi.stubEnv("DEV", dev);
@@ -39,6 +40,23 @@ describe("what the address says to the built game", () => {
     for (const floor of ["", "0", "11", "12", "14", "2.5", "deep"]) {
       builtGameAt(`?floor=${floor}`);
       expect(startFloor()).toBe(0);
+    }
+  });
+
+  it("has all quests where nobody has chosen any", () => {
+    for (const [search, quests] of [
+      ["", ALL_QUESTS],
+      ["?floor=3&class=cleric", ALL_QUESTS],
+      ["?quests=staff", STAFF],
+      ["?quests=fifty,doors", 0b11],
+      ["?quests=none", 0],
+      ["?watch&safe", 0],
+      ["?measure", 0],
+      ["?stress", 0],
+      ["?watch&quests=fifty", 1],
+    ] as const) {
+      builtGameAt(search);
+      expect(startQuests()).toBe(quests);
     }
   });
 

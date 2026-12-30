@@ -3,7 +3,13 @@
  * in the built game too: `?floor=5` starts there, with boons and gear as if the party had walked
  * down, and `&class=cleric` picks the class, which cannot be changed below the surface.
  */
-import { DEFAULT_REWARD, HeroClass, cleanReward, type HeroClassValue } from "@couch-crawl/protocol";
+import {
+  ALL_QUESTS,
+  DEFAULT_REWARD,
+  HeroClass,
+  cleanReward,
+  type HeroClassValue,
+} from "@couch-crawl/protocol";
 import { CASTING_HALL, PUZZLES, isFloor, questMask } from "@couch-crawl/sim";
 import { SOLO_APP } from "./soloApp";
 
@@ -33,10 +39,15 @@ export function startPuzzle(): number {
   return Number.isInteger(puzzle) && puzzle > 0 && puzzle <= PUZZLES ? puzzle : 0;
 }
 
-/** `?quests=fifty,doors,staff`: for local play, in the built game too, where there is no team lead. */
+/**
+ * The quests of local play, where there is no team lead: all. `?quests=fifty,doors,staff` picks some,
+ * `?quests=none` none, in the built game too. Films and measured fights have only those they name.
+ */
 export function startQuests(): number {
-  const wanted = new URLSearchParams(window.location.search).get("quests")?.split(",") ?? [];
-  return questMask(wanted);
+  const address = new URLSearchParams(window.location.search);
+  const wanted = address.get("quests");
+  if (wanted !== null) return questMask(wanted.split(","));
+  return ["watch", "stress", "measure"].some((name) => address.has(name)) ? 0 : ALL_QUESTS;
 }
 
 /**

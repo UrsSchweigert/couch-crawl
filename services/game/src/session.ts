@@ -3,6 +3,7 @@
  * `Transport` interface, so it runs over WebSockets and over the in-memory network.
  */
 import {
+  ALL_QUESTS,
   Button,
   EntityKind,
   HOST_SLOT,
@@ -367,8 +368,11 @@ export class Session {
   browserOf: (peer: number) => Browser = () => "other";
   /** Which puzzle the last boss sets; 0: as the run's seed says. */
   puzzle = 0;
-  /** Which quests the next run has, by the team lead; those of the running one are the world's. */
-  quests = 0;
+  /**
+   * Which quests the next run has: all, but for those the team lead unticks. Those of the running one
+   * are the world's.
+   */
+  quests = ALL_QUESTS;
   /** What the team lead promises for a won run; empty: the default. Only admins are told. */
   private reward = "";
   private strangersSince = -Infinity;

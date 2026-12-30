@@ -118,9 +118,9 @@ describe("admin client", () => {
     expect(told[0]).toBe(false);
   });
 
-  it("ticks quests, of which there are none at first", () => {
+  it("unticks quests, of which there are all at first", () => {
     const { network, session, client } = setup("key");
-    expect(client.quests).toBe(0);
+    expect([client.quests, session.quests]).toEqual([ALL_QUESTS, ALL_QUESTS]);
     for (const mask of [3, 60, 2, 0]) {
       client.setQuests(mask);
       network.advance(1);

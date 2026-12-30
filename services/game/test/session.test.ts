@@ -1,6 +1,7 @@
 import { Action, Missile, QUEST_HINT_TICKS, dummyEnemy, RunResult } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import {
+  ALL_QUESTS,
   Button,
   EntityKind,
   HeroClass,
@@ -488,7 +489,7 @@ describe("team lead controls", () => {
       locked: false,
       shared: true,
       decorations: true,
-      quests: 0,
+      quests: ALL_QUESTS,
       pictures: "none",
       website: true,
     });
@@ -1496,7 +1497,7 @@ describe("the quests of the team lead", () => {
 
   it("begin with the next start, stay over a restart, and are told to late joiners", () => {
     const { network, session, choose, command, quest, ticked } = led();
-    expect([ticked(), quest().active]).toEqual([0, 0]);
+    expect([ticked(), quest().active]).toEqual([ALL_QUESTS, 0]);
     choose(3);
     expect([ticked(), quest().active]).toEqual([3, 0]);
     command("start");
@@ -1522,9 +1523,18 @@ describe("the quests of the team lead", () => {
   it("are not for a player to choose, nor any there are not", () => {
     const { player, choose, ticked, session } = led();
     choose(3, player.client);
-    expect(ticked()).toBe(0);
+    expect(ticked()).toBe(ALL_QUESTS);
     choose(64);
-    expect(session.quests).toBe(0);
+    expect(session.quests).toBe(ALL_QUESTS);
+  });
+
+  it("are all there in a run nobody has chosen for, and none where the lead unticks them", () => {
+    const { choose, command, quest } = led();
+    command("start");
+    expect(quest().active).toBe(ALL_QUESTS);
+    choose(0);
+    command("restart");
+    expect(quest().active).toBe(0);
   });
 });
 

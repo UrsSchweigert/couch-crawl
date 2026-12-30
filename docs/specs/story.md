@@ -214,7 +214,7 @@ Only people can tell whether players remember afterwards who the bosses were, an
 | | Choice | Suggested |
 | --- | --- | --- |
 | A | One tick for all four, or four ticks | One: less for the team lead to decide, and the King's quest makes sense only with the others |
-| B | On or off by default | Off until measured and played. Then on, since a team plays only once and this is where the story is |
+| B | On or off by default | Off until measured and played. Then on, since a team plays only once and this is where the story is (on since 2026-12-30, owner) |
 | C | The favour: a kinder fight as above, or only gold and gear | The kinder fight: it is what teaches the pattern |
 | D | Run time: take the extra minutes, or drop the steps on floors 1, 4 and 7 (the roster, the salt and the scoreboard; the lamps stay) | Measure first; dropping them saves 3 of 13 steps |
 | E | The three place captions also without the quest | Yes: they explain the settings to everybody |
@@ -257,7 +257,7 @@ What is not said here is as for Afternoons Off below.
 
 ## As built: Afternoons Off (#74, 2026-12-25, protocol 48)
 
-- **For the team lead** one tick, "The King's Staff: Do each boss a small favour before you meet it.", off by default (choices A and B). In local play: `?quests=afternoons` for this one alone.
+- **For the team lead** one tick, "The King's Staff: Do each boss a small favour before you meet it.", off by default (choices A and B) until 2026-12-30, on since then (owner). In local play: `?quests=afternoons` for this one alone.
 - **In the code:** node kind `task` with `partner` none or hold and `needs`, a mask of nodes of which one has to be done (`packages/sim/src/quests.ts`). Later quests of the staff go behind it in `QUESTS`, in the order of the bosses. Party steps come with the King's card. `done` has three numbers instead of six: each quest to come adds one, and a protocol number.
 - **Where things are:** dealt after the door keys; cages, doors and keys lie where they did, and a run without this quest has the same hash as before (tests with numbers worked out by the code before).
 - **The hold** is the big rope and the wool; the work is done at the little bells and at the needles, by up to three. Alone: "Pull the big rope, then run to the little ones."
