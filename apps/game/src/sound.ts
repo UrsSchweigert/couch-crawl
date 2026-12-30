@@ -361,8 +361,14 @@ function stoneRoom(context: AudioContext, output: AudioNode, echo: Echo): AudioN
   return reverb;
 }
 
-async function fetchBytes(path: string): Promise<ArrayBuffer> {
-  const response = await fetch(path);
+/**
+ * In the iOS app a sound file of its own is answered without a status, so that `ok` is false,
+ * unless a part of it is asked for (Capacitor's handler for media files): there all of it is asked
+ * for as a part.
+ */
+export async function fetchBytes(path: string): Promise<ArrayBuffer> {
+  const app = globalThis.location?.protocol === "capacitor:";
+  const response = await fetch(path, app ? { headers: { Range: "bytes=0-" } } : undefined);
   if (!response.ok) throw new Error(`${response.status} for ${path}`);
   return response.arrayBuffer();
 }

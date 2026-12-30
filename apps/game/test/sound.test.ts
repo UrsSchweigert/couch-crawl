@@ -1,9 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readdirSync } from "node:fs";
 import { Action, EnemyState, EnemyType, REVIVE_HEALTH } from "@couch-crawl/sim";
 import manifest from "../../../tools/audio/manifest.json" with { type: "json" };
 import { checkAll, measure, problems } from "../../../tools/audio/loudness";
-import { CALL_REPEAT_SECONDS, GameAudio, MAX_FIEND_VOICES, MAX_VOICES } from "../src/sound";
+import {
+  CALL_REPEAT_SECONDS,
+  fetchBytes,
+  GameAudio,
+  MAX_FIEND_VOICES,
+  MAX_VOICES,
+} from "../src/sound";
 import { placeLook } from "../src/places";
 import { bedFor, musicPath, trackFor } from "../src/music";
 import { CLIP_FAMILIES, type ClipFamily, clipFamily, clipPath } from "../src/soundClips";
@@ -597,5 +603,30 @@ describe("the dungeon itself", () => {
     expect(watcher.watch(frame(true, false)).map((c) => c.name)).toEqual(["creak"]);
     expect(watcher.watch(frame(true, true)).map((c) => c.name)).toEqual(["smash"]);
     expect(watcher.watch(frame(true, true))).toEqual([]);
+  });
+});
+
+describe("loading a sound file", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const answering = (protocol: string) => {
+    const fetch = vi.fn(async () => new Response(new Uint8Array([1, 2, 3]), { status: 206 }));
+    vi.stubGlobal("fetch", fetch);
+    vi.stubGlobal("location", { protocol });
+    return fetch;
+  };
+
+  it("asks the iOS app for all of it as a part, which alone is answered with a status", async () => {
+    const fetch = answering("capacitor:");
+    expect((await fetchBytes("assets/music/dungeon-1.m4a")).byteLength).toBe(3);
+    expect(fetch).toHaveBeenCalledWith("assets/music/dungeon-1.m4a", {
+      headers: { Range: "bytes=0-" },
+    });
+  });
+
+  it("asks a website for the file as before", async () => {
+    const fetch = answering("https:");
+    await fetchBytes("assets/music/dungeon-1.m4a");
+    expect(fetch).toHaveBeenCalledWith("assets/music/dungeon-1.m4a", undefined);
   });
 });
