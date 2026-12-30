@@ -118,7 +118,7 @@ Kept on the device (`touchSettings.ts`, key `cc.touch`; the left hand, sound and
 | Text | usual, larger (1.15): all panels and the words at the top, not the words and numbers inside the room |
 | Sound, sharp picture, attack warnings on the floor, story language | as in the game |
 
-A game controller (`gamepad.ts`): left stick or cross walk, A attack, B dodge, X, Y and R1 the abilities, L1 potion, R2 stairs and doors, Menu the pause, View the map. In a panel the stick goes from button to button, A presses, B goes back. It is asked for once per picture, and only while one is there.
+A game controller (`gamepad.ts`): left stick or cross walk, A attack, B dodge, X, Y and R1 the abilities, L1 potion, R2 stairs and doors, Menu the pause, View the map. In a panel the stick goes from button to button, A presses, B goes back a page and from the first one out of the panel, Menu in the pause goes straight back to the game. A button that has been pressed stays chosen, so the second A takes a marked card. Menu and View work while the hero is down too. A controller that goes away lets go of everything it held. It is asked for once per picture, and only while one is there.
 
 ## Saving
 

@@ -145,13 +145,6 @@ export class PauseView {
     this.show("map");
   }
 
-  /** Back from a page to the first one; false if there is none to go back from. */
-  goBack(): boolean {
-    if (!this.open || this.page === "standing" || this.onlyMap) return false;
-    this.show("standing");
-    return true;
-  }
-
   /** Once per drawn frame: what is tapped changes the settings, and a save may fail. */
   refresh(): void {
     if (!this.open) return;

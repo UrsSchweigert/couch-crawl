@@ -182,8 +182,8 @@ function surrounded(level: number, heroClass: HeroClassValue): World {
   const world = createWorld(11, generateFloor(11, level));
   addHero(world, 0, heroClass);
   catchUp(world, world.heroes[0]!);
-  // A real run: without fiends of the floor nobody would lose it. And one of the app.
-  Object.assign(world, { spawnPacks: true, patient: true });
+  // A real run: without fiends of the floor nobody would lose it.
+  Object.assign(world, { spawnPacks: true });
   const { x, y } = world.room.spawn;
   for (const dx of [-60, 60]) addEnemy(world, EnemyType.Bramblet, x + dx, y + 40, 1000);
   return world;
@@ -200,7 +200,13 @@ test("closing the app in the middle of a fight loses nothing", async ({ page, co
   await page.evaluate((key) => localStorage.removeItem(key), STORE);
   await goOn(page);
   await expect.poll(() => saved(page)).not.toBeNull();
-  expect((await saved(page))!.world.body).toEqual(before.world.body);
+  // Nothing else has changed: a camp of the app waits, whatever the save says of it.
+  const { body } = before.world;
+  expect(body.world).toMatchObject({ patient: false });
+  expect((await saved(page))!.world.body).toEqual({
+    ...body,
+    world: { ...body.world, patient: true },
+  });
   expect((await saved(page))!.floor).toBe(2);
 
   // On with the fight, until the game has heard the finger.
@@ -569,65 +575,174 @@ test("the map opens in large, and the game waits meanwhile", async ({ page }) =>
   await expect(page.locator("#help")).toHaveAttribute("data-page", "standing");
 });
 
-test("a game controller goes through the menus and plays", async ({ page }) => {
-  await page.addInitScript(() => {
+/** A game controller that is there from the start. */
+const plugIn = (page: Page): Promise<unknown> =>
+  page.addInitScript(() => {
     const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
     const pad = { connected: true, mapping: "standard", buttons, axes: [0, 0, 0, 0] };
     Object.assign(window, { pad });
     navigator.getGamepads = () => [pad as unknown as Gamepad];
+    window.addEventListener("load", () => window.dispatchEvent(new Event("gamepadconnected")));
   });
+/**
+ * Presses one of its buttons for one picture, since that is how often it is asked: on a slow machine
+ * a few would be long enough for a second step.
+ */
+const press = (page: Page, button: keyof typeof PAD): Promise<void> =>
+  page.evaluate(async (at) => {
+    const { pad } = window as unknown as { pad: { buttons: { pressed: boolean }[] } };
+    const picture = (): Promise<unknown> => new Promise((next) => requestAnimationFrame(next));
+    pad.buttons[at]!.pressed = true;
+    await picture();
+    pad.buttons[at]!.pressed = false;
+    await picture();
+    await picture();
+  }, PAD[button]);
+/** The panel is there and takes a press. */
+async function ready(page: Page, panel: string): Promise<void> {
+  await expect(page.locator(panel)).toBeVisible();
+  await expect(page.locator(panel)).not.toHaveAttribute("data-fresh");
+}
+
+test("a game controller goes through the menus and plays", async ({ page }) => {
+  await plugIn(page);
   const { errors } = await open(page);
-  await page.evaluate(() => window.dispatchEvent(new Event("gamepadconnected")));
-  /** Held for some pictures, since that is how often the pad is asked. */
-  const press = (button: number): Promise<void> =>
-    page.evaluate(async (at) => {
-      const { pad } = window as unknown as { pad: { buttons: { pressed: boolean }[] } };
-      const pictures = async (): Promise<void> => {
-        for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next));
-      };
-      pad.buttons[at]!.pressed = true;
-      await pictures();
-      pad.buttons[at]!.pressed = false;
-      await pictures();
-    }, button);
-  const { a, b, down, start, select } = PAD;
-  const ready = async (panel: string): Promise<void> => {
-    await expect(page.locator(panel)).toBeVisible();
-    await expect(page.locator(panel)).not.toHaveAttribute("data-fresh");
-  };
-  await ready("#title");
-  await press(down);
+  await ready(page, "#title");
+  await press(page, "down");
   await expect(page.locator("#title button:focus")).toHaveText("New run");
-  await press(down);
-  await press(a);
-  await ready("#leaf");
-  await press(b);
-  await ready("#title");
-  await press(a);
-  await press(a);
-  await ready("#phone-start");
-  await press(b);
-  await ready("#title");
+  await press(page, "down");
+  await press(page, "a");
+  await ready(page, "#leaf");
+  await press(page, "b");
+  await ready(page, "#title");
+  await press(page, "a");
+  await press(page, "a");
+  await ready(page, "#phone-start");
+  await press(page, "b");
+  await ready(page, "#title");
   await page.locator("#title").getByRole("button", { name: "New run" }).focus();
-  await press(a);
-  await ready("#phone-start");
+  await press(page, "a");
+  await ready(page, "#phone-start");
   await page.locator("#phone-start [type=submit]").focus();
-  await press(a);
+  await press(page, "a");
   await expect(page.locator("#loading")).toBeHidden();
 
   const dodge = page.locator("#bar .slots button").last();
   await expect(dodge).toBeVisible();
   const rested = await dodge.innerHTML();
-  await press(b);
+  await press(page, "b");
   await expect.poll(() => dodge.innerHTML()).not.toBe(rested);
-  await press(start);
-  await ready("#help");
-  await press(b);
+  await press(page, "start");
+  await ready(page, "#help");
+  await press(page, "b");
   await expect(page.locator("#help")).toBeHidden();
-  await press(select);
+  await press(page, "select");
   await expect(page.locator("#help")).toHaveAttribute("data-page", "map");
-  await ready("#help");
-  await press(b);
+  await ready(page, "#help");
+  await press(page, "b");
   await expect(page.locator("#help")).toBeHidden();
   expect(errors).toEqual([]);
+});
+
+test("a controller takes the card that is marked, and keeps its place at the merchant", async ({
+  page,
+}) => {
+  await plugIn(page);
+  const world = surrounded(4, HeroClass.Warrior);
+  Object.assign(world, { gold: 5000, enemies: [] });
+  startCamp(world);
+  await openWith(page, JSON.stringify({ floor: 4, world: packWorld(world) }));
+  await goOn(page);
+  await ready(page, "#help");
+  await press(page, "start");
+  await ready(page, "#camp");
+  const cards = page.locator("#camp .cards button");
+  await press(page, "a");
+  await expect(cards.first()).toBeFocused();
+  await press(page, "right");
+  await expect(cards.nth(1)).toBeFocused();
+  await press(page, "a");
+  await expect(cards.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await press(page, "a");
+  await ready(page, "#camp");
+  await expect(page.locator("#camp .barrow")).toBeVisible();
+  await leave(page);
+  const { world: kept } = (await saved(page))!;
+  const own = world.heroes[0]!;
+  const [hero] = kept.body.world.heroes as { boons: number[] }[];
+  const second = own.offer[1]!;
+  expect(hero!.boons).toEqual(own.boons.map((had, i) => had + Number(i === second)));
+  await ready(page, "#help");
+  await press(page, "start");
+  await ready(page, "#camp");
+
+  // The second ware: bought, and the way goes on from there.
+  const wares = page.locator("#camp .ware:enabled");
+  await press(page, "a");
+  await expect(wares.first()).toBeFocused();
+  await press(page, "right");
+  const ware = page.locator("#camp .ware:focus");
+  const name = await ware.locator("b").innerText();
+  const first = await wares.first().locator("b").innerText();
+  expect(name).not.toBe(first);
+  const gold = page.locator("#camp h2 span");
+  const before = await gold.innerText();
+  await press(page, "a");
+  await expect(gold).not.toHaveText(before);
+  await press(page, "right");
+  await expect(ware).toBeVisible();
+  expect([first, name]).not.toContain(await ware.locator("b").innerText());
+});
+
+test("B goes back a page in the pause, and Start back to the game", async ({ page }) => {
+  await plugIn(page);
+  await open(page);
+  await begin(page, "Warrior");
+  await expect(page.locator("#loading")).toBeHidden();
+  await press(page, "start");
+  const pause = page.locator("#help");
+  for (const [name, at] of [
+    ["Controls", "controls"],
+    ["How to play", "how"],
+  ] as const) {
+    await tapIn(page, "#help", name);
+    await expect(pause).toHaveAttribute("data-page", at);
+    await press(page, "b");
+    await expect(pause).toBeVisible();
+    await expect(pause).toHaveAttribute("data-page", "standing");
+  }
+  await press(page, "b");
+  await expect(pause).toBeHidden();
+  await press(page, "start");
+  await tapIn(page, "#help", "Controls");
+  await press(page, "start");
+  await expect(pause).toBeHidden();
+});
+
+test("a controller opens the pause and the map while the hero is down", async ({ page }) => {
+  await plugIn(page);
+  const world = surrounded(4, HeroClass.Warrior);
+  Object.assign(world, { enemies: [], spawnPacks: false });
+  // Somebody has to be on their feet, or the run is over; from far off nobody comes in time.
+  addHero(world, 1, HeroClass.Ranger);
+  catchUp(world, world.heroes[1]!);
+  Object.assign(world.heroes[0]!, { health: 0 });
+  await openWith(page, JSON.stringify({ floor: 4, world: packWorld(world) }));
+  await goOn(page);
+  await ready(page, "#help");
+  await press(page, "b");
+  const pause = page.locator("#help");
+  await expect(pause).toBeHidden();
+  const down = page.locator("body.no-thumbs");
+  await expect(down).toHaveCount(1);
+  await press(page, "start");
+  await expect(pause).toHaveAttribute("data-page", "standing");
+  await expect(pause).toBeVisible();
+  await ready(page, "#help");
+  await press(page, "b");
+  await expect(pause).toBeHidden();
+  await expect(down).toHaveCount(1);
+  await press(page, "select");
+  await expect(pause).toBeVisible();
+  await expect(pause).toHaveAttribute("data-page", "map");
 });

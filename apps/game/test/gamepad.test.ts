@@ -1,6 +1,15 @@
 import { Button, HeroClass } from "@couch-crawl/protocol";
-import { describe, expect, it } from "vitest";
-import { PAD, PadReader, nextBox, playWith, type PadButton, type PadLike } from "../src/gamepad";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  PAD,
+  PadReader,
+  followGamepads,
+  nextBox,
+  padPlays,
+  playWith,
+  type PadButton,
+  type PadLike,
+} from "../src/gamepad";
 import { Thumbs, type Sight } from "../src/thumbs";
 import { screenDirToWorld } from "../src/view";
 
@@ -51,6 +60,54 @@ describe("a controller in a menu", () => {
     expect(nextBox(box(0, 0), { x: 0, y: 1 }, boxes)).toBe(0);
     expect(nextBox(box(0, 0), { x: 1, y: 0 }, boxes)).toBe(3);
     expect(nextBox(box(0, 0), { x: -1, y: 0 }, boxes)).toBe(-1);
+  });
+});
+
+describe("a controller that goes away", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("holds nothing any more, also when it is back", () => {
+    const heard = new Map<string, () => void>();
+    let [there, picture]: [PadLike | undefined, ((now: number) => void) | undefined] = [
+      undefined,
+      undefined,
+    ];
+    let now = 0;
+    vi.stubGlobal("window", {
+      addEventListener: (name: string, then: () => void) => heard.set(name, then),
+    });
+    vi.stubGlobal("document", {
+      documentElement: { classList: { add: () => undefined } },
+      querySelector: () => null,
+    });
+    vi.stubGlobal("navigator", {
+      getGamepads: () => [there ? { connected: true, mapping: "standard", ...there } : null],
+    });
+    vi.stubGlobal("requestAnimationFrame", (then: (now: number) => void) => (picture = then));
+    /** The next picture with this controller, or with none. */
+    const next = (held?: PadLike): void => {
+      there = held;
+      const draw = picture;
+      picture = undefined;
+      draw?.((now += 16));
+    };
+    const thumbs = new Thumbs();
+    padPlays(thumbs, () => true);
+    followGamepads();
+    heard.get("gamepadconnected")!();
+    next(pad(["a"], [1, 0]));
+    expect(thumbs.attacking).toBe(true);
+    expect(thumbs.padWay).toBeDefined();
+    next();
+    expect(thumbs.attacking).toBe(false);
+    expect(thumbs.padWay).toBeUndefined();
+    // It asks no more until there is one again, whose first press counts as one.
+    expect(picture).toBeUndefined();
+    heard.get("gamepadconnected")!();
+    next(pad(["a"]));
+    expect(thumbs.attacking).toBe(true);
+    next(pad());
+    expect(thumbs.attacking).toBe(false);
   });
 });
 

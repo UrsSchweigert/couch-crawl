@@ -126,8 +126,10 @@ export function playWith(thumbs: Thumbs, { down, up, way }: Pressed): void {
 /** The first that can be seen lies over the others. */
 const PANELS = ["#help", "#intro", "#summary", "#camp", "#leaf", "#title", "#phone-start"];
 const CHOICES = "button:enabled, input:enabled, summary";
-/** What B does in a panel, and where A begins. */
-const BACK = ".leads-back, .close, .asking .main";
+/** What B does in a panel, the first of these that is there: a page back goes before out of the panel. */
+const BACK = [".leads-back", ".close", ".asking .main"];
+/** Where A begins: at the card that has been marked, else at the first of the others. */
+const MARKED = ".cards [aria-pressed=true]";
 const FIRST = ".main, .close, [type=submit], input:checked, .cards button, .ware";
 
 let player: { thumbs: Thumbs; able: () => boolean } | undefined;
@@ -139,6 +141,9 @@ export function padPlays(thumbs: Thumbs, able: () => boolean): void {
 const seen = (element: HTMLElement): boolean =>
   element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden";
 
+/** What had the focus last: what has been bought may lose it, and the way goes on from there. */
+let last: HTMLElement | undefined;
+
 function inPanel(panel: HTMLElement, { down, step, scroll }: Pressed): void {
   const body = panel.querySelector<HTMLElement>(".body") ?? panel;
   if (scroll) body.scrollBy(0, scroll * 12);
@@ -146,13 +151,15 @@ function inPanel(panel: HTMLElement, { down, step, scroll }: Pressed): void {
   if (panel.hasAttribute("data-fresh")) return;
   const all = [...panel.querySelectorAll<HTMLElement>(CHOICES)].filter(seen);
   const on = all.find((one) => one === document.activeElement);
-  const first = all.find((one) => one.matches(FIRST)) ?? all[0];
+  last = on ?? (last && panel.contains(last) && seen(last) ? last : undefined);
+  const first =
+    all.find((one) => one.matches(MARKED)) ?? all.find((one) => one.matches(FIRST)) ?? all[0];
   if (step) {
-    const others = all.filter((one) => one !== on);
-    const next = on
+    const others = all.filter((one) => one !== last);
+    const next = last
       ? others[
           nextBox(
-            on.getBoundingClientRect(),
+            last.getBoundingClientRect(),
             step,
             others.map((one) => one.getBoundingClientRect()),
           )
@@ -162,15 +169,22 @@ function inPanel(panel: HTMLElement, { down, step, scroll }: Pressed): void {
     else body.scrollBy(0, step.y * 60);
   }
   if (down.has("a")) {
-    if (on) on.click();
+    if (on) {
+      on.click();
+      // Many buttons give the focus back to the game when they are clicked, for the sake of the space
+      // bar. A controller has nothing else to know its place by.
+      if (on.isConnected && seen(on)) on.focus({ preventScroll: true });
+    }
     // The film of a boss, where a tap anywhere brings the button.
     else if (!first) panel.click();
     else first.focus();
   }
-  if (down.has("b") || (down.has("start") && panel.id === "help"))
-    [...document.querySelectorAll<HTMLElement>(BACK)]
-      .find((one) => panel.contains(one) && seen(one))
-      ?.click();
+  const within = (selector: string): HTMLElement | undefined =>
+    [...panel.querySelectorAll<HTMLElement>(selector)].find(seen);
+  if (down.has("b")) {
+    const back = BACK.map(within).find((one) => one);
+    back?.click();
+  } else if (down.has("start") && panel.id === "help") within(".close")?.click();
 }
 
 function look(pressed: Pressed): void {
@@ -184,21 +198,29 @@ function look(pressed: Pressed): void {
     inPanel(panel, pressed);
     return;
   }
-  if (!player?.able()) return;
-  playWith(player.thumbs, pressed);
-  if (down.has("start")) document.querySelector<HTMLElement>("#help-hint")!.click();
-  if (down.has("select")) document.querySelector<HTMLElement>("#map-open")!.click();
+  if (!player) return;
+  if (player.able()) playWith(player.thumbs, pressed);
+  // Also while the hero is down, but not before there is something to pause.
+  const loading = document.querySelector<HTMLElement>("#loading");
+  if (loading && seen(loading)) return;
+  if (down.has("start")) document.querySelector<HTMLElement>("#help-hint")?.click();
+  else if (down.has("select")) document.querySelector<HTMLElement>("#map-open")?.click();
 }
 
+/** Nothing is held on a controller that is not there. */
+const GONE: PadLike = { buttons: [], axes: [] };
+
 export function followGamepads(): void {
-  const reader = new PadReader();
+  let reader = new PadReader();
   let going = false;
   const next = (now: number): void => {
     const pads = [...navigator.getGamepads()].filter((pad) => pad?.connected);
     const pad = pads.find((one) => one!.mapping === "standard") ?? pads[0];
     going = !!pad;
     if (!pad) {
-      if (player) player.thumbs.padWay = undefined;
+      // Else the hero goes on attacking, and the next controller begins with what this one held.
+      if (player) playWith(player.thumbs, reader.read(GONE, now));
+      reader = new PadReader();
       return;
     }
     look(reader.read(pad, now));
