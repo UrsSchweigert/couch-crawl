@@ -183,7 +183,7 @@ What it is: `docs/specs/solo-app.md`. Only you can do these; nothing here is nee
 - [ ] Xcode Cloud for the game, set up once on your Mac (`apps/solo/README.md`)
 - [ ] Join Apple's Small Business Program before the first sale (15% instead of 26% in the EU)
 - [ ] App Store Connect, Business: sign the Paid Apps Agreement; bank and tax data. Without it the purchase does not load, also not in TestFlight
-- [ ] Say how many floors are free: 2, as you wrote on 2026-12-30 and as it is built (the first boss, on floor 3, then costs), or 3 as in D20. It is one number
+- [x] Say how many floors are free: 2 (2026-12-30)
 - [ ] App Store Connect: create the purchase `com.wickwardens.game.full` (non-consumable, 4.99 EUR) and test it in TestFlight: buy, cancel, flight mode, restore. Step by step in `apps/solo/README.md`, "The purchase"
 - [ ] EU trader details in App Store Connect: name, address or P.O. box, phone and email, which the store shows to everybody
 - [ ] Ask the tax adviser how Apple's payouts fit with § 19 UStG

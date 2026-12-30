@@ -12,7 +12,7 @@ Wickwardens for one player on iPhone and iPad, sold in the Apple App Store (D20,
 
 ## Price
 
-Decided: free to download; the first floors with all classes are free; one purchase through Apple unlocks the rest for good, 6.99 EUR, at launch 4.99 EUR. How many floors are free: D20 of 2026-12-29 says 1 to 3, the first boss included; the owner on 2026-12-30: "full unlock after level 2", which is what is built. It is being confirmed, and is one number (`FREE_FLOORS`). Proposed: the launch price stands for two weeks; Family Sharing stays off at first, since it can never be switched off again. The money side is in `docs/04-monetization.md`, "The app for gamers".
+Decided: free to download; floors 1 and 2 with all classes are free (the owner, 2026-12-30: "full unlock after level 2"; the first boss, on floor 3, is behind the purchase); one purchase through Apple unlocks the rest for good, 6.99 EUR, at launch 4.99 EUR. The number is one constant (`FREE_FLOORS`). Proposed: the launch price stands for two weeks; Family Sharing stays off at first, since it can never be switched off again. The money side is in `docs/04-monetization.md`, "The app for gamers".
 
 ## One source for content
 

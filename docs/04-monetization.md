@@ -72,7 +72,7 @@ One player with healer bots on iPhone and iPad, offline, in the Apple App Store.
 
 | | Price (EUR) | What it includes |
 | --- | --- | --- |
-| Download | 0 | Floors 1 to 3 with all classes, the first boss included |
+| Download | 0 | Floors 1 and 2 with all classes; the first boss, on floor 3, is not among them |
 | One purchase, for good | 6.99; 4.99 at launch (proposed: the first two weeks) | The rest of the game |
 
 - **The bans hold here too:** no ads, loot boxes, pay-to-win, energy timers or subscription, no coins and no second purchase needed to finish the game.
