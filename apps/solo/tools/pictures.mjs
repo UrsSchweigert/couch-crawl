@@ -3,8 +3,9 @@
  *
  *   node apps/solo/tools/pictures.mjs
  *
- * CHROMIUM=<program>: with this browser instead of Playwright's own. The icon is the logo's
- * window, as on the team lead's app, with a sword standing in it from above (the owner, 2026-12-30).
+ * CHROMIUM=<program>: with this browser instead of Playwright's own. The icon is the logo's glass
+ * and couch, as on the team lead's app, in the website's stained glass window, with a sword standing
+ * in it from above (the owner, 2026-12-30).
  */
 /* global document */
 import { mkdirSync, readFileSync } from "node:fs";
@@ -19,8 +20,25 @@ const logo = (name) => readFileSync(at(`../../docs/art/logo/2-window-${name}.svg
 const wordmark = logo("wordmark-on-dark");
 const mark = logo("icon");
 const defs = mark.match(/<defs>(.*)<\/defs>/s)[1];
-/** The window with the couch in it, without the ground it stands on. */
-const inside = mark.match(/<g transform[^>]*>(.*)<\/g>/s)[1];
+/** The couch and its seams: all that is drawn between the logo's glass and its brass. */
+const couch = mark
+  .match(/<g transform[^>]*>(.*)<\/g>/s)[1]
+  .match(/<path [^>]*\/>/g)
+  .slice(1, -1)
+  .join("");
+// The website's window, and the outline of what is seen through it.
+const site = (path) => readFileSync(at(`../site/img/${path}`));
+const stained = `data:image/webp;base64,${site("window.webp").toString("base64")}`;
+const opening = site("arch.svg")
+  .toString()
+  .match(/ d="([^"]+)"/)[1];
+/** Where the window stands, in its picture's shape, and how large the couch is in it. */
+const width = 700;
+const height = (width * 1268) / 1346;
+const left = 512 - width / 2;
+const top = 996 - height;
+const scale = 12.5;
+const onSill = top + (height * 589) / 635 - 22;
 
 const paint = (id, direction, stops) =>
   `<linearGradient id="${id}" ${direction}>${stops
@@ -55,14 +73,16 @@ const HILT = `<g stroke="#140d0f" stroke-width="9" stroke-linejoin="round">
 <path d="M0 -34L26 -6L0 24L-26 -6Z" fill="#c4362c" stroke-width="7"/>
 </g>`;
 const sword = (clip = "") =>
-  `<g transform="translate(512 346) scale(.96)"><g ${clip}>${HILT}</g></g>`;
+  `<g transform="translate(512 ${top - 10}) scale(.94)"><g ${clip}>${HILT}</g></g>`;
 
 // The blade goes behind the window; the crossguard is drawn once more in front of it.
 const icon = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <defs>${defs}${PAINTS}</defs>
 <rect width="1024" height="1024" fill="url(#ground)"/>
 ${sword()}
-<svg width="1024" height="1024" viewBox="0 0 64 64"><g transform="translate(10.9 19.6) scale(.66)">${inside}</g></svg>
+<svg x="${left}" y="${top}" width="${width}" height="${height}" viewBox="0 0 676 635" preserveAspectRatio="none"><path d="${opening}" fill="url(#glass)" stroke="url(#glass)" stroke-width="10"/></svg>
+<g transform="translate(${512 - 32 * scale} ${onSill - 56 * scale}) scale(${scale})">${couch}</g>
+<image style="filter:brightness(1.35) saturate(1.15)" href="${stained}" x="${left}" y="${top}" width="${width}" height="${height}"/>
 ${sword('clip-path="url(#above)"')}
 </svg>`;
 
