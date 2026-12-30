@@ -1,6 +1,6 @@
 /**
- * The start screen for fingers: class, healers and floor, and then the same solo game as /play/, laid
- * out for them (touch.ts). For the phone page (playphone.ts) and the app for gamers (apps/solo).
+ * The start screen for fingers: class and healers, on the phone page also the floor, and then the same
+ * solo game as /play/, laid out for them (touch.ts). For the phone page (playphone.ts) and the app for gamers (apps/solo).
  */
 import { HeroClass } from "@couch-crawl/protocol";
 import { guardFreshPanels } from "./freshPanels";
@@ -9,12 +9,16 @@ import { LOOKS } from "./hudState";
 import { couldNotStart, loading, watchTheStart } from "./loadingScreen";
 import { OPENING } from "./loadingWords";
 import { goOnWith } from "./savedRun";
-import { offerSavedRun } from "./savedRunView";
+import { iconImage } from "./effectsIcons";
+import { followGamepads } from "./gamepad";
 import { SOLO_APP } from "./soloApp";
+import { showTitle } from "./titleView";
+import { dressPage, touchSettings } from "./touchSettings";
 import {
   FLOORS,
   MOST_HEALERS,
   PHONE_CLASSES,
+  USUAL,
   addressWith,
   choiceIn,
   soloAddress,
@@ -43,6 +47,7 @@ function choices<T extends string | number>(
   form.querySelector(`.${name}`)!.replaceChildren(
     ...values.map((value) => {
       const label = document.createElement("label");
+      label.dataset.value = String(value);
       const input = document.createElement("input");
       Object.assign(input, { type: "radio", name, value: String(value) });
       input.defaultChecked = value === chosen;
@@ -65,24 +70,38 @@ function play(choice: PhoneChoice, before: () => Promise<void>): void {
     .catch(couldNotStart);
 }
 
-function showStart(before: () => Promise<void>): void {
+/** `back`: only in the app, where another screen comes before this one. */
+function showStart(before: () => Promise<void>, back?: () => void): void {
   const { heroClass, healers, floor } = choiceIn(window.location.href);
   choices("class", PHONE_CLASSES, heroClass, (name) => {
     const [title, text] = [document.createElement("b"), document.createElement("span")];
     title.textContent = LOOKS[CLASSES[name]].name;
     text.textContent = WORDS[name];
-    return [title, text];
+    if (!SOLO_APP) return [title, text];
+    // The painting of the class is in the app's style sheet.
+    const skills = document.createElement("i");
+    skills.append(...LOOKS[CLASSES[name]].skills.map(([icon]) => iconImage(icon)));
+    return [title, text, skills];
   });
   choices("healers", upTo(0, MOST_HEALERS), healers, (n) => [String(n)]);
-  choices("floor", upTo(1, FLOORS), floor, (n) => [String(n)]);
+  // A run of the app begins at the top; the phone page is there to try things out.
+  if (!SOLO_APP) choices("floor", upTo(1, FLOORS), floor, (n) => [String(n)]);
   loading.hide();
   form.hidden = false;
+  const toTitle = form.querySelector<HTMLButtonElement>(".leads-back");
+  if (toTitle)
+    toTitle.onclick = () => {
+      form.hidden = true;
+      back?.();
+    };
   form.onsubmit = (event) => {
     event.preventDefault();
     const chosen = new URL(window.location.href);
     for (const [name, value] of new FormData(form)) chosen.searchParams.set(name, String(value));
     form.hidden = true;
-    play(choiceIn(chosen.href), before);
+    const choice = choiceIn(chosen.href);
+    // Whatever the address still has of a run before.
+    play(SOLO_APP ? { ...choice, floor: USUAL.floor } : choice, before);
   };
 }
 
@@ -94,17 +113,21 @@ export function startForFingers(before: () => Promise<void>, able: boolean): voi
   // Safari zooms with two fingers whatever the page says of its size.
   document.addEventListener("gesturestart", (event) => event.preventDefault());
   document.addEventListener("contextmenu", (event) => event.preventDefault());
+  dressPage(touchSettings, document.documentElement);
   guardFreshPanels();
   pressAtOnce();
+  followGamepads();
 
   if (!able) return;
   if (!SOLO_APP) return showStart(before);
   loading.hide();
-  offerSavedRun(
-    (run) => {
-      goOnWith(run);
-      play(run.choice, before);
-    },
-    () => showStart(before),
-  );
+  const title = (): void =>
+    showTitle({
+      goOn: (run) => {
+        goOnWith(run);
+        play(run.choice, before);
+      },
+      fresh: () => showStart(before, title),
+    });
+  title();
 }

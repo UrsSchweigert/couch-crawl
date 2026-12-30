@@ -9,9 +9,13 @@ import type { Words } from "../language";
 export const CAMP_DE: Words<typeof CAMP_WORDS> = {
   title: "Ein ruhiger Moment. Was habt ihr gelernt?",
   pick: "Such dir eine Gabe aus",
+  look: "Tipp eine der drei an",
+  take: "Tipp noch einmal darauf, um sie zu nehmen",
   buy: "Kauft zusammen etwas oder drückt Fertig",
+  buyAlone: "Tipp an, was du kaufen willst, dann auf Fertig",
   wait: "Die anderen sind noch nicht so weit",
   held: "Du hast: {boons}",
+  learned: "Du hast gelernt: {boons}",
   cards: {
     [Boon.Hearty]: { name: "Kerngesund", text: "+8\u00a0% Gesundheit" },
     [Boon.Sharp]: { name: "Schneid", text: "+8\u00a0% Schaden und Heilung" },

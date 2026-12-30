@@ -20,6 +20,7 @@
     "coin": { "use": "gold picked up", "maxSeconds": 0.4 },
     "item": { "use": "item picked up", "maxSeconds": 0.5 },
     "click": { "use": "button on the page", "maxSeconds": 0.1 },
+    "press": { "use": "a control of a phone goes down under a thumb", "maxSeconds": 0.1 },
     "exit": { "use": "the exit opens", "maxSeconds": 0.8 },
     "cleared": { "use": "floor cleared", "maxSeconds": 1.2 },
     "over": { "use": "the party is down", "maxSeconds": 1.4 },

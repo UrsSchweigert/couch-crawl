@@ -32,21 +32,31 @@ const DEAD = 0.18;
 /** Pushed further than this many rings, the thumb takes the stick along, so that turning back is short. */
 const LEASH = 1.25;
 
+/** A thumb takes hold of a stick that stays in its place from as far as this, in rings. */
+const HOLD = 1.6;
+
 /** The stick: it stands where the thumb landed. In CSS pixels, directions as on the screen. */
 export class Stick {
   base: Point | undefined;
+  /** It stays where it is, and the thumb has to come to it. */
+  private stays = false;
   private thumb: Point = NOWHERE;
   private radius = 1;
 
-  /** `radius`: of the ring. */
-  press(at: Point, radius: number): void {
+  /** `radius`: of the ring. `rest`: where the stick stands, if it stays. False: too far from it. */
+  press(at: Point, radius: number, rest?: Point): boolean {
+    if (rest && apart(rest, at) > HOLD * radius) return false;
     this.radius = radius;
-    this.base = this.thumb = at;
+    this.stays = rest !== undefined;
+    this.thumb = at;
+    this.base = rest ?? at;
+    return true;
   }
 
   move(at: Point): void {
     if (!this.base) return;
     this.thumb = at;
+    if (this.stays) return;
     const long = apart(this.base, at) - LEASH * this.radius;
     const way = towards(this.base, at);
     if (way && long > 0)
@@ -150,6 +160,8 @@ export interface Sight {
   seen: (at: Point) => boolean;
   /** Confused: the simulation turns the stick round. */
   turned: boolean;
+  /** The way the hero looks, for who does not want the attack to find somebody by itself. */
+  looks?: Point;
 }
 
 /** Whether a skill goes one way, for somebody, or all round the hero. */
@@ -174,6 +186,10 @@ export const SKILL_BUTTONS = [Button.Skill1, Button.Skill2, Button.Skill3] as co
 /** The input of the thumbs, once per simulation tick. */
 export class Thumbs {
   readonly stick = new Stick();
+  /** The stick of a game controller, as on the screen (gamepad.ts); the thumb's goes first. */
+  padWay: Point | undefined;
+  /** Attacks and tapped skills are for a fiend in reach; else they go the way the hero does. */
+  finds = true;
   /** Whom the attack under way is for. */
   target: number | undefined;
   /** The fingers on the attack: it goes on until the last is gone. */
@@ -221,6 +237,7 @@ export class Thumbs {
   /** The thumbs are taken away: a menu, a call, or the hero is down. */
   clear(): void {
     this.stick.release();
+    this.padWay = undefined;
     this.attackers = 0;
     this.owed = this.aiming = 0;
     this.taps.clear();
@@ -229,7 +246,7 @@ export class Thumbs {
 
   /** In world directions. */
   sample(sight: Sight): HeroInput {
-    const { way } = this.stick;
+    const way = this.stick.way ?? this.padWay;
     const stick = way ? screenDirToWorld(way.x, way.y) : NOWHERE;
     const input: HeroInput = { stickX: stick.x, stickY: stick.y, buttons: 0 };
     const ahead = way && towards(NOWHERE, stick);
@@ -252,11 +269,17 @@ export class Thumbs {
       return;
     }
     const { hero, heroClass, fiends, things, seen } = sight;
+    const wanted = this.attacking || this.owed > 0;
+    if (!this.finds) {
+      this.target = undefined;
+      aimAt(input, facing ?? sight.looks);
+      this.press(input, wanted);
+      return;
+    }
     const reach = attackReach(heroClass);
     const near = (whom: readonly Target[], far: number): Target | undefined =>
       nearestTarget(hero, facing, whom, far, seen, this.target);
     const target = near(fiends, reach) ?? near(things, Math.min(reach, THINGS_NEAR));
-    const wanted = this.attacking || this.owed > 0;
     if (!target && wanted && !facing && !CLASSES[heroClass].ranged) {
       const next = near(fiends, reach + STEP_UP);
       const step = next && towards(hero, next);
@@ -270,6 +293,10 @@ export class Thumbs {
     }
     this.target = target?.id;
     if (target) aimAt(input, towards(hero, target));
+    this.press(input, wanted);
+  }
+
+  private press(input: HeroInput, wanted: boolean): void {
     if (!wanted) return;
     input.buttons |= Button.Attack;
     if (this.owed > 0) this.owed--;
@@ -281,6 +308,10 @@ export class Thumbs {
     if (--cast.ticks <= 0) this.cast = undefined;
     if (cast.friend !== undefined) input.target = cast.friend;
     if (kindOf(sight.heroClass, cast.skill) !== "way") return;
+    if (!this.finds) {
+      aimAt(input, cast.way ?? facing ?? sight.looks);
+      return;
+    }
     const target = cast.way ? undefined : this.skillTarget(cast.skill, sight, facing);
     aimAt(input, cast.way ?? (target && towards(sight.hero, target)));
   }

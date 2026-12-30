@@ -46,6 +46,68 @@ export function openCells(room: Room, square: number): Point[] {
   return found;
 }
 
+type Painter = CanvasRenderingContext2D;
+
+/** The dark lozenge of a floor nobody has seen yet, on a picture of this width. */
+export function paintRim(c: Painter, room: Room, across: number): void {
+  c.fillStyle = BACK_COLOR;
+  c.beginPath();
+  for (const [x, y] of [
+    [0, 0],
+    [room.width, 0],
+    [room.width, room.height],
+    [0, room.height],
+  ] as const) {
+    const at = minimapPoint(x, y, across, room);
+    c.lineTo(at.x, at.y);
+  }
+  c.closePath();
+  c.fill();
+  c.strokeStyle = RIM_COLOR;
+  c.lineWidth = 2;
+  c.stroke();
+}
+
+/** The ground of the explored squares after the first `from`. */
+export function paintGround(
+  c: Painter,
+  room: Room,
+  across: number,
+  explored: ReadonlySet<number>,
+  from = 0,
+): void {
+  // A cell is a lozenge twice as wide as high; a box of half its size each way, a little
+  // over, fills the floor without gaps.
+  const right = minimapPoint(room.tile, 0, across, room).x;
+  const wide = 2 * (right - minimapPoint(0, 0, across, room).x);
+  c.fillStyle = FLOOR_COLOR;
+  let i = 0;
+  for (const square of explored) {
+    if (i++ < from) continue;
+    for (const cell of openCells(room, square)) {
+      const at = minimapPoint(cell.x, cell.y, across, room);
+      c.fillRect(at.x - wide / 2, at.y - wide / 4, wide, wide / 2);
+    }
+  }
+}
+
+/** The stairs that somebody has found, with the way they lead: 1 down, -1 up. */
+export function stairsSeen(
+  room: Room,
+  explored: ReadonlySet<number>,
+  /** The stairs down are shown though nobody has been there. */
+  wayDown: boolean,
+): { at: Point; way: 1 | -1; color: number }[] {
+  const all = [
+    { at: room.exit, way: 1, color: WAY_DOWN_COLOR },
+    { at: wayUp(room), way: -1, color: WAY_UP_COLOR },
+  ] as const;
+  return all.flatMap(({ at, way, color }) => {
+    const seen = at && (explored.has(exploreCell(room, at.x, at.y)) || (way === 1 && wayDown));
+    return seen ? [{ at, way, color }] : [];
+  });
+}
+
 export class Minimap {
   private readonly ground: Phaser.Textures.CanvasTexture | null;
   private readonly marks: Phaser.GameObjects.Graphics;
@@ -151,43 +213,14 @@ export class Minimap {
     if (!this.ground) return;
     const c = this.ground.context;
     c.clearRect(0, 0, MINIMAP_WIDTH, HEIGHT);
-    if (room.columns > 0) {
-      c.fillStyle = BACK_COLOR;
-      c.beginPath();
-      for (const [x, y] of [
-        [0, 0],
-        [room.width, 0],
-        [room.width, room.height],
-        [0, room.height],
-      ] as const) {
-        const at = minimapPoint(x, y, MINIMAP_WIDTH, room);
-        c.lineTo(at.x, at.y);
-      }
-      c.closePath();
-      c.fill();
-      c.strokeStyle = RIM_COLOR;
-      c.lineWidth = 2;
-      c.stroke();
-    }
+    if (room.columns > 0) paintRim(c, room, MINIMAP_WIDTH);
     this.ground.refresh();
   }
 
   private paint(room: Room, explored: ReadonlySet<number>): void {
     const c = this.ground?.context;
     if (!c || room.columns === 0) return;
-    // A cell is a lozenge twice as wide as high; a box of half its size each way, a little
-    // over, fills the floor without gaps.
-    const across = minimapPoint(room.tile, 0, MINIMAP_WIDTH, room).x;
-    const wide = 2 * (across - minimapPoint(0, 0, MINIMAP_WIDTH, room).x);
-    c.fillStyle = FLOOR_COLOR;
-    let i = 0;
-    for (const square of explored) {
-      if (i++ < this.painted) continue;
-      for (const cell of openCells(room, square)) {
-        const at = minimapPoint(cell.x, cell.y, MINIMAP_WIDTH, room);
-        c.fillRect(at.x - wide / 2, at.y - wide / 4, wide, wide / 2);
-      }
-    }
+    paintGround(c, room, MINIMAP_WIDTH, explored, this.painted);
     this.painted = explored.size;
     this.ground!.refresh();
   }
@@ -195,14 +228,8 @@ export class Minimap {
   /** An arrow head for each of the stairs that somebody has found, pointing the way they lead. */
   private stairs(room: Room, explored: ReadonlySet<number>, wayDown: boolean): void {
     const g = this.marks;
-    for (const [stairs, color, way] of [
-      [room.exit, WAY_DOWN_COLOR, 1],
-      [wayUp(room), WAY_UP_COLOR, -1],
-    ] as const) {
-      if (!stairs) continue;
-      const given = way === 1 && wayDown;
-      if (!given && !explored.has(exploreCell(room, stairs.x, stairs.y))) continue;
-      const { x, y } = this.place(stairs, room);
+    for (const { at, way, color } of stairsSeen(room, explored, wayDown)) {
+      const { x, y } = this.place(at, room);
       const wide = y - 4 * way;
       g.fillStyle(color, 1).fillTriangle(x - 7, wide, x + 7, wide, x, y + 6 * way);
       g.lineStyle(1, 0x000000, 1).strokeTriangle(x - 7, wide, x + 7, wide, x, y + 6 * way);

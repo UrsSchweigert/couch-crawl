@@ -6,7 +6,9 @@
 import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { ATTACK_PICTURES, USE_PICTURES } from "./controlIcons";
 import { pictureOf } from "./effectsIcons";
+import { padPlays } from "./gamepad";
 import { LOOKS } from "./hudState";
+import { knock } from "./knock";
 import { hide, style, write } from "./onPage";
 import { colorOf, cssColor } from "./playerColors";
 import { browser, read, write as store } from "./profile";
@@ -20,12 +22,13 @@ import {
   type Face,
   type UseKind,
 } from "./thumbs";
+import { HAND_STORE } from "./stores";
+import { touchSettings } from "./touchSettings";
 import clericFace from "./theme/faces/cleric.webp?no-inline";
 import rangerFace from "./theme/faces/ranger.webp?no-inline";
 import warriorFace from "./theme/faces/warrior.webp?no-inline";
 import type { Point } from "./view";
 
-const HAND_STORE = "cc.hand";
 /** The attack button in the layout's own points; what it measures on the page is the scale. */
 const ATTACK_SIZE = 84;
 /** The ring of the stick, and the part of a window's middle that is the window. */
@@ -115,9 +118,6 @@ const middleOf = (of: Element): Point => {
   return { x: x + width / 2, y: y + height / 2 };
 };
 
-/** A short knock where the device can; an iPhone has none for pages. */
-const knock = (): void => void navigator.vibrate?.(8);
-
 export class ThumbView {
   readonly thumbs = new Thumbs();
   private readonly panel = underPanels("thumbs");
@@ -143,8 +143,14 @@ export class ThumbView {
   private shownUse: UseKind | undefined;
   private left = read(browser, HAND_STORE) === "left";
 
-  /** `tap`: on the room, not on a control. `mend`: on a healer's face. */
-  constructor(private readonly on: { tap: (at: Point) => void; mend: (slot: number) => void }) {
+  /** `tap`: on the room, not on a control. `mend`: on a healer's face. `press`: on any control. */
+  constructor(
+    private readonly on: {
+      tap: (at: Point) => void;
+      mend: (slot: number) => void;
+      press: () => void;
+    },
+  ) {
     this.faces.setAttribute("role", "group");
     this.faces.ariaLabel = "Your healers";
     this.hint.setAttribute("role", "status");
@@ -179,6 +185,11 @@ export class ThumbView {
     // The button of the help is that of the pause here, with a picture instead of the word.
     document.querySelector("#help-hint")!.ariaLabel = "Pause";
     this.takeSides();
+    touchSettings.follow(() => {
+      this.thumbs.finds = touchSettings.usual("aim");
+      this.letGo();
+    });
+    padPlays(this.thumbs, () => this.state.heroClass !== undefined);
   }
 
   get leftHanded(): boolean {
@@ -247,6 +258,7 @@ export class ThumbView {
       const finger = press({ x: event.clientX, y: event.clientY });
       button.classList.add("held");
       knock();
+      this.on.press();
       this.hold(event, {
         ...finger,
         on: button,
@@ -286,11 +298,12 @@ export class ThumbView {
       this.thumbs.attacking ||
       (this.stickFinger !== undefined && this.stickFinger !== event.pointerId);
     let still = !busy();
-    const walks = this.stickFinger === undefined && x < window.innerWidth / 2 !== this.left;
-    if (walks) {
-      this.stickFinger = event.pointerId;
-      this.thumbs.stick.press(at, RING * this.scale);
-    }
+    const rest = touchSettings.usual("stick") ? undefined : middleOf(this.ring);
+    const walks =
+      this.stickFinger === undefined &&
+      x < window.innerWidth / 2 !== this.left &&
+      this.thumbs.stick.press(at, RING * this.scale, rest);
+    if (walks) this.stickFinger = event.pointerId;
     this.hold(event, {
       move: (to) => {
         if (Math.hypot(to.x - x, to.y - y) > TAP_MOVE) still = false;
@@ -447,6 +460,7 @@ export class ThumbView {
             const now = this.state.faces.find((f) => f.slot === slot);
             if (now?.healable && this.state.heroClass === HeroClass.Cleric) {
               knock();
+              this.on.press();
               press(now);
             }
           };

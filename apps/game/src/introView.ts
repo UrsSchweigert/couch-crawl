@@ -1,6 +1,7 @@
 /** The film that introduces a boss, over the game. When what is shown is in intro.ts. */
 import { INTROS, INTRO_SECONDS, introName, pictureFor, shotAt, type Picture } from "./intro";
 import { hide, write } from "./onPage";
+import { TOUCH } from "./touch";
 
 const FOLDER = "./assets/intro/";
 /** The film may be this far from where it should be, in seconds, before it jumps there. */
@@ -32,6 +33,12 @@ export class IntroView {
       this.button.blur();
       this.skip()?.();
     };
+    // A thumb still on the screen as the film begins must not end it: a tap only brings the button.
+    // The class makes it a new turn of the panel (freshPanels.ts), so a second tap at once is too soon.
+    if (TOUCH)
+      this.panel.addEventListener("click", (event) => {
+        if (event.target !== this.button) this.panel.classList.add("asking");
+      });
     // A picture that is missing leaves the dark ground and the name.
     this.still.onerror = () => (this.still.hidden = true);
   }
@@ -67,6 +74,7 @@ export class IntroView {
     if (!state) {
       if (this.picture) this.film.pause();
       this.picture = undefined;
+      this.panel.classList.remove("asking");
       return;
     }
     const { boss, left, paused } = state;
@@ -87,7 +95,7 @@ export class IntroView {
     this.name.classList.toggle("shown", !film || seconds >= intro.name);
     write(this.name, introName(boss));
     const mine = this.skip() !== undefined;
-    hide(this.button, !mine);
+    hide(this.button, !mine || (TOUCH && !this.panel.classList.contains("asking")));
     hide(this.about, mine);
   }
 

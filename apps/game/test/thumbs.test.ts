@@ -62,6 +62,23 @@ describe("the stick", () => {
     expect(stick.base).toBeUndefined();
   });
 
+  it("stays in its place for who wants it so", () => {
+    const stick = new Stick();
+    const rest = { x: 100, y: 300 };
+    // Too far away: that is a tap on the room.
+    expect(stick.press({ x: 200, y: 300 }, 50, rest)).toBe(false);
+    expect(stick.base).toBeUndefined();
+    expect(stick.press({ x: 140, y: 300 }, 50, rest)).toBe(true);
+    expect(stick.base).toEqual(rest);
+    expect(stick.way).toEqual({ x: 1, y: 0 });
+    stick.move({ x: 400, y: 300 });
+    expect(stick.base).toEqual(rest);
+    expect(stick.knob).toEqual({ x: 1, y: 0 });
+    stick.release();
+    expect(stick.press({ x: 300, y: 300 }, 50)).toBe(true);
+    expect(stick.base).toEqual({ x: 300, y: 300 });
+  });
+
   it("comes along with a thumb that goes far, so that turning back is short", () => {
     const stick = new Stick();
     stick.press({ x: 80, y: 300 }, 50);
@@ -358,4 +375,57 @@ describe("the faces of the healers", () => {
     const [right, left] = [fanWays(2, false), fanWays(2, true)];
     expect(left.map((way) => -way.x)).toEqual(right.map((way) => way.x));
   });
+});
+
+describe("without automatic aim", () => {
+  const looks = { x: 0, y: -1 };
+  const free = (): Thumbs => {
+    const thumbs = new Thumbs();
+    thumbs.finds = false;
+    return thumbs;
+  };
+
+  it("an attack goes where the stick points, or else where the hero looks", () => {
+    const thumbs = free();
+    const near = sight(Warrior, { fiends: [fiend(1, 30, 0)], looks });
+    thumbs.attack(true);
+    expect(thumbs.sample(near)).toMatchObject({ aimX: 0, aimY: -1, buttons: Button.Attack });
+    expect(thumbs.target).toBeUndefined();
+    push(thumbs, 0, 1);
+    const down = screenDirToWorld(0, 1);
+    const input = thumbs.sample(near);
+    expect(input.aimX).toBeCloseTo(down.x);
+    expect(input.aimY).toBeCloseTo(down.y);
+  });
+
+  it("nobody steps up to a fiend out of reach", () => {
+    const thumbs = free();
+    thumbs.attack(true);
+    const far = sight(Warrior, {
+      fiends: [fiend(1, CLASSES[Warrior].attack.range + 40, 0)],
+      looks,
+    });
+    expect(length(thumbs.sample(far))).toBe(0);
+  });
+
+  it("a tapped skill goes the same way, one aimed by hand where it is aimed", () => {
+    const thumbs = free();
+    const near = sight(Ranger, { fiends: [fiend(1, 30, 0)], looks });
+    thumbs.use(0);
+    expect(thumbs.sample(near)).toMatchObject({ aimX: 0, aimY: -1 });
+    const way = screenDirToWorld(1, 0);
+    thumbs.use(0, { way: { x: 1, y: 0 } });
+    expect(thumbs.sample(near).aimX).toBeCloseTo(way.x);
+  });
+});
+
+it("walks by the stick of a controller, but a thumb goes first", () => {
+  const thumbs = new Thumbs();
+  thumbs.padWay = { x: 1, y: 0 };
+  const right = screenDirToWorld(1, 0);
+  expect(thumbs.sample(sight(Warrior)).stickX).toBeCloseTo(right.x);
+  push(thumbs, 0, 1);
+  expect(thumbs.sample(sight(Warrior)).stickX).toBeCloseTo(screenDirToWorld(0, 1).x);
+  thumbs.clear();
+  expect(length(thumbs.sample(sight(Warrior)))).toBe(0);
 });

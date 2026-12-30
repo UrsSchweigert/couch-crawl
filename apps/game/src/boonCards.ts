@@ -9,9 +9,16 @@ import { fill, inLanguage } from "./language";
 export const CAMP_WORDS = {
   title: "A quiet moment. What have you learned?",
   pick: "Pick one",
+  /** On a phone, before and after the first tap on a card. */
+  look: "Tap one of the three",
+  take: "Tap it again to take it",
   buy: "Buy something together, or press Done",
+  /** On a phone one plays alone. */
+  buyAlone: "Tap what you want to buy, then Done",
   wait: "Waiting for the others",
   held: "You have: {boons}",
+  /** The same in the pause of a phone, beside gold and gear. */
+  learned: "You have learned: {boons}",
   /** What one pick does, in words anybody understands. */
   cards: {
     [Boon.Hearty]: { name: "Hearty", text: "+8% health" },
@@ -56,9 +63,9 @@ export function boonText(boon: number, held: number): string {
 }
 
 /** "You have: Sharp x2, Fleet": what a hero has picked so far; empty before that. */
-export function boonList(held: readonly number[]): string {
+export function boonList(held: readonly number[], words: "held" | "learned" = "held"): string {
   const boons = held
     .flatMap((n, i) => (n > 0 ? [`${boonName(i)}${n > 1 ? ` x${n}` : ""}`] : []))
     .join(", ");
-  return boons && fill(campWords().held, { boons });
+  return boons && fill(campWords()[words], { boons });
 }

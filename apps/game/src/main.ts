@@ -121,6 +121,7 @@ import {
 import { OneBatch } from "./oneBatch";
 import { SCREEN_HEIGHT, SCREEN_WIDTH, Sharpness } from "./sharpness";
 import { SOLO_APP } from "./soloApp";
+import { MARKS_STORE, SHARP_STORE } from "./stores";
 import { BossView } from "./bossView";
 import { DepartView, type Departing } from "./departView";
 import { IntroView, type IntroState } from "./introView";
@@ -144,6 +145,10 @@ import {
 import { cardLine, favoured, giftLine, nextStep, type QuestSight } from "./questText";
 import { QuestView, questMarks } from "./questView";
 import { HelpView } from "./helpView";
+import { PauseView, type Standing } from "./pauseView";
+import { LARGER_TEXT, STORY_LANGUAGE, controlRows, onOff } from "./settingRows";
+import type { MapSight } from "./mapView";
+import { boonList } from "./boonCards";
 import { keyMap, say } from "./keymap";
 import { followKeys } from "./keysOnPage";
 import { downloadedMB, emptyPace, machine } from "./machine";
@@ -298,9 +303,7 @@ const measuring = !wantsOnline() && wantsMeasure() ? new MeasureView() : undefin
 const HIDDEN_ALPHA = 0.45;
 /** Over a figure whose lamp is out. */
 const DARK_TINT = 0x5c5a70;
-const MARKS_STORE = "cc.marks";
 const AUTO_STORE = "cc.auto";
-const SHARP_STORE = "cc.sharp";
 
 /**
  * Minimal game app. Local mode (the default) runs the simulation in the tab for one player;
@@ -386,7 +389,9 @@ class GameScene extends Phaser.Scene {
   private trouble!: TroubleView;
   private camp!: CampView;
   private barrow!: BarrowView;
-  private help!: HelpView;
+  private help!: HelpView | PauseView;
+  /** What the map shows, for the one in the pause. */
+  private mapSight: MapSight | undefined;
   private party!: PartyList;
   private chat!: ChatView;
   /** Online only. It does nothing until the server offers voice chat. */
@@ -533,6 +538,8 @@ class GameScene extends Phaser.Scene {
       this.botSlots.push(...addHealers(this.world, startHealers()));
     }
     if (!this.online && !kept) this.world.quests = startQuests();
+    // Alone on a phone nobody waits for anybody: a camp lasts as long as one likes.
+    this.world.patient = TOUCH;
 
     // To look at any moment of a run from the console; not in the built game.
     if (import.meta.env.DEV) Object.assign(window, { couchScene: this });
@@ -620,6 +627,7 @@ class GameScene extends Phaser.Scene {
       this.hands = new ThumbView({
         tap: (at) => this.tapRoom(at),
         mend: (slot) => this.mendRow(this.friends().find((f) => f.id === slot)),
+        press: () => this.audio.play("press", 0.6),
       });
       this.aim = new AimView(this, MARK_DEPTH + 1.5, HUD_DEPTH - 2);
     }
@@ -673,7 +681,9 @@ class GameScene extends Phaser.Scene {
       TOUCH
         ? {
             "Play again": () => (this.overTicks = RESTART_TICKS),
-            "Change class, healers or floor": () => window.location.reload(),
+            // The page asks again: the address has the choice of now.
+            [SOLO_APP ? "Back to the start" : "Change class, healers or floor"]: () =>
+              window.location.reload(),
           }
         : {},
     );
@@ -833,8 +843,75 @@ class GameScene extends Phaser.Scene {
     this.meter.reset();
   }
 
-  private helpPanel(): HelpView {
-    const onOff = (on: boolean): string => (on ? "on" : "off");
+  /** On a phone: what the pause has instead of the help. */
+  private pausePanel(): PauseView {
+    return new PauseView({
+      controls: controlRows({
+        name: "Left-handed",
+        state: () => onOff(!!this.hands?.leftHanded),
+        toggle: () => this.hands?.switchHands(),
+      }),
+      picture: [
+        {
+          name: "Sound",
+          state: () => onOff(!this.audio.muted),
+          toggle: () => this.audio.toggleMute(),
+        },
+        LARGER_TEXT,
+        {
+          name: "Attack warnings on the floor",
+          state: () => onOff(this.marks),
+          toggle: () => this.toggleMarks(),
+        },
+        {
+          name: "Sharp picture",
+          state: () => onOff(this.sharpness.sharp),
+          toggle: () => this.toggleSharp(),
+        },
+        {
+          name: "Lighting",
+          state: () => onOff(this.scenery.lit),
+          toggle: () => this.toggleLights(),
+        },
+        STORY_LANGUAGE,
+      ],
+      leave: SOLO_APP
+        ? {
+            name: "Save and leave",
+            state: () => (this.keeper?.failed ? "The device did not take the save" : ""),
+            // The start screen offers to go on.
+            toggle: () => {
+              if (this.keeper?.save(this.world)) window.location.reload();
+            },
+          }
+        : {
+            name: "Change class, healers or floor",
+            state: () => "",
+            // The address has the choice of now: the page asks again.
+            toggle: () => window.location.reload(),
+          },
+      mayLeave: () => !SOLO_APP || !this.over(),
+      standing: () => this.standing(),
+      map: () => this.mapSight,
+    });
+  }
+
+  /** For the pause: how the healers are, and what the hero has learned. */
+  private standing(): Standing | undefined {
+    const own = this.localHero;
+    if (!own) return undefined;
+    return {
+      heroClass: own.heroClass,
+      healers: this.heroViews()
+        .filter(({ slot }) => slot !== own.slot)
+        .map((hero) => ({ ...faceOf(hero, undefined), most: hero.most })),
+      learned: boonList(own.boons, "learned"),
+    };
+  }
+
+  private helpPanel(): HelpView | PauseView {
+    // Asked in here, so that the app has nothing of the help.
+    if (SOLO_APP || TOUCH) return this.pausePanel();
     const surface = (): boolean => this.room().level === 0 && this.ownClass() !== undefined;
     return new HelpView(
       [
@@ -843,14 +920,6 @@ class GameScene extends Phaser.Scene {
           name: "Auto-attack",
           state: () => onOff(this.mouse.auto),
           toggle: () => this.toggleAuto(),
-          // It is about clicks on fiends.
-          shown: () => !TOUCH,
-        },
-        {
-          name: "Left-handed",
-          state: () => onOff(!!this.hands?.leftHanded),
-          toggle: () => this.hands?.switchHands(),
-          shown: () => TOUCH,
         },
         {
           key: "marks",
@@ -865,33 +934,12 @@ class GameScene extends Phaser.Scene {
           toggle: () => this.audio.toggleMute(),
         },
         {
-          name: "Change class, healers or floor",
-          state: () => "",
-          // The address has the choice of now: the page asks again.
-          toggle: () => window.location.reload(),
-          shown: () => TOUCH && !SOLO_APP,
+          key: "voice",
+          name: "Microphone",
+          state: () => (this.voice ? this.voice.microphone : "off"),
+          toggle: () => this.voice?.toggle(),
+          shown: () => !!this.voice?.available,
         },
-        ...(SOLO_APP
-          ? [
-              {
-                name: "Save and leave",
-                state: () => (this.keeper?.failed ? "the device did not take the save" : ""),
-                // The start screen offers to go on.
-                toggle: () => {
-                  if (this.keeper?.save(this.world)) window.location.reload();
-                },
-                shown: () => !this.over(),
-              },
-            ]
-          : [
-              {
-                key: "voice",
-                name: "Microphone",
-                state: () => (this.voice ? this.voice.microphone : "off"),
-                toggle: () => this.voice?.toggle(),
-                shown: () => !!this.voice?.available,
-              } as const,
-            ]),
         {
           key: "lights",
           name: "Lighting",
@@ -902,7 +950,6 @@ class GameScene extends Phaser.Scene {
           name: "Play area",
           state: () => page.name,
           toggle: () => page.next(),
-          shown: () => !TOUCH,
         },
         {
           name: "Sharp picture",
@@ -918,7 +965,7 @@ class GameScene extends Phaser.Scene {
           name: "About the classes",
           state: () => (this.guide.visible ? "shown" : "hidden"),
           toggle: () => this.guide.toggle(),
-          shown: () => surface() && !TOUCH,
+          shown: () => surface(),
         },
         {
           name: "Practice again",
@@ -928,7 +975,7 @@ class GameScene extends Phaser.Scene {
             // The card is behind the help.
             if (this.onboarding.practising) this.help.toggle(false);
           },
-          shown: () => !watching && !this.stress && !TOUCH,
+          shown: () => !watching && !this.stress,
         },
       ],
       !this.online,
@@ -1219,6 +1266,7 @@ class GameScene extends Phaser.Scene {
     this.world.intros = old.intros;
     this.world.puzzle = old.puzzle;
     this.world.quests = old.quests;
+    this.world.patient = old.patient;
     for (const hero of old.heroes) {
       if (!hero) continue;
       addHero(this.world, hero.slot, hero.heroClass);
@@ -1283,7 +1331,8 @@ class GameScene extends Phaser.Scene {
       if (!hero || campTicks === 0) return undefined;
       const story = campLine(this.room().level ?? 0);
       const gift = giftLine(this.world.giftGold);
-      return { ...hero, story, gift, seconds: Math.ceil(campTicks / TICK_RATE) };
+      const seconds = this.world.patient ? undefined : Math.ceil(campTicks / TICK_RATE);
+      return { ...hero, story, gift, seconds };
     }
     const net = this.net;
     if (!net?.self || net.status !== "playing" || !net.floor?.camp) return undefined;
@@ -1563,6 +1612,7 @@ class GameScene extends Phaser.Scene {
       things: targets.filter((t) => t.id < 0),
       seen: (at) => lineOfSight(room, hero, at),
       turned: confused,
+      ...(this.localHero ? { looks: { x: this.localHero.aimX, y: this.localHero.aimY } } : {}),
     });
     const walks = hand.stickX !== 0 || hand.stickY !== 0;
     const { stickX, stickY } = walks ? hand : keys;
@@ -2278,26 +2328,35 @@ class GameScene extends Phaser.Scene {
     const shrines = this.shrineSight(views, ownSlot, time);
     this.shrineView.draw(shrines, middle, time);
     this.signalButtons.reflect((signal) => this.net?.calls.has(ownSlot!, signal) ?? false);
-    this.minimap.draw(
-      this.room(),
+    const map: MapSight = (this.mapSight = {
+      room: this.room(),
       explored,
-      everybody,
+      heroes: everybody,
       ownSlot,
-      [
+      places: [
         ...plateMarks(this.room(), hall),
         ...(sight && (this.online ? this.net?.questsHinted : questsHinted(this.world))
           ? questMarks(sight)
           : []),
         ...this.shrineMarks(shrines, explored),
       ],
+      wayDown: this.online ? (this.net?.stairsHinted ?? false) : stairsHinted(this.world),
+      secret: secrets?.hint ? this.room().secret?.chamber : undefined,
+    });
+    this.minimap.draw(
+      map.room,
+      explored,
+      everybody,
+      ownSlot,
+      map.places,
       calls.flatMap((call) => {
         const from = everybody.find((view) => view.slot === call.slot);
         return from
           ? [{ x: from.x, y: from.y, color: colorOf(call.slot), help: call.signal === "help" }]
           : [];
       }),
-      this.online ? (this.net?.stairsHinted ?? false) : stairsHinted(this.world),
-      secrets?.hint ? this.room().secret?.chamber : undefined,
+      map.wayDown,
+      map.secret,
     );
     this.signals.draw(
       calls,

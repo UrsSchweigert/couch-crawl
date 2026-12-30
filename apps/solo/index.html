@@ -40,18 +40,8 @@
       </div>
     </section>
     <section id="purse" aria-label="Your gold and gear" hidden></section>
-    <section id="help" aria-label="Help" tabindex="-1" hidden>
-      <button type="button" class="close" data-keys="Close ({help})">Close</button>
-      <h1>Controls</h1>
-      <dl></dl>
-      <h2>Options</h2>
-      <div class="options"></div>
-      <details id="keys">
-        <summary>Change the keys</summary>
-        <div class="list"><p class="note" role="status"></p></div>
-        <button type="button" class="defaults">Bring the default keys back</button>
-      </details>
-    </section>
+    <!-- The pause, which pauseView.ts fills. -->
+    <section id="help" aria-label="Pause" tabindex="-1" hidden></section>
     <div id="top">
       <section id="boss" aria-live="polite" hidden>
         <b></b>
@@ -136,24 +126,25 @@
       <p class="detail"></p>
       <button type="button" hidden>Try again</button>
     </section>
-    <section id="saved-run" aria-label="Your saved run" hidden>
-      <h1>Wickwardens</h1>
-      <b></b>
-      <p aria-live="polite"></p>
+    <!-- The first screen, and what opens from it: titleView.ts fills both. -->
+    <section id="title" aria-label="Start" hidden>
       <div>
-        <button type="button"></button>
-        <button type="button"></button>
+        <img class="logo" src="./logo/wordmark.svg" alt="Wickwardens" />
+        <p aria-live="polite"></p>
+        <nav></nav>
       </div>
     </section>
+    <section id="leaf" hidden>
+      <button type="button" class="leads-back">Back</button>
+      <h1></h1>
+      <div class="body"></div>
+    </section>
     <form id="phone-start" hidden>
-      <h1>Wickwardens</h1>
+      <button type="button" class="leads-back">Back</button>
+      <h1>Who goes down?</h1>
       <fieldset>
         <legend>Your class</legend>
         <div class="class"></div>
-      </fieldset>
-      <fieldset>
-        <legend>Starting floor</legend>
-        <div class="floor"></div>
       </fieldset>
       <fieldset>
         <legend>Healer bots</legend>

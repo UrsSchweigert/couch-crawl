@@ -11,13 +11,26 @@
   --home: env(safe-area-inset-bottom, 0px);
   --side: max(var(--notch) + 4px, 10px);
   --low-edge: max(var(--home) + 4px, 10px);
-  /* How large the controls are, and the middle of the attack from the edges it is near. */
-  --c: 1;
-  --ax: calc(var(--side) + 52px);
-  --ay: calc(max(var(--home), 10px) + 60px);
+  /* How large the controls are: the device, and what the player wants (touchSettings.ts). */
+  --device: 1;
+  --wish: 1;
+  --c: calc(var(--device) * var(--wish));
+  /* How much further in and higher up the player wants them. */
+  --in: 0px;
+  --up: 0px;
+  /* The middle of the attack from the edges it is near. */
+  --ax: calc(var(--side) + 52px * var(--wish) + var(--in));
+  --ay: calc(max(var(--home), 10px) + 60px * var(--wish) + var(--raise));
   /* The middle of the resting stick, likewise. */
-  --stick-x: calc(var(--side) + 92px);
-  --stick-y: calc(max(var(--home), 10px) + 83px);
+  --stick-x: calc(var(--side) + 92px + var(--in));
+  --stick-y: calc(max(var(--home), 10px) + 83px * var(--wish) + var(--raise));
+  /* Higher only as far as the uppermost button stays below what is there: the map or the faces. */
+  --above: calc(var(--map) / 2 + 22px);
+  --raise: clamp(
+    0px,
+    100vh - max(var(--home), 10px) - 60px * var(--wish) - 195px * var(--c) - var(--above),
+    var(--up)
+  );
   /* The map, which is drawn in the game (minimap.ts), and what is right of it (touch.ts reads it). */
   --map: calc(180px * var(--k, 0.7));
   --map-from: calc(var(--side) + 36px * var(--c) + 10px);
@@ -25,11 +38,38 @@
 /* A tablet (pixelScale.ts has the same border): hands hold its sides, so all is larger and higher. */
 @media (min-width: 600px) and (min-height: 600px) {
   :root {
-    --c: 1.2;
-    --ax: calc(var(--side) + 96px);
-    --ay: calc(max(var(--home), 10px) + 185px);
-    --stick-x: calc(var(--side) + 124px);
-    --stick-y: calc(max(var(--home), 10px) + 215px);
+    --device: 1.2;
+    --ax: calc(var(--side) + 96px * var(--wish) + var(--in));
+    --ay: calc(max(var(--home), 10px) + 185px + var(--raise));
+    --stick-x: calc(var(--side) + 124px + var(--in));
+    --stick-y: calc(max(var(--home), 10px) + 215px + var(--raise));
+    --raise: var(--up);
+  }
+}
+:root[data-size="large"] {
+  --wish: 1.15;
+}
+:root[data-size="small"] {
+  --wish: 0.92;
+}
+:root:has(.left-handed) {
+  --above: calc(71px * var(--c) + 16px);
+}
+/* Under the healers' faces there is no room for more. */
+@media (max-height: 420px) {
+  :root[data-size="large"]:has(.left-handed) {
+    --wish: 1.07;
+  }
+}
+:root[data-place="further-in"] {
+  --in: calc(26px * var(--device));
+}
+:root[data-place="higher-up"] {
+  --up: 40px;
+}
+@media (min-width: 600px) and (min-height: 600px) {
+  :root[data-place="higher-up"] {
+    --up: 110px;
   }
 }
 
@@ -52,7 +92,7 @@ button {
 canvas {
   touch-action: none;
 }
-:is(#help, #camp, #summary, #phone-start, #unable) {
+:is(#summary, #phone-start, #unable) {
   touch-action: pan-y;
   overscroll-behavior: contain;
   max-width: calc(100vw - 2 * var(--side));
@@ -168,15 +208,31 @@ body[data-around="none"] #bar > div {
 /* Upper right: the pause, beside the map. It is seen at 36 points and takes a finger on 44. */
 #help-hint {
   position: fixed;
-  right: calc(var(--side) - 4px * var(--c));
-  top: calc(12px - 4px * var(--c));
-  width: calc(44px * var(--c));
-  height: calc(44px * var(--c));
+  right: calc(var(--side) - 4px * var(--device));
+  top: calc(12px - 4px * var(--device));
+  width: max(44px, 44px * var(--c));
+  height: max(44px, 44px * var(--c));
   padding: 0;
   font-size: 0;
   background: url("./pause.svg") center / calc(38px * var(--c)) no-repeat;
   border: 0;
   box-shadow: none;
+}
+
+/* Over the map, which the game draws: a tap shows it in large. */
+#map-open {
+  position: fixed;
+  right: var(--map-from);
+  top: 6px;
+  width: var(--map);
+  height: max(44px, var(--map) / 2 + 8px);
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.no-thumbs #map-open {
+  display: none;
 }
 
 /*
@@ -365,7 +421,7 @@ body[data-around="none"] #bar > div {
   display: flex;
   align-items: center;
   gap: calc(7px * var(--c));
-  height: calc(46px * var(--c));
+  height: max(44px, 46px * var(--c));
   padding: 0 calc(18px * var(--c)) 0 calc(13px * var(--c));
   font-size: calc(17px * var(--c));
   white-space: nowrap;
@@ -564,91 +620,423 @@ body[data-around="none"] #deed button {
   min-height: 34px;
 }
 
-/* The pause: on the left where one is, the quests, gold and gear; on the right help and options. */
+/*
+ * The pause (pauseView.ts), over all of the game: the ways on the left, and on the right where one
+ * stands, the settings, how to play, or nothing but the map.
+ */
 body[data-around="none"] #purse {
   display: none;
 }
-body:has(#help:not([hidden])) {
-  --menu: clamp(170px, 27vw, 300px);
-  & :is(#bar, #faces, #hints, #top, #plight, #deed) {
-    visibility: hidden;
-  }
-  & #place {
-    left: calc(var(--side) + 4px);
-    width: var(--menu);
-    text-align: left;
-    visibility: visible;
-  }
-  & #place.faded > :not(.notice) {
-    opacity: 1;
-    visibility: visible;
-    transition: none;
-  }
-  & #quests button {
-    min-height: 34px;
-    text-align: left;
-    pointer-events: auto;
-  }
-  & #purse {
-    display: grid;
-    zoom: 1;
-    left: var(--side);
-    bottom: var(--low-edge);
-    gap: 0 8px;
-    padding: 3px 7px;
-    font-size: 13px;
-    line-height: 1.25;
-  }
+body:has(#help:not([hidden]))
+  :is(#bar, #faces, #hints, #top, #plight, #deed, #map-open, #camp, #place),
+body:has(#camp:not([hidden])) :is(#bar, #faces, #hints, #top, #plight, #deed, #map-open, #place) {
+  visibility: hidden;
 }
-/* The panels: everything in them large enough for a finger. */
 #help {
-  left: calc(var(--side) + var(--menu) + 14px);
-  transform: translateY(-50%);
-  width: calc(100vw - 2 * var(--side) - var(--menu) - 14px);
-  font-size: 14px;
+  inset: 0;
+  z-index: 5;
+  transform: none;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  padding: 12px var(--side) max(var(--home), 12px);
+  font-size: calc(15px * var(--device));
+  background: #0c0a0de8;
+  border: 0;
+  box-shadow: none;
 }
-/* First what one can do, then what there is to read. */
 #help:not([hidden]) {
+  display: grid;
+  grid-template-columns: clamp(180px, 25vw, 330px) minmax(0, 1fr);
+  gap: clamp(10px, 2vw, 24px);
+}
+/* On a tablet it does not go up to the edges. */
+@media (min-width: 600px) and (min-height: 600px) {
+  #help {
+    padding: 18vh max(var(--side), 6vw);
+  }
+  #help .where .map {
+    width: 46%;
+  }
+  #help[data-page="map"] {
+    padding: 6vh max(var(--side), 6vw);
+  }
+}
+#help nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+#help h1 {
+  margin: 0;
+  font-size: calc(26px * var(--device));
+  line-height: 1.1;
+}
+#help nav button {
+  margin: 0;
+  flex: 0 1 calc(56px * var(--device));
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: calc(17px * var(--device));
+  font-weight: 700;
+  text-align: left;
+}
+#help nav button[aria-pressed="true"] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+#help nav .close {
+  margin: 0;
+}
+#help .note {
+  margin: 0;
+  font-weight: 700;
+  color: var(--gold);
+}
+.main,
+#help nav .close {
+  color: #1b1208;
+  background: linear-gradient(#e6bb5c, #a87a2f);
+}
+#help .page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: #17110fe6;
+  border: 1px solid #7d6036;
+  box-shadow: 0 0 0 2px #0a080b;
+}
+#help .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px 0 16px;
+}
+#help[data-page="standing"] .head {
+  display: none;
+}
+:is(#help, #leaf) :is(h2, h3) {
+  margin: 0;
+  font: var(--title);
+  font-size: calc(22px * var(--device));
+  color: var(--gold);
+}
+:is(#help, #leaf) h3 {
+  margin: 10px 0 6px;
+  font-size: calc(19px * var(--device));
+}
+#help .leads-back {
+  min-width: 96px;
+  min-height: 44px;
+  font-weight: 700;
+}
+:is(#help, #leaf) .body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 10px 16px;
+}
+/* Settings: what it is on the left, what it stands at on the right. */
+.rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 8px;
+}
+.rows button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 14px;
+  font-size: calc(15px * var(--device));
+  line-height: 1.15;
+  text-align: left;
+}
+#help .rows {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+}
+.rows b {
+  color: var(--gold);
+  text-align: right;
+}
+/* How to play. */
+:is(#help, #leaf) dl {
+  display: grid;
+  grid-template-columns: minmax(120px, 30%) minmax(0, 1fr);
+  gap: 7px 14px;
+  margin: 0;
+  line-height: 1.25;
+}
+:is(#help, #leaf) dt {
+  font-weight: 700;
+  color: var(--bone);
+}
+:is(#help, #leaf) dd {
+  margin: 0;
+  color: #cfc4ad;
+}
+.abilities dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.abilities dt img {
+  width: 24px;
+  height: 24px;
+}
+/* Where one stands. */
+#help[data-page="standing"] .body {
   display: flex;
   flex-direction: column;
 }
-#help > * {
+#help .where {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+body[data-around="none"] #help #place {
+  position: static;
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  text-align: left;
+  visibility: visible;
+  font-size: calc(15px * var(--device));
+}
+#help #place b {
+  font-size: calc(24px * var(--device));
+  line-height: 1.1;
+}
+#help #place p {
+  margin: 3px 0;
+}
+#help #place.faded > :not(.notice) {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+#help #quests button {
+  min-height: 34px;
+  margin-inline: 0;
+  font-size: calc(15px * var(--device));
+  text-align: left;
+  pointer-events: auto;
+}
+#help .map {
   flex: none;
+  align-self: start;
+  width: 32%;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
 }
-#help > :is(h2, .options) {
-  order: -1;
+#help canvas {
+  display: block;
 }
-#help > .close {
-  order: -2;
-  align-self: flex-end;
-  margin-bottom: -40px;
+#help .has {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 0 26px;
+  margin: 8px 0;
+  padding: 7px 0;
+  border: solid #7d6036;
+  border-width: 1px 0;
 }
-#help .options {
-  margin-bottom: 14px;
+body[data-around="none"] #help #purse,
+#help .healers {
+  position: static;
+  zoom: 1;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 1px 12px;
+  padding: 0;
+  font-size: calc(15px * var(--device));
+  line-height: 1.35;
+  color: var(--dim);
+  background: none;
+  border: 0;
 }
-#help h2 {
-  font: var(--title);
-  font-size: 24px;
-  line-height: 40px;
+#help .has b {
+  text-align: right;
+  color: var(--bone);
 }
-#help :is(.close, .options button) {
-  min-height: 40px;
+#help .has .low {
+  color: #ff9a6a;
 }
-#help .close {
-  position: sticky;
-  top: 0;
+#help .learned {
+  margin: 2px 0 0;
 }
-#help h1 {
-  font-size: 24px;
-}
-#camp {
-  width: calc(100vw - 2 * var(--side));
-}
-#camp.low {
-  font-size: 14px;
-}
-#camp :is(.ware, .done, .wares > div > div button, .whom button) {
+#help button.abilities {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-height: 44px;
+  margin-top: auto;
+  padding: 0 10px;
+  color: var(--dim);
+  font-size: calc(15px * var(--device));
+}
+#help button.abilities div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 7px;
+}
+#help button.abilities b {
+  margin-right: 8px;
+  color: var(--bone);
+}
+#help button.abilities img {
+  width: 22px;
+  height: 22px;
+}
+/* Nothing but the map. */
+#help[data-page="map"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+#help[data-page="map"] nav {
+  display: none;
+}
+#help[data-page="map"] .body {
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+  padding: 0;
+}
+
+/*
+ * The camp, over all of the game: first three large cards, then the merchant, whose wares are rows.
+ */
+#camp {
+  inset: 0;
+  transform: none;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  padding: 10px calc(var(--side) + 4px) var(--low-edge);
+  font-size: calc(15px * var(--device));
+  line-height: 1.25;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  background: #120e13f2;
+  border: 0;
+}
+#camp:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+/* The game can still be left from there. */
+body:has(#camp:not([hidden])):has(#help[hidden]) #right {
+  z-index: 1;
+}
+body:has(#camp:not([hidden])):has(#help[hidden]) #help-hint {
+  visibility: visible;
+}
+#camp h1 {
+  margin: 0 0 2px;
+  font-size: calc(25px * var(--device));
+}
+#camp .story {
+  margin: 0;
+}
+#camp .cards {
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 0;
+}
+#camp .cards button {
+  align-self: stretch;
+  justify-content: center;
+  max-height: 240px;
+  margin: auto 0;
+  min-height: 130px;
+  padding: 12px 18px;
+  font-size: calc(17px * var(--device));
+}
+#camp .cards button b {
+  font-size: calc(24px * var(--device));
+}
+#camp .cards button[aria-pressed="true"] {
+  background: linear-gradient(#5b4522, #3a2a18);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+#camp:not(.chosen) :is(.barrow, .done),
+#camp.chosen :is(h1, .cards, .story),
+#camp.asking .greeting {
+  display: none;
+}
+#camp.chosen .barrow:not([hidden]) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+}
+/* As high as the pause beside it. */
+#camp h2 {
+  min-height: 46px;
+  font: var(--title);
+  font-size: calc(24px * var(--device));
+  color: var(--gold);
+}
+#camp .greeting {
+  margin: 2px 0;
+}
+#camp .wares:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 8px 12px;
+  margin: auto 0;
+}
+#camp .ware {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1px 12px;
+  min-height: 58px;
+  padding: 6px 12px;
+  text-align: left;
+}
+#camp .wares .ware b {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: calc(18px * var(--device));
+}
+#camp .ware :is(b, span, em) {
+  grid-column: 1;
+}
+#camp .ware em {
+  margin: 0;
+}
+#camp .ware em:empty {
+  display: none;
+}
+#camp .ware strong {
+  grid-area: 1 / 2 / span 3;
+}
+#camp .ware strong:not(:empty) {
+  padding: 8px 16px;
+}
+#camp :is(.done, .wares > div > div button, .whom button) {
+  min-height: 44px;
+}
+#camp .done {
+  min-width: 170px;
+  min-height: 50px;
+  font-size: calc(19px * var(--device));
 }
 /* Alone one buys at once: the small buttons of a vote never come, so no room is kept for them. */
 #camp .wares > div > div {
@@ -684,8 +1072,11 @@ body:has(#help:not([hidden])) {
   left: var(--side);
 }
 #intro button {
-  min-height: 44px;
+  min-width: 120px;
+  min-height: 48px;
   padding: 6px 20px;
+  font-size: 18px;
+  font-weight: 700;
 }
 
 /* Before the game: class, healers and floor, all on one screen. */
@@ -772,6 +1163,38 @@ body:has(#help:not([hidden])) {
   font-weight: 700;
   color: #1b1208;
   background: linear-gradient(#e6bb5c, #a87a2f);
+}
+
+/* Larger text: whatever is read, not the numbers in the game itself. */
+[data-text="larger"]
+  :is(
+    #place > *,
+    #summary > *,
+    #plight > :is(b, div),
+    #deed > *,
+    #story > *,
+    #boss > :is(b, p),
+    #top > p,
+    #camp > *,
+    #help nav > *,
+    #help .body > *,
+    #leaf .body > *
+  ) {
+  zoom: 1.15;
+}
+/* The map is no text, and what has a height of its own keeps to it. */
+[data-text="larger"] :is(#camp > .barrow, #help[data-page="map"] .body > *) {
+  zoom: 1;
+}
+[data-text="larger"] #camp .barrow > * {
+  zoom: 1.1;
+}
+
+/* What a game controller has chosen (gamepad.ts). */
+.with-pad :focus:not(#help),
+.with-pad label:has(:focus) {
+  outline: 3px solid var(--bone);
+  outline-offset: 2px;
 }
 
 /* Held upright. */

@@ -1,0 +1,71 @@
+/** "How to play" on a phone: in the pause (pauseView.ts), and before a game in the app (titleView.ts). */
+import type { HeroClassValue } from "@couch-crawl/protocol";
+import { classGuide } from "./classGuide";
+import { iconImage } from "./effectsIcons";
+import { LOOKS } from "./hudState";
+
+const TOUCHES: readonly (readonly [string, string])[] = [
+  ["Your thumb anywhere on the side of the stick", "walk: the stick stands where the thumb lands"],
+  [
+    "The large button",
+    "attack; hold it to go on. It takes the nearest fiend where the stick points",
+  ],
+  ["A window, tapped", "a skill that aims by itself"],
+  ["A window, held", "slide to aim and let go; back onto the window, and nothing happens"],
+  ["The boot and the flask", "dodge the way the stick points, and drink the potion"],
+  [
+    "The button with words",
+    "stairs, shrines and doors, when you stand at one; a tap on them works too",
+  ],
+  [
+    "Mend (Cleric)",
+    "tap: whoever is hurt most; hold: slide to a healer's face. Or tap their face at the upper left",
+  ],
+  ["The map", "tap it to see it in large; the game waits meanwhile"],
+  ["Stand beside a fallen friend", "help them up; your healers do it for you"],
+  ["Stand beside a friend with burrs or no light", "take it off them"],
+  ["A golden bell over somebody", "get under it with them, all together"],
+  [
+    "A game controller",
+    "left stick or cross: walk. A: attack. B: dodge. X, Y, R1: skills. L1: potion. R2: stairs and doors. Menu: pause",
+  ],
+];
+
+export const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
+
+/** What the class can do, in words for people who do not play games. */
+function abilities(heroClass: HeroClassValue): HTMLElement {
+  const list = document.createElement("dl");
+  list.className = "abilities";
+  for (const { icon, name, text } of classGuide(heroClass)) {
+    const [term, what] = [document.createElement("dt"), document.createElement("dd")];
+    if (icon) term.append(iconImage(icon));
+    term.append(capital(name));
+    what.textContent = text;
+    list.append(term, what);
+  }
+  return list;
+}
+
+/** `heroClass`: whoever plays now, whose abilities come first. */
+export function howToPlay(heroClass?: HeroClassValue): HTMLElement[] {
+  const heading = (text: string): HTMLElement => {
+    const made = document.createElement("h3");
+    made.textContent = text;
+    return made;
+  };
+  const touches = document.createElement("dl");
+  for (const [what, does] of TOUCHES) {
+    const [term, text] = [document.createElement("dt"), document.createElement("dd")];
+    term.textContent = what;
+    text.textContent = does;
+    touches.append(term, text);
+  }
+  if (heroClass === undefined) return [touches];
+  return [
+    heading(`What a ${LOOKS[heroClass].name} can do`),
+    abilities(heroClass),
+    heading("Your fingers"),
+    touches,
+  ];
+}

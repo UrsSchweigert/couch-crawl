@@ -75,5 +75,12 @@ export default defineConfig({
     // Not everything in there: files.ts.
     copyPublicDir: false,
     chunkSizeWarningLimit: 2500,
+    rollupOptions: {
+      output: {
+        // A licence comes without an ending, and would get a name that ends with a dot.
+        assetFileNames: ({ names }) =>
+          `assets/[name]-[hash]${names[0]?.includes(".") ? "[extname]" : ".txt"}`,
+      },
+    },
   },
 });

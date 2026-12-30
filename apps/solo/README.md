@@ -6,7 +6,9 @@ There is no game in here. The program and the art are those of `apps/game`, so a
 
 - `swaps.ts`: modules of a session, for which `src/instead` has empty ones
 - `files.ts`: the few shared files that the app does without
-- `index.html`: the parts of the game's page that are not of a session
+- `index.html`: the parts of the game's page that are not of a session, and the screens before a game
+- `src/solo.css`: how those look, and what of the paintings is seen
+- `licences`: notices that come in no file of their own
 - `ios`: the project for Xcode; `art` and `tools/pictures.mjs`: its icon and launch screen
 
 ## Commands
@@ -42,5 +44,5 @@ The menus are described from Apple's documentation, as for the team lead's app, 
 
 - That the project compiles: Swift and Xcode do not run on Linux.
 - That the page's policy (`connect-src 'self'`) lets the app read its own files at `capacitor://localhost`, and that the compressed pictures are taken there.
-- Frame rate, heat, memory, sound, and whether everything can be reached with the thumbs.
+- Frame rate, heat, memory, sound, vibration, a game controller, and whether everything can be reached with the thumbs.
 - The status bar and the line at the lower edge being away, the screen staying on, and turning between the two landscape sides.

@@ -18,6 +18,7 @@ export const SOUND_NAMES = [
   "coin",
   "item",
   "click",
+  "press",
   "exit",
   "cleared",
   "over",
@@ -140,6 +141,14 @@ const RECIPES: Record<SoundName, { level: number; layers: Layer[] }> = {
   click: {
     level: -24,
     layers: [{ wave: "triangle", from: 1100, to: 700, seconds: 0.04, level: 1, decay: 4 }],
+  },
+  // Under a thumb, again and again: short, low and quiet, a wooden latch.
+  press: {
+    level: -26,
+    layers: [
+      { wave: "sine", from: 420, to: 240, seconds: 0.05, level: 1, decay: 6 },
+      { wave: "noise", from: 2400, to: 900, seconds: 0.02, level: 0.35, decay: 6 },
+    ],
   },
   exit: { level: -18, layers: notes([440, 660], 0.14, 0.45, "sine") },
   cleared: { level: -16, layers: notes([523, 659, 784, 1047], 0.13, 0.5) },

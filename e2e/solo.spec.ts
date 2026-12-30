@@ -5,6 +5,7 @@ import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { FRESH_MS } from "../apps/game/src/freshPanels";
+import { PAD } from "../apps/game/src/gamepad";
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
   EnemyType,
@@ -16,6 +17,7 @@ import {
   createWorld,
   generateFloor,
   packWorld,
+  pickBoon,
   startCamp,
   step,
   type PackedWorld,
@@ -64,66 +66,78 @@ async function open(page: Page): Promise<{ lacking: string[]; errors: string[] }
   return { lacking, errors };
 }
 
-/** The first moment of a panel takes no tap (freshPanels.ts). */
-async function begin(page: Page, name: string, floor: number): Promise<void> {
+/** Chooses and starts, from the title or, once a new run is asked for there, from its own screen. */
+async function begin(page: Page, name: string): Promise<void> {
   const start = page.locator("#phone-start");
+  if (await start.isHidden()) await tapIn(page, "#title", "New run");
   await expect(start).toBeVisible();
   await expect(start).not.toHaveAttribute("data-fresh");
-  for (const [part, words] of [
-    [".class", name],
-    [".floor", String(floor)],
-  ] as const) {
-    const label = start.locator(`${part} label`).filter({ hasText: new RegExp(`^${words}`) });
-    // "1" is the beginning of "10" as well.
-    await label.first().tap();
-    await expect(label.first().locator("input")).toBeChecked();
-  }
+  const label = start.locator(".class label").filter({ hasText: new RegExp(`^${name}`) });
+  await label.tap();
+  await expect(label.locator("input")).toBeChecked();
   await page.getByRole("button", { name: "Start" }).tap();
 }
 
-/** Each class once, on a floor of each place. */
-for (const [name, floor, place] of [
-  ["Warrior", 1, "The Crypt"],
-  ["Cleric", 4, "The Mossworks"],
-  ["Ranger", 9, "The Icehouse"],
-  ["Warrior", 10, "The Last Hall"],
+/** The dodge cools down, so the game runs and hears the finger. */
+async function hearsTheFinger(page: Page): Promise<void> {
+  const dodge = page.locator("#bar .slots button").last();
+  const before = await dodge.innerHTML();
+  await dodge.tap();
+  await expect.poll(() => dodge.innerHTML()).not.toBe(before);
+}
+
+/** Each class once, on a floor of each place. A new run begins at the top, the others are saved ones. */
+for (const [name, heroClass, floor, place] of [
+  ["Warrior", HeroClass.Warrior, 1, "The Crypt"],
+  ["Cleric", HeroClass.Cleric, 4, "The Mossworks"],
+  ["Ranger", HeroClass.Ranger, 9, "The Icehouse"],
+  ["Warrior", HeroClass.Warrior, 10, "The Last Hall"],
 ] as const) {
   test(`a ${name} plays on floor ${floor} without a network`, async ({ page }) => {
-    const { lacking, errors } = await open(page);
-    await begin(page, name, floor);
+    let wrong;
+    if (floor === 1) {
+      wrong = await open(page);
+      await begin(page, name);
+    } else {
+      const world = createWorld(11, generateFloor(11, floor));
+      addHero(world, 0, heroClass);
+      catchUp(world, world.heroes[0]!);
+      wrong = await openWith(page, JSON.stringify({ floor: 1, world: packWorld(world) }));
+      await goOn(page);
+      await tapIn(page, "#help", "Go on");
+    }
     await expect(page.locator("#bar .health")).toBeVisible();
     await expect(page.locator("#loading")).toBeHidden();
     await expect(page.locator("#place b")).toContainText(place);
     await expect(page.locator("#bar .slots button")).toHaveCount(5);
-
-    // The dodge cools down, so the game runs and hears the finger.
-    const dodge = page.locator("#bar .slots button").last();
-    const before = await dodge.innerHTML();
-    await dodge.tap();
-    await expect.poll(() => dodge.innerHTML()).not.toBe(before);
+    await hearsTheFinger(page);
 
     // Compressed art, as on a phone: the pages told so, and none was taken back.
     expect(page.url()).not.toContain("original");
     await expect(page.locator("#party, #chat, #mic, #left")).toHaveCount(0);
     await page.waitForTimeout(3000);
     await page.screenshot({ path: test.info().outputPath("floor.png") });
-    expect(lacking).toEqual([]);
-    expect(errors).toEqual([]);
+    expect(wrong.lacking).toEqual([]);
+    expect(wrong.errors).toEqual([]);
   });
 }
 
-test("the help says nothing of keys and sessions, and leads back to the start", async ({
+test("the pause says nothing of keys and sessions, and leads back to the start", async ({
   page,
 }) => {
   const { lacking, errors } = await open(page);
-  await begin(page, "Warrior", 1);
+  await begin(page, "Warrior");
   await expect(page.locator("#loading")).toBeHidden();
   await page.locator("#help-hint").tap();
-  await expect(page.locator("#help")).toBeVisible();
-  await expect(page.locator("#help")).not.toHaveAttribute("data-fresh");
-  expect(await page.locator("#help").innerText()).not.toMatch(/microphone|session|\bkey|click/i);
-  await page.getByRole("button", { name: "Save and leave" }).tap();
-  await expect(page.locator("#saved-run")).toBeVisible();
+  for (const tab of ["Controls", "Sound and picture", "How to play"]) {
+    await tapIn(page, "#help", tab);
+    await expect(page.locator("#help h2")).toHaveText(tab);
+    expect(await page.locator("#help").innerText()).not.toMatch(/microphone|session|\bkey|click/i);
+  }
+  await tapIn(page, "#help", "Back");
+  await expect(page.locator("#help .where")).toContainText("The Crypt, floor 1");
+  await tapIn(page, "#help", "Save and leave");
+  await expect(page.locator("#title")).toBeVisible();
   expect(lacking).toEqual([]);
   expect(errors).toEqual([]);
 });
@@ -150,7 +164,7 @@ async function openWith(
 }
 
 /** Taps a button of a panel once the panel takes a press. */
-async function tapIn(page: Page, panel: string, name: string): Promise<void> {
+async function tapIn(page: Page, panel: string, name: string | RegExp): Promise<void> {
   await expect(page.locator(panel)).toBeVisible();
   await expect(page.locator(panel)).not.toHaveAttribute("data-fresh");
   await page.locator(panel).getByRole("button", { name, exact: true }).tap();
@@ -158,7 +172,7 @@ async function tapIn(page: Page, panel: string, name: string): Promise<void> {
 
 /** Continue, up to where the run waits behind the pause. */
 async function goOn(page: Page): Promise<void> {
-  await tapIn(page, "#saved-run", "Continue");
+  await tapIn(page, "#title", /^Continue/);
   await expect(page.locator("#loading")).toBeHidden();
   await expect(page.locator("#help")).toBeVisible();
 }
@@ -168,8 +182,8 @@ function surrounded(level: number, heroClass: HeroClassValue): World {
   const world = createWorld(11, generateFloor(11, level));
   addHero(world, 0, heroClass);
   catchUp(world, world.heroes[0]!);
-  // A real run: without fiends of the floor nobody would lose it.
-  world.spawnPacks = true;
+  // A real run: without fiends of the floor nobody would lose it. And one of the app.
+  Object.assign(world, { spawnPacks: true, patient: true });
   const { x, y } = world.room.spawn;
   for (const dx of [-60, 60]) addEnemy(world, EnemyType.Bramblet, x + dx, y + 40, 1000);
   return world;
@@ -181,7 +195,7 @@ test("closing the app in the middle of a fight loses nothing", async ({ page, co
   // Begun on floor 2: that is where "Play again" begins, however often it goes on.
   const before: Saved = { floor: 2, world: packWorld(world) };
   const { lacking, errors } = await openWith(page, JSON.stringify(before));
-  await expect(page.locator("#saved-run")).toContainText("The Mossworks, floor 4");
+  await expect(page.locator("#title")).toContainText("The Mossworks, floor 4");
   // So that what is there afterwards has been written by the run that goes on.
   await page.evaluate((key) => localStorage.removeItem(key), STORE);
   await goOn(page);
@@ -190,11 +204,8 @@ test("closing the app in the middle of a fight loses nothing", async ({ page, co
   expect((await saved(page))!.floor).toBe(2);
 
   // On with the fight, until the game has heard the finger.
-  await tapIn(page, "#help", "Close");
-  const dodge = page.locator("#bar .slots button").last();
-  const rested = await dodge.innerHTML();
-  await dodge.tap();
-  await expect.poll(() => dodge.innerHTML()).not.toBe(rested);
+  await tapIn(page, "#help", "Go on");
+  await hearsTheFinger(page);
   // Nobody is greeted as if they had only just come.
   await expect(page.locator("#story")).toBeHidden();
   // The page goes away, as when the app is closed: nobody has paused or saved.
@@ -218,7 +229,7 @@ test("closing the app in the middle of a fight loses nothing", async ({ page, co
 
 test("the game waits behind the pause when the app goes to the background", async ({ page }) => {
   await open(page);
-  await begin(page, "Warrior", 1);
+  await begin(page, "Warrior");
   await expect(page.locator("#loading")).toBeHidden();
   await expect(page.locator("#help")).toBeHidden();
   // By itself at the start of a floor.
@@ -238,36 +249,39 @@ test("the game waits behind the pause when the app goes to the background", asyn
 
 test("a new run asks before it replaces the saved one", async ({ page }) => {
   const { errors } = await open(page);
-  await begin(page, "Ranger", 1);
+  await begin(page, "Ranger");
   await expect(page.locator("#loading")).toBeHidden();
   await page.locator("#help-hint").tap();
   await tapIn(page, "#help", "Save and leave");
 
-  const waits = page.locator("#saved-run");
+  const waits = page.locator("#title");
   await expect(waits).toContainText("The Crypt, floor 1");
-  await expect(waits).toContainText("Your Ranger goes on where you stopped.");
-  await tapIn(page, "#saved-run", "New run");
+  await expect(waits).toContainText("Ranger");
+  await tapIn(page, "#title", "New run");
   await expect(waits).toContainText("gone for good");
-  await tapIn(page, "#saved-run", "Keep it");
-  await expect(waits.getByRole("button", { name: "Continue" })).toBeVisible();
-  await tapIn(page, "#saved-run", "New run");
-  await tapIn(page, "#saved-run", "Replace it");
+  await tapIn(page, "#title", "Keep it");
+  await expect(waits.getByRole("button", { name: /^Continue/ })).toBeVisible();
+  await tapIn(page, "#title", "New run");
+  await tapIn(page, "#title", "Replace it");
   await expect(page.locator("#phone-start")).toBeVisible();
   // Until the new one has begun the old one is there.
-  expect((await saved(page))!.floor).toBe(1);
-  await begin(page, "Cleric", 4);
+  const classOf = async (): Promise<unknown> =>
+    ((await saved(page))!.world.body.world.heroes as { heroClass: number }[])[0]!.heroClass;
+  expect(await classOf()).toBe(HeroClass.Ranger);
+  await begin(page, "Cleric");
   await expect(page.locator("#loading")).toBeHidden();
-  await expect.poll(async () => (await saved(page))!.world.body.floor.level).toBe(4);
+  await expect.poll(classOf).toBe(HeroClass.Cleric);
+  expect((await saved(page))!.floor).toBe(1);
   expect(errors).toEqual([]);
 });
 
 test("a save that cannot be read is said so, and a new run can begin", async ({ page }) => {
   const { errors } = await openWith(page, '{"floor":1,"world":{"format":1');
-  const waits = page.locator("#saved-run");
+  const waits = page.locator("#title");
   await expect(waits).toContainText("cannot go on");
-  await expect(waits.getByRole("button")).toHaveCount(1);
-  await tapIn(page, "#saved-run", "New run");
-  await begin(page, "Warrior", 1);
+  await expect(waits.getByRole("button", { name: /Continue/ })).toHaveCount(0);
+  await tapIn(page, "#title", "New run");
+  await begin(page, "Warrior");
   await expect(page.locator("#loading")).toBeHidden();
   await expect.poll(async () => (await saved(page).catch(() => null))?.floor).toBe(1);
   expect(errors).toEqual([]);
@@ -286,18 +300,27 @@ test("death ends the run and its save", async ({ page }) => {
   const { errors } = await openWith(page, JSON.stringify({ floor: 4, world: moments[0] }));
   await goOn(page);
   await expect.poll(() => saved(page)).not.toBeNull();
-  await tapIn(page, "#help", "Close");
+  await tapIn(page, "#help", "Go on");
   await expect(page.locator("#summary")).toBeVisible();
   expect(await saved(page)).toBeNull();
   await page.reload();
-  await expect(page.locator("#phone-start")).toBeVisible();
-  await expect(page.locator("#saved-run")).toBeHidden();
+  await expect(page.locator("#title").getByRole("button", { name: "New run" })).toBeVisible();
+  await expect(page.locator("#title").getByRole("button", { name: /Continue/ })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
 /** The app is left, for a call or another one, which saves too. */
 const leave = (page: Page): Promise<unknown> =>
   page.evaluate(() => window.dispatchEvent(new Event("blur")));
+
+/** The tick that the run has got to, however slowly this machine gets there. */
+async function tick(page: Page): Promise<number> {
+  await leave(page);
+  const at = tickOf(await saved(page));
+  // As by a key: no finger, so it need not wait.
+  await page.locator("#help .close").evaluate((close: HTMLElement) => close.click());
+  return at;
+}
 
 /** In the hall of the first boss, who wakes at the next tick. */
 function atTheBoss(): World {
@@ -313,10 +336,14 @@ function atTheBoss(): World {
 test("whoever leaves during the film of a boss finds the pause after it", async ({ page }) => {
   await openWith(page, JSON.stringify({ floor: 1, world: packWorld(atTheBoss()) }));
   await goOn(page);
-  await tapIn(page, "#help", "Close");
+  await tapIn(page, "#help", "Go on");
   await expect(page.locator("#intro")).toBeVisible();
   await leave(page);
   await expect(page.locator("#help")).toBeHidden();
+  // The button comes with a tap on the film.
+  await expect(page.locator("#intro button")).toBeHidden();
+  await expect(page.locator("#intro")).not.toHaveAttribute("data-fresh");
+  await page.locator("#intro").tap();
   await tapIn(page, "#intro", "Skip");
   await expect(page.locator("#help")).toBeVisible();
 });
@@ -333,19 +360,23 @@ test("a run saved at the end of a film waits before the fight", async ({ page })
   expect(tickOf(await saved(page))).toBe(world.tick + 6);
 });
 
-test("a second tap on Close takes nothing of the camp below it", async ({ page }) => {
+test("a second tap on Go on takes nothing of the camp below it", async ({ page }) => {
   await page.setViewportSize({ width: 667, height: 375 });
   const world = surrounded(4, HeroClass.Warrior);
   Object.assign(world, { gold: 500, enemies: [] });
   startCamp(world);
+  // With the merchant, whose wares lie where the pause has its buttons.
+  pickBoon(world, 0, 0);
   await openWith(page, JSON.stringify({ floor: 4, world: packWorld(world) }));
   await goOn(page);
   await expect(page.locator("#help")).not.toHaveAttribute("data-fresh");
   // The moment in which a panel takes no tap lasts, however slow this machine is.
   await page.evaluate((moment) => {
     const later = window.setTimeout.bind(window);
+    const held: (() => void)[] = [];
+    Object.assign(window, { release: () => held.splice(0).forEach((then) => then()) });
     window.setTimeout = ((then: () => void, ms?: number, ...rest: unknown[]) =>
-      ms === moment ? 0 : later(then, ms, ...rest)) as typeof window.setTimeout;
+      ms === moment ? (held.push(then), 0) : later(then, ms, ...rest)) as typeof window.setTimeout;
   }, FRESH_MS);
   const close = (await page.locator("#help .close").boundingBox())!;
   await page.touchscreen.tap(close.x + close.width / 2, close.y + close.height / 2);
@@ -354,24 +385,31 @@ test("a second tap on Close takes nothing of the camp below it", async ({ page }
     for (let i = 1; i < 20; i++)
       for (let j = 1; j < 20; j++) {
         const at = { x: x + (width * i) / 20, y: y + (height * j) / 20 };
-        if (document.elementFromPoint(at.x, at.y)?.closest(".cards button")) return at;
+        if (document.elementFromPoint(at.x, at.y)?.closest(".ware")) return at;
       }
     return undefined;
   }, close);
   // Otherwise this test says nothing.
   expect(below).toBeDefined();
+  const gold = page.locator("#camp h2 span");
+  await expect(gold).toContainText("500 gold");
   await page.touchscreen.tap(below!.x, below!.y);
-  await leave(page);
-  const [hero] = (await saved(page))!.world.body.world.heroes as { picked: number }[];
-  expect(hero!.picked).toBe(-1);
+  const from = await tick(page);
+  await expect.poll(() => tick(page)).toBeGreaterThan(from + 5);
+  await expect(gold).toContainText("500 gold");
+  // The moment over, the same tap does buy.
+  await page.evaluate(() => (window as unknown as { release: () => void }).release());
+  await expect(page.locator("#camp")).not.toHaveAttribute("data-fresh");
+  await page.touchscreen.tap(below!.x, below!.y);
+  await expect(gold).not.toContainText("500 gold");
 });
 
 test("a new run that the device does not take says so", async ({ page }) => {
   const world = surrounded(4, HeroClass.Warrior);
   const older = JSON.stringify({ floor: 4, world: packWorld(world) });
   await openWith(page, older);
-  await tapIn(page, "#saved-run", "New run");
-  await tapIn(page, "#saved-run", "Replace it");
+  await tapIn(page, "#title", "New run");
+  await tapIn(page, "#title", "Replace it");
   await page.evaluate((key) => {
     const { setItem } = Storage.prototype;
     Storage.prototype.setItem = function (name: string, value: string) {
@@ -379,7 +417,7 @@ test("a new run that the device does not take says so", async ({ page }) => {
       setItem.call(this, name, value);
     };
   }, STORE);
-  await begin(page, "Warrior", 1);
+  await begin(page, "Warrior");
   await expect(page.locator("#loading")).toBeHidden();
   await expect(page.locator("#place .notice")).toBeVisible();
   await expect(page.locator("#place .notice")).toContainText("This run is not being saved");
@@ -397,9 +435,199 @@ test("the healers of a run that goes on still heal", async ({ page }) => {
   await openWith(page, JSON.stringify({ floor: 4, world: packWorld(world) }));
   await goOn(page);
   await expect(page.locator("#bar .health span")).toHaveText(/^10\D/);
-  await tapIn(page, "#help", "Close");
+  await tapIn(page, "#help", "Go on");
   const health = async (): Promise<number> =>
     parseInt(await page.locator("#bar .health span").innerText());
   // Far more than the hero gets back alone in this time, 40 at once and 40 half a minute later.
   await expect.poll(health, { timeout: 30_000 }).toBeGreaterThan(120);
+});
+
+test("the camp waits without a clock, and a card is taken with the second tap", async ({
+  page,
+}) => {
+  const world = surrounded(4, HeroClass.Warrior);
+  Object.assign(world, { gold: 500, enemies: [] });
+  startCamp(world);
+  // The last moment of what the time used to be: somebody else's camp would end here.
+  world.campTicks = 2;
+  await openWith(page, JSON.stringify({ floor: 4, world: packWorld(world) }));
+  await goOn(page);
+  await tapIn(page, "#help", "Go on");
+  const camp = page.locator("#camp");
+  await expect(camp).toBeVisible();
+  const from = await tick(page);
+  await expect.poll(() => tick(page)).toBeGreaterThan(from + 10);
+  await expect(camp).toBeVisible();
+  await expect(camp).not.toHaveAttribute("data-fresh");
+  await expect(camp.locator(".barrow")).toBeHidden();
+  const cards = camp.locator(".cards button");
+  await cards.nth(1).tap();
+  await expect(cards.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(cards.first()).toBeVisible();
+  await expect(camp).toContainText("Tap it again to take it");
+  await cards.nth(1).tap();
+  // Then the merchant, over all of the screen.
+  await expect(camp.locator(".barrow")).toBeVisible();
+  await expect(cards.first()).toBeHidden();
+  await tapIn(page, "#camp", /^Done/);
+  await expect(camp).toBeHidden();
+});
+
+test("a new run has no choice of the floor, and leads back to the title", async ({ page }) => {
+  await open(page);
+  // Not by the address either.
+  await page.goto(`${APP}/?floor=7`);
+  await tapIn(page, "#title", "New run");
+  const start = page.locator("#phone-start");
+  await expect(start.locator("input[name=class]")).toHaveCount(3);
+  await expect(start.locator("input[name=healers]")).toHaveCount(5);
+  await expect(start.locator("input[name=floor]")).toHaveCount(0);
+  // Each card has a painting of its own, which is there.
+  const paintings = await start.locator(".class label").evaluateAll((labels) =>
+    Promise.all(
+      labels.map(async (label) => {
+        const { backgroundImage } = getComputedStyle(label, "::before");
+        const url = /url\("([^"]+)"\)/.exec(backgroundImage)?.[1] ?? "";
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        return [url, image.naturalWidth] as const;
+      }),
+    ),
+  );
+  expect(new Set(paintings.map(([url]) => url)).size).toBe(3);
+  for (const [, width] of paintings) expect(width).toBeGreaterThan(400);
+  await tapIn(page, "#phone-start", "Back");
+  await expect(page.locator("#title")).toBeVisible();
+  await begin(page, "Warrior");
+  await expect(page.locator("#loading")).toBeHidden();
+  await expect(page.locator("#place b")).toContainText("The Crypt, floor 1");
+});
+
+test("settings, how to play and licences are there before a game", async ({ page }) => {
+  const { lacking, errors } = await open(page);
+  await tapIn(page, "#title", "How to play");
+  await expect(page.locator("#leaf h1")).toHaveText("How to play");
+  await tapIn(page, "#leaf", "Back");
+  await tapIn(page, "#title", "Settings");
+  await tapIn(page, "#leaf", "Size of the buttons: usual");
+  await tapIn(page, "#leaf", "Text: usual");
+  await tapIn(page, "#leaf", "Licences");
+  const parts = page.locator("#leaf details");
+  expect(await parts.count()).toBeGreaterThan(5);
+  for (const part of await parts.all()) {
+    await part.locator("summary").tap();
+    await expect(part.locator("pre")).toContainText(/licen[cs]e|copyright|permission/i);
+  }
+  await tapIn(page, "#leaf", "Back");
+  await expect(page.locator("#leaf h1")).toHaveText("Settings");
+  await tapIn(page, "#leaf", "Back");
+  await expect(page.locator("#title")).toBeVisible();
+  // Kept on the device, and there at once the next time.
+  await page.reload();
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-size", "large");
+  await expect(html).toHaveAttribute("data-text", "larger");
+  await tapIn(page, "#title", "Settings");
+  await tapIn(page, "#leaf", "Size of the buttons: large");
+  await expect(html).toHaveAttribute("data-size", "small");
+  expect(lacking).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("the map opens in large, and the game waits meanwhile", async ({ page }) => {
+  const world = surrounded(4, HeroClass.Warrior);
+  Object.assign(world, { enemies: [], spawnPacks: false });
+  await openWith(page, JSON.stringify({ floor: 1, world: packWorld(world) }));
+  await goOn(page);
+  await tapIn(page, "#help", "Go on");
+  await page.locator("#map-open").tap();
+  await expect(page.locator("#help")).toHaveAttribute("data-page", "map");
+  /** What of the map is painted: the rim, the ground that has been seen and the hero. */
+  const painted = (selector: string): Promise<number> =>
+    page.locator(selector).evaluate((canvas: HTMLCanvasElement) => {
+      const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+      return data.filter((value, i) => i % 4 === 3 && value > 0).length / (data.length / 4);
+    });
+  await expect.poll(() => painted("#help canvas")).toBeGreaterThan(0.3);
+  const map = (await page.locator("#help canvas").boundingBox())!;
+  const { width, height } = page.viewportSize()!;
+  expect(map.width).toBeGreaterThan(width / 2);
+  expect(map.y).toBeGreaterThanOrEqual(0);
+  expect(map.y + map.height).toBeLessThanOrEqual(height);
+  await leave(page);
+  const at = tickOf(await saved(page));
+  await page.waitForTimeout(700);
+  await leave(page);
+  expect(tickOf(await saved(page))).toBe(at);
+  // From the game straight back to it, but from the pause back to the pause.
+  await tapIn(page, "#help", "Go on");
+  await expect(page.locator("#help")).toBeHidden();
+  await page.locator("#help-hint").tap();
+  await tapIn(page, "#help", "The map in large");
+  await tapIn(page, "#help", "Back");
+  await expect(page.locator("#help")).toHaveAttribute("data-page", "standing");
+});
+
+test("a game controller goes through the menus and plays", async ({ page }) => {
+  await page.addInitScript(() => {
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
+    const pad = { connected: true, mapping: "standard", buttons, axes: [0, 0, 0, 0] };
+    Object.assign(window, { pad });
+    navigator.getGamepads = () => [pad as unknown as Gamepad];
+  });
+  const { errors } = await open(page);
+  await page.evaluate(() => window.dispatchEvent(new Event("gamepadconnected")));
+  /** Held for some pictures, since that is how often the pad is asked. */
+  const press = (button: number): Promise<void> =>
+    page.evaluate(async (at) => {
+      const { pad } = window as unknown as { pad: { buttons: { pressed: boolean }[] } };
+      const pictures = async (): Promise<void> => {
+        for (let i = 0; i < 4; i++) await new Promise((next) => requestAnimationFrame(next));
+      };
+      pad.buttons[at]!.pressed = true;
+      await pictures();
+      pad.buttons[at]!.pressed = false;
+      await pictures();
+    }, button);
+  const { a, b, down, start, select } = PAD;
+  const ready = async (panel: string): Promise<void> => {
+    await expect(page.locator(panel)).toBeVisible();
+    await expect(page.locator(panel)).not.toHaveAttribute("data-fresh");
+  };
+  await ready("#title");
+  await press(down);
+  await expect(page.locator("#title button:focus")).toHaveText("New run");
+  await press(down);
+  await press(a);
+  await ready("#leaf");
+  await press(b);
+  await ready("#title");
+  await press(a);
+  await press(a);
+  await ready("#phone-start");
+  await press(b);
+  await ready("#title");
+  await page.locator("#title").getByRole("button", { name: "New run" }).focus();
+  await press(a);
+  await ready("#phone-start");
+  await page.locator("#phone-start [type=submit]").focus();
+  await press(a);
+  await expect(page.locator("#loading")).toBeHidden();
+
+  const dodge = page.locator("#bar .slots button").last();
+  await expect(dodge).toBeVisible();
+  const rested = await dodge.innerHTML();
+  await press(b);
+  await expect.poll(() => dodge.innerHTML()).not.toBe(rested);
+  await press(start);
+  await ready("#help");
+  await press(b);
+  await expect(page.locator("#help")).toBeHidden();
+  await press(select);
+  await expect(page.locator("#help")).toHaveAttribute("data-page", "map");
+  await ready("#help");
+  await press(b);
+  await expect(page.locator("#help")).toBeHidden();
+  expect(errors).toEqual([]);
 });

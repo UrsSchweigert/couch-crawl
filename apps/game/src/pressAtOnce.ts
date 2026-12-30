@@ -3,7 +3,7 @@
  * click of the first finger alone, so these take the press itself and not the click after it.
  */
 /** What is not under the thumbs (thumbView.ts) and shows during play, and the way out of the pause. */
-const BUTTONS = "#help-hint, #help .close, #story, #deed button, #quests button";
+const BUTTONS = "#help-hint, #map-open, #help .close, #story, #deed button, #quests button";
 /** A panel that has only just opened (freshPanels.ts). */
 const FRESH = "[data-fresh]";
 

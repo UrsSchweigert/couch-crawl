@@ -1,0 +1,217 @@
+/**
+ * A game controller on a phone or tablet (docs/specs/solo-app.md, "Settings"): in play it does what the
+ * thumbs do, with the same automatic aim; in a panel it goes from button to button. It asks the browser
+ * once per picture, and only while a controller is there. What it reads is tested in Node.
+ */
+import { Button } from "@couch-crawl/protocol";
+import type { Thumbs } from "./thumbs";
+import type { Point } from "./view";
+
+/** By the numbers of the browsers' "standard" layout, named as on an Xbox controller. */
+export const PAD = {
+  ...{ a: 0, b: 1, x: 2, y: 3, l1: 4, r1: 5, r2: 7, select: 8, start: 9 },
+  ...{ up: 12, down: 13, left: 14, right: 15 },
+} as const;
+export type PadButton = keyof typeof PAD;
+const NAMES = Object.keys(PAD) as PadButton[];
+
+/** As much of a controller as this looks at. */
+export interface PadLike {
+  buttons: readonly { pressed: boolean }[];
+  axes: readonly number[];
+}
+
+/** A stick that nobody touches is seldom quite in its middle. */
+const REST = 0.3;
+/** A way held down in a menu goes on after the first, then after each of the second, in ms. */
+const AGAIN_FIRST = 400;
+const AGAIN = 160;
+
+export interface Pressed {
+  /** Since the last look. */
+  down: ReadonlySet<PadButton>;
+  up: ReadonlySet<PadButton>;
+  /** Where the left stick or the cross points, as on the screen, with a length of 1. */
+  way: Point | undefined;
+  /** One step in a menu, now. */
+  step: Point | undefined;
+  /** How far the right stick is pushed up or down. */
+  scroll: number;
+}
+
+export class PadReader {
+  private held = new Set<PadButton>();
+  private heading = "";
+  private due = 0;
+
+  /** `now` in milliseconds. */
+  read({ buttons, axes }: PadLike, now: number): Pressed {
+    const held = new Set(NAMES.filter((name) => buttons[PAD[name]]?.pressed));
+    const down = new Set([...held].filter((name) => !this.held.has(name)));
+    const up = new Set([...this.held].filter((name) => !held.has(name)));
+    this.held = held;
+    const cross = {
+      x: Number(held.has("right")) - Number(held.has("left")),
+      y: Number(held.has("down")) - Number(held.has("up")),
+    };
+    const stick = { x: axes[0] ?? 0, y: axes[1] ?? 0 };
+    const pushed = cross.x || cross.y ? cross : stick;
+    const length = Math.hypot(pushed.x, pushed.y);
+    const way = length > REST ? { x: pushed.x / length, y: pushed.y / length } : undefined;
+    const lean = axes[3] ?? 0;
+    return { down, up, way, step: this.step(way, now), scroll: Math.abs(lean) > REST ? lean : 0 };
+  }
+
+  private step(way: Point | undefined, now: number): Point | undefined {
+    const sideways = !!way && Math.abs(way.x) > Math.abs(way.y);
+    const to = way && {
+      x: sideways ? Math.sign(way.x) : 0,
+      y: sideways ? 0 : Math.sign(way.y),
+    };
+    const heading = to ? `${to.x},${to.y}` : "";
+    if (heading !== this.heading) {
+      this.heading = heading;
+      this.due = now + AGAIN_FIRST;
+      return to;
+    }
+    if (!to || now < this.due) return undefined;
+    this.due = now + AGAIN;
+    return to;
+  }
+}
+
+interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+const middle = ({ left, top, width, height }: Box): Point => ({
+  x: left + width / 2,
+  y: top + height / 2,
+});
+
+/** Which of the boxes is next from this one that way; -1: none. What lies straight ahead goes first. */
+export function nextBox(from: Box, step: Point, boxes: readonly Box[]): number {
+  const at = middle(from);
+  let [best, least] = [-1, Infinity];
+  boxes.forEach((box, i) => {
+    const to = middle(box);
+    const [dx, dy] = [to.x - at.x, to.y - at.y];
+    const ahead = dx * step.x + dy * step.y;
+    if (ahead <= 1) return;
+    const cost = ahead + 3 * Math.abs(dx * step.y + dy * step.x);
+    if (cost < least) [best, least] = [i, cost];
+  });
+  return best;
+}
+
+const TAPS: Partial<Record<PadButton, (thumbs: Thumbs) => void>> = {
+  a: (thumbs) => thumbs.attack(true),
+  b: (thumbs) => thumbs.tap(Button.Dodge),
+  x: (thumbs) => thumbs.use(0),
+  y: (thumbs) => thumbs.use(1),
+  r1: (thumbs) => thumbs.use(2),
+  l1: (thumbs) => thumbs.tap(Button.Potion),
+  r2: (thumbs) => thumbs.tap(Button.Use),
+};
+
+/** What a controller does while there is something to play. */
+export function playWith(thumbs: Thumbs, { down, up, way }: Pressed): void {
+  thumbs.padWay = way;
+  for (const name of down) TAPS[name]?.(thumbs);
+  if (up.has("a")) thumbs.attack(false);
+}
+
+/** The first that can be seen lies over the others. */
+const PANELS = ["#help", "#intro", "#summary", "#camp", "#leaf", "#title", "#phone-start"];
+const CHOICES = "button:enabled, input:enabled, summary";
+/** What B does in a panel, and where A begins. */
+const BACK = ".leads-back, .close, .asking .main";
+const FIRST = ".main, .close, [type=submit], input:checked, .cards button, .ware";
+
+let player: { thumbs: Thumbs; able: () => boolean } | undefined;
+/** The game is there; `able`: whether the hero can act now. */
+export function padPlays(thumbs: Thumbs, able: () => boolean): void {
+  player = { thumbs, able };
+}
+
+const seen = (element: HTMLElement): boolean =>
+  element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden";
+
+function inPanel(panel: HTMLElement, { down, step, scroll }: Pressed): void {
+  const body = panel.querySelector<HTMLElement>(".body") ?? panel;
+  if (scroll) body.scrollBy(0, scroll * 12);
+  // It has only just opened: the press was meant for what was there before (freshPanels.ts).
+  if (panel.hasAttribute("data-fresh")) return;
+  const all = [...panel.querySelectorAll<HTMLElement>(CHOICES)].filter(seen);
+  const on = all.find((one) => one === document.activeElement);
+  const first = all.find((one) => one.matches(FIRST)) ?? all[0];
+  if (step) {
+    const others = all.filter((one) => one !== on);
+    const next = on
+      ? others[
+          nextBox(
+            on.getBoundingClientRect(),
+            step,
+            others.map((one) => one.getBoundingClientRect()),
+          )
+        ]
+      : first;
+    if (next) next.focus();
+    else body.scrollBy(0, step.y * 60);
+  }
+  if (down.has("a")) {
+    if (on) on.click();
+    // The film of a boss, where a tap anywhere brings the button.
+    else if (!first) panel.click();
+    else first.focus();
+  }
+  if (down.has("b") || (down.has("start") && panel.id === "help"))
+    [...document.querySelectorAll<HTMLElement>(BACK)]
+      .find((one) => panel.contains(one) && seen(one))
+      ?.click();
+}
+
+function look(pressed: Pressed): void {
+  const { down, way } = pressed;
+  // The ring round what is chosen is for a controller only (theme/playphone.css).
+  if (down.size > 0 || way) document.documentElement.classList.add("with-pad");
+  const panel = PANELS.map((id) => document.querySelector<HTMLElement>(id)).find(
+    (one) => one && !one.hidden && seen(one),
+  );
+  if (panel) {
+    inPanel(panel, pressed);
+    return;
+  }
+  if (!player?.able()) return;
+  playWith(player.thumbs, pressed);
+  if (down.has("start")) document.querySelector<HTMLElement>("#help-hint")!.click();
+  if (down.has("select")) document.querySelector<HTMLElement>("#map-open")!.click();
+}
+
+export function followGamepads(): void {
+  const reader = new PadReader();
+  let going = false;
+  const next = (now: number): void => {
+    const pads = [...navigator.getGamepads()].filter((pad) => pad?.connected);
+    const pad = pads.find((one) => one!.mapping === "standard") ?? pads[0];
+    going = !!pad;
+    if (!pad) {
+      if (player) player.thumbs.padWay = undefined;
+      return;
+    }
+    look(reader.read(pad, now));
+    requestAnimationFrame(next);
+  };
+  window.addEventListener("gamepadconnected", () => {
+    if (going) return;
+    going = true;
+    requestAnimationFrame(next);
+  });
+  window.addEventListener(
+    "pointerdown",
+    () => document.documentElement.classList.remove("with-pad"),
+    true,
+  );
+}

@@ -25,9 +25,9 @@ import {
 } from "./soundClips";
 import { SoundWatcher, type SoundFrame } from "./soundEvents";
 import { renderSound, type SoundName } from "./soundSynth";
-import { TOUCH } from "./touch";
+import { MUTED_STORE } from "./stores";
+import { CONTROLS, TOUCH } from "./touch";
 
-const MUTED_STORE = "cc.muted";
 /** How loud the game stays while somebody speaks, and how fast it changes. */
 const DUCKED = 0.5;
 const DUCK_SECONDS = 0.15;
@@ -248,7 +248,8 @@ export class GameAudio {
     const volume = context.createGain();
     volume.gain.value = level;
     source.connect(volume).connect(this.output);
-    if (this.echo && this.reverb && name !== "click") volume.connect(this.reverb);
+    if (this.echo && this.reverb && name !== "click" && name !== "press")
+      volume.connect(this.reverb);
     source.start();
     this.voices.push({ end: now + sound.duration, fiend: isFiend });
   }
@@ -329,7 +330,8 @@ export class GameAudio {
 
   private readonly click = (event: Event): void => {
     const at = event.target as { closest?: (selector: string) => unknown } | null;
-    if (at?.closest?.("button, summary")) this.play("click");
+    // Under the thumbs a button is heard as it goes down (thumbView.ts).
+    if (at?.closest?.("button, summary") && !(TOUCH && at.closest(CONTROLS))) this.play("click");
   };
 }
 

@@ -15,8 +15,14 @@ const OF_SESSIONS = [
 ];
 /** The start screen, which the phone page has too. */
 const START = ["#phone-start", "#turn"];
-/** What only the app has: a run that waits. */
-const OF_THE_APP = [...START, "#saved-run"];
+/** What only the app has: the title, and what is read and set before a game. */
+const OF_THE_APP = [...START, "#title", "#leaf"];
+/** A new run begins at the top in the app, and it has the title to go back to. */
+const FLOOR_CHOICE = [
+  "#phone-start > fieldset",
+  "#phone-start > fieldset > legend",
+  "#phone-start > fieldset > div.floor",
+];
 
 /** Every element as "place > in > the tree", by id, else by tag and class; without the `skipped`. */
 function outline(html: string, skipped: readonly string[]): string[] {
@@ -44,16 +50,21 @@ const read = (file: string): string => readFileSync(at(file), "utf8");
 it("has every part of the game's page but those of a session", () => {
   const game = outline(read("../game/index.html"), OF_SESSIONS);
   expect(game).toContain("#camp > div.barrow > div.wares");
-  // What explains the keys, which a phone does not show, and a class for a page without scripts.
+  // The pause makes its own inside (pauseView.ts); a class is for a page without scripts.
   const plain = game
-    .filter((part) => part !== "#help > #keys > p")
+    .filter((part) => !part.startsWith("#help > "))
     .map((part) => part.replace(".unscripted", ""));
   expect(outline(read("index.html"), OF_THE_APP)).toEqual(plain);
 });
 
-it("has the phone page's start screen", () => {
+it("has the phone page's start screen but for the choice of the floor", () => {
   const start = (file: string): string[] =>
     outline(read(file), []).filter((part) => START.some((id) => part.startsWith(id)));
-  expect(start("index.html")).toEqual(start("../game/playphone.html"));
-  expect(start("index.html").length).toBeGreaterThan(8);
+  const page = start("../game/playphone.html");
+  const at = page.indexOf(FLOOR_CHOICE[2]!) - 2;
+  expect(page.splice(at, 3)).toEqual(FLOOR_CHOICE);
+  const app = start("index.html");
+  expect(app).not.toContain(FLOOR_CHOICE[2]);
+  expect(app.filter((part) => part !== "#phone-start > button.leads-back")).toEqual(page);
+  expect(app.length).toBeGreaterThan(8);
 });

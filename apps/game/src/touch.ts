@@ -6,6 +6,9 @@
 export const TOUCH =
   typeof document !== "undefined" && !!document.documentElement?.classList?.contains("playphone");
 
+/** The buttons that count from when a finger comes down (thumbView.ts). */
+export const CONTROLS = "#thumbs button, #faces button, #bar .slots button";
+
 /**
  * What texts say of keys and clicks, for fingers. The first that fits counts, so the longer ones
  * come first; the test goes through every such text of the game.

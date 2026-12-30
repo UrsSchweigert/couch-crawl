@@ -31,13 +31,13 @@ New content must therefore work with one player and healers as well as with ten,
 
 ## How it is built
 
-- `apps/solo/index.html` is a page of its own with only the parts that a game alone needs. The program is that of `apps/game`, as on `/playphone/` (`docs/specs/phone.md`): the same start screen, layout and memory rules until the tasks below replace them.
+- `apps/solo/index.html` is a page of its own with only the parts that a game alone needs. The program is that of `apps/game`, as on `/playphone/` (`docs/specs/phone.md`): the same controls, pause, camp and memory rules. Its screens before a game are its own.
 - `SOLO_APP` (`apps/game/src/soloApp.ts`) is a constant: `false` in the game, `true` in the app, whose build puts another file in its place. What stands behind it is cut out of the build, in either direction.
 - What belongs to sessions is not hidden but not there: `apps/solo/swaps.ts` names the modules that are replaced by empty ones (`apps/solo/src/instead/`). The build fails if one of them is not asked for any more, so that a renamed module cannot slip through. The types of the empty ones follow the real ones.
 - `apps/solo/test/build.test.ts` builds the app and searches what comes out for server addresses, ways to connect, and the words of sessions, voice, chat, accounts and the team lead.
-- The app is about 151 MB: 79 MB of compressed pictures, 51 MB of originals for a device that does not take the compressed ones, 19 MB of film and sound. Whether the originals can go is decided with S1-10.
+- The app is about 156 MB: compressed pictures for the most part, 51 MB of originals for a device that does not take the compressed ones, 19 MB of film and sound. S1-08 added 0.35 MB, of which the four paintings are 0.29. Whether the originals can go is decided with S1-10.
 - `ios/` is the project for Xcode (Capacitor, as for the team lead's app): iPhone and iPad, both ways sideways, the screen stays on. Its icon is the game's own Warrior before lamplight, rendered for it (`apps/solo/tools/pictures.mjs`).
-- The start screen still offers every starting floor, as `/playphone/` does: for trying things out until S1-08 and S1-13.
+- A new run begins on floor 1. The choice of the starting floor is on `/playphone/` only, for trying things out.
 - Left in the build and without effect: names of fields in the shared program (`net`, `chat`), and rules for absent parts in the shared stylesheet.
 
 ## Offline
@@ -49,7 +49,7 @@ New content must therefore work with one player and healers as well as with ten,
 
 ## Layout A, "Chapel windows"
 
-Decided: "A is good". From the drawn proposal; the controls are built (S1-06), in the look of the pictures and on `/playphone/` too; what is not is listed below the table. No size has been tried on a real phone.
+Decided: "A is good". From the drawn proposal, and built: the controls with S1-06, the rest with S1-08, all of it on `/playphone/` too but for the screens before a game. No size has been tried on a real phone.
 
 | Part | Behaviour |
 | --- | --- |
@@ -79,10 +79,13 @@ Decided: "A is good". From the drawn proposal; the controls are built (S1-06), i
 - The attack goes on until the last finger on it is gone. While it or the stick is held, a tap on the room does nothing: it would take the hero to a door by mistake.
 - With no healers a Cleric's Mend and Healing Circle are for herself, and there is nothing to choose.
 - An ability all round the hero shows its reach while it is held, and has nothing to aim.
-- The pause is still the help panel (S1-08 gives it its look): options first, and on the left the floor, quests, gold and gear, which are not on the screen during play.
 - Tests: `apps/game/test/thumbs.test.ts`, and `e2e/playphone.spec.ts` with several fingers at once: each class alone beats a pack of floor 1 (up to 8 fiends, the hero's health kept up by the test), what is held ends with a call, a menu or a fall, and no two controls overlap at 667x375, 844x390, 956x440 and 1180x820, with notch, for either hand. What takes time (a fight, a walk, a finger that is still held) is measured in ticks of the game, with Phaser's smoothing of the time between frames switched off.
 - Below 5 pictures a second Phaser counts each picture as a sixtieth of a second, so the game goes on in slow motion (at 3 pictures a second, a twentieth of the speed). The first 120 pictures after a start or a return to the page never count for more than that either. That is so in `/play/` too, and no phone we aim at is that slow.
-- Not built yet: the map in large, "Skip" by a tap on the boss's name, a sound of its own for the buttons, all settings but left-handed, game controllers. An iPhone gives web pages no vibration; the app needs a small plug-in for it.
+- **The pause** (`pauseView.ts`) covers the whole screen: on the left "Go on", the pages "Controls", "Sound and picture" and "How to play", and the way out; on the right where one stands, with the map, gold, gear, healers, what has been learned and the abilities. It borrows the words about the floor and the purse from the page and gives them back. The save is as in "Saving".
+- **The map** (`mapView.ts`) is drawn from the same parts as the one over the game (`minimap.ts`). A tap on either opens it in large, and the game waits.
+- **The camp** has no time limit: `world.patient` in `packages/sim`, which is set for phones only. A tap marks a card, a second one takes it; then the merchant has the screen to himself.
+- **The film of a boss**: a tap anywhere on it brings "Skip", which takes a tap a moment later.
+- **The press** has a sound of its own (`press` in `soundSynth.ts`), and in the app a light tick of the phone through Capacitor's Haptics; `/playphone/` uses `navigator.vibrate`, which an iPhone does not have.
 
 ### Rules
 
@@ -90,8 +93,32 @@ Decided: "A is good". From the drawn proposal; the controls are built (S1-06), i
 - A pressed button shows round the finger, with a sound and a short vibration.
 - Nothing lies under the Dynamic Island, the round corners or the line at the lower edge: 62 points at each side, 21 below on an iPhone 16 Pro.
 - iPad: the controls sit higher, are 1.2 times as large, and more of the room is seen.
-- Settings of the first version: left-handed, size and place of the buttons, stick fixed or floating, automatic aim, vibration, larger text. Game controllers work too.
+- Settings of the first version: left-handed, size and place of the buttons, stick fixed or floating, automatic aim, vibration, larger text. Game controllers work too. See "Settings".
 - The camp has no time limit when playing alone.
+
+## Start
+
+- **The title** (`titleView.ts`): the painting of the last fight, the logo, "Continue" with class and floor if there is a saved run, "New run", "Settings", "How to play". Without a saved run "New run" is the gold one.
+- **A new run**: three cards with the painted heroes, the healer bots, "Start". "Back" leads to the title.
+- The paintings are the files of the website (`apps/site/img/key-*`), taken in by `apps/solo/src/solo.css`, which also says what of them is seen: the Ranger's bow without the string beside his hood, the Cleric without the spike of her crown and without the hem of her robe. On the title the menu lies over the Ranger and the Cleric. A new class needs a painting and a rule there; `e2e/solo.spec.ts` fails without.
+- **Licences** (from "Settings"): `apps/solo/src/instead/licences.ts` lists every library and font in the app with its own licence file, `apps/solo/licences/phaser-parts.txt` the notices inside Phaser's sources word for word. `apps/solo/test/licences.test.ts` compares the list with what the build really took in. Not to be found in the repository: the text behind two links in Phaser's sources (Gavin Kistner, Matt DesLauriers), and copyright lines for poly-decomp, rbush and base64, which Phaser only names as MIT.
+
+## Settings
+
+Kept on the device (`touchSettings.ts`, key `cc.touch`; the left hand, sound and picture have the keys of the game). In the pause and, in the app, on the title.
+
+| Setting | Steps |
+| --- | --- |
+| Left-handed | off, on |
+| Size of the buttons | usual, large (1.15; for the left hand on a phone 1.07, as the healers' faces are above), small (0.92) |
+| Place of the buttons | in the corners, further in (26 points, 31 on a tablet), higher up (up to 40 points, 110 on a tablet, and never into the map) |
+| Stick | where the thumb lands, stays in its place |
+| Automatic aim | on; off: attack and tapped abilities go where the hero looks |
+| Vibration | on, off |
+| Text | usual, larger (1.15): all panels and the words at the top, not the words and numbers inside the room |
+| Sound, sharp picture, attack warnings on the floor, story language | as in the game |
+
+A game controller (`gamepad.ts`): left stick or cross walk, A attack, B dodge, X, Y and R1 the abilities, L1 potion, R2 stairs and doors, Menu the pause, View the map. In a panel the stick goes from button to button, A presses, B goes back. It is asked for once per picture, and only while one is there.
 
 ## Saving
 
@@ -104,13 +131,13 @@ A run takes 90 to 120 minutes, which nobody plays in one go on a phone.
 
 ### How it is built
 
-- `apps/game/src/savedRun.ts` keeps the run, `savedRunView.ts` is the first screen while there is one. Both stand behind `SOLO_APP`: `/play/` and `/playphone/` save nothing.
+- `apps/game/src/savedRun.ts` keeps the run, `titleView.ts` offers it. Both stand behind `SOLO_APP`: `/play/` and `/playphone/` save nothing.
 - **What is saved:** the world as `packWorld` gives it, and the floor on which the run began, for "Play again". Class and healers are read from the world. The bots of a run that goes on are all heroes but the player's.
 - **Where:** in the web view's own storage (`localStorage`, key `cc.run`), because it is written within the event in which the app is left. A run takes up to about 120 kB of the 5 MB there. It needs no plug-in and sends nothing.
 - **When:** at the start of a run and on every new floor, which also gets the slow first save over with; whenever the pause opens; when the page is hidden, goes away or loses the focus (a call, the control centre, another app). Not in between: if the app crashes in front of the player, the run goes back to the last of these.
 - **Leaving opens the pause**, and a run that goes on waits behind it, so that nobody is hit before their thumbs are there. The film of a boss lies over the pause, and nothing can happen in it: there the pause opens when the film is over, before the first tick of the fight. The camp under the pause takes no tap in the first moment after it closes.
 - "Save and leave" is in the pause, in place of "Change class, healers or floor", and leads to the first screen. If the device takes no save, the button says so and the player stays; the save before then is kept. As long as the device takes no save, the words at the top say "This run is not being saved: the device does not take it".
-- **The first screen** offers "Continue" and "New run". A new run asks once more, and the old save is only replaced when the new run begins. A save that is damaged or of another version is said to be so, with "New run" below it.
+- **The title** offers "Continue" and "New run". A new run asks once more, and the old save is only replaced when the new run begins. A save that is damaged or of another version is said to be so, with "New run" below it.
 - **The end:** when the last hero has fallen, or the King, the save goes at once. A new run that could never be saved leaves the older save where it is.
 - Tests: `apps/game/test/savedRun.test.ts`; `npm run e2e:solo` closes the page in the middle of a fight, opens the app again and compares the whole world, and tries leaving, asking, a damaged save and death.
 - **Not tried on an iPhone or iPad:** that iOS tells the page in time when the app is swiped away or a call comes in, and that the storage outlives that. Nor is it checked whether iOS clears a web view's storage when the device runs out of space. If S1-07 shows a loss, the save goes into a file through a plug-in of Capacitor; only `savedRun.ts` would change.

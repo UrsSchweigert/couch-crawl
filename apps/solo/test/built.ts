@@ -15,6 +15,10 @@ export interface Built {
   texts: string[];
   /** The files that went into it, without what comes from node_modules. */
   modules: string[];
+  /** What does come from there, by package. */
+  packages: string[];
+  /** The other files that are texts, as they are. */
+  files: string[];
 }
 
 /** Read as a program: quotes within quotes would lead a search by them astray. */
@@ -47,14 +51,21 @@ export async function builtApp(): Promise<Built> {
           one.type === "asset" && one.fileName.endsWith(end) ? [String(one.source)] : [],
         )
         .join("\n");
+    const modules = chunks.flatMap((one) => Object.keys(one.modules));
     return {
       html: text(".html"),
       scripts: chunks.map((one) => one.code).join("\n"),
       styles: text(".css"),
       texts: chunks.flatMap((one) => textsIn(one.code)),
-      modules: chunks
-        .flatMap((one) => Object.keys(one.modules))
-        .filter((id) => !id.includes("node_modules")),
+      modules: modules.filter((id) => !id.includes("node_modules")),
+      packages: [
+        ...new Set(
+          modules.flatMap((id) => /node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(id)?.[1] ?? []),
+        ),
+      ],
+      files: result.output.flatMap((one) =>
+        one.type === "asset" ? [Buffer.from(one.source as Uint8Array).toString("utf8")] : [],
+      ),
     };
   } finally {
     process.env.NODE_ENV = NODE_ENV;

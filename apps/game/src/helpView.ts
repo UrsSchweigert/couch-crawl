@@ -1,9 +1,10 @@
-/** The H key: every control and every option in one panel. The game goes on behind it. */
+/**
+ * The H key: every control and every option in one panel. The game goes on behind it. A phone has the
+ * pause instead (pauseView.ts).
+ */
 
 import { KeySettings } from "./keySettings";
 import { keyMap, say, type KeyAction } from "./keymap";
-import { SOLO_APP } from "./soloApp";
-import { TOUCH } from "./touch";
 
 export interface Option {
   /** None: only to be clicked. */
@@ -35,29 +36,6 @@ const CONTROLS: readonly (readonly [string, string])[] = [
   ["A golden bell over somebody", "get under it with them, all together"],
 ];
 
-/** The same on a phone (touch.ts). */
-const TOUCHES: readonly (readonly [string, string])[] = [
-  ["Your thumb anywhere on the side of the stick", "walk: the stick stands where the thumb lands"],
-  [
-    "The large button",
-    "attack; hold it to go on. It takes the nearest fiend where the stick points",
-  ],
-  ["A window, tapped", "a skill that aims by itself"],
-  ["A window, held", "slide to aim and let go; back onto the window, and nothing happens"],
-  ["The boot and the flask", "dodge the way the stick points, and drink the potion"],
-  [
-    "The button with words",
-    "stairs, shrines and doors, when you stand at one; a tap on them works too",
-  ],
-  [
-    "Mend (Cleric)",
-    "tap: whoever is hurt most; hold: slide to a healer's face. Or tap their face at the upper left",
-  ],
-  ["Stand beside a fallen friend", "help them up; your healers do it for you"],
-  ["Stand beside a friend with burrs or no light", "take it off them"],
-  ["A golden bell over somebody", "get under it with them, all together"],
-];
-
 export class HelpView {
   private readonly panel = document.querySelector<HTMLElement>("#help")!;
   private readonly hint = document.querySelector<HTMLButtonElement>("#help-hint")!;
@@ -68,19 +46,16 @@ export class HelpView {
 
   constructor(options: readonly Option[], local: boolean) {
     const list = this.panel.querySelector("dl")!;
-    const forComputers = SOLO_APP
-      ? TOUCHES
-      : local
-        ? [...CONTROLS, ["{bot} / {unbot}", "add or remove a bot (local play)"] as const]
-        : [
-            ...CONTROLS,
-            ["{write}", "write to the others; Esc goes back to the game"] as const,
-            [
-              "{here} / {rescue}",
-              "To me, Rescue needed (to those who can help); again to turn it off",
-            ] as const,
-          ];
-    const controls = TOUCH ? TOUCHES : forComputers;
+    const controls = local
+      ? [...CONTROLS, ["{bot} / {unbot}", "add or remove a bot (local play)"] as const]
+      : [
+          ...CONTROLS,
+          ["{write}", "write to the others; Esc goes back to the game"] as const,
+          [
+            "{here} / {rescue}",
+            "To me, Rescue needed (to those who can help); again to turn it off",
+          ] as const,
+        ];
     const terms = controls.map(([keys, text]) => {
       const term = document.createElement("dt");
       const what = document.createElement("dd");
@@ -130,7 +105,7 @@ export class HelpView {
   refresh(): void {
     if (!this.open) return;
     for (const { option, button } of this.rows) {
-      const key = option.key && !TOUCH ? ` (${keyMap.name(option.key)})` : "";
+      const key = option.key ? ` (${keyMap.name(option.key)})` : "";
       const state = option.state();
       const text = option.name + (state && `: ${state}`) + key;
       if (button.textContent !== text) button.textContent = text;

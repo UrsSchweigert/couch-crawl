@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 
 const SWAPPED = [
-  // The one that is not empty: the constant that says that this is the app.
+  // Not empty: the constant that says that this is the app.
   "soloApp",
   // To a server and back.
   "connect",
@@ -35,6 +35,10 @@ const SWAPPED = [
   "machine",
   "measureView",
   "whyProbe",
+  // By the device instead of the browser.
+  "knock",
+  // What the app ships of others.
+  "licences",
   // Other words: no browser, no connection.
   "loadingWords",
 ] as const;

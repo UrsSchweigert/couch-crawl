@@ -134,9 +134,10 @@ export class BarrowView {
     this.receipt.classList.toggle("fresh", fresh);
     hide(this.after, !fresh || camping);
     const cards = view && camping ? wareCards(view) : [];
-    // Little room: small letters, and the boons make room for the merchant once one is picked.
+    // Little room: small letters, and the boons make room for the merchant once one is picked. On a
+    // phone they always do (theme/playphone.css).
     const low = cards.length > FEW_WARES ? LOW_FOR_MANY : LOW;
-    this.box.parentElement!.classList.toggle("low", window.innerHeight <= low);
+    this.box.parentElement!.classList.toggle("low", !TOUCH && window.innerHeight <= low);
     if (!view || !camping) {
       this.asking = false;
       return;

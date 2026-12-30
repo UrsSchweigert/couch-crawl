@@ -35,6 +35,10 @@ No game, studio or artist is named in any prompt. 24 calls, about 4.15 USD (`ops
 
 **Open:** the terms of both models for commercial use have not been checked. That is for the owner (`ops/HUMAN_TODO.md`).
 
+## In the app for gamers
+
+The title shows `key-king-2000.webp`, the cards of a new run `key-warrior-800`, `key-cleric-800` and `key-ranger-800`: the website's copies, 291 KB together, cropped by `apps/solo/src/solo.css` (`docs/specs/solo-app.md`, "Start").
+
 ## The website's copies
 
 `apps/site/img/key-*`, scaled down with Pillow (Lanczos, WebP, method 6); the number in the name is the width. Group: 720 at quality 78 and 1200 at 76. Each hero: 480 at 78 and 800 at 76. King: 1400 and 2000 at 76. Where they stand and why: `apps/site/README.md`, "Paintings".

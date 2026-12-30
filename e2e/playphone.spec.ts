@@ -796,7 +796,7 @@ test("nothing used beside the stairs up on floor 1 ends the run", async ({ page 
 
 /** What must not overlap: all controls, with the hero in the middle. */
 const CONTROLS = [
-  ...["#bar .health", "#bar .resource", "#faces", "#place", "#help-hint", "#stick"],
+  ...["#bar .health", "#bar .resource", "#faces", "#place", "#help-hint", "#map-open", "#stick"],
   ...["#attack", "#use", ...[1, 2, 3, 4, 5].map(slot)],
 ];
 
@@ -807,8 +807,21 @@ for (const [width, height, side, bottom] of [
   [956, 440, 62, 21],
   [1180, 820, 0, 20],
 ] as const)
-  for (const hand of ["right", "left"])
-    test(`no control is over another at ${width} by ${height}, ${hand}-handed`, async ({
+  for (const [hand, size, place, text] of [
+    ["right", 0, 0, 0],
+    ["left", 0, 0, 0],
+    ["right", 1, 2, 1],
+    ["left", 1, 1, 0],
+    ["left", 1, 2, 1],
+    ["right", 2, 2, 0],
+  ] as const) {
+    const wishes = [
+      `${hand}-handed`,
+      ["", "large", "small"][size],
+      ["", "further in", "higher up"][place],
+      text && "larger text",
+    ].filter(Boolean);
+    test(`no control is over another at ${width} by ${height}, ${wishes.join(", ")}`, async ({
       page,
       context,
     }) => {
@@ -817,7 +830,13 @@ for (const [width, height, side, bottom] of [
       const cdp = await context.newCDPSession(page);
       const insets = { left: side, right: side, bottom, top: 0 };
       await cdp.send("Emulation.setSafeAreaInsetsOverride" as never, { insets } as never);
-      await page.addInitScript((h) => localStorage.setItem("cc.hand", h), hand);
+      await page.addInitScript(
+        ([h, touch]) => {
+          localStorage.setItem("cc.hand", h);
+          localStorage.setItem("cc.touch", touch);
+        },
+        [hand, JSON.stringify({ size, place, text })] as const,
+      );
       await begin(page, "?class=cleric&healers=4&floor=2");
       // At the stairs, hurt, so that every control there is shows.
       await world(page, (w) => {
@@ -854,7 +873,13 @@ for (const [width, height, side, bottom] of [
         }
       }
       // Each is as large as a finger needs, and really takes the finger that lands in its middle.
-      for (const name of ["#attack", "#use", "#help-hint", ...[1, 2, 3, 4, 5].map(slot)]) {
+      for (const name of [
+        "#attack",
+        "#use",
+        "#help-hint",
+        "#map-open",
+        ...[1, 2, 3, 4, 5].map(slot),
+      ]) {
         const { x, y, right, bottom } = boxes.find((box) => box.name === name)!;
         expect(Math.min(right - x, bottom - y), name).toBeGreaterThanOrEqual(44);
         const hit = await page.evaluate(
@@ -873,6 +898,7 @@ for (const [width, height, side, bottom] of [
       expect(middleOf("#stick") < width / 2).toBe(hand === "right");
       await page.screenshot({ path: test.info().outputPath("controls.png") });
     });
+  }
 
 test("the pause turns the controls round for the left hand", async ({ page }) => {
   await begin(page, "?healers=0");
@@ -880,6 +906,7 @@ test("the pause turns the controls round for the left hand", async ({ page }) =>
   await page.locator("#help-hint").tap();
   await ready(page, "#help");
   await expect(page.locator("#attack")).toBeHidden();
+  await page.getByRole("button", { name: "Controls", exact: true }).tap();
   await page.getByRole("button", { name: "Left-handed: off" }).tap();
   await expect(page.getByRole("button", { name: "Left-handed: on" })).toBeVisible();
   await page.locator("#help .close").tap();
@@ -922,6 +949,11 @@ for (const [width, height, heroClass] of [
     const picked = (): Promise<number> => world(page, (w) => w.heroes[0]!.picked);
     expect(await picked()).toBe(-1);
     await ready(page, "#camp");
+    // The first tap marks a card, the second takes it.
+    await card.tap();
+    await expect(card).toHaveAttribute("aria-pressed", "true");
+    await ticks(page, 10);
+    expect(await picked()).toBe(-1);
     await card.tap();
     await tapTooEarly(page, "#camp.chosen", ".ware");
     expect(await picked()).toBe(0);
@@ -953,15 +985,25 @@ for (const [width, height, heroClass] of [
     await expect(page.locator("#camp")).toBeHidden();
     expect(await world(page, (w) => w.room.level)).toBe(3);
 
-    // The film of the boss: a tap meant for the fight does not skip it, one a moment later does.
+    // The film of the boss: a tap meant for the fight does not bring the button that skips it, one a
+    // moment later does.
     await world(page, (w) => {
       const { x, y } = w.room.arena!;
       for (const hero of w.heroes) if (hero) [hero.x, hero.y] = [x, y];
     });
-    await tapTooEarly(page, "#intro", "button");
+    const skip = page.locator("#intro button");
+    await expect(page.locator("#intro[data-fresh]")).toBeVisible();
+    await page.locator("#intro").tap();
+    await page.waitForTimeout(500);
+    await expect(skip).toBeHidden();
     expect(await world(page, (w) => w.introTicks)).toBeGreaterThan(0);
     await ready(page, "#intro");
-    await page.locator("#intro button").tap();
+    await page.locator("#intro").tap();
+    // It has come under the finger, so it waits a moment as well.
+    await tapTooEarly(page, "#intro.asking", "button");
+    expect(await world(page, (w) => w.introTicks)).toBeGreaterThan(0);
+    await ready(page, "#intro");
+    await skip.tap();
     await expect(page.locator("#intro")).toBeHidden();
 
     // Defeat, and once more.
