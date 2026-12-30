@@ -21,6 +21,13 @@ test("the card comes once, and the story is told", async ({ browser }) => {
   await expect(card).toBeHidden();
   await page.locator("#join input[name=name]").fill("Ada");
   await page.locator("#join input[name=name]").press("Enter");
+  // First the page that says what to do. The game goes on under it, and the rest waits.
+  const welcome = page.locator("#welcome");
+  await expect(welcome).toContainText("Ten floors down waits the Lantern King.");
+  await expect(card).toBeHidden();
+  await expect(page.locator("#story")).toBeHidden();
+  await welcome.getByRole("button", { name: "Got it" }).click();
+  await expect(welcome).toBeHidden();
   await expect(card).toContainText("Walk: click the ground");
   await expect(page.locator("#story")).toContainText("Every lamp in town has gone out");
   // A click closes the caption.
@@ -43,8 +50,15 @@ test("the card comes once, and the story is told", async ({ browser }) => {
   await page.reload();
   await expect(page.locator("#story")).toBeVisible();
   await expect(card).toBeHidden();
+  await expect(welcome).toBeHidden();
 
-  // From the help it can be had again.
+  // From the help both can be had again.
+  await page.keyboard.press("h");
+  await page.getByRole("button", { name: "What to do" }).click();
+  await expect(page.locator("#help")).toBeHidden();
+  await expect(welcome).toBeVisible();
+  await page.keyboard.press("x");
+  await expect(welcome).toBeHidden();
   await page.keyboard.press("h");
   await page.getByRole("button", { name: "Practice again" }).click();
   await expect(page.locator("#help")).toBeHidden();

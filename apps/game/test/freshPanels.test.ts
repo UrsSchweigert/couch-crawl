@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FreshPanels } from "../src/freshPanels";
+import { FreshPanels, PANELS } from "../src/freshPanels";
 
 /** A panel, and `wait` for the moment after which it is ready. */
 function opened() {
@@ -57,5 +58,15 @@ describe("a panel that opens under a finger", () => {
     show(undefined);
     wait();
     expect(tap()).toBe(false);
+  });
+});
+
+describe("the page that says what to do", () => {
+  it("is there from the start: a panel made later would never take a press", () => {
+    expect(PANELS.split(", ")).toContain("#welcome");
+    for (const app of ["game", "solo"]) {
+      const html = readFileSync(new URL(`../../${app}/index.html`, import.meta.url), "utf8");
+      expect(html, app).toContain('id="welcome"');
+    }
   });
 });

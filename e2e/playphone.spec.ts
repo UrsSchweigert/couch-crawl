@@ -140,10 +140,21 @@ async function tapTooEarly(page: Page, panel: string, button: string): Promise<v
   await expect(fresh).toBeVisible();
 }
 
+/** The page that says what to do comes first, until it has been read once in this browser. */
+async function gotIt(page: Page): Promise<void> {
+  if (await page.evaluate(() => localStorage.getItem("cc.welcome") !== null)) return;
+  const welcome = page.locator("#welcome");
+  await expect(welcome).toContainText("Bring the lights back.");
+  await ready(page, "#welcome");
+  await welcome.getByRole("button", { name: "Got it" }).tap();
+  await expect(welcome).toBeHidden();
+}
+
 async function begin(page: Page, address: string): Promise<void> {
   await page.goto(`${GAME}/playphone.html${address}`);
   await ready(page, "#phone-start");
   await page.getByRole("button", { name: "Start" }).tap();
+  await gotIt(page);
   await expect(page.locator("#bar .health")).toBeVisible();
   await expect(page.locator("#loading")).toBeHidden();
   // With the game's own letters: in others a line can break in two, and all below it moves.
@@ -226,6 +237,7 @@ test("a phone chooses, walks, attacks and uses a skill by touch", async ({ page,
   await start.locator("label", { hasText: "Ranger" }).tap();
   await start.locator(".floor label", { hasText: "2" }).tap();
   await start.getByRole("button", { name: "Start" }).tap();
+  await gotIt(page);
   await expect(page.locator("#faces button")).toHaveCount(2);
   await expect(page.locator("#loading")).toBeHidden();
   expect(page.url()).toMatch(/\?class=ranger&healers=2&floor=2$/);
@@ -335,6 +347,7 @@ test("a phone turned upright while the art loads has its map where it is tapped"
   turned();
   await expect(page.locator("#loading")).toBeHidden({ timeout: 120_000 });
   await page.setViewportSize({ width: 844, height: 390 });
+  await gotIt(page);
   /** How far the painted map is from the place that takes the tap, in CSS pixels. */
   const apart = (): Promise<number> =>
     page.evaluate(() => {

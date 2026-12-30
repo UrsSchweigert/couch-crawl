@@ -21,24 +21,18 @@ export function welcomeParts(level: "h2" | "h3" = "h2"): HTMLElement[] {
 }
 
 export class WelcomeView {
-  private readonly panel = document.createElement("section");
-  private readonly text = document.createElement("div");
-  private readonly button = document.createElement("button");
+  // In the page from the start: a phone's guard against early taps has to know it (freshPanels.ts).
+  private readonly panel = document.querySelector<HTMLElement>("#welcome")!;
+  private readonly text = this.panel.querySelector("div")!;
+  private readonly button = this.panel.querySelector("button")!;
   private written = "";
 
   constructor(close: () => void) {
-    this.panel.id = "welcome";
-    this.panel.ariaLabel = "What to do";
-    this.panel.hidden = true;
-    this.button.type = "button";
-    this.button.className = "main";
     this.button.onclick = () => {
       // Or the space bar would press it again.
       this.button.blur();
       close();
     };
-    this.panel.append(this.text, this.button);
-    document.querySelector("#top")!.after(this.panel);
   }
 
   /** Once per drawn frame. */
