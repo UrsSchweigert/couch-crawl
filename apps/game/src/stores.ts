@@ -4,6 +4,8 @@ export const MUTED_STORE = "cc.muted";
 export const AUTO_STORE = "cc.auto";
 /** The short page on entering has been read. */
 export const WELCOME_STORE = "cc.welcome";
+/** What the own blows and heals do, in numbers. */
+export const NUMBERS_STORE = "cc.numbers";
 /** Dangerous spots on the floor in stronger colours. */
 export const MARKS_STORE = "cc.marks";
 export const SHARP_STORE = "cc.sharp";

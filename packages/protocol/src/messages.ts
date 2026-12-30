@@ -402,6 +402,12 @@ export interface HallState {
   hands: number[];
 }
 
+/**
+ * What one's own blow or heal has done: 1 for a heal, else 0; the id of the fiend or the slot of the
+ * hero; where that one was; how much. Several on the same one within a few ticks are one row.
+ */
+export type NumberRow = [heal: number, of: number, x: number, y: number, amount: number];
+
 export type ServerMessage =
   /** Sent once to a player who got a hero. The token lets the same browser take it up again. */
   | { type: "welcome"; code: string; slot: number; token: string }
@@ -462,6 +468,11 @@ export type ServerMessage =
    * plays their hero from the tick `until` on unless one of them does. 0: no longer.
    */
   | { type: "idle"; until: number }
+  /**
+   * To one player, as it happens: what their own blows and heals have done. Nobody is told those of
+   * anybody else.
+   */
+  | { type: "numbers"; rows: NumberRow[] }
   /** Only to the admin controls: the reward as it is set. */
   | { type: "reward"; text: string }
   /**
@@ -968,6 +979,13 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     return within(m.until, 0, Number.MAX_SAFE_INTEGER)
       ? { type: "idle", until: m.until }
       : undefined;
+  }
+  if (m.type === "numbers") {
+    if (!rows(m.rows, 5)) return undefined;
+    const fine = m.rows.every(([heal, of, , , amount]) => {
+      return within(heal, 0, 1) && of! >= 0 && amount! > 0;
+    });
+    return fine ? { type: "numbers", rows: m.rows as NumberRow[] } : undefined;
   }
   if (m.type === "resumed") {
     return isLevel(m.floor) ? { type: "resumed", floor: m.floor } : undefined;

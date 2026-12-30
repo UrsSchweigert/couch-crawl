@@ -52,6 +52,7 @@ export {
   type ActionValue,
   type ClassKit,
 } from "./classes";
+export { feltBy, takeFelt, type Felt } from "./felt";
 export { addGhost, moveGhost, removeGhost, type Ghost } from "./ghost";
 export { Marked, Missile, type Bolt, type MissileValue, type Zone } from "./bolts";
 export {

@@ -64,7 +64,7 @@ export function stepLoot(world: World): void {
         (drop.kind !== DropKind.Potion || h.health < maxHealth(h)),
     );
     if (!taker) return true;
-    if (drop.kind === DropKind.Potion) heal(taker, POTION_HEAL);
+    if (drop.kind === DropKind.Potion) heal(world, taker, POTION_HEAL);
     else world.gold += world.rng.int(GOLD_MIN, GOLD_MAX);
     return false;
   });

@@ -27,6 +27,7 @@ import {
   type Refusal,
   type PartyRow,
   type HallState,
+  type NumberRow,
   type OfferState,
   type RunSummary,
   type RosterEntry,
@@ -124,6 +125,8 @@ export class ClientNet {
   onPicture: (ticket: string) => void = () => {};
   /** Divine intervention has weakened this boss. */
   onIntervention: (boss: number) => void = () => {};
+  /** What the own blows and heals have just done. */
+  onNumbers: (rows: readonly NumberRow[]) => void = () => {};
   /** The game server was restarted, and the run goes on from the start of this floor. */
   onResumed: (floor: number) => void = () => {};
   /** Somebody is down, and nobody standing has done anything for a while, this player included. */
@@ -240,6 +243,7 @@ export class ClientNet {
         if (message.until > 0 && this.idleUntil === 0) this.onIdle();
         this.idleUntil = message.until;
       } else if (message.type === "intervention") this.onIntervention(message.boss);
+      else if (message.type === "numbers") this.onNumbers(message.rows);
       else if (message.type === "resumed") this.onResumed(message.floor);
       else if (message.type === "chat") {
         const from = this.roster.find((p) => p.slot === message.slot);

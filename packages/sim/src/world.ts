@@ -22,6 +22,7 @@ import { generateFloor } from "./floor";
 import { stepDoors } from "./doors";
 import { bringGhost, moveGhost, type Ghost } from "./ghost";
 import { stepExplore } from "./explore";
+import type { Felt } from "./felt";
 import { noBoons, startCamp, stepCamp } from "./boons";
 import { barred, type Boss } from "./bosses";
 import type { Conductor } from "./conductor";
@@ -296,6 +297,12 @@ export interface World {
   explored: Set<number>;
   /** The same of the floors the party has left, by level. */
   exploredBefore: Map<number, Set<number>>;
+  /**
+   * What the heroes' blows and heals have done, for numbers on the screen (felt.ts): only where
+   * somebody asks for it by putting a list here, and takes it away again. No part of a save, nor of
+   * `hashWorld`.
+   */
+  felt?: Felt[] | undefined;
 }
 
 export type HeroInput = Pick<

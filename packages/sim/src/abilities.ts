@@ -39,6 +39,7 @@ import { isBoss } from "./bosses";
 import { useDoor } from "./doors";
 import { breakContainer } from "./loot";
 import { interrupt, nextId, taunt, type Enemy } from "./enemies";
+import { feltBlow, feltHeal } from "./felt";
 import { HERO_RADIUS, CONTAINER_RADIUS } from "./constants";
 import { collide, lineOfSight, type Point, type Room } from "./room";
 import type { Hero, World } from "./world";
@@ -88,7 +89,7 @@ export function act(
   // Whoever is unseen passes doors and leaves them as they are.
   if (pressed & Button.Use && !hidden) useDoor(world, hero);
 
-  if (pressed & Button.Potion) drinkPotion(hero);
+  if (pressed & Button.Potion) drinkPotion(world, hero);
 
   // The newest press wins; of two at once, the lower key.
   const bits = [Button.Skill1, Button.Skill2, Button.Skill3];
@@ -122,7 +123,7 @@ export function act(
     const arc = swingArc(hero);
     const hits = targetsHit(world, hero, reach, arc);
     for (const target of hits)
-      damageTarget(target, dealt(hero, mighty(hero, attack.damage)), hero.slot);
+      damageTarget(world, target, dealt(hero, mighty(hero, attack.damage)), hero.slot);
     smash(world, hero, reach, arc);
     if (hits.length > 0) hero.resource = Math.min(hero.resource + GRIT_PER_SWING, RESOURCE_MAX);
   }
@@ -158,20 +159,21 @@ function start(hero: Hero, action: ActionValue): void {
 }
 
 /** `by`: the hero whose doing it is. */
-export function heal(hero: Hero, amount: number, by?: Hero): void {
+export function heal(world: World, hero: Hero, amount: number, by?: Hero): void {
   const health = Math.min(hero.health + amount, maxHealth(hero));
   if (by) by.stats.healing += health - hero.health;
+  feltHeal(world, (by ?? hero).slot, hero, health - hero.health);
   hero.health = health;
 }
 
 /**
  * Nothing happens, and nothing is used up, on cooldown or at full health with nothing to be rid of.
  */
-export function drinkPotion(hero: Hero): void {
+export function drinkPotion(world: World, hero: Hero): void {
   const well = hero.health >= maxHealth(hero) && !treatable(hero);
   if (hero.potionCooldown > 0 || well) return;
   cure(hero);
-  heal(hero, POTION_HEAL);
+  heal(world, hero, POTION_HEAL);
   hero.potionCooldown = POTION_COOLDOWN;
 }
 
@@ -282,7 +284,7 @@ function cast(world: World, hero: Hero, index: number): boolean {
       break;
     case Action.Mend: {
       const whom = patient(world, hero, skill.range)!;
-      heal(whom, mendHeal(hero), hero);
+      heal(world, whom, mendHeal(hero), hero);
       cure(whom);
       break;
     }
@@ -303,7 +305,7 @@ function cast(world: World, hero: Hero, index: number): boolean {
       // Big Sweep, Back Off and Flash: the last two also shove.
       smash(world, hero, skill.range, skill.cos);
       for (const target of targetsHit(world, hero, skill.range, skill.cos)) {
-        damageTarget(target, dealt(hero, mighty(hero, skill.damage)), hero.slot);
+        damageTarget(world, target, dealt(hero, mighty(hero, skill.damage)), hero.slot);
         if (skill.action !== Action.BigSweep && target.health > 0) {
           interrupt(target);
           push(world.room, hero, target);
@@ -343,10 +345,12 @@ function targetsHit(world: World, hero: Hero, range: number, cos: number): Enemy
   });
 }
 
-export function damageTarget(target: Enemy, amount: number, by: number): void {
+export function damageTarget(world: World, target: Enemy, amount: number, by: number): void {
   target.hitBy = by;
   if (target.immune) return;
-  target.health = Math.max(target.health - amount, Math.min(target.least, target.health));
+  const health = Math.max(target.health - amount, Math.min(target.least, target.health));
+  if (health < target.health) feltBlow(world, by, target, amount);
+  target.health = health;
 }
 
 /** In steps shorter than the smallest radius, so a wall stops the push. */

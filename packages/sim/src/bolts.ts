@@ -89,7 +89,7 @@ function strike(world: World, bolt: Bolt): boolean {
       e.health > 0 && !e.immune && Math.hypot(e.x - bolt.x, e.y - bolt.y) <= e.radius + BOLT_RADIUS,
   );
   if (!target) return false;
-  damageTarget(target, bolt.damage, bolt.owner);
+  damageTarget(world, target, bolt.damage, bolt.owner);
   return true;
 }
 
@@ -103,7 +103,7 @@ export function stepZones(world: World): void {
       for (const hero of world.heroes) {
         if (!hero || hero.health <= 0) continue;
         if (Math.hypot(hero.x - zone.x, hero.y - zone.y) > zone.radius) continue;
-        heal(hero, amount, world.heroes[zone.owner]);
+        heal(world, hero, amount, world.heroes[zone.owner]);
       }
     }
     if (zone.kind === Missile.Patch) {

@@ -168,7 +168,9 @@ function* readSquares(text: string): Generator<number> {
  * Throws for a room that was not generated: it could not be made again.
  */
 export function packWorld(world: World): PackedWorld {
-  const { rng, room, explored, exploredBefore, ...rest } = world;
+  const { rng, room, explored, exploredBefore, ...others } = world;
+  // Numbers for a screen, not for the run.
+  const rest = { ...others, felt: undefined };
   const { seed, level, secret, walls } = room;
   if (seed === undefined || level === undefined) throw new Error("only a generated floor is saved");
   const opened = !!secret?.cells && !walls[secret.cells[0]!];
@@ -495,7 +497,7 @@ const boss = record<Boss>({
 });
 
 /** What of the world is written by its own names. */
-type Named = Omit<World, "rng" | "room" | "explored" | "exploredBefore">;
+type Named = Omit<World, "rng" | "room" | "explored" | "exploredBefore" | "felt">;
 
 /** Many more than there can be of anything on a floor. */
 const MANY = 1e4;

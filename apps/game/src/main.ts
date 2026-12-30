@@ -17,6 +17,8 @@ import {
   type QuestState,
 } from "@couch-crawl/protocol";
 import {
+  feltBy,
+  takeFelt,
   ALL_INTROS,
   ARENA,
   FILMED,
@@ -137,7 +139,9 @@ import {
   nextSkill,
   type MouseButton,
 } from "./mouseButtons";
-import { AUTO_STORE, MARKS_STORE, SHARP_STORE, WELCOME_STORE } from "./stores";
+import { AUTO_STORE, MARKS_STORE, NUMBERS_STORE, SHARP_STORE, WELCOME_STORE } from "./stores";
+import { Numbers } from "./numbers";
+import { NumbersView } from "./numbersView";
 import { Welcome } from "./welcomeText";
 import { WelcomeView } from "./welcomeView";
 import { BossView } from "./bossView";
@@ -164,7 +168,7 @@ import { cardLine, favoured, giftLine, nextStep, type QuestSight } from "./quest
 import { QuestView, questMarks } from "./questView";
 import { HelpView } from "./helpView";
 import { PauseView, type Standing } from "./pauseView";
-import { LARGER_TEXT, STORY_LANGUAGE, controlRows, onOff } from "./settingRows";
+import { LARGER_TEXT, NUMBERS_NAME, STORY_LANGUAGE, controlRows, onOff } from "./settingRows";
 import type { MapSight } from "./mapView";
 import { boonList } from "./boonCards";
 import { keyMap, say } from "./keymap";
@@ -459,6 +463,8 @@ class GameScene extends Phaser.Scene {
   private readonly boss = new BossView();
   private readonly lone = new LoneWatch();
   private readonly fight = new FightStart();
+  private readonly numbers = new Numbers();
+  private numbersView!: NumbersView;
   private readonly mercy = new MercyView();
   private readonly standIn = new StandInView(() => this.net?.back());
   /** Alone one is one's own team lead. */
@@ -541,6 +547,7 @@ class GameScene extends Phaser.Scene {
         (net) => {
           this.net = net;
           net.onIntervention = (boss) => this.mercy.show(boss);
+          net.onNumbers = (rows) => this.numbers.add(rows, performance.now());
           net.onResumed = (floor) => this.mercy.resumed(floor);
           const code = codeIn(window.location.href)!;
           const camera = new PictureTaker(this, HUD_DEPTH - 2, (ticket, picture) =>
@@ -700,6 +707,8 @@ class GameScene extends Phaser.Scene {
       this.ownName = nameIn(browser);
       setOwnColor(watching ? 0 : (wishedColor() ?? 0));
     }
+    this.numbers.on = switchedOn(browser, NUMBERS_STORE);
+    this.numbersView = new NumbersView(this, HUD_DEPTH - 3);
     this.mouse.auto = switchedOn(browser, AUTO_STORE);
     // A phone has no mouse, whatever a computer has kept.
     if (!TOUCH) {
@@ -911,6 +920,16 @@ class GameScene extends Phaser.Scene {
     write(browser, MARKS_STORE, this.marks ? "1" : "0");
   }
 
+  /** For the help and for the pause of a phone. */
+  private readonly numbersRow = {
+    name: NUMBERS_NAME,
+    state: () => onOff(this.numbers.on),
+    toggle: () => {
+      this.numbers.on = !this.numbers.on;
+      write(browser, NUMBERS_STORE, this.numbers.on ? "1" : "0");
+    },
+  };
+
   private toggleLights(): void {
     this.chosen = true;
     // Who asks for the light gets all of it.
@@ -939,6 +958,7 @@ class GameScene extends Phaser.Scene {
           state: () => this.marksState(),
           toggle: () => this.toggleMarks(),
         },
+        this.numbersRow,
         {
           name: "Sharp picture",
           state: () => onOff(this.sharpness.sharp),
@@ -1012,6 +1032,7 @@ class GameScene extends Phaser.Scene {
           state: () => this.marksState(),
           toggle: () => this.toggleMarks(),
         },
+        this.numbersRow,
         {
           key: "sound",
           name: "Sound",
@@ -1291,7 +1312,11 @@ class GameScene extends Phaser.Scene {
       else {
         this.localHero!.loading = this.hallMissing();
         if (watching) watching.step(this.world);
-        else step(this.world, this.collectInputs());
+        else {
+          if (!this.stress) this.world.felt ??= [];
+          step(this.world, this.collectInputs());
+          this.numbers.add(feltBy(takeFelt(this.world), 0), performance.now());
+        }
         this.restartWhenOver();
       }
       // Nobody falls while frame time is measured.
@@ -1565,6 +1590,7 @@ class GameScene extends Phaser.Scene {
       this.heroViews().map(({ heroClass }) => heroClass),
     );
     this.mouse.stop();
+    this.numbers.clear();
   }
 
   private doorTargets(): DoorTarget[] {
@@ -2405,7 +2431,8 @@ class GameScene extends Phaser.Scene {
     this.quests.draw(
       sight && {
         sight,
-        covered: this.covered,
+        // Its lines wait until the page that says what to do is closed.
+        covered: this.covered || this.welcome.open,
         busy:
           this.plightCard.top !== undefined ||
           (!!sight.own && underAttack(sight.own, this.enemyViews().enemies)),
@@ -2512,6 +2539,7 @@ class GameScene extends Phaser.Scene {
       wayDown: this.online ? (this.net?.stairsHinted ?? false) : stairsHinted(this.world),
       secret: secrets?.hint ? this.room().secret?.chamber : undefined,
     });
+    this.numbersView.draw(this.numbers.frame(performance.now()));
     this.minimap.show(!fightHidesMap(enemies, arena, self));
     this.minimap.draw(
       map.room,

@@ -347,7 +347,7 @@ describe("confusion", () => {
     friend.heroClass = HeroClass.Cleric;
     inflict(ill, Confused);
     run(world, 10);
-    drinkPotion(ill);
+    drinkPotion(world, ill);
     expect([ill.ailment, ill.potionCooldown]).toEqual([Confused, 0]);
     run(world, 1, { 1: { ...still, buttons: Button.Skill1, target: 0 } });
     expect(ill.ailment).toBe(Confused);

@@ -56,6 +56,7 @@ import {
   type Transport,
 } from "@couch-crawl/protocol";
 import {
+  feltBy,
   RUN_STEP,
   Action,
   Ailment,
@@ -115,6 +116,7 @@ import {
   setClass,
   standIn,
   step,
+  takeFelt,
   type Hero,
   type HeroInput,
   type World,
@@ -1908,6 +1910,7 @@ export class Session {
       this.sendExplored();
       this.sendSelf();
       this.sendIdle();
+      this.sendNumbers();
       this.sendSnapshots();
     }
     // Right after a snapshot: what the player draws is what was looked at.
@@ -2143,6 +2146,7 @@ export class Session {
       if (travel === 1 && toHall) this.saveCheckpoint();
       else this.floorStart = this.pointAt(travel);
     }
+    this.world.felt ??= [];
     step(this.world, inputs);
     this.watchIdle();
     this.endCalls();
@@ -2151,6 +2155,8 @@ export class Session {
     if (arrived) {
       this.awaitLoading();
       this.resumed = undefined;
+      // Of the floor they have left.
+      takeFelt(this.world);
     }
     const beaten = this.world.bossesBeaten > bossesBeaten;
     if (beaten) this.saveCheckpoint();
@@ -2195,6 +2201,18 @@ export class Session {
     this.botsAloneTicks = 0;
     for (const hero of heroes) {
       if (hero && hero.health > 0) Object.assign(hero, { health: 0, secondWindUsed: true });
+    }
+  }
+
+  /** What each player's own blows and heals have done since the last time: to them and nobody else. */
+  private sendNumbers(): void {
+    const felt = takeFelt(this.world);
+    if (felt.length === 0) return;
+    for (const player of this.players.values()) {
+      if (player.member.bot) continue;
+      const rows = feltBy(felt, player.slot);
+      if (rows.length === 0) continue;
+      this.transport.sendReliable(encodeMessage({ type: "numbers", rows }), player.peer);
     }
   }
 

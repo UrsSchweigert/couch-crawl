@@ -3,7 +3,7 @@ import { language, LANGUAGES } from "./language";
 import { switchLanguage } from "./languageChoice";
 import { browser, read, write as store } from "./profile";
 import { write } from "./onPage";
-import { HAND_STORE, MARKS_STORE, MUTED_STORE, SHARP_STORE } from "./stores";
+import { HAND_STORE, MARKS_STORE, MUTED_STORE, NUMBERS_STORE, SHARP_STORE } from "./stores";
 import { touchSettings, type TouchSetting } from "./touchSettings";
 
 export interface Row {
@@ -43,6 +43,7 @@ function kept(name: string, key: string, on: string, off: string, usual = false)
   };
 }
 
+export const NUMBERS_NAME = "Your damage and healing in numbers";
 export const LARGER_TEXT = touch("text", "Text");
 export const STORY_LANGUAGE: Row = {
   name: "Story and quest text",
@@ -55,6 +56,7 @@ export const pictureRows = (): Row[] => [
   kept("Sound", MUTED_STORE, "0", "1", true),
   LARGER_TEXT,
   kept("Attack warnings on the floor", MARKS_STORE, "1", "0", true),
+  kept(NUMBERS_NAME, NUMBERS_STORE, "1", "0", true),
   kept("Sharp picture", SHARP_STORE, "1", "0", true),
   STORY_LANGUAGE,
 ];
