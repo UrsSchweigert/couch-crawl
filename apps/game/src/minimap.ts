@@ -110,6 +110,7 @@ export function stairsSeen(
 
 export class Minimap {
   private readonly ground: Phaser.Textures.CanvasTexture | null;
+  private readonly image: Phaser.GameObjects.Image;
   private readonly marks: Phaser.GameObjects.Graphics;
   private readonly question: Phaser.GameObjects.Text;
   private laid: readonly boolean[] | undefined;
@@ -119,13 +120,13 @@ export class Minimap {
 
   constructor(
     scene: Phaser.Scene,
-    private readonly x: number,
+    private x: number,
     private readonly y: number,
     depth: number,
   ) {
     if (scene.textures.exists(TEXTURE)) scene.textures.remove(TEXTURE);
     this.ground = scene.textures.createCanvas(TEXTURE, MINIMAP_WIDTH, HEIGHT);
-    scene.add
+    this.image = scene.add
       .image(x, y, TEXTURE)
       .setOrigin(0)
       .setScrollFactor(0)
@@ -149,6 +150,12 @@ export class Minimap {
       .setScrollFactor(0)
       .setDepth(depth + 2)
       .setVisible(false);
+  }
+
+  /** The marks follow with the next frame. */
+  moveTo(x: number): void {
+    this.x = x;
+    this.image.setX(x);
   }
 
   /** Once per frame. A set only ever grows; another one means to start over. */

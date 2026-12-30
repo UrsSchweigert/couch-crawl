@@ -74,10 +74,12 @@ export class Sharpness {
       pixelScale(shownWidth(width, height), devicePixelRatio, this.on),
       this.most,
     );
-    if (next === this.applied) return;
+    const [wide, high] = [Math.round(SCREEN_WIDTH * next), Math.round(SCREEN_HEIGHT * next)];
+    const same = scale.gameSize.width === wide && scale.gameSize.height === high;
+    if (next === this.applied && same) return;
     this.applied = next;
     // This announces a resize again, which then finds nothing left to do.
-    scale.setGameSize(Math.round(SCREEN_WIDTH * next), Math.round(SCREEN_HEIGHT * next));
+    scale.setGameSize(wide, high);
     cameras.main.setZoom(next);
     for (const thing of children.list) this.crisp(thing);
   }

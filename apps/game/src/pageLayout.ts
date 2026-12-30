@@ -1,7 +1,8 @@
 /** Puts the play area and the panels around it in their places; index.html has the styles. */
 import { SIZES, fillWith, frameIn, isSize, type Frame, type Size } from "./frameSize";
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./pixelScale";
+import { SCREEN_HEIGHT, SCREEN_WIDTH, followWindow } from "./pixelScale";
 import { browser, read, write } from "./profile";
+import { SOLO_APP } from "./soloApp";
 import { TOUCH } from "./touch";
 
 const SIZE_STORE = "cc.size";
@@ -65,6 +66,7 @@ export class PageLayout {
 
   private place(): void {
     const { innerWidth, innerHeight, devicePixelRatio } = window;
+    if (SOLO_APP) followWindow();
     this.frame = TOUCH
       ? fillWith(innerWidth, innerHeight, SCREEN_WIDTH / SCREEN_HEIGHT)
       : frameIn(innerWidth, innerHeight, devicePixelRatio, this.size);

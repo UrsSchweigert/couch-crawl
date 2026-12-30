@@ -95,6 +95,23 @@ describe("the room on a phone", () => {
     expect(phoneScreen(956, 440).height).toBe(540);
   });
 
+  it("has the shape of the window in the app, whatever that is", () => {
+    // Nearly square, and less wide than a phone: as wide as before, and more of the room above and below.
+    expect(phoneScreen(800, 760, true)).toEqual({ width: 934, height: 886 });
+    expect(phoneScreen(600, 500, true)).toEqual({ width: 960, height: 800 });
+    // Low and wide: more of it at the sides.
+    expect(phoneScreen(1376, 420, true)).toEqual({ width: 1770, height: 540 });
+    // A phone or tablet with the whole screen is as on the phone page.
+    for (const [width, height] of [
+      [667, 375],
+      [844, 390],
+      [956, 440],
+      [1133, 744],
+      [1376, 1032],
+    ] as const)
+      expect(phoneScreen(width, height, true)).toEqual(phoneScreen(width, height));
+  });
+
   it("fills the window, or as much of it as its shape allows", () => {
     expect(fillWith(800, 400, 2)).toMatchObject({ x: 0, y: 0, width: 800, height: 400 });
     expect(fillWith(800, 300, 2)).toMatchObject({ x: 100, y: 0, width: 600, height: 300 });

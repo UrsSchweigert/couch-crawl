@@ -1016,3 +1016,412 @@ test("a controller opens the pause and the map while the hero is down", async ({
   await expect(pause).toBeVisible();
   await expect(pause).toHaveAttribute("data-page", "map");
 });
+
+/** Width, height, what the notch takes at each side, and the line at the lower edge. */
+type Size = readonly [number, number, number, number];
+const SIZES: readonly Size[] = [
+  // The smallest iPhone with iOS 16, once with everything enlarged in its settings; the largest one.
+  ...([
+    [568, 320, 0, 0],
+    [667, 375, 0, 0],
+    [956, 440, 62, 21],
+  ] as const),
+  // iPad mini and the largest iPad.
+  ...([
+    [1133, 744, 0, 20],
+    [1376, 1032, 0, 20],
+  ] as const),
+  // Windows: two thirds of an iPad, nearly square, just below what counts as a tablet, small, low.
+  ...([
+    [910, 880, 0, 20],
+    [700, 640, 0, 0],
+    [610, 602, 0, 0],
+    [760, 590, 0, 0],
+  ] as const),
+  ...([
+    [600, 500, 0, 0],
+    [780, 700, 0, 0],
+    [1376, 420, 0, 0],
+  ] as const),
+];
+
+/** iPadOS gives the window another size, in one step. */
+async function resize(page: Page, [width, height, side, bottom]: Size): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  const insets = { left: side, right: side, bottom, top: 0 };
+  await cdp.send("Emulation.setSafeAreaInsetsOverride" as never, { insets } as never);
+  await page.setViewportSize({ width, height });
+  await cdp.detach();
+  await page.evaluate(
+    () => new Promise((then) => requestAnimationFrame(() => setTimeout(then, 50))),
+  );
+}
+
+/**
+ * What is wrong with a panel at this size: words or buttons that stick out, are cut off, lie over each
+ * other, or take no finger. What scrolls may be further down.
+ */
+const wrongIn = (page: Page, panel: string, side: number): Promise<string[]> =>
+  page.evaluate(
+    ([selector, notch]) => {
+      const wrong: string[] = [];
+      const { innerWidth, innerHeight } = window;
+      const root = document.querySelector(selector)!;
+      const seen = (e: Element): boolean =>
+        e.checkVisibility({ checkVisibilityCSS: true }) && e.getBoundingClientRect().width > 2;
+      const controls = [...root.querySelectorAll("button, label, summary")].filter(seen);
+      const parts = controls.map((of) => ({ of, control: true, box: of.getBoundingClientRect() }));
+      const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) {
+        const of = texts.currentNode.parentElement!;
+        if (!texts.currentNode.textContent!.trim() || !seen(of) || of.closest("legend")) continue;
+        if (of.closest("button, label, summary")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(texts.currentNode);
+        parts.push({ of, control: false, box: range.getBoundingClientRect() });
+      }
+      const name = (e: Element): string =>
+        (e.textContent ?? "").trim().slice(0, 30) || e.id || e.className;
+      const scroller = (e: Element): Element | undefined => {
+        for (let up: Element | null = e; up; up = up.parentElement)
+          if (
+            /auto|scroll/.test(getComputedStyle(up).overflowY) &&
+            up.scrollHeight > up.clientHeight + 1
+          )
+            return up;
+        return undefined;
+      };
+      const stuck = (e: Element): boolean => !!e.closest(".foot, .ways");
+      parts.forEach(({ of, control, box }, i) => {
+        if (box.left < notch || box.right > innerWidth - notch) wrong.push(`${name(of)}: too wide`);
+        if (!scroller(of) && (box.top < 0 || box.bottom > innerHeight))
+          wrong.push(`${name(of)}: too high`);
+        if (
+          control &&
+          (of.scrollWidth > of.clientWidth + 1 || of.scrollHeight > of.clientHeight + 1)
+        )
+          wrong.push(`${name(of)}: more words than room`);
+        for (const other of parts.slice(i + 1)) {
+          if (stuck(of) !== stuck(other.of)) continue;
+          const [a, b] = [box, other.box];
+          const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (across > 1 && down > 3)
+            wrong.push(`${name(of)} and ${name(other.of)}: one over the other`);
+        }
+      });
+      for (const control of controls) {
+        if ((control as HTMLButtonElement).disabled) continue;
+        control.scrollIntoView({ block: "center" });
+        const { x, y, width, height } = control.getBoundingClientRect();
+        const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+        if (!hit || !control.contains(hit)) wrong.push(`${name(control)}: takes no finger`);
+      }
+      for (const e of root.querySelectorAll("*")) e.scrollTop = 0;
+      root.scrollTop = 0;
+      return wrong;
+    },
+    [panel, side] as const,
+  );
+
+/** The panel at these sizes, also with larger text, and then as it was. */
+async function fits(page: Page, panel: string, what: string, sizes = SIZES): Promise<void> {
+  const { width, height } = page.viewportSize()!;
+  const wrong: string[] = [];
+  for (const text of sizes === SIZES ? ["usual", "larger"] : ["larger"]) {
+    await page.evaluate((to) => (document.documentElement.dataset.text = to), text);
+    for (const size of sizes) {
+      await resize(page, size);
+      for (const found of await wrongIn(page, panel, size[2]))
+        wrong.push(`${size[0]} by ${size[1]}, ${text} text: ${found}`);
+    }
+  }
+  await page.evaluate(() => (document.documentElement.dataset.text = "usual"));
+  await resize(page, [width, height, 0, 0]);
+  expect(wrong, what).toEqual([]);
+}
+/** Where something was wrong once, and the ends of the range: the game behind a panel is slow to draw. */
+const FEW = SIZES.filter(([width]) => [568, 667, 956, 1376, 610, 780].includes(width));
+
+test("every screen before a game is whole at every size of the window", async ({ page }) => {
+  test.setTimeout(8 * 60_000);
+  await open(page, FOR_SALE);
+  await fits(page, "#title", "title");
+  await tapIn(page, "#title", "Settings");
+  await fits(page, "#leaf", "settings");
+  await tapIn(page, "#leaf", "Unlock the full game");
+  await fits(page, "#unlock", "purchase");
+  await tapIn(page, "#unlock", "Back");
+  await tapIn(page, "#leaf", "Licences");
+  await fits(page, "#leaf", "licences");
+  await tapIn(page, "#leaf", "Back");
+  await tapIn(page, "#leaf", "Back");
+  await tapIn(page, "#title", "How to play");
+  await fits(page, "#leaf", "how to play");
+  await tapIn(page, "#leaf", "Back");
+  await tapIn(page, "#title", "New run");
+  await fits(page, "#phone-start", "new run");
+});
+
+/** A Cleric with four healers, all of them hurt, so that whatever can be on the screen is. */
+function company(level: number): World {
+  const world = standing(level);
+  Object.assign(world.heroes[0]!, { heroClass: HeroClass.Cleric });
+  for (const slot of [1, 2, 3, 4]) {
+    addHero(world, slot, HeroClass.Cleric);
+    catchUp(world, world.heroes[slot]!);
+  }
+  for (const hero of world.heroes) if (hero) hero.health = 5;
+  return Object.assign(world, { gold: 5000 });
+}
+
+test("the title with a run and the pause are whole at every size", async ({ page }) => {
+  test.setTimeout(8 * 60_000);
+  await openWith(page, JSON.stringify({ floor: 1, world: packWorld(company(9)) }));
+  await fits(page, "#title", "title with a run");
+  await tapIn(page, "#title", "New run");
+  await fits(page, "#title", "title that asks");
+  await tapIn(page, "#title", "Keep it");
+  await goOn(page);
+  await fits(page, "#help", "pause", FEW);
+  for (const tab of ["Controls", "Sound and picture", "How to play"]) {
+    await tapIn(page, "#help", tab);
+    await fits(page, "#help", tab, FEW);
+  }
+  await tapIn(page, "#help", "Back");
+  await tapIn(page, "#help", "The map in large");
+  await fits(page, "#help", "map", FEW);
+});
+
+test("the camp and the end of a run are whole at every size", async ({ page }) => {
+  test.setTimeout(8 * 60_000);
+  const world = company(4);
+  startCamp(world);
+  await openWith(page, JSON.stringify({ floor: 4, world: packWorld(world) }));
+  await goOn(page);
+  await tapIn(page, "#help", "Go on");
+  await ready(page, "#camp");
+  // Neither the words nor a card lies under the button of the pause.
+  const beside = async (): Promise<void> => {
+    await resize(page, SIZES[0]!);
+    const [pause, story] = [
+      (await page.locator("#help-hint").boundingBox())!,
+      await page.locator("#camp .story").evaluate((e) => {
+        const range = document.createRange();
+        range.selectNodeContents(e);
+        return range.getBoundingClientRect().right;
+      }),
+    ];
+    expect(story).toBeLessThanOrEqual(pause.x);
+  };
+  await beside();
+  await fits(page, "#camp", "cards", FEW);
+  const cards = page.locator("#camp .cards button");
+  await cards.nth(1).tap();
+  await cards.nth(1).tap();
+  await expect(page.locator("#camp .barrow")).toBeVisible();
+  await ready(page, "#camp");
+  await fits(page, "#camp", "merchant", FEW);
+  await page.locator("#camp .ware", { hasText: "Polish" }).tap();
+  await fits(page, "#camp", "for whom", FEW);
+  // "Done" is seen without scrolling on the smallest of them.
+  await resize(page, SIZES[0]!);
+  await expect(page.locator("#camp .done")).toBeInViewport({ ratio: 1 });
+
+  const last = surrounded(4, HeroClass.Ranger);
+  const moments: PackedWorld[] = [];
+  while (last.result === RunResult.None) {
+    moments.push(packWorld(last));
+    if (moments.length > 30) moments.shift();
+    step(last, new Map());
+  }
+  const run = JSON.stringify({ floor: 4, world: moments[0] });
+  // The run of the camp is saved as the page goes: the other one comes after that.
+  await page.addInitScript(([key, value]) => localStorage.setItem(key!, value!), [STORE, run]);
+  await page.reload();
+  await goOn(page);
+  await tapIn(page, "#help", "Go on");
+  await ready(page, "#summary");
+  await fits(page, "#summary", "end", FEW);
+});
+
+/** Whatever may be on the screen while one plays. */
+const PLAYED = [
+  ...["#bar .health", "#bar .resource", "#faces", "#place", "#help-hint", "#map-open", "#stick"],
+  ...["#attack", "#use", "#plight", "#boss"],
+  ...[1, 2, 3, 4, 5].map((nth) => `#bar .slots button:nth-child(${nth})`),
+];
+/** What of it is off the screen, or over something else; the game not all over the window. */
+const crowded = (page: Page, side: number): Promise<string[]> =>
+  page.evaluate(
+    ([all, notch]) => {
+      const { innerWidth, innerHeight } = window;
+      const wrong: string[] = [];
+      const canvas = document.querySelector("canvas")!.getBoundingClientRect();
+      if (innerWidth - canvas.width > 4 || innerHeight - canvas.height > 4)
+        wrong.push(`the game has ${canvas.width} by ${canvas.height}`);
+      // With words of the usual length, at once: neither is there without a fiend about.
+      const [plight, boss] = ["#plight", "#boss"].map((id) => document.querySelector(id)!);
+      const before = [plight!, boss!].map((e) => e.innerHTML);
+      plight!.querySelector("b")!.textContent = "Snuffed out: your light is gone";
+      plight!.querySelector("div")!.textContent = "Stand beside a friend whose light still burns";
+      boss!.querySelector("b")!.textContent = "The Lantern King x5.5";
+      boss!.querySelector("p")!.textContent = "It recovers too fast for one hero alone";
+      // The healers have been at work meanwhile, but the potion may be there at any size.
+      document.querySelector("#bar .useless")?.classList.remove("useless");
+      const boxes: { name: string; box: DOMRect }[] = [];
+      for (const shown of [plight!, boss!]) {
+        shown.toggleAttribute("hidden", false);
+        // The words about the floor make way for the boss.
+        for (const name of shown === boss ? ["#boss"] : all.filter((one) => one !== "#boss")) {
+          const e = document.querySelector(name)!;
+          if (e.checkVisibility({ checkVisibilityCSS: true }))
+            boxes.push({ name, box: e.getBoundingClientRect() });
+          else wrong.push(`${name} is not there`);
+        }
+        shown.toggleAttribute("hidden", true);
+      }
+      [plight!, boss!].forEach((e, i) => (e.innerHTML = before[i]!));
+      boxes.forEach(({ name, box }, i) => {
+        const inside =
+          box.left >= notch &&
+          box.right <= innerWidth - notch &&
+          box.top >= 0 &&
+          box.bottom <= innerHeight;
+        if (!inside) wrong.push(`${name} sticks out`);
+        for (const other of boxes.slice(i + 1)) {
+          if (name === other.name) continue;
+          if (
+            [name, other.name].includes("#boss") &&
+            [name, other.name].some((one) => /place|plight/.test(one))
+          )
+            continue;
+          const [a, b] = [box, other.box];
+          const gap = Math.max(b.x - a.right, a.x - b.right, b.y - a.bottom, a.y - b.bottom);
+          // Round ones and arched ones: their corners are empty.
+          const round = [name, other.name].every((one) => /attack|slots/.test(one));
+          if (gap < (round ? -16 : 0)) wrong.push(`${name} and ${other.name}: ${Math.round(gap)}`);
+        }
+      });
+      return wrong;
+    },
+    [PLAYED, side] as const,
+  );
+
+test("no control is over another at any size of the window", async ({ page }) => {
+  test.setTimeout(8 * 60_000);
+  const world = company(4);
+  const { x, y } = world.room.exit!;
+  Object.assign(world.heroes[0]!, { x: x + 5, y: y + 5 });
+  await openWith(page, JSON.stringify({ floor: 1, world: packWorld(world) }));
+  await goOn(page);
+  await tapIn(page, "#help", "Go on");
+  await expect(page.locator("#use")).toBeVisible();
+  const wrong: string[] = [];
+  for (const wish of [
+    { left: false, size: "usual", place: "in-the-corners", text: "usual" },
+    { left: true, size: "large", place: "higher-up", text: "larger" },
+    { left: false, size: "large", place: "further-in", text: "usual" },
+    { left: true, size: "small", place: "further-in", text: "usual" },
+  ]) {
+    await page.evaluate(({ left, ...rest }) => {
+      document.body.classList.toggle("left-handed", left);
+      Object.assign(document.documentElement.dataset, rest);
+    }, wish);
+    for (const size of SIZES) {
+      await resize(page, size);
+      for (const found of await crowded(page, size[2]))
+        wrong.push(`${size[0]} by ${size[1]}, ${Object.values(wish).join(", ")}: ${found}`);
+    }
+  }
+  expect(wrong).toEqual([]);
+});
+
+/** Where the small map is painted, which the game does and not the page: all that is golden there. */
+async function paintedMap(page: Page): Promise<{ left: number; right: number; bottom: number }> {
+  const cover = (opacity: string): Promise<void> =>
+    page.evaluate((to) => {
+      for (const e of document.querySelectorAll<HTMLElement>("body > :not(#game), #bar *"))
+        e.style.setProperty("opacity", to, "important");
+    }, opacity);
+  await cover("0");
+  const picture = (await page.screenshot({ scale: "css" })).toString("base64");
+  await cover("");
+  return page.evaluate(async (data) => {
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const c = canvas.getContext("2d")!;
+    c.drawImage(image, 0, 0);
+    // The part of the room behind it is empty, see the test.
+    const from = Math.round(image.width * 0.55);
+    const high = Math.round(image.height * 0.3);
+    const { data: colours } = c.getImageData(from, 0, image.width - from, high);
+    const [xs, ys]: [number[], number[]] = [[], []];
+    for (let i = 0; i < colours.length; i += 4) {
+      if (colours[i]! - colours[i + 2]! < 40) continue;
+      xs.push(from + ((i / 4) % (image.width - from)));
+      ys.push(Math.floor(i / 4 / (image.width - from)));
+    }
+    return { left: Math.min(...xs), right: Math.max(...xs), bottom: Math.max(...ys) };
+  }, picture);
+}
+
+test("a window that gets another size during a run is filled again, and the map moves along", async ({
+  page,
+}) => {
+  test.setTimeout(6 * 60_000);
+  const world = company(4);
+  // In the corner of the floor at the right, so that there is nothing behind the map.
+  Object.assign(world.heroes[0]!, { x: 3830, y: 30 });
+  await page.setViewportSize({ width: 1376, height: 1032 });
+  await openWith(page, JSON.stringify({ floor: 1, world: packWorld(world) }));
+  await goOn(page);
+  await tapIn(page, "#help", "Go on");
+  await expect(page.locator("#map-open")).toBeVisible();
+  const mapInPlace = async (what: string): Promise<void> => {
+    // The next picture has it.
+    await expect(async () => {
+      const [painted, box] = [
+        await paintedMap(page),
+        (await page.locator("#map-open").boundingBox())!,
+      ];
+      expect(Math.abs(painted.left - box.x), `${what}: left`).toBeLessThan(6);
+      // The dot of the hero is at the very edge.
+      expect(Math.abs(painted.right - box.x - box.width), `${what}: right`).toBeLessThan(16);
+      expect(painted.bottom, `${what}: bottom`).toBeLessThan(box.y + box.height + 8);
+    }).toPass({ timeout: 20_000 });
+  };
+  await mapInPlace("at first");
+  const note = page.locator("#turn");
+  for (const size of [
+    [700, 640, 0, 0],
+    [1376, 420, 0, 0],
+    [667, 375, 0, 0],
+    [1133, 744, 0, 20],
+  ] as const) {
+    await resize(page, size);
+    await expect(note).toBeHidden();
+    await mapInPlace(size.slice(0, 2).join(" by "));
+    expect(
+      await crowded(page, size[2]).then((all) => all.filter((one) => /the game/.test(one))),
+    ).toEqual([]);
+  }
+
+  // Half of an iPad, and a very small window: the game says what to do, and waits.
+  for (const size of [
+    [683, 1032, 0, 20],
+    [500, 300, 0, 0],
+  ] as const) {
+    await resize(page, size);
+    await expect(note).toBeVisible();
+    await expect(note).toContainText("make the window larger");
+    const at = await tick(page);
+    await page.waitForTimeout(700);
+    expect(await tick(page)).toBe(at);
+  }
+  await resize(page, [1133, 744, 0, 20]);
+  await expect(note).toBeHidden();
+  const from = await tick(page);
+  await expect.poll(() => tick(page)).toBeGreaterThan(from);
+});

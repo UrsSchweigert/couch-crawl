@@ -12,6 +12,61 @@ img {
   text-wrap: balance;
 }
 
+/* A window that is too small to play in: touch.ts lets the game wait at the same sizes. */
+@media (max-width: 559px), (max-height: 319px) {
+  #turn {
+    display: grid;
+  }
+}
+
+/*
+ * A window as high as a tablet but less wide than any: the buttons and letters of a phone, or the thumbs
+ * would lie over each other. playphone.css has the same for phones and the border to a tablet.
+ */
+@media (max-width: 760px) and (min-height: 600px) {
+  :root {
+    --device: 1;
+    --ax: calc(var(--side) + 52px * var(--wish) + var(--in));
+    --ay: calc(max(var(--home), 10px) + 60px * var(--wish) + var(--raise));
+    --stick-x: calc(var(--side) + 92px + var(--in));
+    --stick-y: calc(max(var(--home), 10px) + 83px * var(--wish) + var(--raise));
+  }
+}
+/* The smallest iPhone with everything enlarged in its settings: no room for buttons of the usual size. */
+@media (max-height: 340px) {
+  /* Whatever size has been chosen. */
+  :root:root:root {
+    --wish: 0.9;
+  }
+  :root[data-text="larger"] #help nav > * {
+    zoom: 1;
+  }
+}
+/* What is said below stays between the stick and the buttons, wherever these are. */
+body[data-around="none"] :is(#plight, #deed),
+#aim-hint {
+  --stick-end: calc(var(--stick-x) + 58px * var(--c));
+  --buttons-end: calc(var(--ax) + 126px * var(--c));
+  left: calc(50vw + var(--lean, 1) * (var(--stick-end) - var(--buttons-end)) / 2);
+  max-width: calc(100vw - var(--stick-end) - var(--buttons-end));
+}
+#help button.abilities {
+  flex: none;
+}
+
+/* The camp in a small window: the words go beside the pause, and "Done" is seen however long the list. */
+#camp > :is(h1, .story) {
+  padding-inline: 48px;
+}
+#camp .foot {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(-1 * var(--low-edge));
+  margin-bottom: calc(-1 * var(--low-edge));
+  padding-bottom: var(--low-edge);
+  background: #120e13;
+}
+
 /*
  * The screens before a game. The paintings are the website's files (docs/art/keyart/README.md), cropped
  * here so that the bowstring, the spike of the crown and the long cape are not in the picture.

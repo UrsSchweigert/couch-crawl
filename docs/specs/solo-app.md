@@ -61,7 +61,7 @@ One non-consumable purchase, `com.wickwardens.game.full`. Built with S1-13; what
 
 - **Parts:** `ios/App/App/FullGamePlugin.swift` is a Capacitor plug-in of our own over StoreKit 2 with four questions (`status`, `price`, `buy`, `restore`) and one event (`changed`); `CapacitorView.swift` registers it. `src/instead/fullGame.ts` has the number of free floors, the rules and the screen. The game's own file of that name (`apps/game/src/fullGame.ts`) is empty: nothing is for sale in `/play/`, `/playphone/` or a session.
 - No service of others, no server of ours, nothing collected.
-- **Tests:** `apps/solo/test/fullGame.test.ts` with a made-up store, also that Swift, pages, project and test prices name the same id and methods; `e2e/solo.spec.ts` plays the built app through the gate with a store behind Capacitor's own bridge. **Not tried:** that the Swift compiles, and any purchase at Apple, also in the sandbox.
+- **Tests:** `apps/solo/test/fullGame.test.ts` with a made-up store, also that Swift, pages, project and test prices name the same id and methods; `e2e/solo.spec.ts` plays the built app through the gate with a store behind Capacitor's own bridge. The Swift compiles on GitHub (workflow "Solo app"). **Not tried:** any purchase at Apple, also in the sandbox.
 
 ## Offline
 
@@ -118,6 +118,19 @@ Decided: "A is good". From the drawn proposal, and built: the controls with S1-0
 - iPad: the controls sit higher, are 1.2 times as large, and more of the room is seen.
 - Settings of the first version: left-handed, size and place of the buttons, stick fixed or floating, automatic aim, vibration, larger text. Game controllers work too. See "Settings".
 - The camp has no time limit when playing alone.
+
+## iPad and windows
+
+Built with S1-09. The smallest screen is 568x320 points: an iPhone SE with "Larger Text" as its display zoom (667x375 without). The largest is the 13-inch iPad, 1376x1032.
+
+- **The game fills the window**, whatever its shape, and follows it when it gets another size during a run (`phoneScreen` and `followWindow` in `pixelScale.ts`, `fitPage` in `main.ts`). A nearly square window shows more of the room above and below, a low one more at the sides; figures stay as large as they were. Before, there were black bars, the picture of the map lay away from the place that takes the tap, and a boss's film left the healers and the boss's name uncovered. `/playphone/` keeps its fixed shape.
+- **Less than 761 points wide**, also when 600 or more high: buttons and letters of a phone instead of those of a tablet.
+- **Up to 340 points high:** the buttons at 0.9, whatever size is chosen in the settings.
+- **Too small a window** (higher than wide, less than 560 wide or less than 320 high): the note "Too little room for the game", and the game waits. Half of an iPad held sideways is such a window. `touch.ts` and `solo.css` name the same sizes.
+- What is said below (what is wrong and what helps, a deed) stays between stick and buttons wherever the settings put them. In the camp "Done" is always seen, and the wares scroll behind it.
+- **Tests:** `e2e/solo.spec.ts` goes through the screens before a game and the controls at 12 sizes, and the pause, the camp and the end at 7 of them with larger text: nothing sticks out, is cut off, lies over something else or takes no finger, for the controls also with other hands, sizes and places of the buttons. The film of a boss and the boxes of story and quests were only looked at. One test resizes a running game and looks where the map is painted.
+- **Known:** a finished quest's card can lie over the hero until it is closed, on the smallest screens and with large settings.
+- **Not tried on a device:** real windows of iPadOS. GitHub builds with Xcode 27, so they are to be expected. Its own buttons for closing and resizing may lie over the upper left corner, where the health and "Back" are; whether the web view is told of them (`env(safe-area-inset-top)`, which the app does not use) is to be seen there.
 
 ## Start
 
@@ -216,7 +229,7 @@ As read on 2026-12-29 on developer.apple.com, for the report on prices and for t
 | Age rating | 13+ is to be expected (frequent fantasy violence) |
 | Privacy | "Data not collected", as nothing is sent. The privacy file names the reasons for the system functions used |
 | Seller in the EU | Name, address, phone and email of the owner are shown in the store |
-| Window sizes | An app built with the iOS 27 tools can be resized on iPad and iPhone even if it asks for the full screen (`UIRequiresFullScreen` no longer prevents it, technical note TN3192). It is resized in one step. Task S1-09 |
+| Window sizes | An app built with the iOS 27 tools can be resized on iPad and iPhone even if it asks for the full screen (`UIRequiresFullScreen` no longer prevents it, technical note TN3192). It is resized in one step. See "iPad and windows" |
 
 Art, sound and text made by AI need no label by Apple's rules; the store page says it in one sentence all the same.
 

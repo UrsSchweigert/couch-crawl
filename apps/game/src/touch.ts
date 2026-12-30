@@ -1,3 +1,5 @@
+import { SOLO_APP } from "./soloApp";
+
 /**
  * Whether this is the phone page (playphone.html, docs/specs/phone.md): solo, played with the
  * fingers, on a small screen with little graphics memory. Everything that is different there asks
@@ -41,8 +43,10 @@ export function mapSpace(): number {
   return width;
 }
 
+/** Also a window of the app that is too small to play in (iPadOS); solo.css shows the note for the same. */
+const NO_ROOM = `(orientation: portrait)${SOLO_APP ? ", (max-width: 559px), (max-height: 319px)" : ""}`;
 /** The phone is held upright, and only the note to turn it can be seen. */
-export const upright = (): boolean => TOUCH && window.matchMedia("(orientation: portrait)").matches;
+export const upright = (): boolean => TOUCH && window.matchMedia(NO_ROOM).matches;
 
 export const forFingers = (text: string): string =>
   FOR_FINGERS.reduce((words, [from, to]) => words.replace(from, to), text);

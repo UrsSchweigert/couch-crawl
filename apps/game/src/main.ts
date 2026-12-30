@@ -245,7 +245,7 @@ const POINTER = vectors([
   { x: -14, y: 14 },
 ]);
 /** On a phone the button for the pause is beside it. */
-const MINIMAP_X =
+const minimapX = (): number =>
   SCREEN_WIDTH -
   MINIMAP_WIDTH -
   (TOUCH ? mapSpace() * (SCREEN_WIDTH / Math.max(window.innerWidth, 1)) : 12);
@@ -597,7 +597,7 @@ class GameScene extends Phaser.Scene {
       );
       this.aims.push(this.oneBatch.join(this.add.graphics()));
     }
-    this.minimap = new Minimap(this, MINIMAP_X, MINIMAP_Y, HUD_DEPTH);
+    this.minimap = new Minimap(this, minimapX(), MINIMAP_Y, HUD_DEPTH);
     for (let slot = 0; slot <= HOST_SLOT; slot++) {
       // Online the roster replaces this with the name the player typed.
       const name = this.add
@@ -785,6 +785,11 @@ class GameScene extends Phaser.Scene {
     const { covered, framed, thumbs } = GEAR_NOTE_UP;
     this.gearNoteUp = TOUCH ? thumbs : around === "none" ? covered : framed;
     this.meter.reset();
+    if (!SOLO_APP) return;
+    // The window of the app has any shape, and what is fixed to the screen goes with it.
+    this.minimap.moveTo(minimapX());
+    this.banner.setPosition(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 4);
+    this.gearNote.setX(SCREEN_WIDTH / 2);
   }
 
   private toggleAuto(): void {
