@@ -5,6 +5,7 @@
  */
 import { Rng } from "@couch-crawl/sim";
 
+/** A new one goes to the end: its place is the seed of its noise, so the others would sound different. */
 export const SOUND_NAMES = [
   "swing",
   "skill",
@@ -18,7 +19,6 @@ export const SOUND_NAMES = [
   "coin",
   "item",
   "click",
-  "press",
   "exit",
   "cleared",
   "over",
@@ -35,6 +35,7 @@ export const SOUND_NAMES = [
   "surprise",
   "softBell",
   "page",
+  "press",
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 

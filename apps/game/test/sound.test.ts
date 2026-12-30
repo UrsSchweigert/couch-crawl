@@ -25,6 +25,13 @@ describe("synthesis", () => {
     }
   });
 
+  it("keeps the seeds of the older sounds: a new one goes to the end", () => {
+    const older =
+      "swing skill dodge hit kill hurt heal downed revived coin item click exit cleared over roar " +
+      "taunt bolt mend circle flash shot volley snare stealth surprise softBell page press";
+    expect(SOUND_NAMES.slice(0, 29).join(" ")).toBe(older);
+  });
+
   it("finds what is wrong with a bad sound", () => {
     // Half a second of silence, then full scale.
     const bad = new Float32Array(48000).fill(1, 24000);
