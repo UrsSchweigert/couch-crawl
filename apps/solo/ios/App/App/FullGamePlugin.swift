@@ -25,11 +25,18 @@ public class FullGamePlugin: CAPInstancePlugin, CAPBridgedPlugin {
     override public func load() {
         updates = Task { [weak self] in
             for await update in StoreKit.Transaction.updates {
+                var owned: Bool?
                 if case .verified(let transaction) = update {
                     await transaction.finish()
+                    // What the transaction says: the list of what is owned may not have it yet.
+                    if transaction.productID == fullGame {
+                        owned = transaction.revocationDate == nil
+                    }
                 }
-                let owned = await FullGamePlugin.isOwned()
-                self?.notifyListeners("changed", data: ["owned": owned])
+                if owned == nil {
+                    owned = await FullGamePlugin.isOwned()
+                }
+                self?.notifyListeners("changed", data: ["owned": owned == true])
             }
         }
     }
@@ -74,6 +81,8 @@ public class FullGamePlugin: CAPInstancePlugin, CAPBridgedPlugin {
                 case .success(let verification):
                     if case .verified(let transaction) = verification {
                         await transaction.finish()
+                        // Told this way too: a page loaded anew meanwhile gets no answer to its call.
+                        self.notifyListeners("changed", data: ["owned": true])
                         call.resolve(["outcome": "bought"])
                     } else {
                         call.reject("The purchase is not signed by Apple")
@@ -95,18 +104,19 @@ public class FullGamePlugin: CAPInstancePlugin, CAPBridgedPlugin {
     @objc public func restore(_ call: CAPPluginCall) {
         Task {
             var owned = await FullGamePlugin.isOwned()
+            var cancelled = false
             if !owned {
                 do {
                     try await AppStore.sync()
                 } catch StoreKitError.userCancelled {
-                    // Then it stays as it is.
+                    cancelled = true
                 } catch {
                     call.reject(error.localizedDescription)
                     return
                 }
                 owned = await FullGamePlugin.isOwned()
             }
-            call.resolve(["owned": owned])
+            call.resolve(["owned": owned, "cancelled": cancelled])
         }
     }
 

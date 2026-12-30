@@ -17,7 +17,8 @@ export interface Store {
   /** As the store writes it, in the buyer's money; none if the store does not have it for sale. */
   price(): Promise<{ price?: string }>;
   buy(): Promise<{ outcome: "bought" | "cancelled" | "pending" }>;
-  restore(): Promise<{ owned: boolean }>;
+  /** `cancelled`: the buyer closed Apple's question for the password. */
+  restore(): Promise<{ owned: boolean; cancelled?: boolean }>;
   /** Approved by a parent, bought on another device, refunded. */
   addListener(event: "changed", then: (now: { owned: boolean }) => void): Promise<unknown>;
 }
@@ -38,6 +39,8 @@ export class FullGame {
   words = "";
   /** The store has been asked and has not answered yet. */
   busy = false;
+  /** Of that: money may be changing hands, so the screen is not to be left. */
+  buying = false;
   /** Draws what is being shown of it. */
   private draw: () => void = () => {};
 
@@ -47,9 +50,19 @@ export class FullGame {
       if (owned) this.words = "";
       this.draw();
     };
-    // Without an answer it stays shut, and "Restore purchase" asks again.
     store.addListener("changed", know).catch(() => {});
-    store.status().then(know, () => {});
+    this.know = know;
+    this.check();
+  }
+
+  private readonly know: (now: { owned: boolean }) => void;
+
+  /**
+   * Asks what is owned: at the start, and when the app comes back, as it may have been bought
+   * meanwhile. Without an answer it stays as it is, and "Restore purchase" asks again.
+   */
+  check(): void {
+    this.store.status().then(this.know, () => {});
   }
 
   /** From now on `draw` is told of every change, and nobody else. */
@@ -75,16 +88,22 @@ export class FullGame {
 
   buy(): Promise<void> {
     return this.ask(SAYS.failed, async () => {
-      const { outcome } = await this.store.buy();
-      if (outcome === "bought") this.owned = true;
-      return outcome === "pending" ? SAYS.pending : "";
+      this.buying = true;
+      try {
+        const { outcome } = await this.store.buy();
+        if (outcome === "bought") this.owned = true;
+        return outcome === "pending" ? SAYS.pending : "";
+      } finally {
+        this.buying = false;
+      }
     });
   }
 
   restore(): Promise<void> {
     return this.ask(SAYS.unreachable, async () => {
-      this.owned = (await this.store.restore()).owned;
-      return this.owned ? "" : SAYS.nothing;
+      const { owned, cancelled } = await this.store.restore();
+      this.owned = owned;
+      return owned || cancelled ? "" : SAYS.nothing;
     });
   }
 
@@ -107,6 +126,10 @@ export const beyondFree = ({ room, travel, clearedTicks, result }: World): boole
   (room.level ?? 0) + (clearedTicks > 0 && travel === 1 ? 1 : 0) > FREE_FLOORS;
 
 const full = new FullGame(registerPlugin<Store>("FullGame"));
+// Not where the tests of the logic run.
+globalThis.document?.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") full.check();
+});
 
 /** The screen of the purchase. `words`: on the way out; `then`: once it is bought. */
 function showUnlock(note: string, words: string, back: () => void, then: () => void): void {
@@ -127,9 +150,10 @@ function showUnlock(note: string, words: string, back: () => void, then: () => v
   panel.hidden = false;
   full.show(() => {
     if (full.owned) return then();
-    const { busy, price } = full;
+    const { busy, buying, price } = full;
     write(main, busy ? "One moment" : price === undefined ? "Try again" : `Buy for ${price}`);
     main.disabled = restore.disabled = busy;
+    out.disabled = buying;
     write(said, full.words);
     hide(said, full.words === "");
   });

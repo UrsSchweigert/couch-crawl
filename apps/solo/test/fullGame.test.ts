@@ -252,3 +252,50 @@ describe("the plug-in for Apple's store", () => {
     expect(phase("Resources")).not.toContain("storekit");
   });
 });
+
+describe("a purchase that takes its time", () => {
+  const store = (more: Partial<Store>): Store => ({
+    status: async () => ({ owned: false }),
+    price: async () => ({ price: "4,99 €" }),
+    buy: () => new Promise(() => {}),
+    restore: async () => ({ owned: false }),
+    addListener: async () => {},
+    ...more,
+  });
+
+  it("keeps its screen from being left, and only while money may change hands", async () => {
+    const full = new FullGame(store({ price: () => new Promise(() => {}) }));
+    void full.look();
+    expect([full.busy, full.buying]).toEqual([true, false]);
+    const paying = new FullGame(store({}));
+    void paying.buy();
+    expect([paying.busy, paying.buying]).toEqual([true, true]);
+  });
+
+  it("opens the game when the store tells of it, though the call is never answered", () => {
+    let tell: (now: { owned: boolean }) => void = () => {};
+    const full = new FullGame(store({ addListener: async (_, then) => void (tell = then) }));
+    void full.buy();
+    tell({ owned: true });
+    expect(full.owned).toBe(true);
+  });
+
+  it("is asked about again, and is there once it has gone through", async () => {
+    let owned = false;
+    const full = new FullGame(store({ status: async () => ({ owned }) }));
+    await Promise.resolve();
+    owned = true;
+    full.check();
+    await Promise.resolve();
+    expect(full.owned).toBe(true);
+  });
+
+  it("says nothing of a restore that was called off", async () => {
+    const full = new FullGame(store({ restore: async () => ({ owned: false, cancelled: true }) }));
+    await full.restore();
+    expect([full.owned, full.words]).toEqual([false, ""]);
+    const none = new FullGame(store({}));
+    await none.restore();
+    expect(none.words).toBe(SAYS.nothing);
+  });
+});
