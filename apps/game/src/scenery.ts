@@ -79,6 +79,7 @@ const ARCH_BACK = 25;
 const ARCH_HALF = 24;
 /** Unlit sprites are flat and bright; the room is toned down so the figures stand out. */
 export const UNLIT_ROOM_TINT = 0x74748a;
+const UNLIT_STONE = 0.65;
 /** The stone is darker than rendered: the dark should feel deep. */
 export const STONE_TINT = 0xc8beb6;
 /** Doors keep their colour, so they stand out from the stone. */
@@ -810,8 +811,10 @@ export class Scenery {
     else this.scene.lights.disable();
     const ambient = this.outdoors ? SKY : this.look.light.ambient;
     this.scene.lights.setAmbientColor(this.lit ? ambient : AMBIENT_OFF);
-    const { stone = NO_TINT } = this.look;
-    const flat = this.outdoors ? UNLIT_SURFACE_TINT : multiply(UNLIT_ROOM_TINT, stone);
+    // Stone with a tint of its own keeps its hue without the lights.
+    const { stone } = this.look;
+    const inside = stone === undefined ? UNLIT_ROOM_TINT : dim(stone, UNLIT_STONE);
+    const flat = this.outdoors ? UNLIT_SURFACE_TINT : inside;
     for (const { image, tint } of this.tiles) {
       const unlit = SHINING.test(image.frame.name) ? NO_TINT : flat;
       image.setLighting(this.lit).setTint(this.lit ? tint : unlit);
