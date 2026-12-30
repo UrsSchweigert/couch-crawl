@@ -163,7 +163,7 @@ No new permission and no setup script. At a time without a session within the ne
 
 Exact steps: `apps/mobile/README.md`, "The owner's steps". You are registered with both (2026-12-25).
 
-- [ ] Agree to the bundle id `com.wickwardens.lead` before the first upload; afterwards it can never change
+- [x] Agree to the bundle id `com.wickwardens.lead` before the first upload; afterwards it can never change. Registered (your word, 2026-12-30)
 - [ ] `python3 -I infra/aws/create.py --account` once, or the app cannot reach the account service
 - [ ] Google Play: upload key by script, first bundle by hand, fingerprint, service account
 - [ ] Apple: Xcode Cloud, set up once on your Mac (`apps/mobile/README.md`, "Apple: Xcode Cloud")
@@ -180,7 +180,7 @@ What it is: `docs/specs/solo-app.md`. Only you can do these; nothing here is nee
 
 - [x] **Sound and music rights.** Confirm that the accounts that made them may be used for a paid product (`apps/game/public/assets/sfx/README.md`, `apps/game/public/assets/music/README.md`). This also concerns the team product, which is on sale now; the app must not go to Apple before it is settled. Done 2026-12-29, the owner: "sound and music is mine to use"
 - [ ] If the team lead's app is already registered in App Store Connect or in the Play Console: rename it to "Wickwardens Lead" there, so that "Wickwardens" is free for the game
-- [ ] Agree to the bundle id `com.wickwardens.game` before the first upload; afterwards it can never change
+- [x] Agree to the bundle id `com.wickwardens.game` before the first upload; afterwards it can never change. Registered (your word, 2026-12-30)
 - [ ] Xcode Cloud for the game, set up once on your Mac (`apps/solo/README.md`)
 - [ ] Join Apple's Small Business Program before the first sale (15% instead of 26% in the EU)
 - [ ] App Store Connect, Business: sign the Paid Apps Agreement; bank and tax data
