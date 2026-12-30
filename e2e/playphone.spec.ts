@@ -782,6 +782,11 @@ test("a tap on the stairs counts only with the stick and the attack free", async
 test("the button with words says what is near and does it", async ({ page }) => {
   await begin(page, "?healers=0&floor=2");
   const use = page.locator("#use");
+  // Where the party arrives, to the point: on some floors a step aside of it is in reach of the stairs.
+  await world(
+    page,
+    (w) => void Object.assign(w.heroes[0]!, { x: w.room.up.x, y: w.room.up.y + 60 }),
+  );
   await expect(use).toBeHidden();
   // The shrine: a flame over a stone.
   await world(page, (w) => {
@@ -1009,6 +1014,11 @@ for (const [width, height, heroClass] of [
     });
     const skip = page.locator("#intro button");
     await expect(page.locator("#intro[data-fresh]")).toBeVisible();
+    // It would be over before a slow machine has tapped three times.
+    const film = await world(page, (w) => {
+      const left = w.introTicks;
+      return window.setInterval(() => void (w.introTicks = left), 5);
+    });
     await page.locator("#intro").tap();
     await page.waitForTimeout(500);
     await expect(skip).toBeHidden();
@@ -1019,6 +1029,7 @@ for (const [width, height, heroClass] of [
     await tapTooEarly(page, "#intro.asking", "button");
     expect(await world(page, (w) => w.introTicks)).toBeGreaterThan(0);
     await ready(page, "#intro");
+    await page.evaluate((id) => window.clearInterval(id), film);
     await skip.tap();
     await expect(page.locator("#intro")).toBeHidden();
 
