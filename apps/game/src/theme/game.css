@@ -1439,6 +1439,63 @@ body[data-around="none"] #deed button {
   background: #0c0a0dd0;
   border: 1px solid #4e3d28;
 }
+/* All four at once (docs/specs/foundry.md): a bar each, and the next one to attack is lit. */
+#boss ul {
+  display: none;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#boss.several {
+  width: min(760px, var(--w) * 0.45);
+}
+#boss.several ul {
+  display: flex;
+}
+#boss.several > :is(b, div) {
+  display: none;
+}
+#boss li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+#boss li img {
+  display: none;
+}
+#boss li span {
+  display: block;
+  font: var(--title);
+  font-size: clamp(13px, 18px * var(--k), 22px);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+#boss li s {
+  display: block;
+  height: 12px;
+  margin-top: 6px;
+  text-decoration: none;
+  background: #090709;
+  box-shadow: var(--rim);
+}
+#boss li.shielded i {
+  background: linear-gradient(#cfe6f5, #8fb8d0 60%, #6088a0);
+}
+#boss li.next span {
+  color: #ffd56a;
+}
+#boss li.next s {
+  box-shadow:
+    0 0 0 2px #0a080b,
+    0 0 0 4px #ffd56a,
+    0 0 14px 5px #ffb03cc0;
+}
+#boss li.fallen {
+  opacity: 0.45;
+}
+#boss li.fallen span {
+  text-decoration: line-through;
+}
 
 /* The film that introduces a boss lies over the whole play area. */
 #intro {

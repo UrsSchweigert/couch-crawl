@@ -21,6 +21,8 @@ const LINES: Record<number, string> = {
   [Puzzle.Embers]: "Beaten fiends drop embers: carry them to the glowing bowls before they go out",
   [Puzzle.Hammer]: "Lure his hammer onto the glowing plates, then run",
 };
+/** The hammer of one of four. */
+const HAMMER_OF_FOUR = "Lure the King's hammer onto the glowing plates, then run";
 
 export interface BossPanel {
   name: string;
@@ -30,6 +32,23 @@ export interface BossPanel {
   line: string;
   /** The line is about secrets: in the language of the player, the others are English. */
   secrets?: true;
+}
+
+/** One of the bosses who fight at once (docs/specs/foundry.md). */
+export interface HallBar {
+  type: number;
+  name: string;
+  /** 0 to 1; 0 once it has fallen. */
+  health: number;
+  shielded: boolean;
+  /** It attacks within half a second (turns.ts). */
+  next: boolean;
+  fallen: boolean;
+}
+export interface HallPanel {
+  bars: readonly HallBar[];
+  /** What the King's puzzle wants, as long as he stands. */
+  line: string;
 }
 
 /**
@@ -66,6 +85,44 @@ export class LoneWatch {
   }
 }
 
+/**
+ * All of them side by side, always in the order in which their turns come; nothing while they sleep
+ * or once the last has fallen. `next`: whose turn it is, by `EnemyType`.
+ */
+export function hallPanel(
+  enemies: readonly { type: number; health: number; state: number }[],
+  order: readonly number[],
+  hall: HallState | undefined,
+  tick: number,
+  next: number | undefined,
+): HallPanel | undefined {
+  const up = enemies.filter((e) => isBoss(e.type) && e.state !== EnemyState.Dying);
+  if (!up.some((e) => e.state !== EnemyState.Asleep)) return undefined;
+  const king = hall && up.some((e) => e.type === EnemyType.King);
+  const seconds = king && hall.until > 0 ? secondsTo(hall.until, tick) : undefined;
+  const bars = order.map((type): HallBar => {
+    const boss = up.find((e) => e.type === type);
+    return {
+      type,
+      // Four names in a row: without the article.
+      name: BOSSES[type]!.name.replace(/^The /, ""),
+      health: boss?.health ?? 0,
+      shielded: !!boss && !!king && type === EnemyType.King && seconds === undefined,
+      next: !!boss && type === next,
+      fallen: !boss,
+    };
+  });
+  if (!king) return { bars, line: "" };
+  if (seconds !== undefined) {
+    return { bars, line: `The King's shield is broken: hit him! (${seconds} s)` };
+  }
+  const wanted = hall.puzzle === Puzzle.Hammer ? HAMMER_OF_FOUR : (LINES[hall.puzzle] ?? "");
+  return { bars, line: `${wanted} (${hall.done} of ${hall.need})` };
+}
+
+const secondsTo = (until: number, tick: number): number =>
+  Math.max(Math.ceil((until - tick) / TICK_RATE), 0);
+
 export function bossPanel(
   enemies: readonly { type: number; health: number; state: number }[],
   hall: HallState | undefined,
@@ -95,8 +152,7 @@ export function bossPanel(
     return { name, health: boss.health, shielded: false, line };
   }
   if (hall.until > 0) {
-    const seconds = Math.max(Math.ceil((hall.until - tick) / TICK_RATE), 0);
-    const line = `His shield is broken: hit him! (${seconds} s)`;
+    const line = `His shield is broken: hit him! (${secondsTo(hall.until, tick)} s)`;
     return { name, health: boss.health, shielded: false, line };
   }
   const line = `${LINES[hall.puzzle] ?? ""} (${hall.done} of ${hall.need})`;

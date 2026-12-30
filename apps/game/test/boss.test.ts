@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ALL_BOSSES, ALL_SECRETS, COMPANY_TICKS, EnemyState } from "@couch-crawl/sim";
+import { ALL_BOSSES, ALL_SECRETS, COMPANY_TICKS, EnemyState, Puzzle } from "@couch-crawl/sim";
 import { BOSS_LOOKS, bossPose } from "../src/bossArt";
-import { LoneWatch, bossPanel } from "../src/bossText";
+import { LoneWatch, bossPanel, hallPanel } from "../src/bossText";
 import { mercyLine } from "../src/mercyView";
 import { countLine } from "../src/secretText";
 
@@ -80,6 +80,66 @@ describe("the line where several bosses fight together", () => {
       "Divine intervention! All four bosses lose 25% of their full strength.",
     );
     expect(mercyLine(10)).toBe("Divine intervention! Old Clapper loses 25% of its full strength.");
+  });
+});
+
+describe("the four bars of the hall where all bosses fight", () => {
+  const { Walk, Asleep, Dying } = EnemyState;
+  const order = [10, 11, 12, 13];
+  const four = [
+    { type: 13, health: 0.5, state: Walk as number },
+    { type: 10, health: 0.9, state: Walk as number },
+    { type: 11, health: 0.7, state: Walk as number },
+    { type: 12, health: 0.4, state: Walk as number },
+  ];
+  const panel = (enemies: typeof four, played?: typeof hall, next?: number) =>
+    hallPanel(enemies, order, played, 100, next);
+
+  it("stand in the order of their turns, whatever the order of the fiends", () => {
+    const bars = panel(four, hall)!.bars;
+    expect(bars.map(({ name, health }) => [name, health])).toEqual([
+      ["Old Clapper", 0.9],
+      ["Mother Morel", 0.7],
+      ["Hoarfrost Hog", 0.4],
+      ["Lantern King", 0.5],
+    ]);
+    expect(bars.map(({ shielded }) => shielded)).toEqual([false, false, false, true]);
+  });
+
+  it("light the one whose turn is next, and none that has fallen", () => {
+    const lit = (enemies: typeof four, next?: number) =>
+      panel(enemies, hall, next)!.bars.flatMap((bar) => (bar.next ? [bar.type] : []));
+    expect(lit(four, 12)).toEqual([12]);
+    expect(lit(four)).toEqual([]);
+    expect(lit(four.slice(0, 3), 12)).toEqual([]);
+  });
+
+  it("keep the place of one that has fallen, dying or gone", () => {
+    for (const enemies of [
+      four.slice(0, 3),
+      four.map((e) => (e.type === 12 ? { ...e, state: Dying } : e)),
+    ]) {
+      const bars = panel(enemies, hall)!.bars;
+      expect(bars).toHaveLength(4);
+      expect(bars[2]).toMatchObject({ type: 12, fallen: true, health: 0 });
+      expect(bars.filter(({ fallen }) => fallen)).toHaveLength(1);
+    }
+  });
+
+  it("are not there before the fight, nor after it", () => {
+    expect(panel(four.map((e) => ({ ...e, state: Asleep })))).toBeUndefined();
+    expect(panel([], hall)).toBeUndefined();
+  });
+
+  it("say of whom the line speaks, and nothing once the King has fallen", () => {
+    expect(panel(four, hall)?.line).toBe("Stand on all glowing plates at the same time (3 of 10)");
+    expect(panel(four, { ...hall, puzzle: Puzzle.Hammer })?.line).toBe(
+      "Lure the King's hammer onto the glowing plates, then run (3 of 10)",
+    );
+    const broken = panel(four, { ...hall, until: 700 });
+    expect(broken?.line).toBe("The King's shield is broken: hit him! (10 s)");
+    expect(broken?.bars[3]?.shielded).toBe(false);
+    expect(panel(four.slice(1), hall)?.line).toBe("");
   });
 });
 

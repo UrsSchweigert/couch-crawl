@@ -36,6 +36,7 @@ import {
   hallState,
   isBoss,
   CASTING_HALL,
+  inArena,
   loneBoss,
   isSolidAt,
   lineOfSight,
@@ -132,7 +133,7 @@ import { DepartView, type Departing } from "./departView";
 import { IntroView, type IntroState } from "./introView";
 import { MercyView } from "./mercyView";
 import { StandInView } from "./standInView";
-import { LoneWatch, bossPanel } from "./bossText";
+import { LoneWatch, bossPanel, hallPanel } from "./bossText";
 import { missingLine } from "./secretText";
 import { LANGUAGES, language } from "./language";
 import { switchLanguage } from "./languageChoice";
@@ -190,6 +191,7 @@ import { SummaryView } from "./summaryView";
 import { outForGood, troubleOf } from "./trouble";
 import { Throwers } from "./throwers";
 import { TroubleView } from "./troubleView";
+import { TurnWatch } from "./turns";
 import { LOOKS } from "./hudState";
 import { MissileRenderer, type MissileView } from "./missiles";
 import { COMPRESSED } from "./compressed";
@@ -329,6 +331,7 @@ class GameScene extends Phaser.Scene {
   private world!: World;
   private accumulator = 0;
   private readonly throwers = new Throwers();
+  private readonly turns = new TurnWatch();
   private rings!: Phaser.GameObjects.Graphics;
   /** The ring at each of the stairs, where the party gathers, and the sign below it. */
   private gather!: RingView;
@@ -2277,11 +2280,19 @@ class GameScene extends Phaser.Scene {
     const before =
       !!self && !!arena && Math.abs(self.x - arena.x) <= near && Math.abs(self.y - arena.y) <= near;
     const alone = this.lone.alone(enemies, views, arena, now);
-    this.boss.show(
-      this.over()
-        ? undefined
-        : bossPanel(enemies, hall, now, this.secretsThatCount(), before, alone),
-    );
+    if (arena && arena.bosses.length > 1) {
+      const stands = !!this.bell || !views.some((hero) => hero.health > 0 && inArena(arena, hero));
+      const next = this.turns.next(enemies, arena.bosses, now, stands);
+      this.boss.several(
+        this.over() ? undefined : hallPanel(enemies, arena.bosses, hall, now, next),
+      );
+    } else {
+      this.boss.show(
+        this.over()
+          ? undefined
+          : bossPanel(enemies, hall, now, this.secretsThatCount(), before, alone),
+      );
+    }
     this.help.refresh();
     this.party.draw(
       partyLines(
