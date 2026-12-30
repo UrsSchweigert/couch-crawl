@@ -217,6 +217,6 @@ What it is: `docs/specs/solo-app.md`. Only you can do these; nothing here is nee
 
 ## Node.js 24 for the functions (before spring 2027)
 
-- [ ] In CloudShell (eu-central-1), one line each; `nodejs22.x` puts it back:
+- [x] Done 2026-12-30 (your word: both commands run, a test session runs). In CloudShell (eu-central-1), one line each; `nodejs22.x` puts it back:
   `aws lambda update-function-configuration --region eu-central-1 --function-name crawl-start --runtime nodejs24.x`
   `aws lambda update-function-configuration --region eu-central-1 --function-name crawl-account --runtime nodejs24.x`
