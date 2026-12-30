@@ -14,6 +14,9 @@ const files = [...list.matchAll(/from "(?:\.\.\/)+([^"?]+)\?url/g)].map(([, path
     : path!.replace(/^(admin|game)\//, "apps/$1/"),
 );
 
+/** Phaser's own; two formulas; and a program that Phaser asks for but has not in it. */
+const NOT_TAKEN = /Phaser Studio|Davey|Conversion formula from|requires the pathseg polyfill/;
+
 let app: Built;
 beforeAll(async () => void (app = await builtApp()), 120_000);
 
@@ -61,23 +64,39 @@ describe("the licences", () => {
   it("say of Phaser's parts what stands in Phaser's files, word for word", () => {
     const plain = (text: string): string =>
       text.replace(/^[ \t]*(\/\*+|\*\/|\*|\/\/)?/gm, "").replace(/\s+/g, " ");
-    const parts = read("apps/solo/licences/phaser-parts.txt").split(/^== /m).slice(1);
-    expect(parts.length).toBeGreaterThan(8);
-    for (const part of parts) {
-      const [file, ...words] = part.split("\n");
-      expect(plain(read(`node_modules/${file}`)), file).toContain(plain(words.join("\n")).trim());
+    // One part may stand in several files, each with a line of its own over it.
+    const parts = [
+      ...read("apps/solo/licences/phaser-parts.txt").matchAll(
+        /((?:^== .+\n)+)([^]*?)(?=^== |$(?![^]))/gm,
+      ),
+    ];
+    expect(parts.length).toBeGreaterThan(20);
+    for (const [, files, words] of parts) {
+      expect(words!.trim(), files).not.toBe("");
+      for (const file of files!.trim().split("\n"))
+        expect(plain(read(`node_modules/${file.slice(3)}`)), file).toContain(plain(words!).trim());
     }
   });
 
-  it("leave out nobody whose terms ask to be named in Phaser's files", () => {
-    // What a program without its comments would otherwise be shipped without.
+  // What a program without its comments would otherwise be shipped without.
+  it.each([
+    ["a copyright", /Copyright \(c\)/, 5],
+    ["Taken from", /\btaken from\b.*(https?:|\bby )/i, 1],
+    ["Adapted from", /\badapted from\b/i, 5],
+    ["and somebody else", /^\W*and \[[^\]]+\]\(http/, 1],
+    // Else it is about what a value is based on.
+    ["Based on", /\bbased on\b.*(https?:|\.js\b|\bcode by )/i, 8],
+    ["From an address", /\bfrom:? \{?(@link )?https?:/i, 5],
+    ["forked from", /\bforked from\b/i, 1],
+    ["the address of a program", /^\W*https?:\/\/(gist\.)?github\.com\/\S+\.js$/, 2],
+    ["an author", /@author.*(mattdesl|Agafonkin|Hedman|Hertzen|Angry Bytes)/, 5],
+  ])("leave out nothing that Phaser's files name with: %s", (_, names, least) => {
     const parts = read("apps/solo/licences/phaser-parts.txt");
-    const engine = read("node_modules/phaser/dist/phaser.esm.js");
-    const owners = engine
-      .match(/^.*Copyright \(c\).*$/gm)!
-      .filter((line) => !/Phaser|Davey/.test(line));
-    expect(owners.length).toBeGreaterThan(5);
-    for (const line of owners)
+    const lines = read("node_modules/phaser/dist/phaser.esm.js")
+      .split(/\r?\n/)
+      .filter((line) => names.test(line) && !NOT_TAKEN.test(line));
+    expect(lines.length).toBeGreaterThanOrEqual(least);
+    for (const line of lines)
       expect(parts).toContain(line.replace(/^[ \t]*(\*|\/\/)?[ \t]*/, "").trimEnd());
   });
 });

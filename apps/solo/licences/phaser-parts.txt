@@ -1,4 +1,5 @@
-Phaser holds work of others. What stands of them in Phaser's own files, word for word:
+Phaser holds work of others. What stands of them in Phaser's own files, word for word.
+Where only a name or an address follows, those files say no more of it.
 
 == phaser/src/physics/matter-js/lib/license.js
 
@@ -129,3 +130,100 @@ Modifications: tidy formatting and naming
 
 http://paulbourke.net/geometry/polygonmesh/
 Copyright (c) Paul Bourke (use permitted)
+
+== phaser/src/utils/Class.js
+
+Taken from klasse by mattdesl https://github.com/mattdesl/klasse
+
+== phaser/src/device/Features.js
+
+@author Matt DesLauriers (@mattdesl)
+
+== phaser/src/math/Matrix3.js
+== phaser/src/math/Matrix4.js
+== phaser/src/math/Quaternion.js
+== phaser/src/math/Vector2.js
+== phaser/src/math/Vector3.js
+== phaser/src/math/Vector4.js
+
+Adapted from [gl-matrix](https://github.com/toji/gl-matrix) by toji
+and [vecmath](https://github.com/mattdesl/vecmath) by mattdesl
+
+== phaser/src/math/Matrix4.js
+
+Based on http://www.gamedev.net/reference/articles/article1199.asp
+
+== phaser/src/curves/Curve.js
+== phaser/src/curves/CubicBezierCurve.js
+== phaser/src/curves/EllipseCurve.js
+== phaser/src/curves/LineCurve.js
+== phaser/src/curves/SplineCurve.js
+== phaser/src/curves/path/Path.js
+
+Based on the three.js Curve classes created by [zz85](http://www.lab4games.net/zz85/blog)
+
+== phaser/src/math/interpolation/QuadraticBezierInterpolation.js
+
+https://github.com/mrdoob/three.js/blob/master/src/extras/core/Interpolations.js
+
+== phaser/src/math/random-data-generator/RandomDataGenerator.js
+
+Returns a valid RFC4122 version4 ID hex string from https://gist.github.com/1308368
+
+== phaser/src/polyfills/requestVideoFrame.js
+
+From https://github.com/ThaUnknown/rvfc-polyfill
+
+== phaser/src/utils/array/StableSort.js
+
+@author       Angry Bytes (and contributors)
+
+== phaser/src/utils/array/StableSort.js
+
+Function based on the Two-Screen/stable sort 0.1.8 from https://github.com/Two-Screen/stable
+
+== phaser/src/utils/array/QuickSelect.js
+
+Based on code by [Vladimir Agafonkin](https://www.npmjs.com/~mourner)
+
+== phaser/src/utils/array/SpliceOne.js
+
+Based on code by Mike Reinstein.
+
+== phaser/src/utils/array/matrix/RotateMatrix.js
+
+Based on the routine from {@link http://jsfiddle.net/MrPolywhirl/NH42z/}.
+
+== phaser/src/display/color/HueToComponent.js
+== phaser/src/display/color/RGBToHSV.js
+
+Based on code by Michael Jackson (https://github.com/mjijackson)
+
+== phaser/src/dom/GetInnerHeight.js
+
+Based on code by @tylerjpeterson
+
+== phaser/src/gameobjects/nineslice/NineSlice.js
+
+The above configuration concept is adapted from the Pixi NineSlicePlane.
+
+== phaser/src/geom/polygon/Simplify.js
+
+@author       Vladimir Agafonkin
+@see          Based on Simplify.js mourner.github.io/simplify-js
+
+== phaser/src/geom/polygon/Contains.js
+
+Adapted from http://www.ecse.rpi.edu/Homepages/wrf/Research/Short_Notes/pnpoly.html by Jonas Raoni Soares Silva
+
+== phaser/src/geom/triangle/CircumCenter.js
+
+Adapted from http://bjornharrtell.github.io/jsts/doc/api/jsts_geom_Triangle.js.html
+
+== phaser/src/geom/triangle/CircumCircle.js
+
+Adapted from https://gist.github.com/mutoo/5617691
+
+== phaser/src/physics/matter-js/lib/geometry/Svg.js
+
+https://github.com/wout/svg.topoly.js/blob/master/svg.topoly.js
