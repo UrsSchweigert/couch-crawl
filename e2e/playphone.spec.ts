@@ -146,6 +146,8 @@ async function begin(page: Page, address: string): Promise<void> {
   await page.getByRole("button", { name: "Start" }).tap();
   await expect(page.locator("#bar .health")).toBeVisible();
   await expect(page.locator("#loading")).toBeHidden();
+  // With the game's own letters: in others a line can break in two, and all below it moves.
+  await page.evaluate(() => Promise.all([...document.fonts].map((face) => face.load())));
 }
 
 /** Several fingers at once, each with a number; `down` and `move` say where they are, `up` lifts them. */
@@ -677,11 +679,25 @@ test("what opens and closes works while the stick is held", async ({ page, conte
   const line = await middle(page, "#help #quests button");
   await thumbs.down(1, line);
   for (const far of [15, 30, 60]) await thumbs.move(1, { x: line.x, y: line.y - far });
+  // The finger rests before it lifts: a fling would still be on its way, and the next tap would
+  // only stop it.
+  await page.waitForTimeout(300);
   await thumbs.up(1);
   await expect(clicks).toHaveAttribute("data-clicks", "+");
   await expect(page.locator("#help")).toBeVisible();
+  // What the browser makes of the tap, to be read where it is not a click.
+  await page.evaluate(() => {
+    const kinds = ["pointerdown", "pointerup", "pointercancel", "touchcancel", "click", "scroll"];
+    for (const type of kinds)
+      window.addEventListener(
+        type,
+        (e) => console.log(`${type} on ${(e.target as Element).tagName} at ${e.timeStamp}`),
+        true,
+      );
+  });
+  page.on("console", (message) => console.log(message.text()));
   // A tap is one, by the browser's own click.
-  await thumbs.tap(1, line);
+  await page.locator("#help #quests button").tap();
   await expect(clicks).toHaveAttribute("data-clicks", "++");
   await expect(page.locator("#help")).toBeHidden();
 
