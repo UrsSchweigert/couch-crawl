@@ -87,6 +87,7 @@ export {
   addHero,
   chooseClass,
   createWorld,
+  goDeeper,
   wayUp,
   hashWorld,
   heroCount,
@@ -195,7 +196,6 @@ export {
   barred,
   bossAwake,
   bossFactor,
-  bossOf,
   companyLeft,
   fuseOf,
   warningTicks,
@@ -324,9 +324,15 @@ export {
   AWARDS,
   FLOOR_DAMAGE,
   FLOOR_HEALTH,
+  CASTING_HALL,
   FINAL_FLOOR,
   LAST_FLOOR,
+  beyond,
+  bossOf,
   isBossFloor,
+  isFloor,
+  isHall,
+  kingBeaten,
   RunResult,
   giveAwards,
   newStats,
@@ -338,6 +344,7 @@ export {
 } from "./run";
 export { AUTO_POTION_PERCENT, RELAXED_DAMAGE_PERCENT, REST_RANGE } from "./constants";
 export { Difficulty, outOfCombat, type DifficultyValue } from "./recovery";
+export { BEATS, MOST_CIRCLES, inCastingHall, isRing, type Conductor } from "./conductor";
 export * from "./checkpoint";
 export { WORLD_FORMAT, packWorld, unpackWorld, type PackedWorld } from "./moment";
 export { ELITE_NAMES, RUNS_APART, RUN_STEP, eliteName, firstSeed } from "./names";

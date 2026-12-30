@@ -38,6 +38,7 @@ import {
   addHero,
   createWorld,
   generateFloor,
+  goDeeper,
 } from "@couch-crawl/sim";
 import {
   AUTOPILOT_TICKS,
@@ -1282,6 +1283,22 @@ describe("the last hall", () => {
     const { messages: late } = joined(network, "Bo");
     run(6);
     expect(late.filter((m) => m.type === "hall").at(-1)).toMatchObject({ puzzle: 0 });
+  });
+
+  it("leads on to the hall with all four, where everybody waits until it is loaded", () => {
+    const { session, messages, run, win } = hall();
+    win();
+    const { world } = session;
+    const seed = world.room.seed! + 3;
+    expect(world.result).toBe(RunResult.Won);
+    expect(goDeeper(world)).toBe(true);
+    run(200);
+    expect(world.room).toMatchObject({ level: 13, seed });
+    expect(messages.filter((m) => m.type === "floor").at(-1)).toMatchObject({ level: 13, seed });
+    expect(world.campTicks).toBeGreaterThan(0);
+    world.campTicks = 1;
+    run(300);
+    expect(world.loadTicks).toBeGreaterThan(0);
   });
 
   it("keeps the reward from the players until they have won", () => {

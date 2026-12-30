@@ -2,7 +2,7 @@
  * The bosses: asleep in their arena until most of the party is inside, then one attack after
  * another in a fixed order. What is special about the last one is in king.ts. The design is in
  * docs/specs/run.md. An arena can have several, who wake together and must all fall
- * (docs/specs/foundry.md); floors 1 to 10 have one each.
+ * (docs/specs/foundry.md); floors 1 to 10 have one each. All four at once take turns: conductor.ts.
  */
 import { Hazard } from "./ailments";
 import {
@@ -36,11 +36,12 @@ import { Marked, Missile } from "./bolts";
 import { favour } from "./quests";
 import { shuffled } from "./rng";
 import { inArena, type Arena, type Point } from "./room";
-import { FINAL_FLOOR, RunResult, floorHealth } from "./run";
+import { RunResult, bossOf, floorHealth, isHall } from "./run";
+import { inCastingHall } from "./conductor";
 import { Ailment, BELL_RADIUS, BELL_TICKS, TICK_RATE, type AilmentValue } from "./constants";
 import type { Hero, World } from "./world";
 
-interface Move {
+export interface Move {
   /**
    * ring: around itself; circles: on heroes; rush: a charge; hammer: only the King's; bell: over
    * one hero, for the others to come to.
@@ -155,6 +156,21 @@ const HAMMER: Move = { do: "hammer", damage: 9, radius: 60, then: 150 };
 
 const KING = 13;
 
+/**
+ * All four at once. Percent of the health each has alone; damage as on its own floor, but the first
+ * would be too soft for a party that has come this far.
+ */
+const HALL_HEALTH = 60;
+const HALL_DAMAGE: Readonly<Record<number, number>> = { 10: 200, 11: 140, 12: 220, 13: 370 };
+/** Percent of what they get back, by the number of heroes: a few cannot outdo all of it. */
+const HALL_HEALS = [25, 25, 50, 75];
+
+const baseHealth = (world: World, type: number): number =>
+  (BOSSES[type]!.health * (inCastingHall(world) ? HALL_HEALTH : 100)) / 100;
+/** How much tougher the secrets still missing make it: nobody where all four fight. */
+export const toughnessHere = (world: World, type: number): number =>
+  inCastingHall(world) ? 1 : toughness(world.found, type);
+
 export const isBoss = (type: number): boolean => type in BOSSES;
 /** What a boss's charge does, if it has one. */
 export const rushDamage = (type: number): number =>
@@ -210,7 +226,6 @@ export const INTERVENTION_PERCENT = 25;
 const BOSS_GEAR = 2;
 const LEAST_RARITY = [3, 4, 4];
 
-export const bossOf = (level: number): number => Math.ceil(level / 3);
 export const bossFactor = (heroes: number): number => 1 + 0.7 * (Math.max(heroes, 1) - 1);
 
 /**
@@ -324,8 +339,8 @@ function placeBoss(world: World, type: number, { x, y }: Point): Boss {
   const kind = BOSSES[type]!;
   const id = nextId(world);
   const strength = strengthOf(world, type - 9);
-  const tough = toughness(world.found, type);
-  const health = Math.round(kind.health * strength * tough);
+  const tough = toughnessHere(world, type);
+  const health = Math.round(baseHealth(world, type) * strength * tough);
   world.enemies.push({
     ...dummyEnemy(id, x, y, health, kind.radius),
     // Of its charge; what it throws takes the strength when it is thrown.
@@ -353,7 +368,7 @@ function placeBoss(world: World, type: number, { x, y }: Point): Boss {
  * it, and heroes who leave take nothing off.
  */
 function scale(world: World, boss: Boss, enemy: Enemy, heroes: number): void {
-  const tough = toughness(world.found, enemy.type);
+  const tough = toughnessHere(world, enemy.type);
   if (heroes <= boss.scaledFor && tough === boss.tough) return;
   if (heroes > boss.scaledFor) {
     boss.share = Math.min(boss.share, clericShare(world, NO_CLERIC_BOSS));
@@ -361,7 +376,7 @@ function scale(world: World, boss: Boss, enemy: Enemy, heroes: number): void {
   boss.scaledFor = Math.max(heroes, boss.scaledFor);
   boss.tough = tough;
   const strength = strengthOf(world, enemy.type - 9);
-  const full = BOSSES[enemy.type]!.health * bossFactor(boss.scaledFor);
+  const full = baseHealth(world, enemy.type) * bossFactor(boss.scaledFor);
   const most = Math.round(full * strength * tough);
   const grown = most / enemy.maxHealth;
   const held = enemy.health > enemy.least;
@@ -388,7 +403,11 @@ function heal(world: World, boss: Boss, enemy: Enemy): void {
   // The blow that breaks a third off is counted in `stepHall`, after this: it must not be undone.
   if (boss.hall && boss.hall.window > 0 && enemy.health <= enemy.least) return;
   const alone = boss.hall ? inRun < 2 : boss.company === 0;
-  const rate = alone ? healsAlone : heals;
+  const rate = inCastingHall(world)
+    ? Math.floor((heals * (HALL_HEALS[boss.scaledFor] ?? 100)) / 100)
+    : alone
+      ? healsAlone
+      : heals;
   const most = Math.round((enemy.maxHealth * (boss.hall?.thirds ?? 3)) / 3);
   // Whole health only: so much in this tick that it adds up to the rate in a second.
   const upTo = (tick: number): number => Math.floor(((tick % TICK_RATE) * rate) / TICK_RATE);
@@ -475,17 +494,16 @@ export function stepBoss(world: World, enemy: Enemy): void {
   }
   if (inside.length === 0) return;
   const share = enemy.health / enemy.maxHealth;
-  if (!boss.hall && boss.calls < 2 && share < (2 - boss.calls) / 3) {
+  const conducted = inCastingHall(world);
+  if (!conducted && !boss.hall && boss.calls < 2 && share < (2 - boss.calls) / 3) {
     boss.calls++;
     callFiends(world, boss, Math.max(3, boss.scaledFor));
   }
-  if (boss.wait === 0) {
-    let next = boss.hall?.puzzle === 5 ? HAMMER : kind.cycle[boss.step % kind.cycle.length]!;
-    if (next.do === "bell" && bellFor(world, boss, inside).length === 0) next = LITTLE_BELLS;
-    if (next.kinder && favour(world, enemy.type - 9)) next = { ...next, ...next.kinder };
-    boss.step++;
-    boss.wait = next.then ?? (share < 1 / 3 ? kind.angry : kind.every);
-    attack(world, enemy, boss, next, inside);
+  // The last of the four has no other to wait for, and is angry at any health.
+  if (boss.wait === 0 && !(conducted && standing(world).length > 1)) {
+    const next = nextMove(world, enemy, boss, inside);
+    boss.wait = next.then ?? (conducted || share < 1 / 3 ? kind.angry : kind.every);
+    beginAttack(world, enemy, boss, next, inside);
     return;
   }
   const target = chooseTarget(world, enemy);
@@ -494,13 +512,57 @@ export function stepBoss(world: World, enemy: Enemy): void {
   const distance = Math.hypot(dx, dy) || 1;
   [enemy.facingX, enemy.facingY] = [dx / distance, dy / distance];
   const pace = Math.min(kind.speed, Math.max(distance - STOP_AT, 0));
-  const to = { x: enemy.x + enemy.facingX * pace, y: enemy.y + enemy.facingY * pace };
+  const to = around(world, enemy, pace);
+  if (!to) return;
   // It guards its arena and does not follow anybody out; one step towards the middle always goes.
   const nearer =
     Math.hypot(to.x - arena.x, to.y - arena.y) < Math.hypot(enemy.x - arena.x, enemy.y - arena.y);
   if (nearer || inArena({ ...arena, half: arena.half - kind.radius }, to)) {
     move(world, enemy, to.x - enemy.x, to.y - enemy.y);
   }
+}
+
+/** Whether a boss would stand in another one there. */
+export const intoAnother = (world: World, enemy: Enemy, at: Point): boolean =>
+  world.bosses.length > 1 &&
+  standing(world).some(
+    (e) => e !== enemy && Math.hypot(e.x - at.x, e.y - at.y) < e.radius + enemy.radius,
+  );
+
+/** Turns away from the way ahead, the least first. */
+const TURNS = [0, 1, -1, 2, -2, 3, -3].map((n) => (n * Math.PI) / 6);
+
+/** One step the way it faces, or around another boss; undefined if there is no way. */
+function around(world: World, enemy: Enemy, pace: number): Point | undefined {
+  for (const turn of TURNS) {
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    const { x, y, facingX, facingY } = enemy;
+    const to = {
+      x: x + (facingX * cos - facingY * sin) * pace,
+      y: y + (facingX * sin + facingY * cos) * pace,
+    };
+    if (!intoAnother(world, enemy, to)) return to;
+  }
+  return undefined;
+}
+
+/** What it does next. */
+export function nextMove(world: World, enemy: Enemy, boss: Boss, inside: Hero[]): Move {
+  const { cycle } = BOSSES[enemy.type]!;
+  let next = boss.hall?.puzzle === 5 ? HAMMER : cycle[boss.step % cycle.length]!;
+  if (next.do === "bell" && bellFor(world, boss, inside).length === 0) next = LITTLE_BELLS;
+  return next.kinder && favour(world, enemy.type - 9) ? { ...next, ...next.kinder } : next;
+}
+
+export function beginAttack(
+  world: World,
+  enemy: Enemy,
+  boss: Boss,
+  next: Move,
+  inside: Hero[],
+): void {
+  boss.step++;
+  attack(world, enemy, boss, next, inside);
 }
 
 /**
@@ -513,7 +575,8 @@ function bellFor(world: World, boss: Boss, inside: Hero[]): Hero[] {
 }
 
 function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero[]): void {
-  const party = partyPower(world, boss.scaledFor, boss.share);
+  const percent = inCastingHall(world) ? HALL_DAMAGE[enemy.type] : undefined;
+  const party = partyPower(world, boss.scaledFor, boss.share, percent);
   const power = Math.round(party * strengthOf(world, enemy.type - 9));
   const { damage, patch, radius } = next;
   const { Snuffed, None } = Ailment;
@@ -596,6 +659,11 @@ function oneLess(world: World, enemy: Enemy, boss: Boss): void {
   );
   // Nobody needs the King's puzzle any more.
   delete boss.hall;
+  const [last, ...more] = standing(world);
+  if (!inCastingHall(world) || !last || more.length > 0) return;
+  // From here on by its own clock, but not into what it has thrown already.
+  const own = world.bosses.find(({ id }) => id === last.id)!;
+  own.wait = Math.max(FIRST_ATTACK, ...world.shots.map((shot) => shot.fuse));
 }
 
 function beaten(world: World, enemy: Enemy, boss: Boss): void {
@@ -612,7 +680,7 @@ function beaten(world: World, enemy: Enemy, boss: Boss): void {
   }
   world.shots = [];
   world.zones = world.zones.filter((z) => z.kind !== Missile.Patch);
-  if (level === FINAL_FLOOR) {
+  if (isHall(level)) {
     if (world.result === RunResult.None) world.result = RunResult.Won;
     return;
   }

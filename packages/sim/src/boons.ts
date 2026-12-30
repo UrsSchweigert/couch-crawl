@@ -7,6 +7,7 @@ import { TICK_RATE } from "./constants";
 import { outfit } from "./gear";
 import { SHOP_TICKS, canShop, settleShop, shareSoup } from "./merchant";
 import { payGifts } from "./quests";
+import { floorsDown } from "./run";
 import { heroSpeed, maxHealth } from "./strength";
 import type { Rng } from "./rng";
 import type { Hero, World } from "./world";
@@ -70,7 +71,7 @@ export function gainBoon(hero: Hero, boon: number): void {
 }
 
 /** How many camps the party has had, so how many boons everybody should hold. */
-const camps = (world: World): number => Math.max(world.deepest - 1, 0);
+const camps = (world: World): number => Math.max(floorsDown(world.deepest) - 1, 0);
 
 /** Gives a hero who was not there for it what the others have had: the first card each time, and gear. */
 export function catchUp(world: World, hero: Hero): void {

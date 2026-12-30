@@ -1,5 +1,5 @@
 /**
- * The run: nine floors in three places and a last hall, how strong the enemies of each floor are, how a run ends
+ * The run: nine floors in three places, a last hall and the hall below that, how strong the enemies of each floor are, how a run ends
  * and what is told about it afterwards. The design is in docs/specs/run.md.
  */
 import type { RunSummary } from "@couch-crawl/protocol";
@@ -9,11 +9,29 @@ import type { Hero, World } from "./world";
 export const LAST_FLOOR = 9;
 /** The last boss waits below the last floor. */
 export const FINAL_FLOOR = 10;
+/**
+ * All four bosses at once, for whoever has beaten the last one (docs/specs/foundry.md). Floors 11 and
+ * 12 are to come between: until then there are none, and this one follows the last hall.
+ */
+export const CASTING_HALL = 13;
+/** One arena and nothing else: everybody goes in together, it is loaded on arrival, and nobody goes back. */
+export const isHall = (level: number | undefined): boolean =>
+  level === FINAL_FLOOR || level === CASTING_HALL;
+export const isFloor = (level: number): boolean =>
+  Number.isInteger(level) && ((level >= 0 && level <= FINAL_FLOOR) || level === CASTING_HALL);
+/** Where the stairs of a floor lead: 1 down, -1 up. */
+export const beyond = (level: number, travel: 1 | -1): number =>
+  level === FINAL_FLOOR && travel === 1 ? CASTING_HALL : level + travel;
+/** The boss of a floor, or of the place it is in: 1 to 4, and 5 for all four at once. */
+export const bossOf = (level: number): number => Math.ceil(level / 3);
+/** How many floors a party has come through that has got this far down. */
+export const floorsDown = (level: number): number =>
+  level === CASTING_HALL ? FINAL_FLOOR + 1 : level;
 export const isBossFloor = (level: number): boolean =>
   level > 0 && level <= LAST_FLOOR && level % FLOORS_PER_PLACE === 0;
 const FLOORS_PER_PLACE = 3;
 
-/** Percent of the enemies' health and damage, floors 1 to 10. */
+/** Percent of the enemies' health and damage, floors 1 to 10; below that as on floor 10. */
 export const FLOOR_HEALTH = [100, 115, 125, 165, 165, 165, 190, 215, 215, 320] as const;
 export const FLOOR_DAMAGE = [100, 100, 100, 190, 180, 140, 170, 180, 220, 370] as const;
 
@@ -98,10 +116,15 @@ export function giveAwards(
   return heroes.map(({ slot }) => given.get(slot) ?? [slot, GOOD_COMPANY, 0]);
 }
 
+/** The run is won, and a party that has gone on from there keeps that. */
+export const kingBeaten = ({ bossesBeaten }: Pick<World, "bossesBeaten">): boolean =>
+  bossesBeaten >= bossOf(FINAL_FLOOR);
+
 export function summarise(world: World): RunSummary {
   const heroes = world.heroes.filter((h): h is Hero => h !== undefined);
   return {
-    won: world.result === RunResult.Won,
+    // Whoever has beaten the last boss has won, whatever happens to them further down.
+    won: world.result === RunResult.Won || kingBeaten(world),
     floor: world.deepest,
     bosses: world.bossesBeaten,
     seconds: Math.floor(world.runTicks / 60),

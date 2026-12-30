@@ -22,8 +22,15 @@ describe("what the lead is told of the party", () => {
     });
   });
 
+  it("knows the hall below the last one", () => {
+    expect(decoded({ level: 13 })).toMatchObject({ level: 13 });
+    const resumed = { type: "resumed", floor: 13 };
+    expect(decodeServerMessage(JSON.stringify(resumed))).toEqual(resumed);
+  });
+
   it.each([
     { level: 11 },
+    { level: 14 },
     { gold: -1 },
     { bossHealth: 101 },
     { delay: -2 },

@@ -23,7 +23,8 @@ import { stepDoors } from "./doors";
 import { bringGhost, moveGhost, type Ghost } from "./ghost";
 import { stepExplore } from "./explore";
 import { noBoons, startCamp, stepCamp } from "./boons";
-import { barred, bossOf, type Boss } from "./bosses";
+import { barred, type Boss } from "./bosses";
+import type { Conductor } from "./conductor";
 import { noGear, stepGear } from "./gear";
 import { clearShop, leaveShop, type Proposal, type Purchase } from "./merchant";
 import { newSecretState, secretFound, stepSecret, type SecretState } from "./secrets";
@@ -35,6 +36,9 @@ import {
   FINAL_FLOOR,
   LAST_FLOOR,
   RunResult,
+  beyond,
+  bossOf,
+  isHall,
   newStats,
   type HeroStats,
   type RunResultValue,
@@ -254,6 +258,8 @@ export interface World {
   interventions: number[];
   /** The same for those who fight together in one arena: apart from what each had before. */
   interventionsTogether: number;
+  /** Gives the four bosses their turns, once they are awake (conductor.ts). */
+  conductor?: Conductor | undefined;
   /** Which puzzle the last boss sets, 1 to 5; 0: as the seed says. */
   puzzle: number;
   /** Which of the ailments are about (`Hazard`): all, but where one is measured without. */
@@ -278,7 +284,7 @@ export interface World {
   clearedTicks: number;
   /** On the last floor: left until the whole party goes down to the last hall; 0: nobody has begun. */
   departTicks: number;
-  /** In the last hall: how much longer it waits at most for those still loading it. */
+  /** In a hall: how much longer it waits at most for those still loading it. */
   loadTicks: number;
   /** Which way that pause leads: 1 down, -1 up. */
   travel: 1 | -1;
@@ -510,7 +516,7 @@ export function step(world: World, inputs: Inputs): void {
     if (world.introTicks > 0) world.introTicks--;
     else if (world.campTicks > 0) {
       stepCamp(world);
-      if (world.campTicks === 0 && world.room.level === FINAL_FLOOR) {
+      if (world.campTicks === 0 && isHall(world.room.level)) {
         world.loadTicks = Math.max(world.loadTicks, LOAD_LEAST_TICKS);
       }
     }
@@ -572,9 +578,18 @@ export function step(world: World, inputs: Inputs): void {
 const awaitsLoading = (world: World): boolean =>
   world.loadTicks > 0 && world.heroes.some((hero) => hero?.loading && !hero.away);
 
-/** The door of the last hall locks behind the party. */
-export const wayUp = (room: Room): Point | undefined =>
-  room.level === FINAL_FLOOR ? undefined : room.up;
+/** The door of a hall locks behind the party. */
+export const wayUp = (room: Room): Point | undefined => (isHall(room.level) ? undefined : room.up);
+
+/**
+ * The last boss is beaten and the party goes on to all four at once, as it stands (docs/specs/foundry.md).
+ * The run stays won: `kingBeaten`. False where there is nothing to go on from.
+ */
+export function goDeeper(world: World): boolean {
+  if (world.room.level !== FINAL_FLOOR || world.result !== RunResult.Won) return false;
+  Object.assign(world, { result: RunResult.None, travel: 1, clearedTicks: STAIR_TICKS });
+  return true;
+}
 
 /** Using a staircase says one wants to take it; walking away takes that back. */
 function confirmStairs(world: World, hero: Hero, buttons: number): void {
@@ -659,7 +674,7 @@ export function resetRoom(world: World): void {
   let cleared = false;
   let found = false;
   if (room.seed !== undefined) {
-    const level = (room.level ?? 1) + world.travel;
+    const level = beyond(room.level ?? 1, world.travel);
     found = level > world.deepest;
     if (found) {
       for (const hero of world.heroes) if (hero) hero.secondWindUsed = false;
@@ -669,7 +684,8 @@ export function resetRoom(world: World): void {
     world.deepest = Math.max(world.deepest, level);
     world.exploredBefore.set(room.level ?? 1, world.explored);
     world.explored = world.exploredBefore.get(level) ?? new Set();
-    const next = generateFloor((room.seed + world.travel) >>> 0, level);
+    // A floor's seed is that of the run and its level.
+    const next = generateFloor((room.seed + level - (room.level ?? 1)) >>> 0, level);
     world.room = next;
     world.doorsOpen = next.doors.map(() => false);
     world.doorsHeld = next.doors.map(() => false);
@@ -688,9 +704,10 @@ export function resetRoom(world: World): void {
   world.drops = [];
   world.packsSpawned = floor.packs.map(() => cleared);
   world.bosses = [];
+  world.conductor = undefined;
   world.shrineCount = 0;
   world.departTicks = 0;
-  world.loadTicks = floor.level === FINAL_FLOOR ? LOAD_TICKS : 0;
+  world.loadTicks = isHall(floor.level) ? LOAD_TICKS : 0;
   world.exitOpen = world.spawnPacks && !barred(world);
   world.enemies = [];
   world.shots = [];
@@ -960,6 +977,7 @@ export function hashWorld(world: World): number {
   mix(world.hazards);
   if (world.interventions.some(Boolean)) for (const count of world.interventions) mix(count);
   if (world.interventionsTogether) mix(world.interventionsTogether);
+  if (world.conductor) for (const n of [world.conductor.wait, world.conductor.turn]) mix(n);
   if (world.quests) {
     const { quests, cageKeys, gifts, giftGold, rubbed } = world;
     for (const value of [quests, cageKeys, gifts, giftGold, rubbed]) mix(value);

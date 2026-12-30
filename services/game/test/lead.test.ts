@@ -248,6 +248,10 @@ describe("a look at the world", () => {
     world.bosses = [1, 2, 3, 4].map((id) => ({ id }) as never);
     world.enemies = [one(1, 200), one(2, 100), one(4, 100)];
     expect(leadState(world)).toMatchObject({ boss: ALL_BOSSES, bossHealth: 50 });
+    world.room = { ...world.room, level: 13 };
+    expect(decodeServerMessage(encodeMessage({ type: "lead", ...leadState(world) }))).toMatchObject(
+      { level: 13, boss: ALL_BOSSES },
+    );
     world.enemies = [one(4, 1)];
     expect(leadState(world)).toMatchObject({ boss: ALL_BOSSES, bossHealth: 1 });
   });

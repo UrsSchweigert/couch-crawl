@@ -76,10 +76,24 @@ Everybody sees who wants to go ("4 of 6, 4 needed"), without who has said no. Th
 | Warnings on the floor are always shown | They are off by default elsewhere |
 | Only the King calls fiends (Bramblets), at most as many as now | His ember puzzle needs them; four callers would bury the hall |
 
+**How it is built** (`conductor.ts`, #158):
+
+| Where | What |
+| --- | --- |
+| `World.conductor` | Ticks to the next beat, and whose turn it is. Only on floor 13, from the moment all four are awake; it is saved with a run and in the hash |
+| A beat that has to wait | For the ring, the twelve circles or the bell: the clock stands at the beat, and the same boss goes as soon as there is room. A beat that is missed because the boss is busy (the King without his shield too) stays empty |
+| The bell | Waits until no circle hangs and nobody rushes. The Hog holds his next rush back for it |
+| The Hog | His second and third rush follow each other without a beat; the others have theirs meanwhile. With his ribbon he rushes twice and then looks at it for 2.5 s |
+| The last one | By its own clock, always at the angry pace, first after 1.5 s or when what it threw has landed |
+| The way there | `goDeeper(world)`: only in the last hall and only once the King is beaten. Then as on any stairs: a camp with a card and the merchant, the wait until everybody has loaded, and a checkpoint that leads there. `beyond` says that 13 follows 10; the seed is that of the run and the level, so floors 11 and 12 will change nothing |
+| The win | `kingBeaten`: four bosses beaten. `summarise` says "won" from then on, also when the party falls in the Casting Hall. All four beaten counts as a fifth |
+| Floors 11 and 12 | `isFloor` refuses them until they are built, in a save and in an address too |
+
 **Numbers to begin with,** to be measured with bots:
 
 - Health 60% of each boss's base, times the usual factor for the party. Secrets do not count here: nobody is tougher.
-- What they get back stays (10, 15, 20 and 3 a second), so that it pays to go for one at a time. For one to three heroes less.
+- What they get back stays (10, 15, 20 and 3 a second), so that it pays to go for one at a time. For one to three heroes less: 25, 50 and 75%. There is no faster recovery against one alone.
+- Damage as on each one's own floor, times the party's factor as always. Only the Clapper hits twice as hard as on floor 3, or nobody would mind him. Called Bramblets are as strong as the last hall's fiends.
 - Favours done in this run still make each of them kinder.
 - Divine intervention weakens all four by a quarter, twice at most, and is counted apart from those on the way.
 - No introduction for each; one for the four may come later.
@@ -90,6 +104,8 @@ Everybody sees who wants to go ("4 of 6, 4 needed"), without who has said no. Th
 | Casual bots | 10 to 25% win |
 | 200 seeded fights | Every rule above holds; in 99.5% of the warnings each standing hero has safe ground within reach as it begins; at least 45% of the hall is free of red at any tick |
 | One player with two healers | Set together with S1-12 |
+
+First look after #158, 12 fights each with the bots of `tools/playtest`, without tuning: practised bots win all of them (3, 4, 6 and 10 heroes, in 6 to 18 minutes, mostly 7 to 13), casual ones 4 of 48. So the length is right, and for practised players it is still too easy: #161.
 
 Bots are not people. Before a release at least one session with people.
 
@@ -116,7 +132,7 @@ Built (step A, first part). Floors 1 to 10 have one boss as before, and are made
 | The hash | Goes over all of them; with one it is the number it was |
 | Checkpoints (`checkpoint.ts`) | They are kept when the last boss of a floor has fallen, and have none in them. `RUN_FORMAT` is 2 for the new counter; format 1 is still read |
 
-Not yet decided by it: several bosses still attack each by its own clock, may stand in the same place, and all call fiends. That is the conductor's task.
+Several bosses on any other floor than 13 would each attack by its own clock and call fiends. No two stand in the same place anywhere: one that walks goes around the other, a rush ends before it.
 
 **Saved runs.** `WORLD_FORMAT` is 3: 2 had `bosses` in place of `boss`, 3 adds `interventionsTogether`. **A run saved in format 1 or 2 is still read and goes on exactly as it would have**, so nobody loses one: one boss becomes a list of one, and the number by which a save knows its floor is made as before for an arena with one boss. Older versions of the game refuse the new format, as they should.
 
@@ -134,7 +150,7 @@ Not yet decided by it: several bosses still attack each by its own clock, may st
 
 | Id | Task |
 | --- | --- |
-| M4-13 (#158) | The Casting Hall and the conductor (simulation) |
+| M4-13 (#158) | The Casting Hall and the conductor (simulation). **Built** |
 | M4-14 (#159) | The offer, the vote, the second summary, the restart (server, protocol, lead's controls, end screen) |
 | M4-15 (#160) | The page: four bars, warnings, sounds, loading, graphics memory |
 | M4-16 (#161) | Bots, readability tests and numbers for 4, 6 and 10 |

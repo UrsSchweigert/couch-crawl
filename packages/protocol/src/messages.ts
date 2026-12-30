@@ -290,7 +290,7 @@ export interface RunSummary {
 
 /** How far the run has got and what it has cost, for the team lead's page. */
 export interface ProgressState {
-  /** The lowest floor reached: 0 is the surface, 10 the last hall. */
+  /** The lowest floor reached: 0 is the surface, 10 the last hall, 13 the one with all four bosses. */
   floor: number;
   bosses: number;
   /** `RunResult` in packages/sim: 0 going on, 1 won, 2 wiped. */
@@ -844,7 +844,11 @@ function questOf(value: unknown): QuestState | undefined {
   } as QuestState;
 }
 
-const MAX_LEVEL = 10;
+const LAST_HALL = 10;
+/** All four bosses at once; the two floors above it are still to come. */
+const CASTING_HALL = 13;
+const isLevel = (level: unknown): level is number =>
+  within(level, 0, LAST_HALL) || level === CASTING_HALL;
 
 function leadOf(m: Record<string, unknown>): LeadState | undefined {
   const { level, seconds, beaten, gold, camp, shop, bought, boss, bossHealth, delay } = m;
@@ -854,7 +858,7 @@ function leadOf(m: Record<string, unknown>): LeadState | undefined {
   );
   const good =
     counts &&
-    within(level, 0, MAX_LEVEL) &&
+    isLevel(level) &&
     within(bossHealth, 0, 100) &&
     within(delay, -1, Number.MAX_SAFE_INTEGER) &&
     typeof shop === "boolean" &&
@@ -915,7 +919,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       : undefined;
   }
   if (m.type === "resumed") {
-    return within(m.floor, 0, MAX_LEVEL) ? { type: "resumed", floor: m.floor } : undefined;
+    return isLevel(m.floor) ? { type: "resumed", floor: m.floor } : undefined;
   }
   if (m.type === "intervention") {
     if (!ints([m.boss, m.left])) return undefined;

@@ -9,7 +9,7 @@ import { generateFloor } from "./floor";
 import { noGear, stepGear } from "./gear";
 import { DropKind } from "./loot";
 import { Difficulty } from "./recovery";
-import { newStats } from "./run";
+import { beyond, newStats } from "./run";
 import { Shrine } from "./shrines";
 import { heroSpeed } from "./strength";
 import { addHero, createWorld, resetRoom, type Hero, type World } from "./world";
@@ -120,7 +120,7 @@ export function saveRun(world: World, travel: World["travel"] = 1): SavedRun {
     if (drop.kind === DropKind.Gear) stepGear(copy, { ...drop }, true);
   }
   return {
-    floor: (world.room.level ?? 0) + travel,
+    floor: beyond(world.room.level ?? 0, travel),
     travel,
     world: keepWorld(copy),
     heroes: copy.heroes.map((hero) => hero && keepHero(hero)),

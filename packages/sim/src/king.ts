@@ -5,13 +5,12 @@
  * docs/specs/run.md.
  */
 import { HeroClass, MAX_PLAYERS, type HallState, type HeroClassValue } from "@couch-crawl/protocol";
-import { byAnother, callFiends, isBoss, type Boss } from "./bosses";
+import { byAnother, callFiends, isBoss, toughnessHere, type Boss } from "./bosses";
 import { EnemyState, EnemyType, enter, nextId, type Enemy, type Shot } from "./enemies";
 import { favour } from "./quests";
 import { Rng, shuffled } from "./rng";
 import type { Point } from "./room";
 import { RunResult } from "./run";
-import { toughness } from "./secrets";
 import type { Hero, World } from "./world";
 
 export const Puzzle = { Echo: 1, Together: 2, Callings: 3, Embers: 4, Hammer: 5 } as const;
@@ -196,7 +195,7 @@ export function stepHall(world: World, king: Enemy, boss: Boss, hall: Hall): boo
   if (!solve(world, boss, hall)) return false;
   hall.window =
     WINDOW_TICKS +
-    WINDOW_TICKS_A_TOUGH * (toughness(world.found, king.type) - 1) +
+    WINDOW_TICKS_A_TOUGH * (toughnessHere(world, king.type) - 1) +
     (favour(world, king.type - 9) ? WINDOW_TICKS_FAVOUR : 0);
   hall.plates = [];
   hall.embers = [];

@@ -2,7 +2,7 @@
  * A dungeon floor put together at random from square sections: chambers and narrow passages,
  * joined by doorways. The same seed gives the same floor, on the server and in every tab.
  */
-import { FINAL_FLOOR, isBossFloor, placeOf } from "./run";
+import { CASTING_HALL, FINAL_FLOOR, isBossFloor, isHall, placeOf } from "./run";
 import { Rng, shuffled } from "./rng";
 import { placeSecret } from "./secretPlace";
 import { placeShrines } from "./shrinePlace";
@@ -353,24 +353,32 @@ function generateSurface(seed: number): Room {
   };
 }
 
-const HALL = 38;
+/** Cells across, and who is in it. */
+const HALLS_BELOW: Readonly<Record<number, { across: number; bosses: readonly number[] }>> = {
+  [FINAL_FLOOR]: { across: 38, bosses: [13] },
+  // In the order in which they strike (conductor.ts).
+  [CASTING_HALL]: { across: 48, bosses: [10, 11, 12, 13] },
+};
+/** From the wall of a hall to its arena. */
+const BESIDE_ARENA = 90;
 
-/** The hall of the last boss: four walls, the stairs up, and nothing else. */
-function generateHall(seed: number): Room {
-  const solid = Array.from({ length: HALL * HALL }, (_, i) => {
-    const [c, r] = [i % HALL, Math.floor(i / HALL)];
-    return c === 0 || r === 0 || c === HALL - 1 || r === HALL - 1;
+/** The hall of the last boss, or of all four: four walls, the stairs up, and nothing else. */
+function generateHall(seed: number, level: number): Room {
+  const { across, bosses } = HALLS_BELOW[level]!;
+  const solid = Array.from({ length: across * across }, (_, i) => {
+    const [c, r] = [i % across, Math.floor(i / across)];
+    return c === 0 || r === 0 || c === across - 1 || r === across - 1;
   });
-  const size = HALL * FLOOR_CELL;
+  const size = across * FLOOR_CELL;
   const up = { x: size / 2, y: size - 110 };
   return {
     seed,
-    level: FINAL_FLOOR,
+    level,
     tile: FLOOR_CELL,
     width: size,
     height: size,
-    columns: HALL,
-    rows: HALL,
+    columns: across,
+    rows: across,
     solid,
     walls: solid.slice(),
     doors: [],
@@ -380,8 +388,8 @@ function generateHall(seed: number): Room {
     up,
     exit: undefined,
     packs: [],
-    // Smaller than the hall, so that he does not wake while the party still stands on the stairs.
-    arena: { x: size / 2, y: size / 2, half: 290, bosses: [13] },
+    // Smaller than the hall, so that nobody wakes while the party still stands on the stairs.
+    arena: { x: size / 2, y: size / 2, half: size / 2 - BESIDE_ARENA, bosses: [...bosses] },
   };
 }
 
@@ -407,7 +415,7 @@ function placeArena(far: readonly number[], start: number): { goal: number; sect
 /** Level 0 is the surface, every other one a dungeon floor with stairs both ways. */
 export function generateFloor(seed: number, level = 1): Room {
   if (level === 0) return generateSurface(seed);
-  if (level === FINAL_FLOOR) return generateHall(seed);
+  if (isHall(level)) return generateHall(seed, level);
   const rng = new Rng(seed);
   const walls = new Array<boolean>(COLUMNS * ROWS).fill(true);
   const carve = (c: number, r: number, wide: number, high: number, solid = false): void => {

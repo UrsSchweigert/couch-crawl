@@ -50,7 +50,7 @@ import {
 import {
   ALL_INTROS,
   FILMED,
-  FINAL_FLOOR,
+  isFloor,
   PUZZLES,
   TICK_RATE,
   firstSeed,
@@ -480,8 +480,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       const wanted = Number(params.get("floor"));
       const asked = Number(params.get("puzzle"));
       const puzzle = options.devFloors && asked >= 1 && asked <= PUZZLES ? Math.floor(asked) : 0;
-      const known = Number.isInteger(wanted) && wanted > 0 && wanted <= FINAL_FLOOR;
-      const floor = options.devFloors && known ? wanted : 0;
+      const floor = options.devFloors && isFloor(wanted) ? wanted : 0;
       const day = options.devFloors ? (params.get("day") ?? undefined) : undefined;
       const keyed = options.createKey !== undefined;
       if (keyed && !isCreateKey(request.headers["x-create-key"])) {

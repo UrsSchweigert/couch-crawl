@@ -4,7 +4,16 @@
  */
 import { HeroClass, MAX_PLAYERS } from "@couch-crawl/protocol";
 import { Ailment, Hazard, bellFalls, followBell, inflict, type AilmentValue } from "./ailments";
-import { bossFight, bossPatch, isBoss, placeBosses, rushDamage, stepBoss } from "./bosses";
+import {
+  bossFight,
+  bossPatch,
+  intoAnother,
+  isBoss,
+  placeBosses,
+  rushDamage,
+  stepBoss,
+} from "./bosses";
+import { conduct } from "./conductor";
 import { shareGear } from "./gear";
 import { hammerFell, leaveEmber } from "./king";
 import { ENEMY_WALL_RADIUS, HERO_RADIUS, RELAXED_DAMAGE_PERCENT } from "./constants";
@@ -24,7 +33,15 @@ import {
 import { damageHero } from "./abilities";
 import { snared } from "./bolts";
 import { SNARE_SLOW } from "./classes";
-import { FINAL_FLOOR, floorDamage, floorHealth, floorRow, kindsOn, placeOf } from "./run";
+import {
+  CASTING_HALL,
+  FINAL_FLOOR,
+  floorDamage,
+  floorHealth,
+  floorRow,
+  kindsOn,
+  placeOf,
+} from "./run";
 import type { Hero, World } from "./world";
 
 export const EnemyType = {
@@ -129,9 +146,14 @@ export type Behaviour = "swipe" | "lob" | "charge";
 /** The fiend of the Crypt that this one fights like. */
 export const baseOf = (type: FiendType): BaseType => (((type - 1) % 3) + 1) as BaseType;
 
-/** The fiend of a floor's place. The last hall borrows those of the Crypt. */
-export const fiendAt = (level: number | undefined, base: BaseType): FiendType =>
-  (level === FINAL_FLOOR ? base : base + 3 * placeOf(level)) as FiendType;
+/**
+ * The fiend of a floor's place. The last hall borrows those of the Crypt, and the one with all four
+ * bosses those of the Mossworks.
+ */
+export const fiendAt = (level: number | undefined, base: BaseType): FiendType => {
+  const place = level === FINAL_FLOOR ? 0 : level === CASTING_HALL ? 1 : placeOf(level);
+  return (base + 3 * place) as FiendType;
+};
 
 export interface EnemyKind {
   behaviour: Behaviour;
@@ -326,8 +348,13 @@ export function clericShare(world: World, table = NO_CLERIC_POWER): number {
 }
 
 /** Percent of an enemy's damage against `heroes` of this run on its floor, before difficulty. */
-export function partyPower(world: World, heroes: number, share = clericShare(world)): number {
-  return Math.round((PACK_POWER[heroes - 1]! * share * floorDamage(world.room.level)) / 10000);
+export function partyPower(
+  world: World,
+  heroes: number,
+  share = clericShare(world),
+  percent = floorDamage(world.room.level),
+): number {
+  return Math.round((PACK_POWER[heroes - 1]! * share * percent) / 10000);
 }
 
 /** A target without behaviour, for tests of what heroes do. */
@@ -454,6 +481,7 @@ export function stepEnemies(world: World): void {
   // Those on their way around a wall, who all head for the same few cells.
   const routing = new Set<Enemy>();
   for (const enemy of world.enemies) stepEnemy(world, enemy, attackers, ways, routing);
+  conduct(world);
   separate(world, routing);
   world.enemies = world.enemies.filter(
     (e) => !(e.state === EnemyState.Dying && e.stateTicks === 0),
@@ -761,7 +789,9 @@ export function charge(world: World, enemy: Enemy): void {
   }
   const x = enemy.x + enemy.facingX * CHARGE_STEP;
   const y = enemy.y + enemy.facingY * CHARGE_STEP;
-  move(world, enemy, enemy.facingX * CHARGE_STEP, enemy.facingY * CHARGE_STEP);
+  // No boss runs into another.
+  const free = !isBoss(enemy.type) || !intoAnother(world, enemy, { x, y });
+  if (free) move(world, enemy, enemy.facingX * CHARGE_STEP, enemy.facingY * CHARGE_STEP);
   for (const hero of world.heroes) {
     if (!hero || hero.health <= 0 || enemy.hitMask & (1 << hero.slot)) continue;
     if (Math.hypot(hero.x - enemy.x, hero.y - enemy.y) > side) continue;

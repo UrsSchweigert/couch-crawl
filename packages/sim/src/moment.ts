@@ -24,7 +24,7 @@ import { DOOR_KEYS, KEY_USED, QUESTS } from "./quests";
 import { Difficulty } from "./recovery";
 import { Rng } from "./rng";
 import { openSecret, type Room } from "./room";
-import { FINAL_FLOOR, RunResult, type HeroStats } from "./run";
+import { CASTING_HALL, RunResult, beyond, isFloor, kingBeaten, type HeroStats } from "./run";
 import type { SecretState } from "./secrets";
 import { SHRINE_SPOTS, Shrine } from "./shrines";
 import { maxHealth } from "./strength";
@@ -499,7 +499,9 @@ type Named = Omit<World, "rng" | "room" | "explored" | "exploredBefore">;
 
 /** Many more than there can be of anything on a floor. */
 const MANY = 1e4;
-const byLevel = (read: Read<number>): Read<number[]> => gaps(read, FINAL_FLOOR + 1);
+const byLevel = (read: Read<number>): Read<number[]> => gaps(read, CASTING_HALL + 1);
+const anyFloor: Read<number> = (value) =>
+  typeof value === "number" && isFloor(value) ? value : refuse();
 
 const worldIn = (room: Room): Read<Named> =>
   record<Named>({
@@ -545,6 +547,9 @@ const worldIn = (room: Room): Read<Named> =>
     bosses: list(boss, room.arena?.bosses.length ?? 0),
     interventions: exactly(4, whole(0, MAX_INTERVENTIONS)),
     interventionsTogether: whole(0, MAX_INTERVENTIONS),
+    conductor: maybe(
+      record({ wait: count, turn: whole(0, Math.max((room.arena?.bosses.length ?? 0) - 1, 0)) }),
+    ),
     puzzle: whole(0, PUZZLES),
     hazards: whole(0, ALL_HAZARDS),
     quests: whole(0, (1 << QUESTS.length) - 1),
@@ -560,7 +565,7 @@ const worldIn = (room: Room): Read<Named> =>
     departTicks: count,
     loadTicks: count,
     travel: one(1, -1),
-    deepest: whole(room.level!, FINAL_FLOOR),
+    deepest: (value) => (anyFloor(value) >= room.level! ? anyFloor(value) : refuse()),
     deepBroken: list(flag, MANY),
   });
 
@@ -578,7 +583,7 @@ const squaresOf =
   };
 
 const earlierFloor = record({
-  level: whole(0, FINAL_FLOOR),
+  level: anyFloor,
   print: maybe(count),
   explored: maybe((value) => (typeof value === "string" ? value : refuse())),
 });
@@ -589,7 +594,7 @@ const earlierFloor = record({
  */
 function readEarlier(value: unknown, room: Room, here: Set<number>): World["exploredBefore"] {
   const before: World["exploredBefore"] = new Map();
-  for (const { level, print, explored } of list(earlierFloor, FINAL_FLOOR + 1)(value)) {
+  for (const { level, print, explored } of list(earlierFloor, CASTING_HALL + 1)(value)) {
     if (print === undefined) {
       if (level !== room.level) return refuse();
       before.set(level, here);
@@ -637,11 +642,14 @@ function bossesFit({ bosses, enemies }: Named, { arena }: Room): boolean {
 /** What fits together only as a whole; each part was looked at on its own before. */
 function fits(named: Named, room: Room): boolean {
   const { heroes, travel, clearedTicks } = named;
-  const next = room.level! + travel;
+  const next = beyond(room.level!, travel);
+  // Below the last boss only those go who have beaten him.
+  const leads = isFloor(next) && (next !== CASTING_HALL || kingBeaten(named));
   return (
     heroes.every((hero, i) => !hero || hero.slot === i) &&
     bossesFit(named, room) &&
-    (clearedTicks === 0 || (next >= 0 && next <= FINAL_FLOOR))
+    (!named.conductor || (room.level === CASTING_HALL && named.bosses.length > 0)) &&
+    (clearedTicks === 0 || leads)
   );
 }
 
@@ -662,7 +670,7 @@ function read(value: unknown): World {
   const { floor, rng, explored, before } = body;
   const world = inWordsOfNow(format, body.world);
   const uint32 = whole(0, 0xffffffff);
-  let room = generateFloor(uint32(floor.seed), whole(0, FINAL_FLOOR)(floor.level));
+  let room = generateFloor(uint32(floor.seed), anyFloor(floor.level));
   if (floorPrint(room) !== floor.print) return refuse();
   if (flag(floor.opened)) {
     if (!room.secret?.cells) return refuse();
