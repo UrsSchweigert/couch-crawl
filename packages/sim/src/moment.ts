@@ -510,6 +510,8 @@ const worldIn = (room: Room): Read<Named> =>
     exitOpen: flag,
     result: oneOf(RunResult),
     campTicks: count,
+    // Not in what was saved before there was such a thing.
+    patient: maybe(flag),
     intros: count,
     introTicks: count,
     introsSeen: count,

@@ -216,6 +216,8 @@ export interface World {
   result: RunResultValue;
   /** Left of the camp in which everybody picks a boon; nothing else moves meanwhile. */
   campTicks: number;
+  /** For somebody who plays alone: a camp waits for them however long they take. */
+  patient?: boolean | undefined;
   /**
    * Which bosses are introduced (intro.ts), one bit for each; what is left of the introduction
    * being shown, in which nothing else moves; and those that have had their own in this run.
@@ -331,6 +333,7 @@ export function createWorld(
     exploredBefore: new Map(),
     result: RunResult.None,
     campTicks: 0,
+    patient: false,
     intros: 0,
     introTicks: 0,
     introsSeen: 0,

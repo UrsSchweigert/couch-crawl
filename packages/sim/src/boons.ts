@@ -116,13 +116,14 @@ export function pickBoon(world: World, slot: number, index: number): boolean {
 export const stillChoosing = ({ away, expected, offer, picked, shopped }: Hero): boolean =>
   ((!away || expected) && offer.length > 0 && picked < 0) || (!away && !shopped);
 
-/** One tick of waiting. It ends when nobody is choosing any more, or after its time. */
+/** One tick of waiting. It ends when nobody is choosing any more, or after its time if it has one. */
 export function stepCamp(world: World): void {
   const heroes = world.heroes.filter((h): h is Hero => h !== undefined);
   settleShop(world);
   // With nothing left that the pot can pay, nobody has to say so.
   if (!canShop(world)) for (const hero of heroes) hero.shopped = true;
   const waiting = heroes.some(stillChoosing);
+  if (world.patient && waiting) return;
   if (--world.campTicks > 0 && waiting) return;
   world.campTicks = 1;
   for (const hero of heroes) {

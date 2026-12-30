@@ -129,6 +129,20 @@ describe("the camp", () => {
     expect(world.heroes[0]!.boons[first!]).toBe(1);
   });
 
+  it("waits as long as it takes for somebody who plays alone", () => {
+    const world = party(Ranger);
+    world.patient = true;
+    descend(world);
+    descend(world);
+    run(world, 10 * CAMP_TICKS);
+    // All of its time is still there, and nothing was picked for them.
+    expect(world.campTicks).toBe(CAMP_TICKS);
+    expect(world.heroes[0]!.picked).toBe(-1);
+    pickBoon(world, 0, 1);
+    run(world, 1);
+    expect(world.campTicks).toBe(0);
+  });
+
   it("is made up for by who comes later", () => {
     const world = createWorld(1, generateFloor(1, 5));
     addHero(world, 0, Cleric);
