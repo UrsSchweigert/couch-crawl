@@ -419,3 +419,12 @@ body[data-around="none"] :is(#plight, #deed),
   border: 1.5px solid #d9ab55;
   border-radius: 50% 50% 3px 3px;
 }
+
+/* The game is drawn to any size of window, so where the map is tapped grows with it, past 1.5. */
+:root:root {
+  --map: calc(180px * var(--km, 0.7));
+}
+/* Past 1.5 times the map reaches lower than half its width says, and its tap area with it. */
+body #map-open {
+  height: max(44px, var(--map) / 2 + 8px, var(--map) * 0.59 - 10px);
+}

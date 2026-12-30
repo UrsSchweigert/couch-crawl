@@ -310,6 +310,52 @@ test("a button works while the stick is held, and the game waits while upright",
   await expect.poll(() => world(page, (w) => w.tick)).toBeGreaterThan(tick);
 });
 
+test("a phone turned upright while the art loads has its map where it is tapped", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Element.prototype.requestFullscreen = () => Promise.reject(new Error("no full screen"));
+  });
+  await page.goto(`${GAME}/playphone.html?healers=0`);
+  await ready(page, "#phone-start");
+  // The art is held back until the phone has been turned.
+  let turned = (): void => {};
+  const held = new Promise<void>((done) => (turned = done));
+  let asked = 0;
+  await page.route(/\/assets\/(etc2|atlas)\//, async (route) => {
+    asked++;
+    await held;
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Start" }).tap();
+  // The game has begun, and waits for its art.
+  await page.waitForSelector("canvas", { state: "attached" });
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  turned();
+  await expect(page.locator("#loading")).toBeHidden({ timeout: 120_000 });
+  await page.setViewportSize({ width: 844, height: 390 });
+  /** How far the painted map is from the place that takes the tap, in CSS pixels. */
+  const apart = (): Promise<number> =>
+    page.evaluate(() => {
+      const scene = (window as never as Painted).couchScene;
+      if (!scene?.minimap) return 1000;
+      const canvas = document.querySelector("canvas")!.getBoundingClientRect();
+      const wide = scene.scale.gameSize.width / scene.sharpness.scale;
+      const painted = canvas.x + (scene.minimap.x * canvas.width) / wide;
+      return Math.abs(painted - document.querySelector("#map-open")!.getBoundingClientRect().x);
+    });
+  await expect.poll(apart).toBeLessThan(8);
+});
+
+interface Painted {
+  couchScene?: {
+    minimap?: { x: number };
+    scale: { gameSize: { width: number } };
+    sharpness: { scale: number };
+  };
+}
+
 test("a Cleric heals who is chosen: by a face, by sliding to one, or whoever is hurt most", async ({
   page,
   context,

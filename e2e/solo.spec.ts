@@ -1398,6 +1398,8 @@ test("a window that gets another size during a run is filled again, and the map 
     [700, 640, 0, 0],
     [1376, 420, 0, 0],
     [667, 375, 0, 0],
+    // A window on a screen beside the iPad.
+    [2560, 1440, 0, 0],
     [1133, 744, 0, 20],
   ] as const) {
     await resize(page, size);

@@ -76,6 +76,8 @@ export class PageLayout {
       style.setProperty(`--${name}`, `${value}px`);
     // What lies over the game shrinks and grows with it.
     style.setProperty("--k", String(Math.min(Math.max(width / SCREEN_WIDTH, 0.5), 1.5)));
+    // The app is drawn to any size, and the place where its map is tapped grows as far.
+    if (SOLO_APP) style.setProperty("--km", String(Math.max(width / SCREEN_WIDTH, 0.5)));
     document.body.dataset.around = around;
     document.body.classList.toggle("low", low);
     this.onChange();

@@ -249,6 +249,11 @@ const minimapX = (): number =>
   SCREEN_WIDTH -
   MINIMAP_WIDTH -
   (TOUCH ? mapSpace() * (SCREEN_WIDTH / Math.max(window.innerWidth, 1)) : 12);
+/**
+ * On the web the place as the page loads, with the phone held sideways: it may be turned while the
+ * art loads. In the app the window changes, and `fitPage` moves the map with it.
+ */
+const MINIMAP_X = minimapX();
 const MINIMAP_Y = TOUCH ? 12 : 44;
 /** A finger covers more than a pointer: so much further from a thing a tap means it (mouse.ts). */
 const FINGER = 10;
@@ -597,7 +602,7 @@ class GameScene extends Phaser.Scene {
       );
       this.aims.push(this.oneBatch.join(this.add.graphics()));
     }
-    this.minimap = new Minimap(this, minimapX(), MINIMAP_Y, HUD_DEPTH);
+    this.minimap = new Minimap(this, MINIMAP_X, MINIMAP_Y, HUD_DEPTH);
     for (let slot = 0; slot <= HOST_SLOT; slot++) {
       // Online the roster replaces this with the name the player typed.
       const name = this.add
