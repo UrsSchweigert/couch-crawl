@@ -4,7 +4,7 @@
  * down, and `&class=cleric` picks the class, which cannot be changed below the surface.
  */
 import { DEFAULT_REWARD, HeroClass, cleanReward, type HeroClassValue } from "@couch-crawl/protocol";
-import { PUZZLES, isFloor, questMask } from "@couch-crawl/sim";
+import { CASTING_HALL, PUZZLES, isFloor, questMask } from "@couch-crawl/sim";
 import { SOLO_APP } from "./soloApp";
 
 const param = (name: string): string | null =>
@@ -19,6 +19,8 @@ function localParam(name: string): string | null {
 
 export function startFloor(): number {
   const floor = Number(localParam("floor"));
+  // Whoever is there has beaten the King: the address must not give that away.
+  if (floor === CASTING_HALL && !import.meta.env.DEV) return 0;
   return isFloor(floor) ? floor : 0;
 }
 

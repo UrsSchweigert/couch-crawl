@@ -2,10 +2,11 @@ import { HeroClass } from "@couch-crawl/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { startClass, startFloor, startPuzzle, startSeed } from "../src/start";
 
-function builtGameAt(search: string): void {
-  vi.stubEnv("DEV", false);
+function gameAt(search: string, dev: boolean): void {
+  vi.stubEnv("DEV", dev);
   vi.stubGlobal("window", { location: { search } });
 }
+const builtGameAt = (search: string): void => gameAt(search, false);
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -19,8 +20,10 @@ describe("what the address says to the built game", () => {
     expect(startClass()).toBe(HeroClass.Cleric);
   });
 
-  it("knows the hall with all four bosses", () => {
+  it("keeps the hall with all four bosses to the dev server: whoever is there has won", () => {
     builtGameAt("?floor=13");
+    expect(startFloor()).toBe(0);
+    gameAt("?floor=13", true);
     expect(startFloor()).toBe(13);
   });
 
