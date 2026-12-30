@@ -126,11 +126,12 @@ Decided: "A is good". From the drawn proposal, and built: the controls with S1-0
 | three.js | MIT | https://raw.githubusercontent.com/mrdoob/three.js/dev/LICENSE |
 | vecmath | BSD 2-Clause (`package.json`) or MIT (readme), by name only | https://raw.githubusercontent.com/mattdesl/vecmath/master/package.json and `readme.md` beside it |
 
+**Left out of the build:** `ThaUnknown/rvfc-polyfill`, which Phaser carries a copy of (version 1.0.7 but for spaces and a comment, `src/polyfills/requestVideoFrame.js`), is under the GPL 3.0 and may not be part of a closed program. `apps/game/noGpl.vite.ts` takes it out of every build, `/play/` and the app alike, and stops the build should it get in another way. It only gave old browsers `requestVideoFrameCallback`, which Phaser's own video object asks for; the game has none. Phaser's notice that names it stays in the licences.
+
 **Open, for the owner, before a release:** what Phaser names and for which there are no terms that could be used. "Not reached": the agent's network did not allow the address, so the terms are unknown.
 
 | In Phaser's files | What is known |
 | --- | --- |
-| `ThaUnknown/rvfc-polyfill` | **GPL 3.0.** Phaser has the code of version 1.0.7 but for spaces and a comment (`src/polyfills/requestVideoFrame.js`). `package.json` says "GPL-3.0" since 1.0.5 and "GPT-3" before, and the licence file is the GPL; no version has other terms. The GPL does not allow it in a closed app. It is in every build with Phaser, so in `/play/` too. It only helps videos in browsers without `requestVideoFrameCallback`; the game shows no video through Phaser |
 | `mjijackson` | No licence. The gist (https://gist.github.com/mjackson/5311256) has been asked for one since 2014, without an answer from its author on the page |
 | `mutoo/5617691` | No licence in the gist (https://gist.github.com/mutoo/5617691) |
 | `Matt DesLauriers (@mattdesl)` | Phaser names the author but no project: a test of the byte order and a line beside it |

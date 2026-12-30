@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { artSizes, compressedArt, pages } from "./art.vite";
 import { galleryFiles } from "./gallery.vite";
+import { noGpl } from "./noGpl.vite";
 
 const PHONE = "playphone.html";
 /** The compressed copies a page takes (tools/art/compress.py). */
@@ -29,7 +30,14 @@ function sameBody(): Plugin {
 export default defineConfig({
   base: "./",
   // The gallery's plugin is for the development server; its build is vite.gallery.config.ts.
-  plugins: [sameBody(), pages(), artSizes(kindFor), compressedArt(kindFor), galleryFiles()],
+  plugins: [
+    noGpl(),
+    sameBody(),
+    pages(),
+    artSizes(kindFor),
+    compressedArt(kindFor),
+    galleryFiles(),
+  ],
   build: {
     outDir: "dist",
     chunkSizeWarningLimit: 2500,

@@ -209,3 +209,8 @@ What it is: `docs/specs/solo-app.md`. Only you can do these; nothing here is nee
 - [x] 2026-12-27: the running game server is switched to credit mode "unlimited" (you did it)
 - [ ] After the first sessions: look in the AWS bill what the processor time above the share costs (expected: a cent or two for a session of ten)
 - [x] 2026-12-26: the capacity test's role, security group and GitHub secret are set up (you ran it)
+
+## Licences inside the game engine (S1-08)
+
+- [ ] Before the app is sold: Phaser names eight small pieces without terms that could be used (`docs/specs/solo-app.md`, "Licences", with what is to be decided). Four sit on sites the agent's network does not reach; open them in a browser, or allow the hosts
+- [ ] The copy of rvfc-polyfill (GPL 3.0) is out of the builds from 2026-12-30 on; the website as released before still carries it until the next release. Say so to the lawyer

@@ -54,7 +54,6 @@ const BEHIND: Readonly<Record<string, string>> = {
 };
 /** Those without terms that could be used: why, and what is to be decided, is in the document. */
 const OPEN = [
-  "ThaUnknown/rvfc-polyfill",
   "phrogz.net",
   "Matt DesLauriers (@mattdesl)",
   "article1199",
@@ -63,6 +62,8 @@ const OPEN = [
   "pnpoly",
   "mutoo/5617691",
 ];
+/** Named by Phaser and taken out of what is built (apps/game/noGpl.vite.ts): under the GPL. */
+const LEFT_OUT = ["ThaUnknown/rvfc-polyfill"];
 /** Terms of their own in Phaser's files, or in another piece of them. */
 const SAID = [TERMS, /\(use permitted\)/, /mourner\.github\.io\/simplify-js/];
 
@@ -130,7 +131,7 @@ describe("the licences", () => {
     );
     // Nothing named in vain, nothing without terms, and nobody forgotten.
     const document = read("docs/specs/solo-app.md");
-    for (const name of [...Object.keys(BEHIND), ...OPEN])
+    for (const name of [...Object.keys(BEHIND), ...OPEN, ...LEFT_OUT])
       expect(
         parts.some(([, words]) => words.includes(name)),
         name,
@@ -147,7 +148,7 @@ describe("the licences", () => {
     for (const [files, words] of parts)
       expect(
         SAID.some((said) => said.test(words)) ||
-          [...Object.keys(BEHIND), ...OPEN].some((name) => words.includes(name)),
+          [...Object.keys(BEHIND), ...OPEN, ...LEFT_OUT].some((name) => words.includes(name)),
         files,
       ).toBe(true);
   });

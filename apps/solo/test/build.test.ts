@@ -51,6 +51,10 @@ describe("the built app", () => {
     expect(app.html.replace(/<!--[\s\S]*?-->/g, "")).not.toMatch(words);
   });
 
+  it("carries none of the GPL code inside Phaser", () => {
+    expect(app.scripts).not.toContain("_rvfcpolyfillmap");
+  });
+
   it("may reach only itself", () => {
     expect(app.html).toContain(`http-equiv="Content-Security-Policy" content="${POLICY}"`);
     expect(POLICY).toContain("default-src 'none'");

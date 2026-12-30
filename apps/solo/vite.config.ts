@@ -5,6 +5,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { artSizes, compressedArt, pages } from "../game/art.vite";
+import { noGpl } from "../game/noGpl.vite";
 import { copyShared } from "./files";
 import { swapped } from "./swaps";
 
@@ -62,6 +63,7 @@ export default defineConfig({
   publicDir: at("../game/public"),
   server: { port: 5176, strictPort: true },
   plugins: [
+    noGpl(),
     swapped(),
     policy(),
     pages(),
