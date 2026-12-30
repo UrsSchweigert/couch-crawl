@@ -1,0 +1,140 @@
+# The Old Foundry (after the King)
+
+Whoever has beaten the Lantern King can go further down: into a foundry with lava in it, and at its end all four bosses at once. It is very hard, it is an extra, and the win over the King stays whatever happens there. It is built in two steps: **A**, the four at once, right after the King; **B**, two lava floors in between.
+
+Units: ticks (60 per second) and world units. Extends `run.md`; where they differ, this spec wins for the floors below the King.
+
+**State (2026-12-30):** the world can hold several bosses ("Several bosses in the world"). Everything else on this page is still to be built, by the tasks at its end.
+
+## What the owner has said
+
+| | In the owner's words | What follows |
+| --- | --- | --- |
+| The idea | "adding another two levels and a superboss (for the teambuilding as a choice if the team has more than 120min left in the session and for the app a new boss). in a lava flooded cave selection of palette swapped known enemies - many more elites and very hard!" | Steps A and B |
+| The superboss | "all 4 bosses at the same time is the final challenge" | No new boss is made |
+| Build the four-boss fight first? | "yes" | Step A before step B |
+| With 75 minutes left, or 120? | "75" | One number, for step A as well |
+| Does the lead choose, or do the players vote? | "vote" | "The vote" below |
+| In the app, part of the full game? | "yes" | Inside the one purchase (D20), no second one |
+
+Everything else here is the agent's default and open to correction, the names above all: the Old Foundry (floors 11 and 12), the Casting Hall (floor 13), All Hands (the fight). None of them was checked against trademarks.
+
+**The story.** The town's lamps and its supper bell were cast here. Then the town bought its lamps elsewhere, and nobody put the furnace out. The King's staff use the Casting Hall for their breaks, because it is warm. The party meets all of them there, off duty and together: their works outing against yours. Nobody is evil and nobody dies, as everywhere (`story.md`).
+
+## The offer
+
+- The King falls: the run is won, with the reward, the summary and the end of the story as they are (`run.md`). **The win is never taken back.**
+- **In a team session** the offer comes when the King falls, if at least **75 minutes** of the session are left then: one constant on the game server. A trial lasts an hour and never sees it. There is no extra price: all content is included (D15).
+- **In the app and in local play** there is no clock, so it always comes. It lies behind the full game, like everything from floor 3 on.
+- It stands on the end screen, under the reward: "One more shift? All four of them, together, in the Casting Hall. Very hard: almost nobody beats it. About 15 minutes." In a team session also how much time is left. Buttons: "Go down" and "Not today".
+- **Going down** takes the party to the Casting Hall as it stood when the King fell: classes, boons, gear, gold, favours. It waits there for everybody to load, as in the last hall. There is no way back up.
+- **At the end** a second summary: "All Hands: beaten", or "You fell in the Casting Hall. Your win stands."
+- **If all are down,** the lead can restart from the Casting Hall, with all four back at full health. The app offers the same.
+- The end of the session comes when it comes, also in the middle of the fight. The end screen then shows the win over the King.
+
+### The vote
+
+The same rule as for the stairs and at the merchant's, so that nobody has to learn a new one.
+
+| Question | Answer |
+| --- | --- |
+| Who votes? | Every player at the controls, one vote each. The team lead has one as a player and none on the phone; a host who only watches has none |
+| What decides? | **More than half of the players at the controls say "Go down".** Whoever has not voted counts as not wanting to |
+| How long? | At most 2 minutes, which stand still in a pause. It ends at once when more than half want to, or when that can no longer be reached |
+| Changing one's mind | Possible until it is decided |
+| A tie | Not more than half: the party stays, and the win stands |
+| Nobody votes | The same after the 2 minutes |
+| Somebody leaves, or a bot takes over | Their vote is gone and they are no longer counted. It is counted anew at once |
+| Somebody joins or comes back | They have a vote |
+| Bots that stand in, the app's healers | No vote, and not counted. With no player at the controls nothing is decided until the time is up |
+| Two players | Both have to want it |
+| The app, one player | One press decides: "Go down" or "End here". No time limit |
+| Can the lead overrule it? | Not the vote itself. The lead keeps the controls (D2): a new run, a pause or the end of the session work as always and end or stop the vote |
+| Once more after a no? | No. One vote for each King beaten, also after a restart from the last boss |
+
+Everybody sees who wants to go ("4 of 6, 4 needed"), without who has said no. The lead's controls show the same count and the time left, no button.
+
+## All Hands (step A)
+
+**The hall** is floor 13 from the start, so that no saved number changes when floors 11 and 12 come. One bare arena, 960 x 960 (the last hall: 760). For step A it has the last hall's stone in orange light. Lava is never the red of the warnings.
+
+**The four** are those of floors 3, 6, 9 and 10 with their own moves. The King sits in the middle with his plates, the others sleep towards three corners and walk. They wake together when more than half of the party is inside. **All four have to fall.** Whoever falls takes what they threw along; the others fight on. Fiends that were called go with the last one.
+
+**The conductor.** Each boss alone attacks every 120 to 150 ticks; four of them would begin an attack every 35. So one clock for the hall gives them turns:
+
+- One attack begins per beat, in the order Clapper, Morel, Hog, King, each with the next move of its own cycle.
+- 110 ticks a beat with four standing, 100 with three, 90 with two. The last one fights at its own angry pace.
+- Whoever is still busy with the last attack misses the beat. The Hog's three rushes are one turn.
+
+**What keeps it readable,** in the simulation and tested there:
+
+| Rule | Why |
+| --- | --- |
+| Never two rings pending | Between two there may be no ground to walk to |
+| The Supper bell hangs alone; the clock stops for its 3 s | "Together" and "apart" never at once |
+| At most 12 circles pending | For the eye, and for the bots' search for shelter |
+| Warnings on the floor are always shown | They are off by default elsewhere |
+| Only the King calls fiends (Bramblets), at most as many as now | His ember puzzle needs them; four callers would bury the hall |
+
+**Numbers to begin with,** to be measured with bots:
+
+- Health 60% of each boss's base, times the usual factor for the party. Secrets do not count here: nobody is tougher.
+- What they get back stays (10, 15, 20 and 3 a second), so that it pays to go for one at a time. For one to three heroes less.
+- Favours done in this run still make each of them kinder.
+- Divine intervention weakens all four by a quarter, twice at most, and is counted apart from those on the way.
+- No introduction for each; one for the four may come later.
+
+| Aim, with bots | |
+| --- | --- |
+| Six practised bots | 8 to 12 minutes, 50 to 70% win |
+| Casual bots | 10 to 25% win |
+| 200 seeded fights | Every rule above holds; in 99.5% of the warnings each standing hero has safe ground within reach as it begins; at least 45% of the hall is free of red at any tick |
+| One player with two healers | Set together with S1-12 |
+
+Bots are not people. Before a release at least one session with people.
+
+**The page:** four boss bars side by side, small faces on a phone; the one whose turn is next lights up half a second before. The four bosses' pictures need about 632 MiB with the rest, against a limit of 480: the hall is loaded alone and on arrival, like the last one, with a limit of its own for compressed pages, and with the bosses' pictures at half size where there is no compression.
+
+**In the app** the saved run stays until the player has chosen, and goes on in the hall. The healers need to spread out there and to keep off patches.
+
+## Several bosses in the world
+
+Built (step A, first part). Floors 1 to 10 have one boss as before, and are made and fought exactly as before.
+
+| Where | What |
+| --- | --- |
+| `Arena.bosses` | Who sleeps there, by `EnemyType`. `loneBoss(arena)`: the boss of an arena that has just one, for all that is said or shown of a single one |
+| `World.bosses` | A `Boss` for each, in the order of the arena; empty until they are placed. The fallen stay in the list until the party leaves |
+| `hallOf(world)` | The King's puzzle, wherever he is in the list; nothing once he has fallen before the others |
+| Sleeping | One alone and the King in the middle, others towards the corners |
+| `Shot.volley` | Attack number x bosses + place in the list: with one boss the number it always was, with several no two share one, and it tells whose circle it is |
+| Falling | While another still stands: only its own circles (and the bell, if it rings one) go. The last one to fall counts for `bossesBeaten`, opens the stairs and leaves the gear |
+| Introductions | Only for a boss who is alone |
+| The hash | Goes over all of them; with one it is the number it was |
+| Checkpoints (`checkpoint.ts`) | Unchanged: they are kept when the last boss of a floor has fallen, and have none in them. `RUN_FORMAT` stays 1 |
+
+Not yet decided by it: several bosses still attack each by its own clock, may stand in the same place, and all call fiends. That is the conductor's task.
+
+**Saved runs.** `WORLD_FORMAT` is 2: `bosses` in place of `boss`. **A run saved in format 1 is still read and goes on exactly as it would have**, so nobody loses one: one boss becomes a list of one, and the number by which a save knows its floor is made as before for an arena with one boss. Older versions of the game refuse the new format, as they should.
+
+**How it is proved.** `packages/sim/test/fixtures/expected.json` was written with the code from before the change: the prints of floors 1 to 10 for three runs, a visit to each with four heroes, whole fights with Clapper, Morel, the Hog and the King with each of his five puzzles, and two saved worlds played on. None of these numbers has changed since. `severalBosses.test.ts` has four in one arena.
+
+## The lava floors (step B, in brief)
+
+- **Floors 11 and 12,** 12 x 10 sections and 36 packs each. Pools and runnels of yellow-orange slag are blocked cells; walking beside them never hurts. The trap is a slag vent.
+- **Five known fiends in a foundry coat,** drawn anew and not only tinted: Bramblet, Frostling, Bogbelly, Rime Spitter, Snowroller. They keep their types, because the snapshot has room for only two more. Floor 11 has the first three, floor 12 all.
+- **Elites:** 12 of 36 packs instead of 5, both at the stairs among them, and stronger. Two new habits: a fallen elite leaves a ring that bursts, and a woken elite pack brings the nearest ordinary one along.
+- **Then the Casting Hall gets its own look,** and the offer says "two floors, then all four at once. About 50 minutes".
+- Pictures and sound cost about 3 to 5 EUR. The owner has not confirmed that plan yet; step A costs nothing.
+
+## Tasks
+
+| Id | Task |
+| --- | --- |
+| M4-13 (#158) | The Casting Hall and the conductor (simulation) |
+| M4-14 (#159) | The offer, the vote, the second summary, the restart (server, protocol, lead's controls, end screen) |
+| M4-15 (#160) | The page: four bars, warnings, sounds, loading, graphics memory |
+| M4-16 (#161) | Bots, readability tests and numbers for 4, 6 and 10 |
+| M4-17 (#162) | The app: offer, saved run, faces, healers, numbers for one player (with S1-12) |
+| M4-18 (#163) | The owner plays it with people; tuning |
+| M4-19 (#164) | Step B: the two lava floors |
