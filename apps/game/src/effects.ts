@@ -169,27 +169,30 @@ export class Effects {
     const present = new Set<number>();
     const trail = time - this.trailAt >= TRAIL_MS;
     if (trail) this.trailAt = time;
-    const boss = frame.enemies.find((e) => e.boss)?.boss;
-    const tint = BOSS_COLORS[boss ?? 0]?.bits ?? FIEND_COLORS[frame.place ?? 0]!.spore;
+    const first = frame.enemies.find((e) => e.boss)?.boss;
+    const { bossesHere = [] } = frame;
     let used = 0;
     const thrown: ThrownShot[] = [];
     for (const shot of frame.shots) {
       if (!this.origins.has(shot.id)) {
         const casts = frame.enemies.some((e) => e.boss && e.state === EnemyState.Cast);
-        this.origins.set(shot.id, { ...spitter(frame, shot), boss: casts });
+        this.origins.set(shot.id, { ...spitter(frame, shot), boss: !!shot.by || casts });
       }
       const from = this.origins.get(shot.id)!;
       const radius = shot.radius ?? SHOT_RADIUS;
-      if (from.boss && throwKind(frame.bossHere ?? -1, radius)) {
-        thrown.push({ id: shot.id, x: shot.x, y: shot.y, fuse: shot.fuse, radius, from });
+      const boss = shot.by ?? bossesHere[0] ?? -1;
+      if (from.boss && throwKind(boss, radius)) {
+        thrown.push({ id: shot.id, x: shot.x, y: shot.y, fuse: shot.fuse, radius, from, boss });
       }
     }
-    const drawn = this.throws.draw(frame.bossHere, thrown, own, time);
+    const drawn = this.throws.draw(bossesHere, thrown, own, time);
     for (const shot of frame.shots) {
       present.add(shot.id);
       const origin = this.origins.get(shot.id)!;
       if ((shot.radius ?? 0) >= SLAM_RADIUS) continue;
-      if (drawn && thrown.some((s) => s.id === shot.id)) continue;
+      if (drawn.has(shot.id)) continue;
+      const boss = shot.by ?? first;
+      const tint = BOSS_COLORS[boss ?? 0]?.bits ?? FIEND_COLORS[frame.place ?? 0]!.spore;
       const hammer = boss === EnemyType.King && shot.radius === HAMMER_RADIUS;
       const t = Phaser.Math.Clamp(1 - shot.fuse / fuseOf(shot.radius ?? SHOT_RADIUS), 0, 1);
       const x = origin.x + (shot.x - origin.x) * t;

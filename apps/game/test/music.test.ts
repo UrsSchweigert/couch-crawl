@@ -48,6 +48,12 @@ describe("music", () => {
     expect(trackFor(3, "boss")).toBe("boss-1");
     expect([6, 9].map((level) => trackFor(level, "boss"))).toEqual(["boss-2", "boss-3"]);
     expect(trackFor(10, "final")).toBe("finale-1");
+    // The Casting Hall: the last hall's, and the King's from the first blow to the last.
+    expect([undefined, "boss", "final"].map((fight) => trackFor(13, fight as never))).toEqual([
+      "dungeon-3",
+      "finale-1",
+      "finale-1",
+    ]);
     for (const track of [0, 1, 4, 7].map((l) => trackFor(l)).concat("boss-1", "finale-1")) {
       expect(existsSync(`apps/game/public/${musicPath(track)}`)).toBe(true);
     }

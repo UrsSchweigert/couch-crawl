@@ -3,6 +3,7 @@
  * and faded over when the place changes or a boss fight starts and ends. Under it, looped in the
  * same way, the quiet sound of the place itself. No Phaser, so it is tested in Node.
  */
+import { CASTING_HALL, FINAL_FLOOR } from "@couch-crawl/sim";
 import { placeLook } from "./places";
 
 /** Seconds over which a track meets its own start, or gives way to the next one. */
@@ -21,6 +22,8 @@ const BOSSES = ["boss-1", "boss-2", "boss-3"] as const;
 
 /** The track of a floor, three floors to a place; 0 is the surface. */
 export function trackFor(level: number, fight?: Fight): string {
+  // All four at once have the King's, also once he has fallen; before it the hall is the last one's.
+  if (level === CASTING_HALL) return trackFor(FINAL_FLOOR, fight && "final");
   if (fight === "final") return "finale-1";
   const place = Math.floor(Math.max(level - 1, 0) / 3);
   if (fight) return BOSSES[place % BOSSES.length]!;

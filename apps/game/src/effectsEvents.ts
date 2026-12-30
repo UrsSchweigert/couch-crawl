@@ -52,6 +52,8 @@ export interface EffectShot {
   y: number;
   fuse: number;
   radius?: number;
+  /** The `EnemyType` of the boss who threw it, where several fight together (throwers.ts). */
+  by?: number | undefined;
 }
 
 /** What heroes send out and what lies on the floor. */
@@ -81,8 +83,8 @@ export interface EffectFrame {
   /** The Supper bell, which is no shot of these. */
   bell?: (Place & { id: number; fuse: number }) | undefined;
   over: boolean;
-  /** The type of this floor's boss, asleep or not: what it throws is made ready. */
-  bossHere?: number | undefined;
+  /** The types of this floor's bosses, asleep or not: what they throw is made ready. */
+  bossesHere?: readonly number[] | undefined;
   /** Of the run: the colours of its fiends. Left out: the Crypt. */
   place?: number;
   missiles?: readonly EffectMissile[];
@@ -218,7 +220,9 @@ const TAUNT_RANGE = 200;
 
 /** Where a shot was sent from: the boss, the nearest Puffcap, or straight above it. */
 export function spitter(frame: EffectFrame, shot: EffectShot): Place {
-  const boss = frame.enemies.find((e) => e.boss && e.state === EnemyState.Cast);
+  const boss = frame.enemies.find((e) =>
+    shot.by ? e.boss === shot.by : e.boss && e.state === EnemyState.Cast,
+  );
   if (boss) return { x: boss.x, y: boss.y };
   let best: Place = { x: shot.x, y: shot.y };
   let nearest = 320;
@@ -501,22 +505,23 @@ export class EffectWatcher {
   }
 
   private shots(before: EffectFrame, frame: EffectFrame, effects: Effect[]): void {
-    const boss = frame.enemies.find((e) => e.boss)?.boss;
-    const add = (kind: EffectKind, { x, y, radius = SHOT_RADIUS }: EffectShot): void => {
+    const first = frame.enemies.find((e) => e.boss)?.boss;
+    const add = (kind: EffectKind, { x, y, radius = SHOT_RADIUS, by }: EffectShot): void => {
+      const boss = by ?? first;
       const from = { slot: -1, type: EnemyType.Puffcap, own: false, ...(boss ? { boss } : {}) };
       effects.push({ kind, x, y, angle: 0, radius, ...from });
     };
     const old = new Set(before.shots.map((s) => s.id));
     const now = new Set(frame.shots.map((s) => s.id));
     for (const shot of before.shots) {
-      if (!now.has(shot.id) && shot.fuse <= BURST_FUSE) add(landing(shot, boss), shot);
+      if (!now.has(shot.id) && shot.fuse <= BURST_FUSE) add(landing(shot, shot.by ?? first), shot);
     }
     for (const shot of frame.shots) {
       if (!old.has(shot.id)) add("spit", { ...shot, ...spitter(frame, shot) });
     }
     const { bell } = before;
     if (bell && bell.id !== frame.bell?.id && bell.fuse <= BURST_FUSE) {
-      add("bellLands", { ...bell, radius: BELL_RADIUS });
+      add("bellLands", { ...bell, radius: BELL_RADIUS, by: EnemyType.Clapper });
     }
   }
 

@@ -1,5 +1,5 @@
 /**
- * What a boss throws, on its way and for a moment where it hit: rendered (tools/blender/throws.py),
+ * What bosses throw, on its way and for a moment where it hit: rendered (tools/blender/throws.py),
  * lit like the figures, with a shadow on the floor under it. How it moves is in throwMotion.ts, the
  * red circle in enemyView.ts, dust and light where it hits in effectsLooks.ts.
  */
@@ -34,6 +34,8 @@ const THINS_MS = 120;
 
 interface Thrown {
   kind: ThrowKind;
+  /** Whose page of the atlas its pictures are on. */
+  boss: number;
   id: number;
   from: Point;
   at: Point;
@@ -48,15 +50,17 @@ export interface ThrownShot extends Point {
   fuse: number;
   radius: number;
   from: Point;
+  /** Who threw it, by `EnemyType`. */
+  boss: number;
 }
 
 export class ThrowView {
   private flies = new Map<number, Thrown>();
-  private lies: { kind: ThrowKind; at: Point; time: number }[] = [];
+  private lies: { kind: ThrowKind; boss: number; at: Point; time: number }[] = [];
   private things: Pool | undefined;
   private shades: Pool | undefined;
-  /** Of this floor's boss, there or still on its way. */
-  private wanted: string | undefined;
+  /** Of this floor's bosses, there or still on their way. */
+  private wanted: readonly string[] = [];
   /** 0 to 1: how far the hammer has thinned. */
   private thin = 0;
   private drawn = 0;
@@ -77,44 +81,49 @@ export class ThrowView {
   }
 
   /**
-   * Once per drawn frame. `boss`: of this floor. `shots`: what it has thrown. Gives back whether
-   * they are drawn: false while the pictures are not there yet.
+   * Once per drawn frame. `bosses`: of this floor. `shots`: what they have thrown. Gives back the ids
+   * of those that are drawn: not while their pictures are not there yet.
    */
   draw(
-    boss: number | undefined,
+    bosses: readonly number[],
     shots: readonly ThrownShot[],
     own: Point | undefined,
     time: number,
-  ): boolean {
+  ): ReadonlySet<number> {
     // Also of a page that is still loading, which is then not kept.
-    const wanted = THROWS_PAGES[boss ?? -1];
-    if (wanted !== this.wanted) this.leave(wanted);
-    const page = throwsPage(this.scene, boss);
-    if (!page || boss === undefined) return false;
+    const wanted = bosses.flatMap((boss) => THROWS_PAGES[boss] ?? []);
+    if (wanted.join() !== this.wanted.join()) this.leave(wanted);
+    const pages = new Map(
+      bosses.flatMap((boss) => {
+        const page = throwsPage(this.scene, boss);
+        return page ? [[boss, page] as const] : [];
+      }),
+    );
+    if (pages.size === 0) return new Set();
     const before = this.flies;
     this.flies = new Map();
-    for (const { id, x, y, fuse, radius, from } of shots) {
+    for (const { id, x, y, fuse, radius, from, boss } of shots) {
       const kind = throwKind(boss, radius);
-      if (!kind) continue;
+      if (!kind || !pages.has(boss)) continue;
       const last = before.get(id);
       const left = runsDown(last?.left, fuse, time - (last?.time ?? time));
-      this.flies.set(id, { kind, id, from, at: { x, y }, radius, told: fuse, left, time });
+      this.flies.set(id, { kind, boss, id, from, at: { x, y }, radius, told: fuse, left, time });
     }
-    for (const [id, { kind, at, told }] of before) {
+    for (const [id, { kind, boss, at, told }] of before) {
       // As told and not as drawn, like the dust (effectsEvents.ts).
-      if (!this.flies.has(id) && told <= BURST_FUSE) this.lies.push({ kind, at, time });
+      if (!this.flies.has(id) && told <= BURST_FUSE) this.lies.push({ kind, boss, at, time });
     }
     this.hammer = false;
     this.hides = false;
     const calm = isCalm();
-    for (const { kind, id, from, at, radius, left } of this.flies.values()) {
+    for (const { kind, boss, id, from, at, radius, left } of this.flies.values()) {
       const t = Math.min(Math.max(1 - left / fuseOf(radius), 0), 1);
-      this.show(page, kind, flying(kind, t, id, calm), from, at, own);
+      this.show(pages.get(boss)!, kind, flying(kind, t, id, calm), from, at, own);
     }
-    this.lies = this.lies.filter(({ kind, at, time: since }) => {
+    this.lies = this.lies.filter(({ kind, boss, at, time: since }) => {
       const pose = lying(kind, time - since, calm);
       if (!pose) return false;
-      this.show(page, kind, pose, at, at, own);
+      this.show(pages.get(boss)!, kind, pose, at, at, own);
       return true;
     });
     const step = (time - this.drawn) / THINS_MS;
@@ -122,7 +131,7 @@ export class ThrowView {
     this.thin = this.hammer ? Math.min(Math.max(this.thin + (this.hides ? step : -step), 0), 1) : 0;
     this.things?.done();
     this.shades?.done();
-    return true;
+    return new Set(this.flies.keys());
   }
 
   private show(
@@ -160,14 +169,14 @@ export class ThrowView {
   }
 
   /** Nothing may show a page any more before it gives its memory back. */
-  private leave(page: string | undefined): void {
+  private leave(pages: readonly string[]): void {
     this.things?.clear();
     // Its images are made with a picture of the page that goes.
     this.things = undefined;
-    this.wanted = page;
+    this.wanted = pages;
     this.hammer = false;
     this.forget();
     this.shades?.clear();
-    leaveThrows(this.scene, page);
+    leaveThrows(this.scene, pages);
   }
 }

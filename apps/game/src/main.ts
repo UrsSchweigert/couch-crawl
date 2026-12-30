@@ -35,6 +35,7 @@ import {
   wayUp,
   hallState,
   isBoss,
+  CASTING_HALL,
   loneBoss,
   isSolidAt,
   lineOfSight,
@@ -187,6 +188,7 @@ import { MicButton } from "./voiceView";
 import { fellBelow, namesWebsite, offerScreen, whatNext, type OfferScreen } from "./summary";
 import { SummaryView } from "./summaryView";
 import { outForGood, troubleOf } from "./trouble";
+import { Throwers } from "./throwers";
 import { TroubleView } from "./troubleView";
 import { LOOKS } from "./hudState";
 import { MissileRenderer, type MissileView } from "./missiles";
@@ -204,6 +206,7 @@ import { HEARING_RANGE } from "./soundEvents";
 import type { Watch } from "./watch";
 import { MARK_DEPTH, labelDepth } from "./depths";
 import { Effects } from "./effects";
+import type { EffectShot } from "./effectsEvents";
 import type { ClientNet } from "./netcode";
 import { FLOOR_DEPTH, Scenery } from "./scenery";
 import { spreadNames } from "./nameTags";
@@ -325,6 +328,7 @@ const AUTO_STORE = "cc.auto";
 class GameScene extends Phaser.Scene {
   private world!: World;
   private accumulator = 0;
+  private readonly throwers = new Throwers();
   private rings!: Phaser.GameObjects.Graphics;
   /** The ring at each of the stairs, where the party gathers, and the sign below it. */
   private gather!: RingView;
@@ -595,7 +599,6 @@ class GameScene extends Phaser.Scene {
     this.plights = new PlightView(this, lit, possible, (g) => this.oneBatch.join(g));
     this.enemies = new EnemyRenderer(this, this.scenery, this.plights, MARK_DEPTH + 1);
     this.marks = !measuring && read(browser, MARKS_STORE) === "1";
-    this.enemies.setMarks(this.marks);
     this.gear = new HeroGear(this, this.scenery);
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
       const { figure, page } = heroArt(this, TOUCH ? startClass() : HeroClass.Warrior);
@@ -859,7 +862,6 @@ class GameScene extends Phaser.Scene {
   private toggleMarks(): void {
     this.marks = !this.marks;
     write(browser, MARKS_STORE, this.marks ? "1" : "0");
-    this.enemies.setMarks(this.marks);
   }
 
   private toggleLights(): void {
@@ -2104,6 +2106,16 @@ class GameScene extends Phaser.Scene {
     };
   }
 
+  /** What flies for the effects; where several bosses fight, with the one who threw it. */
+  private thrownBy(shots: readonly ShotView[], enemies: readonly EnemyView[]): EffectShot[] {
+    // A shake and the bell are thrown by nobody.
+    const thrown = shots.filter((s) => s.kind !== Marked.Burrs && s.kind !== Marked.Bell);
+    const { arena } = this.room();
+    if (!arena || arena.bosses.length < 2) return thrown;
+    const by = this.throwers.of(thrown, enemies);
+    return thrown.map((shot) => ({ ...shot, by: by.get(shot.id) }));
+  }
+
   /** What the heroes have shot and laid, spores of the fiends excepted. */
   private missileViews(): MissileView[] {
     if (!this.online) {
@@ -2232,11 +2244,10 @@ class GameScene extends Phaser.Scene {
         ownSlot,
         heroes: views,
         enemies: voices,
-        // A shake and the bell are thrown by nobody.
-        shots: shots.filter((s) => s.kind !== Marked.Burrs && s.kind !== Marked.Bell),
+        shots: this.thrownBy(shots, enemies),
         bell: this.bell,
         over: this.over(),
-        bossHere: loneBoss(this.room().arena),
+        bossesHere: this.room().arena?.bosses,
         place: isHall(this.room().level) ? 0 : placeOf(this.room().level),
         missiles,
         traps: room.traps.map(({ x, y }, i) => ({ x, y, phase: traps.get(i) ?? TrapPhase.Armed })),
@@ -2284,6 +2295,8 @@ class GameScene extends Phaser.Scene {
       this.ownClass() === HeroClass.Cleric,
     );
     this.drawStealth(own);
+    // With four bosses at once they are shown whatever is set.
+    this.enemies.setMarks(this.marks || this.room().level === CASTING_HALL);
     const drawables = [
       ...this.enemies.draw(
         enemies,

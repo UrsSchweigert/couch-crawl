@@ -250,14 +250,14 @@ function request(scene: Phaser.Scene, pages: readonly string[]): void {
  */
 export function holidayPage(scene: Phaser.Scene, holiday: Holiday | undefined): string | undefined {
   const page = holiday && `${HOLIDAY_PAGE}${holiday}`;
-  only(scene, HOLIDAY_PAGE, page);
+  only(scene, HOLIDAY_PAGE, [page]);
   return page && pageWith(scene, [page], holidayFrames(holiday)[0]!);
 }
 
-/** Of the pages whose names begin like this one stays at most; nothing may show the others any more. */
-function only(scene: Phaser.Scene, kind: string, page: string | undefined): void {
+/** Of the pages whose names begin like this these stay; nothing may show the others any more. */
+function only(scene: Phaser.Scene, kind: string, pages: readonly (string | undefined)[]): void {
   for (const old of asked) {
-    if (!old.startsWith(kind) || old === page) continue;
+    if (!old.startsWith(kind) || pages.includes(old)) continue;
     asked.delete(old);
     if (hasPage(scene, old)) scene.textures.remove(old);
   }
@@ -265,7 +265,7 @@ function only(scene: Phaser.Scene, kind: string, page: string | undefined): void
 
 /** Gives back the page of another place's secrets, which nothing may show any more. */
 export const leaveSecrets = (scene: Phaser.Scene, level: number): void =>
-  only(scene, SECRET_PAGE, secretPageOf(level));
+  only(scene, SECRET_PAGE, [secretPageOf(level)]);
 
 /** The page of this floor's secret, once it is there. */
 export function secretPage(scene: Phaser.Scene, level: number): string | undefined {
@@ -289,7 +289,7 @@ export function staffPage(scene: Phaser.Scene, level: number, wanted: boolean): 
 
 /** Gives back that of another floor, once nothing shows it any more. */
 export const leaveStaff = (scene: Phaser.Scene, level: number, wanted: boolean): void =>
-  only(scene, STAFF_PAGE, wanted ? staffPageOf(level) : undefined);
+  only(scene, STAFF_PAGE, [wanted ? staffPageOf(level) : undefined]);
 
 /** The page of the shrines, once it is there; it stays, for nearly every floor has some. */
 export function shrinePage(scene: Phaser.Scene): string | undefined {
@@ -310,7 +310,7 @@ export function bellPage(scene: Phaser.Scene): string | undefined {
 }
 
 /** Gives it back, once nothing shows it any more. */
-export const leaveBell = (scene: Phaser.Scene): void => only(scene, BELL_PAGE, undefined);
+export const leaveBell = (scene: Phaser.Scene): void => only(scene, BELL_PAGE, []);
 
 /** The page of what this boss throws, once it is there. */
 export function throwsPage(scene: Phaser.Scene, boss: number | undefined): string | undefined {
@@ -320,9 +320,9 @@ export function throwsPage(scene: Phaser.Scene, boss: number | undefined): strin
   return hasPage(scene, page) ? page : undefined;
 }
 
-/** Gives back all of them but `page`, once nothing shows them any more. */
-export const leaveThrows = (scene: Phaser.Scene, page: string | undefined): void =>
-  only(scene, THROWS_PAGE, page);
+/** Gives back all of them but these, once nothing shows them any more. */
+export const leaveThrows = (scene: Phaser.Scene, pages: readonly string[]): void =>
+  only(scene, THROWS_PAGE, pages);
 
 /** The page of the host's ghost, once it is there; it stays, for it is small. */
 export function hostPage(scene: Phaser.Scene): string | undefined {

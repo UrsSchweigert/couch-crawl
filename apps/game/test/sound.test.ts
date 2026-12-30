@@ -366,6 +366,38 @@ describe("clips", () => {
     expect(asked.filter((p) => /clapper|morel|finalboss/.test(p))).toEqual([]);
   });
 
+  it("loads the voices of all four where they fight at once, and gives each its own", async () => {
+    const asked: string[] = [];
+    const { make, played, press, context } = setup((path) => (asked.push(path), bytes(path)));
+    const audio = make();
+    press("KeyW");
+    const four = [10, 11, 12, 13].map((type) => ({
+      ...enemy,
+      id: type,
+      type,
+      state: EnemyState.Asleep as number,
+    }));
+    audio.frame({ ...start, enemies: four });
+    for (const name of ["clapper", "morel", "hog", "finalboss"]) {
+      expect(asked.filter((path) => path.includes(`${name}-`)).length, name).toBeGreaterThan(9);
+    }
+    await loaded();
+    // One winds up while the others go on: the sound is that one's.
+    context.currentTime = 1;
+    const awake = four.map((boss) => ({ ...boss, state: EnemyState.Walk as number }));
+    audio.frame({ ...start, enemies: awake });
+    played.length = 0;
+    context.currentTime = 5;
+    audio.frame({
+      ...start,
+      enemies: awake.map((e) =>
+        e.type === EnemyType.Morel ? { ...e, state: EnemyState.Cast } : e,
+      ),
+    });
+    expect(played.length).toBeGreaterThan(0);
+    expect(played.filter((path) => !String(path).includes("morel-"))).toEqual([]);
+  });
+
   it("takes the variants in turn", async () => {
     const { make, played, press, context } = setup(bytes);
     const audio = make();
