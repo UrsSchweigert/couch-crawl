@@ -166,6 +166,7 @@ for (const [name, heroClass, floor, place] of [
   ["Cleric", HeroClass.Cleric, 4, "The Mossworks"],
   ["Ranger", HeroClass.Ranger, 9, "The Icehouse"],
   ["Warrior", HeroClass.Warrior, 10, "The Last Hall"],
+  ["Ranger", HeroClass.Ranger, 13, "The Casting Hall"],
 ] as const) {
   test(`a ${name} plays on floor ${floor} without a network`, async ({ page }) => {
     let wrong;
@@ -1284,6 +1285,24 @@ const crowded = (page: Page, side: number): Promise<string[]> =>
         }
         shown.toggleAttribute("hidden", true);
       }
+      // All four at once: a row of small faces in place of the name and the bar.
+      boss!.classList.add("several");
+      boss!
+        .querySelector("p")!
+        .insertAdjacentHTML(
+          "beforebegin",
+          `<ul>${"<li><img alt=''><span>Hoarfrost Hog</span><s><i></i></s></li>".repeat(4)}</ul>`,
+        );
+      boss!.toggleAttribute("hidden", false);
+      const row = boss!.getBoundingClientRect();
+      boxes.push({ name: "#boss", box: row });
+      for (const face of boss!.querySelectorAll("li")) {
+        const { left, right, width } = face.getBoundingClientRect();
+        if (left < row.left || right > row.right || width < 20)
+          wrong.push("a boss's face sticks out");
+      }
+      boss!.toggleAttribute("hidden", true);
+      boss!.classList.remove("several");
       [plight!, boss!].forEach((e, i) => (e.innerHTML = before[i]!));
       boxes.forEach(({ name, box }, i) => {
         const inside =

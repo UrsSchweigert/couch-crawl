@@ -578,9 +578,9 @@ body {
 }
 #boss li {
   position: relative;
-  flex: none;
-  width: calc(44px * var(--c));
-  height: calc(44px * var(--c));
+  /* Smaller where the controls beside them leave less room. */
+  flex: 0 1 calc(44px * var(--c));
+  aspect-ratio: 1;
 }
 #boss li::before {
   content: "";
@@ -595,10 +595,10 @@ body {
 }
 #boss li img {
   position: absolute;
-  inset: calc(5px * var(--c));
+  inset: 11%;
   display: block;
-  width: calc(34px * var(--c));
-  height: calc(34px * var(--c));
+  width: 78%;
+  height: 78%;
   border-radius: 50%;
 }
 #boss li.next::before {
