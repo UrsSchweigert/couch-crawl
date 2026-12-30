@@ -93,6 +93,8 @@ export interface PlaceLook {
   page: PlacePage;
   light: PlaceLight;
   echo: Echo;
+  /** What its floors and walls are tinted with, where not like everywhere else (`STONE_TINT`). */
+  stone?: number;
   /** A dark edge under the red of warnings, where the floor is bright or green. */
   warningEdge?: boolean;
   /** In place of a burning brazier. */
@@ -265,11 +267,17 @@ const LAST_HALL: PlaceLook = {
   },
 };
 
-/** The last hall's stone in the light of a furnace, until it has its own: orange, never the red of a warning. */
+/**
+ * The last hall's stone in the light of a furnace, until it has its own: orange, never the red of a
+ * warning. Bright, for four bosses and their warnings are to be told apart from the whole floor.
+ */
 const CASTING_HALL_LOOK: PlaceLook = {
   ...LAST_HALL,
   name: "The Casting Hall",
-  light: { ambient: 0x2a1608, hero: 0xffe0b0, radius: 520, power: 1.6, fires: 1.2 },
+  // Takes the violet out of the stone, also under the cold light that a boss has about it.
+  stone: 0xf6cc74,
+  light: { ambient: 0x7c5426, hero: 0xffd48c, radius: 620, power: 1.7, fires: 1.3 },
+  warningEdge: true,
   lamp: {
     frame: "finalBrazierLit",
     dx: 0,

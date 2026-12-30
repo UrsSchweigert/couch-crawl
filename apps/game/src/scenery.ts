@@ -553,7 +553,7 @@ export class Scenery {
         const x = (column / TILE_CELLS + 0.5) * step;
         const y = (row / TILE_CELLS + 0.5) * step;
         const [c, r] = [column / TILE_CELLS, row / TILE_CELLS];
-        const tint = dim(STONE_TINT, floorShade(room, c, r));
+        const tint = dim(this.look.stone ?? STONE_TINT, floorShade(room, c, r));
         this.tile(floorFrame(c, r), x, y, FLOOR_DEPTH, tint);
       }
     }
@@ -573,7 +573,7 @@ export class Scenery {
         const x = (column + 0.5) * room.tile;
         const y = (row + 0.5) * room.tile;
         // Sorted against the figures by distance down the screen.
-        const tint = this.outdoors ? NO_TINT : STONE_TINT;
+        const tint = this.outdoors ? NO_TINT : (this.look.stone ?? STONE_TINT);
         const frame = wallFrame(room, column, row, doorCells);
         const size = landmarkSize(frame);
         // Landmarks have colours of their own; only stone is darkened.
@@ -810,7 +810,8 @@ export class Scenery {
     else this.scene.lights.disable();
     const ambient = this.outdoors ? SKY : this.look.light.ambient;
     this.scene.lights.setAmbientColor(this.lit ? ambient : AMBIENT_OFF);
-    const flat = this.outdoors ? UNLIT_SURFACE_TINT : UNLIT_ROOM_TINT;
+    const { stone = NO_TINT } = this.look;
+    const flat = this.outdoors ? UNLIT_SURFACE_TINT : multiply(UNLIT_ROOM_TINT, stone);
     for (const { image, tint } of this.tiles) {
       const unlit = SHINING.test(image.frame.name) ? NO_TINT : flat;
       image.setLighting(this.lit).setTint(this.lit ? tint : unlit);

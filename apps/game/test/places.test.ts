@@ -1,4 +1,4 @@
-import { FINAL_FLOOR, generateFloor } from "@couch-crawl/sim";
+import { CASTING_HALL, FINAL_FLOOR, generateFloor } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import { fires } from "../src/decor";
 import { BREATH, breathAt, living } from "../src/living";
@@ -38,6 +38,20 @@ describe("the four places", () => {
 
   it("edge the warnings only on snow and grass", () => {
     expect(PLACES.map(({ warningEdge }) => !!warningEdge)).toEqual([false, true, true, false]);
+  });
+
+  it("light the hall of all four bosses in orange, bright, and never in the red of a warning", () => {
+    const { light, lamp, page, warningEdge } = placeLook(CASTING_HALL);
+    expect(page).toBe("final");
+    expect(warningEdge).toBe(true);
+    expect(brightness(light.ambient)).toBeGreaterThan(75);
+    for (const color of [light.ambient, light.hero, lamp!.color, lamp!.halo, ...lamp!.motes!]) {
+      const [r, g, b] = [color >> 16, (color >> 8) & 255, color & 255];
+      expect(r).toBeGreaterThan(g);
+      expect(g).toBeGreaterThan(b);
+      // Half as much green as red at least: orange. A warning has an eighth.
+      expect(g / r).toBeGreaterThan(0.5);
+    }
   });
 
   it("have dust at the fires of the Crypt, and only there", () => {
