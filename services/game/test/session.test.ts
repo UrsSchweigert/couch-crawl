@@ -1285,6 +1285,24 @@ describe("the last hall", () => {
     expect(late.filter((m) => m.type === "hall").at(-1)).toMatchObject({ puzzle: 0 });
   });
 
+  it("stays lost if the King falls once everybody is down", () => {
+    const { network, session, told, run, summary } = hall();
+    const { world } = session;
+    Object.assign(world.heroes[0]!, { x: 380, y: 480 });
+    run(6);
+    Object.assign(world.heroes[0]!, { health: 0, secondWindUsed: true });
+    run(1);
+    expect([session.phase, world.result]).toEqual(["over", RunResult.Wiped]);
+    const king = world.enemies.find((e) => e.id === world.bosses[0]!.id)!;
+    Object.assign(king, { state: EnemyState.Walk, health: 0 });
+    run(30);
+    const { messages: late } = joined(network, "Bo");
+    run(6);
+    expect(late.find((m) => m.type === "summary")).toMatchObject({ won: false, bosses: 3 });
+    expect(summary()).toMatchObject({ won: false, bosses: 3 });
+    expect(told.filter((m) => m.type === "progress").at(-1)).toMatchObject({ bosses: 3, retry: 0 });
+  });
+
   it("leads on to the hall with all four, where everybody waits until it is loaded", () => {
     const { session, messages, run, win } = hall();
     win();

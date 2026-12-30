@@ -148,6 +148,27 @@ describe("the Casting Hall", () => {
     expect(summarise(above).won).toBe(false);
   });
 
+  it("counts nobody who falls once the party is down, as from an arrow in the air", () => {
+    for (const [level, before] of [
+      [FINAL_FLOOR, 3],
+      [CASTING_HALL, 4],
+    ] as const) {
+      const world = bossWorld(level, 2, 1, 1);
+      watch(world, 2);
+      const last = find(world, King);
+      world.enemies = world.enemies.filter((e) => !isBoss(e.type) || e === last);
+      for (const hero of world.heroes) {
+        if (hero) Object.assign(hero, { health: 0, secondWindUsed: true });
+      }
+      step(world, new Map());
+      expect([world.result, world.bossesBeaten]).toEqual([RunResult.Wiped, before]);
+      last.health = 0;
+      for (let t = 0; t < 60; t++) step(world, new Map());
+      expect([world.result, world.bossesBeaten]).toEqual([RunResult.Wiped, before]);
+      expect(summarise(world).won).toBe(level === CASTING_HALL);
+    }
+  });
+
   it("is won when all four have fallen", () => {
     const world = awake();
     for (const type of [King, Clapper, Hog]) fell(world, type);
@@ -297,6 +318,27 @@ describe("the conductor", () => {
     const seen = watch(world, 600).filter(({ nth }) => nth % 5 > 2);
     expect(seen[0]!.tick).toBeGreaterThan(60);
     expect(seen[1]!.tick - seen[0]!.tick).toBe(BOSSES[Hog]!.angry);
+  });
+
+  it("gives the last one its pause from the very tick in which the third falls", () => {
+    for (const last of ALL_FOUR) {
+      for (const third of ALL_FOUR.filter((type) => type !== last)) {
+        const world = awake();
+        for (const type of ALL_FOUR) if (type !== last && type !== third) fell(world, type);
+        world.shots = [];
+        const own = stateOf(world, last);
+        // Its own clock has long run out: with others there it goes by the common one.
+        Object.assign(own, { wait: 0 });
+        Object.assign(find(world, last), { state: Walk, stateTicks: 0 });
+        world.conductor = { wait: 1000, turn: 0 };
+        find(world, third).health = 0;
+        const { step: before } = own;
+        watch(world, 1);
+        expect([last, third, own.step]).toEqual([last, third, before]);
+        expect(own.wait).toBeGreaterThanOrEqual(89);
+        expect(watch(world, 80)).toEqual([]);
+      }
+    }
   });
 
   it("does not begin before anybody is there, nor go on once nobody is", () => {

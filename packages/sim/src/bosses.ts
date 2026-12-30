@@ -500,7 +500,7 @@ export function stepBoss(world: World, enemy: Enemy): void {
     callFiends(world, boss, Math.max(3, boss.scaledFor));
   }
   // The last of the four has no other to wait for, and is angry at any health.
-  if (boss.wait === 0 && !(conducted && standing(world).length > 1)) {
+  if (boss.wait === 0 && !(conducted && hasCompany(world, enemy))) {
     const next = nextMove(world, enemy, boss, inside);
     boss.wait = next.then ?? (conducted || share < 1 / 3 ? kind.angry : kind.every);
     beginAttack(world, enemy, boss, next, inside);
@@ -521,6 +521,13 @@ export function stepBoss(world: World, enemy: Enemy): void {
     move(world, enemy, to.x - enemy.x, to.y - enemy.y);
   }
 }
+
+/**
+ * Whether another boss has not fallen yet. One without health still counts until its own turn in this
+ * tick: only then does the last one get its pause (`oneLess`).
+ */
+const hasCompany = ({ enemies }: World, enemy: Enemy): boolean =>
+  enemies.some((e) => e !== enemy && isBoss(e.type) && e.state !== EnemyState.Dying);
 
 /** Whether a boss would stand in another one there. */
 export const intoAnother = (world: World, enemy: Enemy, at: Point): boolean =>
@@ -668,12 +675,13 @@ function oneLess(world: World, enemy: Enemy, boss: Boss): void {
 
 function beaten(world: World, enemy: Enemy, boss: Boss): void {
   const { level = 1 } = world.room;
-  const { Dying } = EnemyState;
-  if (world.enemies.some((e) => e !== enemy && isBoss(e.type) && e.state !== Dying)) {
+  if (hasCompany(world, enemy)) {
     oneLess(world, enemy, boss);
     return;
   }
-  world.bossesBeaten = Math.max(world.bossesBeaten, bossOf(level));
+  // In a hall nothing counts once the run is over: an arrow in the air wins nothing for the fallen.
+  const counts = !isHall(level) || world.result === RunResult.None;
+  if (counts) world.bossesBeaten = Math.max(world.bossesBeaten, bossOf(level));
   // Whoever it called goes with it, and nothing it threw lands any more.
   for (const other of world.enemies) {
     if (other !== enemy && inArena(world.room.arena!, other)) other.health = 0;
