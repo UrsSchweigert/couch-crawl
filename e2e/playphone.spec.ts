@@ -669,6 +669,22 @@ test("what opens and closes works while the stick is held", async ({ page, conte
   await tap("#help .close");
   await expect(page.locator("#help")).toBeHidden();
   await thumbs.up(0);
+
+  // In the pause the line stands in a part that scrolls: a swipe that begins on it is no tap.
+  await tap("#help-hint");
+  await ready(page, "#help");
+  const clicks = page.locator("#quests");
+  const line = await middle(page, "#help #quests button");
+  await thumbs.down(1, line);
+  for (const far of [15, 30, 60]) await thumbs.move(1, { x: line.x, y: line.y - far });
+  await thumbs.up(1);
+  await expect(clicks).toHaveAttribute("data-clicks", "+");
+  await expect(page.locator("#help")).toBeVisible();
+  // A tap is one, by the browser's own click.
+  await thumbs.tap(1, line);
+  await expect(clicks).toHaveAttribute("data-clicks", "++");
+  await expect(page.locator("#help")).toBeHidden();
+
   // With one finger alone, where the browser makes a click too: open, and it stays open.
   await page.locator("#help-hint").tap();
   await page.waitForTimeout(500);

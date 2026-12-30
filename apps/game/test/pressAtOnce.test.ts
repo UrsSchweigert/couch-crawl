@@ -29,6 +29,13 @@ describe("a button that works beside a held stick", () => {
     expect(clicks()).toBe(0);
   });
 
+  it("leaves a quest in the pause to the browser: the press may begin a swipe", () => {
+    const { target, clicks } = inside("#quests button", "#help #quests button");
+    press(target);
+    expect(clicks()).toBe(0);
+    expect(isEcho(target, 1)).toBe(false);
+  });
+
   it("leaves everything else to the browser", () => {
     const { target, clicks } = inside("#camp button");
     press(target);

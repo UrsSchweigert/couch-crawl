@@ -4,6 +4,8 @@
  */
 /** What is not under the thumbs (thumbView.ts) and shows during play, and the way out of the pause. */
 const BUTTONS = "#help-hint, #map-open, #help .close, #story, #deed button, #quests button";
+/** The quests stand in the pause as well, in a part that scrolls: there a press may begin a swipe. */
+const SCROLLS = "#help #quests button";
 /** A panel that has only just opened (freshPanels.ts). */
 const FRESH = "[data-fresh]";
 
@@ -13,9 +15,12 @@ export interface Pressed {
   click(): void;
 }
 
+const atOnce = (target: Pressed): Pressed | null =>
+  target.closest(SCROLLS) ? null : target.closest(BUTTONS);
+
 /** A finger comes down on `target`. */
 export function press(target: Pressed): void {
-  const button = target.closest(BUTTONS);
+  const button = atOnce(target);
   if (button && !button.closest(FRESH)) button.click();
 }
 
@@ -24,7 +29,7 @@ export function press(target: Pressed): void {
  * for one that comes from `press`, a screen reader or a key.
  */
 export const isEcho = (target: Pressed, detail: number): boolean =>
-  detail > 0 && target.closest(BUTTONS) !== null;
+  detail > 0 && atOnce(target) !== null;
 
 export function pressAtOnce(): void {
   // After freshPanels.ts, which has to know of the press first.
