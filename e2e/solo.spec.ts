@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { FRESH_MS } from "../apps/game/src/freshPanels";
 import { PAD } from "../apps/game/src/gamepad";
+import { FREE_FLOORS } from "../apps/solo/src/instead/fullGame";
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
   EnemyType,
@@ -43,8 +44,78 @@ const TYPES: Readonly<Record<string, string>> = {
   ...{ ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".mp4": "video/mp4", ".webm": "video/webm" },
 };
 
+/** Apple's store as the test plays it: how it answers each question. */
+interface Shop {
+  owned: boolean;
+  price: "4,99 €" | "missing" | "unreachable";
+  buy: "bought" | "cancelled" | "pending" | "fails";
+  restore: boolean | "fails";
+}
+/** Whoever plays below the free floors has bought them. */
+const BOUGHT: Shop = { owned: true, price: "unreachable", buy: "fails", restore: "fails" };
+const FOR_SALE: Shop = { owned: false, price: "4,99 €", buy: "bought", restore: false };
+
+/**
+ * Stands where the app's plug-in does (ios/App/App/FullGamePlugin.swift), behind the same bridge. What
+ * is bought stays bought when the page is loaded again. `window.shop` changes it from outside.
+ */
+const openShop = (page: Page, shop: Shop): Promise<unknown> =>
+  page.addInitScript((given) => {
+    const KEPT = "test.owned";
+    const heard: ((now: { owned: boolean }) => void)[] = [];
+    const now = { ...given };
+    const owned = (): boolean => (localStorage.getItem(KEPT) ?? String(given.owned)) === "true";
+    const own = (own: boolean): { owned: boolean } => {
+      localStorage.setItem(KEPT, String(own));
+      return { owned: own };
+    };
+    const answers: Record<string, () => unknown> = {
+      status: () => ({ owned: owned() }),
+      price: () => {
+        if (now.price === "unreachable") throw new Error("offline");
+        return now.price === "missing" ? {} : { price: now.price };
+      },
+      buy: () => {
+        if (now.buy === "fails") throw new Error("no");
+        if (now.buy === "bought") own(true);
+        return { outcome: now.buy };
+      },
+      restore: () => {
+        if (now.restore === "fails") throw new Error("offline");
+        return own(now.restore);
+      },
+    };
+    Object.assign(window, {
+      shop: {
+        now,
+        tell: (is: boolean) => heard.forEach((then) => then(own(is))),
+      },
+      Capacitor: {
+        PluginHeaders: [
+          {
+            name: "FullGame",
+            methods: [
+              { name: "addListener" },
+              ...Object.keys(answers).map((name) => ({ name, rtype: "promise" })),
+            ],
+          },
+        ],
+        nativePromise: async (_: string, method: string) => answers[method]!(),
+        nativeCallback: async (_: string, _method: string, _options: unknown, then: never) =>
+          String(heard.push(then)),
+      },
+    });
+  }, shop);
+interface ShopWindow {
+  shop: { now: Shop; tell: (owned: boolean) => void };
+}
+
 /** The app in a browser without a network; what it asked for in vain, and what went wrong. */
-async function open(page: Page): Promise<{ lacking: string[]; errors: string[] }> {
+async function open(
+  page: Page,
+  shop: Shop = BOUGHT,
+): Promise<{ lacking: string[]; errors: string[] }> {
+  await openShop(page, shop);
   const [lacking, errors]: [string[], string[]] = [[], []];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -156,8 +227,9 @@ const tickOf = (run: Saved | null): number => Number(run?.world.body.world.tick)
 async function openWith(
   page: Page,
   text: string,
+  shop?: Shop,
 ): Promise<{ lacking: string[]; errors: string[] }> {
-  const wrong = await open(page);
+  const wrong = await open(page, shop);
   await page.evaluate(([key, value]) => localStorage.setItem(key!, value!), [STORE, text]);
   await page.reload();
   return wrong;
@@ -539,6 +611,204 @@ test("settings, how to play and licences are there before a game", async ({ page
   await expect(html).toHaveAttribute("data-size", "small");
   expect(lacking).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+/** A hero who has just been down to here, with the stairs behind and nobody about. */
+function standing(level: number): World {
+  const world = createWorld(11, generateFloor(11, level));
+  addHero(world, 0, HeroClass.Warrior);
+  catchUp(world, world.heroes[0]!);
+  Object.assign(world, { spawnPacks: true, bossesBeaten: 9 });
+  world.packsSpawned.fill(true);
+  return world;
+}
+/** Beside the stairs down from the last free floor. */
+function atTheStairs(): World {
+  const world = standing(FREE_FLOORS);
+  Object.assign(world.heroes[0]!, { x: world.room.exit!.x, y: world.room.exit!.y });
+  step(world, new Map());
+  return world;
+}
+const floorOf = (run: Saved | null): unknown => (run?.world.body.floor as { level: number }).level;
+/** Nothing of the game goes on: each save is of the same moment. */
+async function standsStill(page: Page): Promise<void> {
+  await leave(page);
+  const at = tickOf(await saved(page));
+  await page.waitForTimeout(700);
+  await leave(page);
+  expect(tickOf(await saved(page))).toBe(at);
+}
+const NEXT = new RegExp(`floor ${FREE_FLOORS + 1}(?!\\d)`);
+
+/** Down the stairs of the last free floor, up to where it is asked for the purchase. */
+async function toTheGate(
+  page: Page,
+  shop: Shop = FOR_SALE,
+): Promise<{ lacking: string[]; errors: string[] }> {
+  const wrong = await openWith(
+    page,
+    JSON.stringify({ floor: 1, world: packWorld(atTheStairs()) }),
+    shop,
+  );
+  await goOn(page);
+  await expect(page.locator("#unlock")).toBeHidden();
+  await tapIn(page, "#help", "Go on");
+  await page.locator("#use").tap();
+  await expect(page.locator("#unlock")).toBeVisible();
+  return wrong;
+}
+
+test("below the free floors the run waits for the purchase, and goes on where it was", async ({
+  page,
+}) => {
+  const { lacking, errors } = await toTheGate(page);
+  const gate = page.locator("#unlock");
+  await expect(gate).toContainText(`Floors ${FREE_FLOORS + 1} to 10`);
+  await expect(gate.locator(".main")).toHaveText("Buy for 4,99 €");
+  await expect(gate.locator(".said")).toBeHidden();
+  await page.screenshot({ path: test.info().outputPath("gate.png") });
+  await standsStill(page);
+  expect(floorOf(await saved(page))).toBe(FREE_FLOORS);
+  await tapIn(page, "#unlock", "Buy for 4,99 €");
+  await expect(gate).toBeHidden();
+  // The game was left meanwhile, by the test as by Apple's sheet: it waits behind the pause.
+  await tapIn(page, "#help", "Go on");
+  await expect(page.locator("#camp")).toBeVisible();
+  await expect.poll(async () => floorOf(await saved(page))).toBe(FREE_FLOORS + 1);
+
+  // For good: also after the app was closed, without a word with the store.
+  await page.reload();
+  await expect(page.locator("#title")).toContainText(NEXT);
+  await goOn(page);
+  await expect(gate).toBeHidden();
+  expect(lacking).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("whoever does not buy keeps the run, and no way leads round it", async ({ page }) => {
+  await toTheGate(page, { ...FOR_SALE, buy: "cancelled" });
+  const gate = page.locator("#unlock");
+  await tapIn(page, "#unlock", "Buy for 4,99 €");
+  await expect(gate.locator(".main")).toBeEnabled();
+  await expect(gate.locator(".said")).toBeHidden();
+  await expect(gate).toBeVisible();
+  await tapIn(page, "#unlock", "Back to the start");
+  await expect(page.locator("#title")).toBeVisible();
+  // The run is there, and stands at the same place.
+  expect(floorOf(await saved(page))).toBe(FREE_FLOORS);
+  await tapIn(page, "#title", /^Continue/);
+  await expect(page.locator("#loading")).toBeHidden();
+  await expect(gate).toBeVisible();
+  await standsStill(page);
+  expect(floorOf(await saved(page))).toBe(FREE_FLOORS);
+});
+
+test("a saved run further down goes on only once it is bought", async ({ page }) => {
+  const run = { floor: 1, world: packWorld(standing(FREE_FLOORS + 1)) };
+  await openWith(page, JSON.stringify(run), FOR_SALE);
+  await tapIn(page, "#title", /^Continue/);
+  await expect(page.locator("#loading")).toBeHidden();
+  await expect(page.locator("#unlock")).toBeVisible();
+  await standsStill(page);
+  expect(tickOf(await saved(page))).toBe(tickOf(run));
+  await tapIn(page, "#unlock", "Buy for 4,99 €");
+  await tapIn(page, "#help", "Go on");
+  await expect(page.locator("#place b")).toContainText(NEXT);
+  await hearsTheFinger(page);
+});
+
+test("a run that began further down does not begin there again unbought", async ({ page }) => {
+  // Lost on a free floor, half a second before the end; begun below them.
+  const world = surrounded(1, HeroClass.Ranger);
+  const moments: PackedWorld[] = [];
+  while (world.result === RunResult.None) {
+    moments.push(packWorld(world));
+    if (moments.length > 30) moments.shift();
+    step(world, new Map());
+  }
+  const run = { floor: FREE_FLOORS + 1, world: moments[0] };
+  await openWith(page, JSON.stringify(run), FOR_SALE);
+  await goOn(page);
+  await tapIn(page, "#help", "Go on");
+  await tapIn(page, "#summary", "Play again");
+  await expect(page.locator("#unlock")).toBeVisible();
+  await standsStill(page);
+});
+
+test("the store waits, fails, is not there or has nothing: said in words, and all is kept", async ({
+  page,
+}) => {
+  const { errors } = await toTheGate(page, { ...FOR_SALE, price: "unreachable" });
+  const gate = page.locator("#unlock");
+  const set = (now: Partial<Shop>): Promise<unknown> =>
+    page.evaluate((to) => Object.assign((window as never as ShopWindow).shop.now, to), now);
+  await expect(gate).toContainText("The App Store does not answer");
+  await set({ price: "missing" });
+  await tapIn(page, "#unlock", "Try again");
+  await expect(gate).toContainText("does not have this for sale");
+  await set({ price: "4,99 €", buy: "fails" });
+  await tapIn(page, "#unlock", "Try again");
+  await tapIn(page, "#unlock", "Buy for 4,99 €");
+  await expect(gate).toContainText("did not go through");
+  await tapIn(page, "#unlock", "Restore purchase");
+  await expect(gate).toContainText("found no purchase");
+  await set({ buy: "pending" });
+  await tapIn(page, "#unlock", "Buy for 4,99 €");
+  await expect(gate).toContainText("Waiting for approval");
+  await page.screenshot({ path: test.info().outputPath("waiting.png") });
+  // Approved by a parent: nobody taps anything.
+  await page.evaluate(() => (window as never as ShopWindow).shop.tell(true));
+  await expect(gate).toBeHidden();
+  await expect(page.locator("#camp")).toBeVisible();
+  // And refunded: shut again at once.
+  await page.evaluate(() => (window as never as ShopWindow).shop.tell(false));
+  await expect(gate).toBeVisible();
+  await standsStill(page);
+  await set({ restore: true });
+  await tapIn(page, "#unlock", "Restore purchase");
+  await expect(gate).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("the settings have the purchase and Restore purchase", async ({ page }) => {
+  const { errors } = await open(page, FOR_SALE);
+  await tapIn(page, "#title", "Settings");
+  const leaf = page.locator("#leaf");
+  await tapIn(page, "#leaf", "Restore purchase");
+  await expect(leaf).toContainText("Apple found no purchase to restore");
+  await page.screenshot({ path: test.info().outputPath("settings.png") });
+  await tapIn(page, "#leaf", "Unlock the full game");
+  await expect(page.locator("#unlock")).not.toContainText("Your run");
+  await tapIn(page, "#unlock", "Back");
+  await expect(leaf.locator("h1")).toHaveText("Settings");
+  await page.evaluate(() => ((window as never as ShopWindow).shop.now.restore = true));
+  await tapIn(page, "#leaf", "Restore purchase");
+  await expect(leaf).toContainText("Unlocked for good");
+  await expect(leaf.getByRole("button", { name: /purchase|Unlock/ })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("the purchase fits on small and large screens, also with larger text", async ({ page }) => {
+  await open(page, { ...FOR_SALE, buy: "pending" });
+  await page.evaluate(() => (document.documentElement.dataset.text = "larger"));
+  await tapIn(page, "#title", "Settings");
+  await tapIn(page, "#leaf", "Unlock the full game");
+  await tapIn(page, "#unlock", "Buy for 4,99 €");
+  await expect(page.locator("#unlock")).toContainText("Waiting for approval");
+  for (const [width, height] of [
+    [667, 375],
+    [844, 390],
+    [956, 440],
+    [1180, 820],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const part of await page.locator("#unlock :is(h1, p, button)").all()) {
+      const box = (await part.boundingBox())!;
+      expect(box.x, `${width}`).toBeGreaterThanOrEqual(0);
+      expect(box.y, `${width}`).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height, `${width}`).toBeLessThanOrEqual(height);
+    }
+  }
 });
 
 test("the map opens in large, and the game waits meanwhile", async ({ page }) => {

@@ -12,7 +12,7 @@ Wickwardens for one player on iPhone and iPad, sold in the Apple App Store (D20,
 
 ## Price
 
-Decided: free to download; floors 1 to 3 with all classes, the first boss included, are free; one purchase through Apple unlocks the rest for good, 6.99 EUR, at launch 4.99 EUR. Proposed: the launch price stands for two weeks; Family Sharing stays off at first, since it can never be switched off again. The money side is in `docs/04-monetization.md`, "The app for gamers".
+Decided: free to download; the first floors with all classes are free; one purchase through Apple unlocks the rest for good, 6.99 EUR, at launch 4.99 EUR. How many floors are free: D20 of 2026-12-29 says 1 to 3, the first boss included; the owner on 2026-12-30: "full unlock after level 2", which is what is built. It is being confirmed, and is one number (`FREE_FLOORS`). Proposed: the launch price stands for two weeks; Family Sharing stays off at first, since it can never be switched off again. The money side is in `docs/04-monetization.md`, "The app for gamers".
 
 ## One source for content
 
@@ -39,6 +39,29 @@ New content must therefore work with one player and healers as well as with ten,
 - `ios/` is the project for Xcode (Capacitor, as for the team lead's app): iPhone and iPad, both ways sideways, the screen stays on. Its icon is the gothic W with horns before a red flame (`apps/solo/tools/pictures.mjs`).
 - A new run begins on floor 1. The choice of the starting floor is on `/playphone/` only, for trying things out.
 - Left in the build and without effect: names of fields in the shared program (`net`, `chat`), and rules for absent parts in the shared stylesheet.
+
+## The purchase
+
+One non-consumable purchase, `com.wickwardens.game.full`. Built with S1-13; what the owner does for it is in `apps/solo/README.md`.
+
+- **The gate** stands before every tick of the simulation (`main.ts`, `gate.holds`): a run below the free floors, or on the stairs down from the last of them, does not go on until it is bought. So there is no way round it by going down, "Continue", "Play again" or a run begun further down. `packages/sim` knows nothing of it.
+- **Nobody loses the run.** It is saved as the gate shuts and waits on the stairs; "Back to the start" leads to the title, and "Continue" back to the gate. Bought, it goes on at that very tick, behind the pause if Apple's sheet took the app's focus.
+- **The screen** (`#unlock`): the title's painting, what one gets, "Buy for" with the price as the store writes it, "Restore purchase", the way back. The settings on the title have "Unlock the full game", so that it can be bought (and found by Apple's reviewers) without playing down to the gate, and "Restore purchase".
+- **Who knows that it is bought:** StoreKit alone, which keeps Apple's signed record on the device. The app asks at every start and is told of changes, and keeps no note of its own: so it works offline, and a refund shuts the gate again, also in the middle of a run, which is kept.
+
+| What happens | What the player sees |
+| --- | --- |
+| Bought | The gate opens |
+| Cancelled | Nothing changes |
+| Waiting for approval (a child's device) | "Waiting for approval. The rest opens by itself once that is given." |
+| Failed | "The purchase did not go through. You can try again." |
+| No network, or the product is not in the store | Said in words, "Try again" in place of the price |
+| Restored, or bought on another device | The gate opens |
+| Refunded | The gate shuts |
+
+- **Parts:** `ios/App/App/FullGamePlugin.swift` is a Capacitor plug-in of our own over StoreKit 2 with four questions (`status`, `price`, `buy`, `restore`) and one event (`changed`); `CapacitorView.swift` registers it. `src/instead/fullGame.ts` has the number of free floors, the rules and the screen. The game's own file of that name (`apps/game/src/fullGame.ts`) is empty: nothing is for sale in `/play/`, `/playphone/` or a session.
+- No service of others, no server of ours, nothing collected.
+- **Tests:** `apps/solo/test/fullGame.test.ts` with a made-up store, also that Swift, pages, project and test prices name the same id and methods; `e2e/solo.spec.ts` plays the built app through the gate with a store behind Capacitor's own bridge. **Not tried:** that the Swift compiles, and any purchase at Apple, also in the sandbox.
 
 ## Offline
 
@@ -215,7 +238,7 @@ In this order. Tests come with every task, and `npm run check` passes. The issue
 | S1-10 | Sharper pictures | Compared side by side on a phone; the memory stays within what S1-07 found |
 | S1-11 | Sound on iPhones | The silent switch, calls, headphones and other apps' music behave as people expect; the sound comes back after a break |
 | S1-12 | Balance for one player | Difficulty to choose, first minute by touch, quests that one player can do; measured with bots |
-| S1-13 | Purchase and restore | Floor 4 asks for it; bought, cancelled, waiting, restored and refunded are tested; works offline afterwards |
+| S1-13 | Purchase and restore | The first floor that is not free asks for it (`FREE_FLOORS`); bought, cancelled, waiting, restored and refunded are tested; works offline afterwards |
 | S1-14 | Privacy file, accessibility, support and privacy pages | Apple's checks accept the build; the pages are on the website |
 | S1-15 | Store texts and pictures | In English and German, in `apps/solo/store`; no price in them |
 | S1-16 | Gamer testers, fixes, release build | The gate in `ops/BACKLOG.md` |

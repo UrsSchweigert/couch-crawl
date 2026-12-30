@@ -124,7 +124,10 @@ export function playWith(thumbs: Thumbs, { down, up, way }: Pressed): void {
 }
 
 /** The first that can be seen lies over the others. */
-const PANELS = ["#help", "#intro", "#summary", "#camp", "#leaf", "#title", "#phone-start"];
+const PANELS = [
+  ...["#unlock", "#help", "#intro", "#summary", "#camp"],
+  ...["#leaf", "#title", "#phone-start"],
+];
 const CHOICES = "button:enabled, input:enabled, summary";
 /** What B does in a panel, the first of these that is there: a page back goes before out of the panel. */
 const BACK = [".leads-back", ".close", ".asking .main"];

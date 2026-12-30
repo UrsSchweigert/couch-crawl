@@ -5,6 +5,7 @@
  */
 import { ATTACK_PICTURES } from "./controlIcons";
 import { pictureOf } from "./effectsIcons";
+import { fullGameRows } from "./fullGame";
 import { howToPlay } from "./howToPlay";
 import { LOOKS } from "./hudState";
 import { licences } from "./licences";
@@ -90,6 +91,7 @@ function showSettings(back: () => void): void {
       rowList(controlRows()).box,
       text("h2", "Sound and picture"),
       rowList(pictureRows()).box,
+      ...fullGameRows(() => showSettings(back)),
       more,
     ],
     back,

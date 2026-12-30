@@ -95,6 +95,7 @@ import { type HeroMemory, facing, frameName, heroPose, heroStride, newHero, voic
 import { HERO_GLOW, addStartPages, artIsLoading, fit, hasFloor, heroArt, preloadArt } from "./art";
 import { FONT, loadFonts } from "./fonts";
 import { RARITY_COLORS, gearCard } from "./gearText";
+import { gate } from "./fullGame";
 import { GhostView } from "./ghostView";
 import { GuideView } from "./guideView";
 import { VillageTalk, folkTargets } from "./villageTalk";
@@ -764,6 +765,14 @@ class GameScene extends Phaser.Scene {
       keeper.save(this.world);
     });
     if (goesOn) pause();
+    gate.ways = {
+      shuts: () => keeper.save(this.world),
+      leave: () => {
+        const kept = keeper.save(this.world);
+        if (kept) window.location.reload();
+        return kept;
+      },
+    };
   }
 
   /** The play area has moved or has another size: the pointer and the pixels follow. */
@@ -1178,6 +1187,11 @@ class GameScene extends Phaser.Scene {
     if (upright() || (TOUCH && this.help.open)) this.accumulator = 0;
     const begun = performance.now();
     while (this.accumulator >= TICK_SECONDS) {
+      // The one way to every tick, so nothing of what has to be bought is played before that.
+      if (SOLO_APP && gate.holds(this.world)) {
+        this.accumulator = 0;
+        break;
+      }
       // Before the first tick of the fight, also where the film ends within a frame.
       if (this.pauseDue && !this.introState()) {
         this.pauseDue = false;
@@ -1205,6 +1219,7 @@ class GameScene extends Phaser.Scene {
     }
     this.why?.probe.fought(performance.now() - begun);
     this.keeper?.follow(this.world);
+    if (SOLO_APP) gate.follow(this.world);
     this.draw(time);
     this.drawOnboarding(time);
     if (this.net?.room.level === FINAL_FLOOR && !this.hallMissing()) this.net.tellLoaded();
@@ -1839,7 +1854,7 @@ class GameScene extends Phaser.Scene {
   private get covered(): boolean {
     const beside = page.cramped && (this.chat.open || this.guide.open);
     const waiting = this.campState() !== undefined || this.introState() !== undefined;
-    return this.help.open || beside || waiting;
+    return this.help.open || beside || waiting || (SOLO_APP && gate.shut);
   }
 
   /** What the own input means for the guided first minute. */

@@ -9,6 +9,8 @@ import type { Plugin } from "vite";
 const SWAPPED = [
   // Not empty: the constant that says that this is the app.
   "soloApp",
+  // Not empty either: what has to be bought, and Apple's store.
+  "fullGame",
   // To a server and back.
   "connect",
   "join",

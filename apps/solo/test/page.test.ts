@@ -15,8 +15,8 @@ const OF_SESSIONS = [
 ];
 /** The start screen, which the phone page has too. */
 const START = ["#phone-start", "#turn"];
-/** What only the app has: the title, and what is read and set before a game. */
-const OF_THE_APP = [...START, "#title", "#leaf"];
+/** What only the app has: the title, what is read and set before a game, and the purchase. */
+const OF_THE_APP = [...START, "#title", "#leaf", "#unlock"];
 /** A new run begins at the top in the app, and it has the title to go back to. */
 const FLOOR_CHOICE = [
   "#phone-start > fieldset",

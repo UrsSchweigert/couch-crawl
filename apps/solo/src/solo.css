@@ -16,7 +16,7 @@ img {
  * The screens before a game. The paintings are the website's files (docs/art/keyart/README.md), cropped
  * here so that the bowstring, the spike of the crown and the long cape are not in the picture.
  */
-:is(#title, #leaf, #phone-start) {
+:is(#title, #leaf, #phone-start, #unlock) {
   position: fixed;
   z-index: 10;
   inset: 0;
@@ -29,16 +29,16 @@ img {
   background: radial-gradient(ellipse at 50% 35%, #1c1517 0, var(--ink) 70%) var(--ink);
 }
 @media (min-width: 600px) and (min-height: 600px) {
-  :is(#title, #leaf, #phone-start) {
+  :is(#title, #leaf, #phone-start, #unlock) {
     --edge: max(var(--side), 48px);
     --above: 40px;
     --low-edge: max(var(--home), 40px);
   }
 }
-:is(#title, #leaf, #phone-start)[hidden] {
+:is(#title, #leaf, #phone-start, #unlock)[hidden] {
   display: none;
 }
-:is(#title, #leaf, #phone-start) button {
+:is(#title, #leaf, #phone-start, #unlock) button {
   min-height: 48px;
   font-weight: 700;
 }
@@ -47,8 +47,8 @@ img {
   background: linear-gradient(#e6bb5c, #a87a2f);
 }
 
-/* The title: the last fight, dark on the left under the menu. */
-#title {
+/* The title, and the purchase: the last fight, dark on the left under the menu. */
+:is(#title, #unlock) {
   display: grid;
   align-content: safe center;
   overflow: hidden auto;
@@ -57,7 +57,7 @@ img {
     linear-gradient(90deg, #0c0a0df2 12%, #0c0a0dd0 34%, #0c0a0d00 58%),
     url("../../site/img/key-king-2000.webp") 50% 40% / cover no-repeat var(--ink);
 }
-#title > div {
+:is(#title, #unlock) > div {
   width: clamp(250px, 36vw, 400px);
 }
 #title .logo {
@@ -65,18 +65,18 @@ img {
   width: 100%;
   margin-bottom: 14px;
 }
-#title p {
+:is(#title, #unlock) p {
   margin: 0 0 12px;
   font-size: calc(17px * var(--device));
   text-wrap: balance;
   text-shadow: var(--outline);
 }
-#title nav {
+:is(#title, #unlock) nav {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
-#title button {
+:is(#title, #unlock) button {
   grid-column: 1 / -1;
   min-height: calc(48px * var(--device));
   padding: 6px 16px;
@@ -112,11 +112,20 @@ img {
 }
 @media (min-width: 600px) and (min-height: 600px) {
   /* Less wide: the first of the heroes stays right of the menu, and the King in the picture. */
-  #title {
+  :is(#title, #unlock) {
     background-position:
       0 0,
       48% 50%;
   }
+}
+#unlock h1 {
+  margin-bottom: 8px;
+  font-size: calc(30px * var(--device));
+  text-shadow: var(--outline);
+}
+#unlock .said {
+  font-weight: 700;
+  color: var(--gold);
 }
 
 /* What opens from it: settings, how to play, licences. */
@@ -151,7 +160,7 @@ img {
   margin: 0 auto;
   font-size: calc(15px * var(--device));
 }
-#leaf .rows + h2 {
+#leaf .rows + :is(h2, section) {
   margin-top: 14px;
 }
 #leaf h2 {
