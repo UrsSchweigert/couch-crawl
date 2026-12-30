@@ -61,5 +61,5 @@ jobs:
       - name: Build for the simulator
         working-directory: apps/solo/ios/App
         run: |
-          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+          xcodebuild -project App.xcodeproj -scheme "Wickwardens Dungeon Run" -configuration Debug \
             -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO build

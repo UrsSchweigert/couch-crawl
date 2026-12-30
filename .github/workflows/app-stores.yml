@@ -148,7 +148,7 @@ jobs:
         working-directory: apps/mobile
       - name: Build for iPhones, unsigned
         run: |
-          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme App -configuration Release \
+          xcodebuild -project apps/mobile/ios/App/App.xcodeproj -scheme "Wickwardens Lead" -configuration Release \
             -destination "generic/platform=iOS" -archivePath "$RUNNER_TEMP/App.xcarchive" \
             MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$APP_BUILD" \
             CODE_SIGNING_ALLOWED=NO archive
