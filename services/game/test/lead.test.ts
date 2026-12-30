@@ -9,6 +9,7 @@ import {
   type ServerMessage,
 } from "@couch-crawl/protocol";
 import {
+  ALL_BOSSES,
   ARENA,
   EnemyState,
   RUN_STEP,
@@ -236,6 +237,19 @@ describe("a look at the world", () => {
     expect(leadState(world)).toMatchObject({ boss: 10, bossHealth: 25 });
     boss.health = 0;
     expect(leadState(world)).toMatchObject({ boss: 0 });
+  });
+
+  it("tells of several bosses in one arena as of one, the fallen included", () => {
+    const { session } = setup();
+    const { world } = session;
+    world.room = { ...world.room, arena: { x: 0, y: 0, half: 9, bosses: [10, 11, 12, 13] } };
+    const one = (id: number, health: number) =>
+      ({ ...{ id, type: 9 + id, health, maxHealth: 200 }, state: EnemyState.Walk }) as never;
+    world.bosses = [1, 2, 3, 4].map((id) => ({ id }) as never);
+    world.enemies = [one(1, 200), one(2, 100), one(4, 100)];
+    expect(leadState(world)).toMatchObject({ boss: ALL_BOSSES, bossHealth: 50 });
+    world.enemies = [one(4, 1)];
+    expect(leadState(world)).toMatchObject({ boss: ALL_BOSSES, bossHealth: 1 });
   });
 
   it("tells in a camp who is still choosing", () => {

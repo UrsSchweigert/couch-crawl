@@ -17,7 +17,7 @@ import { isOver } from "./ending";
 import { askSession } from "./ready";
 import { beforeEnding } from "./ending";
 import { element } from "./look";
-import { bossName } from "./progress";
+import { ALL_BOSSES, bossName } from "./progress";
 import { QUEST_CHOICES } from "./quests";
 
 const RECONNECT_MS = 2000;
@@ -236,7 +236,7 @@ export function leadParts(lead: Lead, booked: boolean, render: () => void) {
       ? "No boss to weaken here now."
       : left === 0
         ? `${bossName(target)} cannot be weakened any further.`
-        : `Takes a quarter off the health and damage of ${bossName(target)}: ` +
+        : `Takes a quarter off the health and damage of ${target === ALL_BOSSES ? "all four bosses at once" : bossName(target)}: ` +
           `${left === 1 ? "once more" : "twice"}. Everybody sees it.` +
           (running ? "" : " Once the run has started.");
     return {

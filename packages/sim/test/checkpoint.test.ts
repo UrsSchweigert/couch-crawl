@@ -4,6 +4,7 @@ import {
   Boon,
   DropKind,
   EnemyState,
+  RUN_FORMAT,
   addHero,
   createWorld,
   generateFloor,
@@ -163,6 +164,19 @@ describe("a run in a file", () => {
       expect(back.deepBroken).toEqual(same.deepBroken);
       if (travel === -1) expect(back.deepBroken).toEqual(world.broken);
     }
+  });
+
+  it("is still read as it was written before several bosses could be weakened together", () => {
+    const now = through(packRun(saveRun(fallen()))) as { world: Record<string, unknown> };
+    const { interventionsTogether, ...before } = now.world;
+    expect(interventionsTogether).toBe(0);
+    const old = { ...now, format: 1, world: before };
+    expect(unpackRun(old)).toEqual(unpackRun(now));
+    expect(unpackRun(old)!.world.interventions).toEqual([1, 0, 0, 0]);
+    // Neither is taken for the other.
+    expect(unpackRun({ ...now, format: 1 })).toBeUndefined();
+    expect(unpackRun({ ...old, format: RUN_FORMAT })).toBeUndefined();
+    expect(unpackRun({ format: 1 })).toBeUndefined();
   });
 
   it("is refused if anything in it has another shape", () => {

@@ -1242,7 +1242,7 @@ describe("the last hall", () => {
       run(3);
     };
     const summary = () => messages.filter((m) => m.type === "summary").at(-1);
-    return { session, messages, told, send, run, win, summary };
+    return { network, session, messages, told, send, run, win, summary };
   }
 
   it("tells the players the puzzle, and only on a change", () => {
@@ -1263,6 +1263,25 @@ describe("the last hall", () => {
     const before = messages.length;
     run(120);
     expect(messages.slice(before).filter((m) => m.type === "hall")).toHaveLength(0);
+  });
+
+  it("takes the puzzle off the pages once he has fallen before others", () => {
+    const { network, session, messages, run } = hall();
+    const { world } = session;
+    world.room.arena!.bosses = [10, 13];
+    Object.assign(world.heroes[0]!, { x: 380, y: 480 });
+    run(12);
+    const told = () => messages.filter((m) => m.type === "hall");
+    expect(told().at(-1)).toMatchObject({ puzzle: 3 });
+    const king = world.enemies.find((e) => e.type === 13)!;
+    Object.assign(king, { state: EnemyState.Walk, health: 0 });
+    run(30);
+    expect([session.phase, told().length]).toEqual(["running", 2]);
+    expect(told().at(-1)).toMatchObject({ puzzle: 0, plates: [], embers: [], hands: [] });
+    // Whoever comes back with an old page hears it too.
+    const { messages: late } = joined(network, "Bo");
+    run(6);
+    expect(late.filter((m) => m.type === "hall").at(-1)).toMatchObject({ puzzle: 0 });
   });
 
   it("keeps the reward from the players until they have won", () => {

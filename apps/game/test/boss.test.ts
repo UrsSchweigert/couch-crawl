@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ALL_SECRETS, COMPANY_TICKS, EnemyState } from "@couch-crawl/sim";
+import { ALL_BOSSES, ALL_SECRETS, COMPANY_TICKS, EnemyState } from "@couch-crawl/sim";
 import { BOSS_LOOKS, bossPose } from "../src/bossArt";
 import { LoneWatch, bossPanel } from "../src/bossText";
+import { mercyLine } from "../src/mercyView";
 import { countLine } from "../src/secretText";
 
 const king = { type: 13, health: 0.5, state: EnemyState.Walk };
@@ -38,6 +39,47 @@ describe("the line in a boss fight", () => {
       shielded: false,
       line: "His shield is broken: hit him! (10 s)",
     });
+  });
+});
+
+describe("the line where several bosses fight together", () => {
+  const { Walk, Dying } = EnemyState;
+  const clapper = { type: 10, health: 0.9, state: Walk as number };
+  const hog = { type: 12, health: 0.4, state: Walk as number };
+  const line = (enemies: (typeof clapper)[], played?: typeof hall) =>
+    bossPanel(enemies, played, 0, ALL_SECRETS);
+
+  it("is that of the King's puzzle as long as he stands, wherever he is in the list", () => {
+    expect(line([clapper, hog, king], hall)).toMatchObject({
+      ...{ name: "The Lantern King", health: 0.5, shielded: true },
+      line: "Stand on all glowing plates at the same time (3 of 10)",
+    });
+  });
+
+  it("never gives his puzzle or his shield to another", () => {
+    for (const played of [hall, undefined]) {
+      expect(line([clapper, hog, { ...king, state: Dying }], played)).toEqual({
+        ...{ name: "Old Clapper", health: 0.9, shielded: false, line: "" },
+      });
+    }
+  });
+
+  it("goes on with the next while one falls", () => {
+    expect(line([{ ...clapper, state: Dying }, hog])?.name).toBe("The Hoarfrost Hog");
+    expect(line([{ ...clapper, state: Dying }])).toBeUndefined();
+  });
+
+  it("calls nobody alone there", () => {
+    const arena = { x: 0, y: 0, half: 290, bosses: [10, 12] };
+    const one = { x: 0, y: 0, health: 100 };
+    expect(new LoneWatch().alone([{ ...clapper, id: 1 }], [one], arena, 5)).toBe(false);
+  });
+
+  it("says that an intervention weakens all of them", () => {
+    expect(mercyLine(ALL_BOSSES)).toBe(
+      "Divine intervention! All four bosses lose 25% of their full strength.",
+    );
+    expect(mercyLine(10)).toBe("Divine intervention! Old Clapper loses 25% of its full strength.");
   });
 });
 

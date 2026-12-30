@@ -36,8 +36,9 @@ import type { Hero, Movable, World } from "./world";
  *
  * 1. One boss at most, as `boss`.
  * 2. `bosses`, a list.
+ * 3. `interventionsTogether`, for several bosses in one arena.
  */
-export const WORLD_FORMAT = 2;
+export const WORLD_FORMAT = 3;
 
 /** What `packWorld` makes: nothing but numbers, strings, booleans, null, lists and records. */
 export interface PackedWorld {
@@ -543,6 +544,7 @@ const worldIn = (room: Room): Read<Named> =>
     bossesBeaten: count,
     bosses: list(boss, room.arena?.bosses.length ?? 0),
     interventions: exactly(4, whole(0, MAX_INTERVENTIONS)),
+    interventionsTogether: whole(0, MAX_INTERVENTIONS),
     puzzle: whole(0, PUZZLES),
     hazards: whole(0, ALL_HAZARDS),
     quests: whole(0, (1 << QUESTS.length) - 1),
@@ -646,8 +648,11 @@ function fits(named: Named, room: Room): boolean {
 /** A world of any format that is still read, by the names of this one. */
 function inWordsOfNow(format: unknown, world: Record<string, unknown>): Record<string, unknown> {
   if (format === WORLD_FORMAT) return world;
+  if (Object.hasOwn(world, "interventionsTogether")) return refuse();
+  const now = { ...world, interventionsTogether: 0 };
+  if (format === 2) return now;
   if (format !== 1 || Object.hasOwn(world, "bosses")) return refuse();
-  const { boss, ...rest } = world;
+  const { boss, ...rest } = now as Record<string, unknown>;
   return { ...rest, bosses: boss === undefined || boss === null ? [] : [boss] };
 }
 

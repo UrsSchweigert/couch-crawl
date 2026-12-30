@@ -10,7 +10,10 @@ const BOSS_NAMES: Record<number, string> = {
   11: "Mother Morel",
   12: "The Hoarfrost Hog",
   13: "The Lantern King",
+  14: "All four bosses",
 };
+/** Several who fight together, `ALL_BOSSES` in packages/sim. */
+export const ALL_BOSSES = 14;
 export const bossName = (boss: number): string => BOSS_NAMES[boss] ?? "the boss";
 
 export const FLOORS = 10;

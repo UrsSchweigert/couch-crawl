@@ -3,6 +3,7 @@ import type { HallState } from "@couch-crawl/protocol";
 import {
   BOSSES,
   EnemyState,
+  EnemyType,
   Puzzle,
   TICK_RATE,
   type Arena,
@@ -50,7 +51,8 @@ export class LoneWatch {
     tick: number,
   ): boolean {
     const boss = enemies.find((e) => isBoss(e.type));
-    if (!boss || !arena || boss.state === EnemyState.Asleep) {
+    // Where several fight together nobody is alone in that way.
+    if (!boss || !arena || arena.bosses.length > 1 || boss.state === EnemyState.Asleep) {
       this.boss = -1;
       return false;
     }
@@ -75,8 +77,11 @@ export function bossPanel(
   /** It recovers as from one hero alone (`LoneWatch`): faster than that one can strike. */
   alone = false,
 ): BossPanel | undefined {
-  const boss = enemies.find((e) => isBoss(e.type));
-  if (!boss || boss.state === EnemyState.Dying) return undefined;
+  const up = enemies.filter((e) => isBoss(e.type) && e.state !== EnemyState.Dying);
+  // Of several the King as long as he stands: his puzzle has to be read. It is about nobody else.
+  const king = hall && up.find((e) => e.type === EnemyType.King);
+  const boss = king ?? up[0];
+  if (!boss) return undefined;
   const tough = toughness(found, boss.type);
   const name = tough > 1 ? `${BOSSES[boss.type]!.name} x${tough}` : BOSSES[boss.type]!.name;
   if (boss.state === EnemyState.Asleep) {
@@ -85,7 +90,7 @@ export function bossPanel(
     const line = sleepingLine(found, boss.type);
     return { name, health: boss.health, shielded: false, line, secrets: true };
   }
-  if (!hall) {
+  if (!king) {
     const line = alone ? "It recovers too fast for one hero alone: this one takes a team" : "";
     return { name, health: boss.health, shielded: false, line };
   }

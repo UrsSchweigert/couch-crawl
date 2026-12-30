@@ -367,6 +367,11 @@ describe("a floor begun again", () => {
     tell({ type: "explored", seed, all: true, runs: [3, 2] });
     const hall = { puzzle: 1, round: 1, until: 0, done: 0, need: 2 };
     tell({ type: "hall", ...hall, plates: [], embers: [], hands: [] });
+    expect(client.hall).toMatchObject(hall);
+    // The King has fallen before the others.
+    tell({ type: "hall", ...hall, puzzle: 0, plates: [], embers: [], hands: [] });
+    expect(client.hall).toBeUndefined();
+    tell({ type: "hall", ...hall, plates: [], embers: [], hands: [] });
     floor(0, 500);
     tell({ type: "explored", seed, all: true, runs: [] });
     expect(client.room.walls[cell]).toBe(true);

@@ -146,6 +146,13 @@ describe("what the lead's first screen offers", () => {
       title: "The Hoarfrost Hog",
       sub: "62 % of its health left, 1 of 2 is down",
     });
+    const four = lead({ level: 13, boss: 14, bossHealth: 40 });
+    expect(
+      situation(at({ lead: four, progress: progress({ target: 14, left: 1 }) })),
+    ).toMatchObject({
+      ...{ title: "All four bosses", sub: "40 % of their health left, nobody is down" },
+      main: { command: "intervene", sub: "A quarter off all four · 1 left" },
+    });
     const won = { phase: "over", progress: progress({ result: 1 }) } as const;
     expect(situation(at(won)).sub).toBe("All ten floors in 1:38");
     expect(situation(at({ lead: lead({ camp: 42, level: 9, shop: true }) }))).toMatchObject({

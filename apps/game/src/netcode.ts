@@ -231,7 +231,7 @@ export class ClientNet {
       else if (message.type === "self") this.self = message;
       else if (message.type === "party") this.party = message.heroes;
       else if (message.type === "summary") this.summary = message;
-      else if (message.type === "hall") this.hall = message;
+      else if (message.type === "hall") this.hall = message.puzzle ? message : undefined;
       else if (message.type === "idle") {
         if (message.until > 0 && this.idleUntil === 0) this.onIdle();
         this.idleUntil = message.until;

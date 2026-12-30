@@ -6,7 +6,7 @@ import { HeroClass, type AdminCommand, type LeadHero, type LeadState } from "@co
 import type { Phase, ProgressState, RosterEntry } from "@couch-crawl/protocol";
 import { afterEnding, canReopen } from "../ending";
 import type { Room, Tone } from "../look";
-import { bossName, clock, paceLine, usedNow } from "../progress";
+import { ALL_BOSSES, bossName, clock, paceLine, usedNow } from "../progress";
 import type { IconName } from "./icons";
 
 /** Three floors each, then the last hall; a test holds them to packages/sim and the game. */
@@ -204,6 +204,7 @@ export function situation(known: Known): Situation {
     };
   }
   if (lead && lead.boss > 0) {
+    const all4 = lead.boss === ALL_BOSSES;
     const down = lead.heroes.filter(([, , health]) => health === 0).length;
     const all = lead.heroes.length;
     const fallen =
@@ -211,11 +212,11 @@ export function situation(known: Known): Situation {
     const left = progress?.target === lead.boss ? progress.left : 0;
     const mercy: Action = {
       ...{ icon: "sun", words: "Divine intervention", tone: "ruby", command: "intervene" },
-      sub: `A quarter off the boss · ${left} left`,
+      sub: `A quarter off ${all4 ? "all four" : "the boss"} · ${left} left`,
     };
     return {
       ...{ kind: "boss", room, title: bossName(lead.boss) },
-      sub: `${lead.bossHealth} % of its health left, ${fallen}`,
+      sub: `${lead.bossHealth} % of ${all4 ? "their" : "its"} health left, ${fallen}`,
       main: left > 0 ? mercy : PAUSE,
       others: left > 0 ? [PAUSE] : [],
     };

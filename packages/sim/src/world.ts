@@ -252,6 +252,8 @@ export interface World {
   bosses: Boss[];
   /** By boss, 0 to 3: how often divine intervention has weakened it (bosses.ts). */
   interventions: number[];
+  /** The same for those who fight together in one arena: apart from what each had before. */
+  interventionsTogether: number;
   /** Which puzzle the last boss sets, 1 to 5; 0: as the seed says. */
   puzzle: number;
   /** Which of the ailments are about (`Hazard`): all, but where one is measured without. */
@@ -356,6 +358,7 @@ export function createWorld(
     bossesBeaten: Math.max(bossOf(room.level ?? 1) - 1, 0),
     bosses: [],
     interventions: [0, 0, 0, 0],
+    interventionsTogether: 0,
     puzzle: 0,
     hazards: ALL_HAZARDS,
     quests: 0,
@@ -956,6 +959,7 @@ export function hashWorld(world: World): number {
   mix(world.puzzle);
   mix(world.hazards);
   if (world.interventions.some(Boolean)) for (const count of world.interventions) mix(count);
+  if (world.interventionsTogether) mix(world.interventionsTogether);
   if (world.quests) {
     const { quests, cageKeys, gifts, giftGold, rubbed } = world;
     for (const value of [quests, cageKeys, gifts, giftGold, rubbed]) mix(value);

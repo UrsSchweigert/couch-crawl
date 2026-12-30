@@ -300,7 +300,7 @@ export interface ProgressState {
   limit: number;
   /** How much of it had been used when this run began: more than 0 after a restart. */
   since: number;
-  /** The boss that divine intervention would weaken, 10 to 13, or 0: none. */
+  /** The boss that divine intervention would weaken, 10 to 13, 14: all that fight together, or 0: none. */
   target: number;
   /** How often it still can. */
   left: number;
@@ -342,7 +342,10 @@ export interface LeadState {
   shop: boolean;
   /** What was bought on this floor. */
   bought: PurchaseRow[];
-  /** The boss that is awake, 10 to 13, or 0, and its health in percent. */
+  /**
+   * The boss that is awake, 10 to 13, or 0, and its health in percent. 14: several together, and
+   * what is left of all of them.
+   */
   boss: number;
   bossHealth: number;
   /** Of the lead's own connection, as in `LeadHero`. */
@@ -354,7 +357,7 @@ export interface LeadState {
 
 /** The Lantern King's puzzle as it stands. */
 export interface HallState {
-  /** 1 to 5. */
+  /** 1 to 5; 0: it is over, he has fallen before the others. */
   puzzle: number;
   round: number;
   /** The tick at which his shield is back; 0 while it is up. */
@@ -413,7 +416,7 @@ export type ServerMessage =
   | ({ type: "lead" } & LeadState)
   /** Only to the admin controls: whether the hero of `slot` was brought to the others. */
   | { type: "brought"; slot: number; ok: boolean }
-  /** To everybody: divine intervention has weakened this boss; `left`: how often it still can. */
+  /** To everybody: divine intervention has weakened this boss (14: all); `left`: how often it still can. */
   | { type: "intervention"; boss: number; left: number }
   /**
    * The game server was restarted, and the run goes on from the start of this floor, 0 for the

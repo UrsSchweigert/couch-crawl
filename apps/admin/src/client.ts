@@ -13,7 +13,7 @@ import {
   type RosterEntry,
   type Transport,
 } from "@couch-crawl/protocol";
-import { bossName } from "./progress";
+import { ALL_BOSSES, bossName } from "./progress";
 
 const NOTE_MS = 8000;
 /** Whoever looks at the phone a little later has to find out why the run is not where it was. */
@@ -82,7 +82,8 @@ export class AdminClient {
             : `${who} was not moved: nobody else is on their feet.`,
         );
       } else if (message?.type === "intervention") {
-        this.say(`Done: ${bossName(message.boss)} is weakened.`);
+        const are = message.boss === ALL_BOSSES ? "are" : "is";
+        this.say(`Done: ${bossName(message.boss)} ${are} weakened.`);
       } else if (message?.type === "resumed") {
         const from = message.floor === 0 ? "the surface" : `the start of floor ${message.floor}`;
         this.say(`The game server was restarted. The run goes on from ${from}.`, RESUMED_MS);

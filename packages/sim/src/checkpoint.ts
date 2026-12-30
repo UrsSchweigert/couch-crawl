@@ -34,6 +34,7 @@ type KeptWorld = Pick<
   | "revives"
   | "bossesBeaten"
   | "interventions"
+  | "interventionsTogether"
   | "puzzle"
   | "hazards"
   | "quests"
@@ -85,6 +86,7 @@ const keepWorld = (world: KeptWorld): KeptWorld => ({
   revives: world.revives,
   bossesBeaten: world.bossesBeaten,
   interventions: [...world.interventions],
+  interventionsTogether: world.interventionsTogether,
   puzzle: world.puzzle,
   hazards: world.hazards,
   quests: world.quests,
@@ -163,8 +165,11 @@ export function resumeRun(
   return world;
 }
 
-/** Goes up with every change after which an older file would be read wrongly without looking so. */
-export const RUN_FORMAT = 1;
+/**
+ * Goes up with every change after which an older file would be read wrongly without looking so. A run
+ * in format 1, from before several bosses could be weakened together, is still read.
+ */
+export const RUN_FORMAT = 2;
 
 /** A run as plain JSON. Not its heroes: whoever keeps it knows whose they are. */
 export function packRun({ floor, travel, world }: SavedRun) {
@@ -210,8 +215,18 @@ function sameShape(value: unknown, like: unknown): boolean {
   );
 }
 
+/** A run of format 1 by the names of this one; anything else as it is. */
+function inWordsOfNow(value: unknown): unknown {
+  if (typeof value !== "object" || value === null) return value;
+  const { format, world } = value as Record<string, unknown>;
+  if (format !== 1 || typeof world !== "object" || world === null) return value;
+  if (Object.hasOwn(world, "interventionsTogether")) return undefined;
+  return { ...value, format: RUN_FORMAT, world: { ...world, interventionsTogether: 0 } };
+}
+
 /** What `packRun` has made; undefined for anything that does not fit this version of the game. */
-export function unpackRun(value: unknown): SavedRun | undefined {
+export function unpackRun(file: unknown): SavedRun | undefined {
+  const value = inWordsOfNow(file);
   // `from` has a length to compare; the other lists that grow are empty in a new world.
   const fresh = createWorld(0);
   const like = packRun({ floor: 1, travel: 1, world: keepWorld(fresh), heroes: [] });

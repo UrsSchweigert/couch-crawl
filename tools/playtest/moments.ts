@@ -91,7 +91,7 @@ if (process.argv.includes("--new")) {
   }
 }
 // Without a number: format 1.
-const outcomes = ["floor8", "hall", "floor8-2", "hall-2"].map((name) => {
+const outcomes = ["floor8", "hall", "floor8-2", "hall-2", "floor8-3", "hall-3"].map((name) => {
   const result = outcome(JSON.parse(readFileSync(file(name), "utf8")));
   if (!result) throw new Error(`${name} is refused: raise WORLD_FORMAT and use --new`);
   return [name, result] as const;

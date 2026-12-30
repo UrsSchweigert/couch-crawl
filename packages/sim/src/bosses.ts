@@ -213,13 +213,27 @@ const LEAST_RARITY = [3, 4, 4];
 export const bossOf = (level: number): number => Math.ceil(level / 3);
 export const bossFactor = (heroes: number): number => 1 + 0.7 * (Math.max(heroes, 1) - 1);
 
+/**
+ * What stands for all the bosses of an arena that has several, where one is named by its
+ * `EnemyType` otherwise.
+ */
+export const ALL_BOSSES = 14;
+/** They are told and weakened as one. */
+export const together = ({ room }: Pick<World, "room">): boolean =>
+  (room.arena?.bosses.length ?? 0) > 1;
+
+/** How often a boss, 1 to 4, has been weakened: several in one arena all as often. */
+const weakened = (world: World, boss: number): number =>
+  together(world) ? world.interventionsTogether : (world.interventions[boss - 1] ?? 0);
+
 /** Health and damage of a boss, 1 to 4, as a share of its full strength. */
 export const strengthOf = (world: World, boss: number): number =>
-  1 - (INTERVENTION_PERCENT * (world.interventions[boss - 1] ?? 0)) / 100;
+  1 - (INTERVENTION_PERCENT * weakened(world, boss)) / 100;
 
 export interface InterventionTarget {
-  /** 1 to 4, and its `EnemyType`. */
-  boss: number;
+  /** 1 to 4, for one alone. */
+  boss?: number;
+  /** Its `EnemyType`, or `ALL_BOSSES`. */
   type: number;
   /** How often it can still be weakened. */
   left: number;
@@ -227,30 +241,42 @@ export interface InterventionTarget {
 
 /**
  * The boss of the place the party has got to, asleep, awake or still ahead; undefined once it is
- * beaten or the run is over.
+ * beaten or the run is over. Where several fight together all of them, as long as one stands.
  */
 export function interventionTarget(world: World): InterventionTarget | undefined {
+  if (world.result !== RunResult.None) return undefined;
+  if (together(world)) {
+    // Struck down in this very tick: nobody is left to weaken.
+    const fallen = world.bosses.length > 0 && standing(world).length === 0;
+    if (!barred(world) || fallen) return undefined;
+    return { type: ALL_BOSSES, left: MAX_INTERVENTIONS - world.interventionsTogether };
+  }
   const boss = bossOf(Math.max(world.deepest, 1));
-  if (world.result !== RunResult.None || world.bossesBeaten >= boss) return undefined;
+  if (world.bossesBeaten >= boss) return undefined;
   const type = 9 + boss;
   if (world.enemies.some((e) => e.type === type && e.health <= 0)) return undefined;
-  return { boss, type, left: MAX_INTERVENTIONS - (world.interventions[boss - 1] ?? 0) };
+  return { boss, type, left: MAX_INTERVENTIONS - weakened(world, boss) };
 }
 
+/** The bosses here that have not fallen, asleep or awake. */
+export const standing = ({ enemies }: Pick<World, "enemies">): Enemy[] =>
+  enemies.filter((e) => isBoss(e.type) && e.health > 0);
+
 /**
- * Weakens that boss by a quarter of its full health and damage. It keeps the share of health it
- * has, so this cannot beat it, and the thirds of the King's shield stay where they were.
+ * Weakens that boss, or all that fight together, by a quarter of the full health and damage. Each
+ * keeps the share of health it has, so this cannot beat it, and the thirds of the King's shield stay
+ * where they were.
  */
 export function intervene(world: World): InterventionTarget | undefined {
   const target = interventionTarget(world);
   if (!target || target.left === 0) return undefined;
-  const { boss, type } = target;
+  const { boss = 0, type } = target;
   const before = strengthOf(world, boss);
-  world.interventions[boss - 1] = (world.interventions[boss - 1] ?? 0) + 1;
+  if (type === ALL_BOSSES) world.interventionsTogether++;
+  else world.interventions[boss - 1] = weakened(world, boss) + 1;
   const after = strengthOf(world, boss);
-  const enemy = world.enemies.find((e) => e.type === type);
-  if (enemy) {
-    const share = after / before;
+  const share = after / before;
+  for (const enemy of standing(world)) {
     const held = enemy.health > enemy.least;
     enemy.maxHealth = Math.round(enemy.maxHealth * share);
     enemy.least = Math.round(enemy.least * share);

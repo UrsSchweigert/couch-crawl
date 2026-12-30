@@ -5,6 +5,7 @@
 import { HeroClass } from "@couch-crawl/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  ALL_BOSSES,
   ALL_INTROS,
   DropKind,
   EnemyState,
@@ -12,9 +13,11 @@ import {
   RunResult,
   bossAwake,
   generateFloor,
+  hallNews,
   hallOf,
   hallState,
   hashWorld,
+  intervene,
   interventionTarget,
   isBoss,
   loneBoss,
@@ -208,6 +211,76 @@ describe("several bosses in one arena", () => {
     // The run is saved without him, too.
     const back = unpackWorld(JSON.parse(JSON.stringify(packWorld(world))))!;
     expect(hashWorld(back)).toBe(hashWorld(world));
+  });
+
+  it("tell the pages that the puzzle is over once the King has fallen before the others", () => {
+    const world = several(10, ALL_FOUR);
+    outside(world);
+    idle(world, 5);
+    expect(hallNews(world)).toBeUndefined();
+    const fight = awake(10, ALL_FOUR);
+    expect(hallNews(fight)).toEqual(hallState(fight));
+    fell(fight, King);
+    expect(hallNews(fight)).toMatchObject({ puzzle: 0, until: 0, plates: [], embers: [] });
+    for (const type of [Clapper, Morel, Hog]) fell(fight, type);
+    // Decided: nothing more to tell, as in the last hall.
+    expect([fight.result, hallNews(fight)]).toEqual([RunResult.Won, undefined]);
+    const alone = awake(10, [King]);
+    fell(alone, King);
+    expect(hallNews(alone)).toBeUndefined();
+    expect(hallNews(awake(3, [Clapper, Morel]))).toBeUndefined();
+  });
+
+  it("are weakened together, those who stand, and counted apart from before", () => {
+    const world = awake(10, ALL_FOUR);
+    // All that could be had against each on the way: here it neither helps nor counts.
+    world.interventions = [2, 1, 0, 2];
+    fell(world, King, 30);
+    const health = () => [Clapper, Morel, Hog].map((type) => find(world, type)!.maxHealth);
+    const full = health();
+    find(world, Hog)!.health = Math.round(full[2]! / 2);
+    expect(interventionTarget(world)).toEqual({ type: ALL_BOSSES, left: 2 });
+    expect(intervene(world)).toEqual({ type: ALL_BOSSES, left: 1 });
+    expect(health()).toEqual(full.map((most) => Math.round(most * 0.75)));
+    expect(find(world, Hog)!.health / find(world, Hog)!.maxHealth).toBeCloseTo(0.5, 2);
+    expect([Clapper, Morel, Hog].map((type) => find(world, type)!.power)).toEqual([75, 75, 75]);
+    expect(intervene(world)).toEqual({ type: ALL_BOSSES, left: 0 });
+    expect(health().map((most, i) => Math.abs(most - full[i]! / 2) <= 1)).toEqual([
+      ...[true, true, true],
+    ]);
+    expect(intervene(world)).toBeUndefined();
+    expect([world.interventions, world.interventionsTogether]).toEqual([[2, 1, 0, 2], 2]);
+    for (const type of [Clapper, Morel]) fell(world, type, 30);
+    expect(interventionTarget(world)?.type).toBe(ALL_BOSSES);
+    find(world, Hog)!.health = 0;
+    expect(interventionTarget(world)).toBeUndefined();
+    idle(world);
+    expect(interventionTarget(world)).toBeUndefined();
+  });
+
+  it("are weakened while they sleep and before they are there, and it lasts", () => {
+    const world = several(10, ALL_FOUR);
+    outside(world);
+    expect(intervene(world)?.left).toBe(1);
+    idle(world, 5);
+    expect(world.enemies.map((e) => e.power)).toEqual([75, 75, 75, 75]);
+    expect(intervene(world)?.left).toBe(0);
+    expect(world.enemies.map((e) => e.power)).toEqual([50, 50, 50, 50]);
+    const { x, y } = world.room.arena!;
+    for (const hero of world.heroes) Object.assign(hero ?? {}, { x, y: y + 90 });
+    idle(world, 2);
+    const full = awake(10, ALL_FOUR);
+    for (const type of ALL_FOUR) {
+      const share = find(world, type)!.maxHealth / find(full, type)!.maxHealth;
+      expect(share).toBeCloseTo(0.5, 2);
+    }
+    // In the hash, in a run saved at any moment and in one kept from the stairs.
+    const hash = hashWorld(world);
+    const back = unpackWorld(JSON.parse(JSON.stringify(packWorld(world))))!;
+    expect([back.interventionsTogether, hashWorld(back)]).toEqual([2, hash]);
+    world.interventionsTogether = 1;
+    expect(hashWorld(world)).not.toBe(hash);
+    expect(resumeRun(saveRun(world, -1), world, []).interventionsTogether).toBe(1);
   });
 
   it("are beaten when the last has fallen, in whatever order", () => {

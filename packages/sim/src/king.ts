@@ -6,7 +6,7 @@
  */
 import { HeroClass, MAX_PLAYERS, type HallState, type HeroClassValue } from "@couch-crawl/protocol";
 import { byAnother, callFiends, isBoss, type Boss } from "./bosses";
-import { EnemyState, enter, nextId, type Enemy, type Shot } from "./enemies";
+import { EnemyState, EnemyType, enter, nextId, type Enemy, type Shot } from "./enemies";
 import { favour } from "./quests";
 import { Rng, shuffled } from "./rng";
 import type { Point } from "./room";
@@ -357,6 +357,23 @@ export function hallState(world: World): HallState | undefined {
     embers: hall.embers.map((e) => [e.id, Math.round(e.x), Math.round(e.y)]),
     hands: hall.hands.flatMap((ticks, slot) => (ticks > 0 ? [slot] : [])),
   };
+}
+
+/** For the pages: his puzzle is over, though the fight is not. */
+const NO_PUZZLE: HallState = {
+  ...{ puzzle: 0, round: 0, until: 0, done: 0, need: 0 },
+  ...{ plates: [], embers: [], hands: [] },
+};
+
+/**
+ * What the server tells of it. A page keeps what it was told last, so it has to hear when he has
+ * fallen before the others.
+ */
+export function hallNews(world: World): HallState | undefined {
+  const state = hallState(world);
+  if (state || world.result !== RunResult.None || world.bosses.length < 2) return state;
+  const his = world.room.arena?.bosses.includes(EnemyType.King);
+  return his && !hallOf(world) ? NO_PUZZLE : undefined;
 }
 
 /** Where a fiend has fallen lies an ember, if embers are wanted. */

@@ -92,7 +92,7 @@ import {
   vote,
   HeroWays,
   generateFloor,
-  hallState,
+  hallNews,
   isBoss,
   loneBoss,
   paceOf,
@@ -1866,7 +1866,7 @@ export class Session {
   }
 
   private sendHall(): void {
-    const state = hallState(this.world);
+    const state = hallNews(this.world);
     if (!state) return;
     const message = encodeMessage({ type: "hall", ...state });
     for (const player of this.here) {
