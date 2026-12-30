@@ -10,6 +10,7 @@ import {
   EARLY_PRESS_TICKS,
   HERO_RADIUS,
   HeroWays,
+  TICK_RATE,
   collide,
   isSolidAt,
   lineOfSight,
@@ -34,6 +35,7 @@ export interface DoorTarget {
 }
 
 export interface Target extends Point {
+  /** Below 0: a barrel or crate, which is only attacked if it is clicked. */
   id: number;
   radius: number;
 }
@@ -66,6 +68,8 @@ export const STRIKE_AIM_TICKS = 48;
 export const POINTER_FRESH_TICKS = 180;
 /** A walking hero who has not moved for this long has run into something. */
 const STUCK_TICKS = 30;
+/** So long the auto-attack waits for a fiend in reach, after a walk, a dodge or a fall of the last. */
+export const GO_ON_TICKS = 3 * TICK_RATE;
 /** A hero moved this far in one tick was put there: a restart, not a walk. */
 const JUMP = 120;
 const SKILLS = [Button.Skill1, Button.Skill2, Button.Skill3] as const;
@@ -75,6 +79,10 @@ export class MouseControl {
   destination: Point | undefined;
   /** The enemy the hero is after. */
   target: number | undefined;
+  /** With `auto`: the fiend last attacked, and how much longer the attack may go on by itself. */
+  private last: { id: number; ticks: number } | undefined;
+  /** `target` was not clicked but taken by itself: the hero does not walk after it. */
+  private byItself = false;
   /** The door the hero is off to use. */
   private door: DoorTarget | undefined;
   private using = 0;
@@ -126,7 +134,9 @@ export class MouseControl {
 
   set auto(on: boolean) {
     this.goesOn = on;
-    if (!on && !this.leftDown) this.target = undefined;
+    if (on) return;
+    this.last = undefined;
+    if (!this.leftDown) this.target = undefined;
   }
 
   /** Which skill the right button uses, 0 to 2. */
@@ -137,7 +147,7 @@ export class MouseControl {
   /** The own hero's class, and whether it is in Stealth, which ends the attack under way. */
   as(heroClass: HeroClassValue, hidden: boolean): void {
     if (hidden && !this.hidden) {
-      this.target = undefined;
+      this.target = this.last = undefined;
       this.strike = this.strikeAim = 0;
     }
     this.heroClass = heroClass;
@@ -177,7 +187,7 @@ export class MouseControl {
     this.leftDown = true;
     if (this.stand) {
       // One attack even if the button is up again before the next tick.
-      this.destination = this.target = this.door = undefined;
+      this.destination = this.target = this.door = this.last = undefined;
       this.struck = true;
       this.strike = CAST_TICKS;
       this.strikeAim = STRIKE_AIM_TICKS;
@@ -185,7 +195,9 @@ export class MouseControl {
       return;
     }
     this.struck = false;
+    this.letGo();
     this.target = hit?.id;
+    this.byItself = false;
     this.destination = hit ? undefined : this.meant(at);
     this.door = undefined;
     this.goTo(hit ? undefined : this.doorAt(at, body, doors), hero);
@@ -298,7 +310,7 @@ export class MouseControl {
 
   stop(): void {
     this.destination = undefined;
-    this.target = undefined;
+    this.target = this.last = undefined;
     this.leftDown = false;
     this.door = undefined;
     this.using = 0;
@@ -306,6 +318,35 @@ export class MouseControl {
     this.pressing = 0;
     this.castAim = 0;
     this.strike = this.strikeAim = 0;
+  }
+
+  /** The attack under way ends, for a walk or since its fiend has fallen: it may go on after that. */
+  private letGo(): void {
+    if (this.auto && this.target !== undefined && this.target >= 0) {
+      this.last = { id: this.target, ticks: GO_ON_TICKS };
+    }
+    this.target = undefined;
+  }
+
+  /** How far from the middle of a fiend the hero can strike it. */
+  private reach(enemy: Target): number {
+    const { attack, ranged } = CLASSES[this.heroClass];
+    return attack.range + (ranged ? -SHOT_SLACK : enemy.radius - 4);
+  }
+
+  private inReach(hero: Point, enemy: Target, room: Room): boolean {
+    const away = Math.hypot(enemy.x - hero.x, enemy.y - hero.y);
+    return away <= this.reach(enemy) && lineOfSight(room, hero, enemy);
+  }
+
+  /** Whom the attack goes on with where the hero stands: the last one, else the nearest. */
+  private next(hero: Point, enemies: readonly Target[], room: Room): Target | undefined {
+    const rank = (e: Target): number =>
+      e.id === this.last?.id ? -1 : Math.hypot(e.x - hero.x, e.y - hero.y);
+    return enemies
+      .filter((e) => e.id >= 0)
+      .sort((a, b) => rank(a) - rank(b))
+      .find((e) => this.inReach(hero, e, room));
   }
 
   /**
@@ -334,8 +375,9 @@ export class MouseControl {
     if (walking) {
       this.door = undefined;
       this.destination = undefined;
-      this.target = undefined;
+      this.letGo();
     }
+    if (this.last && --this.last.ticks <= 0) this.last = undefined;
     const standing = this.stand && this.leftDown;
     if (standing) {
       this.destination = this.target = this.door = undefined;
@@ -358,15 +400,15 @@ export class MouseControl {
 
     let aimAt: Point | undefined;
     let gap = false;
-    const enemy = enemies.find((e) => e.id === this.target);
-    if (this.target !== undefined && !enemy) this.target = undefined;
+    let enemy = enemies.find((e) => e.id === this.target);
+    if (this.target !== undefined && !enemy) this.letGo();
+    const idle = !walking && !this.leftDown && !this.destination && !this.door;
+    if (this.last && !enemy && idle) {
+      enemy = this.next(hero, enemies, room);
+      if (enemy) [this.target, this.byItself] = [enemy.id, true];
+    }
     if (enemy) {
-      const { attack, ranged } = CLASSES[this.heroClass];
-      const reach = attack.range + (ranged ? -SHOT_SLACK : enemy.radius - 4);
-      if (
-        Math.hypot(enemy.x - hero.x, enemy.y - hero.y) <= reach &&
-        lineOfSight(room, hero, enemy)
-      ) {
+      if (this.inReach(hero, enemy, room)) {
         aimAt = enemy;
         if (this.auto || this.struck) input.buttons |= Button.Attack;
         // A press that follows another at once needs a tick without in between.
@@ -378,7 +420,8 @@ export class MouseControl {
           this.strikeAt = { x: enemy.x, y: enemy.y };
           if (!this.leftDown) this.target = undefined;
         }
-      } else {
+      } else if (this.byItself) this.letGo();
+      else {
         const away = turned && short(room, hero, behind(hero, enemy));
         if (!away) Object.assign(input, heading(this.ways, room, hero, enemy));
         else if (Math.hypot(away.x - hero.x, away.y - hero.y) > ARRIVED) {

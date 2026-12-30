@@ -12,7 +12,7 @@ import {
   isBoss,
   toughness,
 } from "@couch-crawl/sim";
-import { sleepingLine } from "./secretText";
+import { sleepingLine, weakerLine } from "./secretText";
 
 const LINES: Record<number, string> = {
   [Puzzle.Echo]: "Watch the plates light up, then step on them in the same order",
@@ -85,6 +85,22 @@ export class LoneWatch {
   }
 }
 
+/** So long the line over a fight says what the secrets found were worth. */
+export const BEGINS_TICKS = 8 * TICK_RATE;
+
+/** Whether the fight against a boss has just begun. */
+export class FightStart {
+  private boss = -1;
+  private since = 0;
+
+  /** Call once per drawn frame. */
+  begins(enemies: readonly { id: number; type: number; state: number }[], tick: number): boolean {
+    const boss = enemies.find((e) => isBoss(e.type) && e.state !== EnemyState.Asleep);
+    if (boss?.id !== this.boss) [this.boss, this.since] = [boss?.id ?? -1, tick];
+    return !!boss && tick - this.since < BEGINS_TICKS;
+  }
+}
+
 /**
  * All of them side by side, always in the order in which their turns come; nothing while they sleep
  * or once the last has fallen. `next`: whose turn it is, by `EnemyType`.
@@ -133,6 +149,8 @@ export function bossPanel(
   before = false,
   /** It recovers as from one hero alone (`LoneWatch`): faster than that one can strike. */
   alone = false,
+  /** The fight has just begun (`FightStart`). */
+  begins = false,
 ): BossPanel | undefined {
   const up = enemies.filter((e) => isBoss(e.type) && e.state !== EnemyState.Dying);
   // Of several the King as long as he stands: his puzzle has to be read. It is about nobody else.
@@ -142,12 +160,14 @@ export function bossPanel(
   const tough = toughness(found, boss.type);
   const name = tough > 1 ? `${BOSSES[boss.type]!.name} x${tough}` : BOSSES[boss.type]!.name;
   if (boss.state === EnemyState.Asleep) {
-    // What is missing and what it costs, while there is still time to fetch it.
-    if (!before || tough === 1) return undefined;
+    // What is found, what is missing and what it costs, while there is still time to fetch it.
+    if (!before) return undefined;
     const line = sleepingLine(found, boss.type);
     return { name, health: boss.health, shielded: false, line, secrets: true };
   }
   if (!king) {
+    const weaker = begins ? weakerLine(found, boss.type) : "";
+    if (weaker) return { name, health: boss.health, shielded: false, line: weaker, secrets: true };
     const line = alone ? "It recovers too fast for one hero alone: this one takes a team" : "";
     return { name, health: boss.health, shielded: false, line };
   }

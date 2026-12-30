@@ -1,6 +1,13 @@
-import { EXPLORE_CELL, exploreCell, exploreColumns, generateFloor, wayUp } from "@couch-crawl/sim";
+import {
+  EXPLORE_CELL,
+  EnemyState,
+  exploreCell,
+  exploreColumns,
+  generateFloor,
+  wayUp,
+} from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
-import { openCells, stairsSeen } from "../src/minimap";
+import { fightHidesMap, openCells, stairsSeen } from "../src/minimap";
 
 describe("minimap ground", () => {
   it("draws every open cell of the floor in exactly one square", () => {
@@ -26,5 +33,31 @@ describe("the stairs on the map", () => {
     expect(stairsSeen(room, new Set(), true).map(({ way }) => way)).toEqual([1]);
     const seen = new Set([square(room.exit!), square(wayUp(room)!)]);
     expect(stairsSeen(room, seen, false).map(({ way }) => way)).toEqual([1, -1]);
+  });
+});
+
+describe("the map during a boss fight", () => {
+  const arena = { x: 500, y: 500, half: 290, bosses: [10] };
+  const [inside, outside] = [
+    { x: 600, y: 400 },
+    { x: 900, y: 400 },
+  ];
+  const boss = (state: number) => [
+    { type: 1, state: EnemyState.Walk },
+    { type: 10, state },
+  ];
+
+  it("is hidden while a boss is awake and the own hero is in its arena", () => {
+    expect(fightHidesMap(boss(EnemyState.Walk), arena, inside)).toBe(true);
+    expect(fightHidesMap(boss(EnemyState.Dazed), arena, inside)).toBe(true);
+  });
+
+  it("is there before and after the fight, outside of it, and on floors without a boss", () => {
+    expect(fightHidesMap(boss(EnemyState.Asleep), arena, inside)).toBe(false);
+    expect(fightHidesMap(boss(EnemyState.Dying), arena, inside)).toBe(false);
+    expect(fightHidesMap(boss(EnemyState.Walk).slice(0, 1), arena, inside)).toBe(false);
+    expect(fightHidesMap(boss(EnemyState.Walk), arena, outside)).toBe(false);
+    expect(fightHidesMap(boss(EnemyState.Walk), undefined, inside)).toBe(false);
+    expect(fightHidesMap(boss(EnemyState.Walk), arena, undefined)).toBe(false);
   });
 });

@@ -23,6 +23,10 @@ export function write(storage: () => Storage, key: string, value: string): void 
   }
 }
 
+/** What is on for everybody but those who have switched it off. */
+export const switchedOn = (storage: () => Storage, key: string): boolean =>
+  read(storage, key) !== "0";
+
 export function forget(storage: () => Storage, key: string): void {
   try {
     storage().removeItem(key);

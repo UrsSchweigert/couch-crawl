@@ -7,9 +7,13 @@ import type Phaser from "phaser";
 import { colorOf } from "./playerColors";
 import {
   EXPLORE_CELL,
+  EnemyState,
   exploreCell,
   exploreColumns,
+  inArena,
+  isBoss,
   wayUp,
+  type Arena,
   type Point,
   type Room,
 } from "@couch-crawl/sim";
@@ -108,6 +112,19 @@ export function stairsSeen(
   });
 }
 
+/** A boss is awake and the own hero is in its arena: then the map only takes room and eyes. */
+export const fightHidesMap = (
+  enemies: readonly { type: number; state: number }[],
+  arena: Arena | undefined,
+  own: Point | undefined,
+): boolean =>
+  !!arena &&
+  !!own &&
+  inArena(arena, own) &&
+  enemies.some(
+    ({ type, state }) => isBoss(type) && state !== EnemyState.Asleep && state !== EnemyState.Dying,
+  );
+
 export class Minimap {
   private readonly ground: Phaser.Textures.CanvasTexture | null;
   private readonly image: Phaser.GameObjects.Image;
@@ -152,6 +169,13 @@ export class Minimap {
       .setVisible(false);
   }
 
+  /** Hidden it is not drawn either; it catches up when it is back. */
+  show(yes: boolean): void {
+    this.image.setVisible(yes);
+    this.marks.setVisible(yes);
+    if (!yes) this.question.setVisible(false);
+  }
+
   /** The marks follow with the next frame. */
   moveTo(x: number): void {
     this.x = x;
@@ -173,6 +197,7 @@ export class Minimap {
     /** Where to look for the floor's secret, once the map gives it away. */
     secret?: Point,
   ): void {
+    if (!this.image.visible) return;
     if (room.walls !== this.laid || explored !== this.shown) {
       this.clear(room);
       this.shown = explored;

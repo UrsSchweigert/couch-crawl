@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ALL_BOSSES, ALL_SECRETS, COMPANY_TICKS, EnemyState, Puzzle } from "@couch-crawl/sim";
 import { BOSS_LOOKS, bossPose } from "../src/bossArt";
-import { LoneWatch, bossPanel, hallPanel } from "../src/bossText";
+import { BEGINS_TICKS, FightStart, LoneWatch, bossPanel, hallPanel } from "../src/bossText";
 import { mercyLine } from "../src/mercyView";
 import { countLine } from "../src/secretText";
 
@@ -179,11 +179,47 @@ describe("the words before a boss", () => {
       name: "Old Clapper x2.5",
       line: "0 of 3 secrets found here. Old Clapper is 2.5 times as tough. Missed ones can still be fetched.",
     });
-    expect(asleep(10, 0b1)?.line).toContain("1 of 3 secrets found here. Old Clapper is 2 times");
+    expect(asleep(10, 0b1)?.line).toBe(
+      "1 of 3 secrets found: Old Clapper is weaker, but still 2 times as tough. Missed ones can still be fetched.",
+    );
+    expect(asleep(13, 0b1)?.line).toBe(
+      "1 of 9 secrets found: The Lantern King is weaker, but still 5 times as tough.",
+    );
     expect(asleep(13, 0)?.line).toContain("0 of 9 secrets found. The Lantern King is 5.5 times");
     // Nobody can go back for them from the last hall.
     expect(asleep(13, 0)?.line).not.toContain("fetched");
-    expect(asleep(13, ALL_SECRETS)).toBeUndefined();
+    expect(asleep(13, ALL_SECRETS)?.line).toBe(
+      "All 9 secrets found: The Lantern King is as weak as can be",
+    );
+    expect(asleep(10, 0b111)).toMatchObject({
+      name: "Old Clapper",
+      line: "All 3 secrets found: Old Clapper is as weak as can be",
+    });
+  });
+
+  it("say as the fight begins that the secrets found were worth it", () => {
+    const awake = { type: 10, health: 1, state: EnemyState.Walk };
+    const line = (found: number, begins: boolean) =>
+      bossPanel([awake], undefined, 0, found, true, false, begins)?.line;
+    expect(line(0b11, true)).toBe("2 of 3 secrets found: Old Clapper is weaker");
+    expect(line(0b111, true)).toBe("All 3 secrets found: Old Clapper is as weak as can be");
+    // Those of another place are not for him.
+    expect([line(0b111000, true), line(0, true), line(0b11, false)]).toEqual(["", "", ""]);
+    // The King's puzzle has to be read at once.
+    expect(bossPanel([king], hall, 0, ALL_SECRETS, true, false, true)?.line).toContain("plates");
+  });
+
+  it("know when a fight has just begun", () => {
+    const start = new FightStart();
+    const boss = (state: number, id = 5) => [{ id, type: 10, state }];
+    expect(start.begins(boss(EnemyState.Asleep), 1000)).toBe(false);
+    expect(start.begins(boss(EnemyState.Walk), 1010)).toBe(true);
+    expect(start.begins(boss(EnemyState.Walk), 1009 + BEGINS_TICKS)).toBe(true);
+    expect(start.begins(boss(EnemyState.Walk), 1010 + BEGINS_TICKS)).toBe(false);
+    // The boss once more, after the party has been back at the checkpoint.
+    expect(start.begins(boss(EnemyState.Asleep), 5000)).toBe(false);
+    expect(start.begins(boss(EnemyState.Walk), 5010)).toBe(true);
+    expect(start.begins([], 5020)).toBe(false);
   });
 
   it("stand in the count too", () => {

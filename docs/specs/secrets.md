@@ -82,8 +82,10 @@ The secrets are hidden, but players must be led to them: most are not gamers, an
 ## What the party sees
 
 - **HUD**, under the gold: "Secrets 1 of 3 · Old Clapper x2 · King x5". After a boss has fallen its part goes. On floor 10: "Secrets 5 of 9 · King x3".
-- **Found:** a gold banner for 3 s for everybody, with the new numbers, and a tick in the HUD.
-- **Before the boss:** while it sleeps and a hero is in the arena (on floor 10: from arrival until he wakes), a panel at the top: "2 of 3 secrets found here. Mother Morel is 1.5 times as tough. Missed ones can still be fetched." On floor 10 the last sentence is left out: there is no way back. It never pauses or blocks anything.
+- **On arriving** where one is hidden, for 4 s: "Something is hidden here. Find it, and the bosses grow weaker".
+- **Found:** for 5 s, for everybody: "Secret found, 2 of 3: Old Clapper grows weaker"; the count is that of the next boss it helps with.
+- **Before the boss:** while it sleeps and a hero is in the arena (on floor 10: from arrival until he wakes), a panel at the top: "2 of 3 secrets found: Mother Morel is weaker, but still 1.5 times as tough. Missed ones can still be fetched." With none found: "0 of 3 secrets found here. Mother Morel is 2.5 times as tough. ..."; with all: "All 3 secrets found: Mother Morel is as weak as can be". On floor 10 the last sentence is left out: there is no way back. It never pauses or blocks anything.
+- **As the fight begins**, for 8 s under the boss's bar, if any were found: "2 of 3 secrets found: Mother Morel is weaker" (not for the King, whose puzzle is explained there).
 - **At the stairs to floor 10**, once they are open: "3 of 9 secrets are still missing: The Lantern King is 2.5 times as tough". The countdown there says that what is not found by then, on this floor or above, is gone (`run.md`).
 - **Boss bar:** the name carries the factor ("Old Clapper x2"). The end screen shows "Secrets found: 7 of 9".
 - **Ten heroes:** one secret per floor, objects lie flat or stand in corners, violet (no warning red, no healing green), and lines are shown only to those close by.

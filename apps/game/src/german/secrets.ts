@@ -10,13 +10,19 @@ export const SECRET_WORDS_DE: Words<typeof SECRET_WORDS> = {
     barrels: "Zerschlag die drei Fässer mit dem Zeichen aus violettem Schleim",
   },
   chest: "Die Wand ist eingestürzt: geh zur Truhe",
-  arrival: "Auf dieser Ebene ist etwas versteckt",
+  arrival: "Hier ist etwas versteckt. Findet es, dann werden die Bosse schwächer",
   map: "Das ? auf der Karte zeigt, wo hier etwas versteckt ist",
-  found: "Geheimnis gefunden! Die Bosse werden schwächer.",
+  found: "Geheimnis gefunden, {found} von {all}: {boss} wird schwächer",
   count: "Geheimnisse: {found} von {all}",
   missingOne: "1 von {all} Geheimnissen fehlt noch: Der {boss} ist {times}-mal so stark",
   missingMore: "{missing} von {all} Geheimnissen fehlen noch: Der {boss} ist {times}-mal so stark",
   beforeBoss:
     "{found} von {all} Geheimnissen hier gefunden. {boss} ist {times}-mal so stark. Fehlende könnt ihr noch holen.",
   beforeKing: "{found} von {all} Geheimnissen gefunden. {boss} ist {times}-mal so stark.",
+  weakerBoss:
+    "{found} von {all} Geheimnissen gefunden: {boss} ist schwächer, aber noch {times}-mal so stark. Fehlende könnt ihr noch holen.",
+  weakerKing:
+    "{found} von {all} Geheimnissen gefunden: {boss} ist schwächer, aber noch {times}-mal so stark.",
+  weakest: "Alle {all} Geheimnisse gefunden: {boss} ist so schwach wie möglich",
+  weaker: "{found} von {all} Geheimnissen gefunden: {boss} ist schwächer",
 };

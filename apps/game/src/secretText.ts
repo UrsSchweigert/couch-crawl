@@ -23,17 +23,25 @@ export const SECRET_WORDS = {
   } satisfies Record<SecretKind, string>,
   /** The hollow wall has fallen in. */
   chest: "The wall has fallen in: go to the chest",
-  arrival: "Something is hidden on this floor",
+  arrival: "Something is hidden here. Find it, and the bosses grow weaker",
   map: "The ? on the map marks what is hidden here",
-  found: "Secret found! The bosses grow weaker.",
+  /** On finding one: of the secrets that count for the next boss. */
+  found: "Secret found, {found} of {all}: {boss} grows weaker",
   count: "Secrets found: {found} of {all}",
   missingOne: "1 of {all} secrets is still missing: {boss} is {times} times as tough",
   missingMore: "{missing} of {all} secrets are still missing: {boss} is {times} times as tough",
-  /** Before a boss who still sleeps, in its panel. */
+  /** Before a boss who still sleeps, in its panel; with none found yet. */
   beforeBoss:
     "{found} of {all} secrets found here. {boss} is {times} times as tough. Missed ones can still be fetched.",
   /** From the last hall there is no way back to them. */
   beforeKing: "{found} of {all} secrets found. {boss} is {times} times as tough.",
+  /** The same with some found. */
+  weakerBoss:
+    "{found} of {all} secrets found: {boss} is weaker, but still {times} times as tough. Missed ones can still be fetched.",
+  weakerKing: "{found} of {all} secrets found: {boss} is weaker, but still {times} times as tough.",
+  weakest: "All {all} secrets found: {boss} is as weak as can be",
+  /** As the fight begins. */
+  weaker: "{found} of {all} secrets found: {boss} is weaker",
 } as const;
 const words = inLanguage(SECRET_WORDS, SECRET_WORDS_DE);
 
@@ -41,7 +49,7 @@ const words = inLanguage(SECRET_WORDS, SECRET_WORDS_DE);
 const LINE_RANGE = 120;
 /** How long the news stay: on arriving, and on finding one. */
 export const ARRIVAL_MS = 4000;
-export const FOUND_MS = 3000;
+export const FOUND_MS = 5000;
 
 export const chestLine = (): string => words().chest;
 
@@ -68,15 +76,36 @@ export function missingLine(found: number): string {
   });
 }
 
-/** What is missing for a boss who still sleeps and what it costs, while it can be fetched. */
-export function sleepingLine(found: number, boss: number): string {
-  const { beforeBoss, beforeKing } = words();
+/** What the secrets do to a boss, in these words. */
+const aboutBoss = (text: string, found: number, boss: number, starts = false): string => {
   const secrets = secretsOf(found, boss);
-  return fill(boss === EnemyType.King ? beforeKing : beforeBoss, {
-    ...{ found: secrets.found, all: secrets.of, boss: namedBoss(BOSSES[boss]!.name, true) },
+  return fill(text, {
+    ...{ found: secrets.found, all: secrets.of, boss: namedBoss(BOSSES[boss]!.name, starts) },
     times: decimal(toughness(found, boss)),
   });
+};
+
+/** What was found for a boss who still sleeps, and what is missing while it can be fetched. */
+export function sleepingLine(found: number, boss: number): string {
+  const { beforeBoss, beforeKing, weakerBoss, weakerKing, weakest } = words();
+  const king = boss === EnemyType.King;
+  const secrets = secretsOf(found, boss);
+  if (secrets.found === 0) return aboutBoss(king ? beforeKing : beforeBoss, found, boss, true);
+  if (secrets.found === secrets.of) return aboutBoss(weakest, found, boss);
+  return aboutBoss(king ? weakerKing : weakerBoss, found, boss);
 }
+
+/** As the fight begins: that the secrets found were worth it; nothing if there are none. */
+export function weakerLine(found: number, boss: number): string {
+  const secrets = secretsOf(found, boss);
+  if (secrets.found === 0) return "";
+  const { weaker, weakest } = words();
+  return aboutBoss(secrets.found === secrets.of ? weakest : weaker, found, boss);
+}
+
+/** The boss that a secret of this floor counts for next: the one of this place, else the last. */
+const nextBoss = (level: number, beaten: number): number =>
+  level >= FINAL_FLOOR || beaten >= bossOf(level) ? EnemyType.King : 9 + bossOf(level);
 
 /** What to say at the top of the screen, and until when something else is said. */
 export class SecretNews {
@@ -100,7 +129,9 @@ export class SecretNews {
     // Another run, also an earlier one taken up again: what it has found is not found now.
     if (run !== this.run) [this.run, this.level, this.found] = [run, undefined, undefined];
     if (this.found !== undefined && foundCount(found) > foundCount(this.found)) {
-      [this.text, this.until] = [() => words().found, now + FOUND_MS];
+      const boss = nextBoss(level, beaten);
+      this.text = () => aboutBoss(words().found, found, boss);
+      this.until = now + FOUND_MS;
     } else if (level !== this.level) {
       [this.text, this.until] = [() => (hidden ? words().arrival : ""), now + ARRIVAL_MS];
       this.hinted = false;

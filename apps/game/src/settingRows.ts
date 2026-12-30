@@ -54,7 +54,7 @@ export const STORY_LANGUAGE: Row = {
 export const pictureRows = (): Row[] => [
   kept("Sound", MUTED_STORE, "0", "1", true),
   LARGER_TEXT,
-  kept("Attack warnings on the floor", MARKS_STORE, "1", "0"),
+  kept("Attack warnings on the floor", MARKS_STORE, "1", "0", true),
   kept("Sharp picture", SHARP_STORE, "1", "0", true),
   STORY_LANGUAGE,
 ];

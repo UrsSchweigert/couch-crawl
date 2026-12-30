@@ -1,4 +1,4 @@
-import { Button, HeroClass } from "@couch-crawl/protocol";
+import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
   ARENA,
   EARLY_PRESS_TICKS,
@@ -6,13 +6,20 @@ import {
   parseRoom,
   type HeroInput,
   type Movable,
+  type Room,
   DOOR_REACH,
   Ailment,
   TURNED_TICKS,
   turned,
 } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
-import { CAST_TICKS, MouseControl, POINTER_FRESH_TICKS, type Target } from "../src/mouse";
+import {
+  CAST_TICKS,
+  GO_ON_TICKS,
+  MouseControl,
+  POINTER_FRESH_TICKS,
+  type Target,
+} from "../src/mouse";
 
 const still: HeroInput = { stickX: 0, stickY: 0, buttons: 0 };
 
@@ -260,6 +267,103 @@ describe("clicking an enemy", () => {
     expect([close.stickX, close.buttons]).toEqual([0, Button.Attack]);
     expect([close.aimX, close.aimY]).toEqual([40, 0]);
     expect(mouse.input(still, { x: 260, y: 100 }, [], ARENA)).toEqual(still);
+  });
+});
+
+describe("auto-attack that goes on", () => {
+  const foe = (id: number, x: number, y = 100): Target => ({ id, x, y, radius: 12 });
+  const walk: HeroInput = { ...still, stickX: 1 };
+  /** A mouse with auto-attack in the middle of an attack on fiend 4. */
+  function attacking(heroClass: HeroClassValue = HeroClass.Warrior) {
+    const mouse = new MouseControl();
+    mouse.as(heroClass, false);
+    mouse.auto = true;
+    const me = { x: 260, y: 100 };
+    const four = foe(4, 300);
+    mouse.leftPress(four, [four]);
+    mouse.leftRelease();
+    const tick = (keys = still, foes: Target[] = [four], room: Room = ARENA): HeroInput =>
+      mouse.input(keys, me, foes, room);
+    expect(tick().buttons).toBe(Button.Attack);
+    return { mouse, me, four, tick };
+  }
+
+  it("takes the same fiend up again after a walk with the keys", () => {
+    const { me, four, tick } = attacking();
+    for (let t = 0; t < 60; t++) expect(tick(walk).buttons).toBe(0);
+    // The one it was, although another is nearer.
+    const input = tick(still, [foe(9, 270), four]);
+    expect([input.buttons, input.aimX, input.stickX]).toEqual([Button.Attack, 40, 0]);
+    expect(me.x).toBe(260);
+  });
+
+  it("takes it up again after a walk by click, once the hero has arrived", () => {
+    const { mouse, me, tick } = attacking();
+    mouse.leftPress({ x: 280, y: 100 }, []);
+    mouse.leftRelease();
+    const walking = tick();
+    expect([walking.buttons, walking.stickX > 0]).toEqual([0, true]);
+    me.x = 280;
+    tick();
+    expect(tick().buttons).toBe(Button.Attack);
+  });
+
+  it("waits 3 seconds for a fiend in reach, does not walk after it, and then forgets it", () => {
+    const { me, tick } = attacking();
+    tick(walk);
+    me.x = 180;
+    for (let t = 0; t < GO_ON_TICKS - 3; t++) expect(tick()).toEqual(still);
+    me.x = 260;
+    expect(tick().buttons).toBe(Button.Attack);
+    tick(walk);
+    me.x = 180;
+    for (let t = 0; t < GO_ON_TICKS; t++) tick();
+    me.x = 260;
+    expect(tick()).toEqual(still);
+  });
+
+  it("goes on after a dodge that ends out of reach of a fiend it took by itself", () => {
+    const { me, tick } = attacking();
+    tick(walk);
+    tick();
+    me.x = 200;
+    expect(tick({ ...still, buttons: Button.Dodge })).toEqual({ ...still, buttons: Button.Dodge });
+    expect(tick()).toEqual(still);
+    me.x = 260;
+    expect(tick().buttons).toBe(Button.Attack);
+  });
+
+  it("goes on with the nearest fiend in reach after a kill, never with a barrel or behind a wall", () => {
+    const { tick } = attacking();
+    const input = tick(still, [foe(5, 210), foe(6, 280), foe(-1, 262)]);
+    expect([input.buttons, input.aimX]).toEqual([Button.Attack, 20]);
+
+    const room = parseRoom(["##########", "#.H..#...#", "#....#...#", "#....#...#", "##########"]);
+    const archer = attacking(HeroClass.Ranger);
+    archer.me.x = 180;
+    expect(archer.tick(still, [foe(5, 260), foe(-1, 170)], room)).toEqual(still);
+    expect(archer.tick(still, [foe(5, 260), foe(6, 100)], room).aimX).toBe(-80);
+  });
+
+  it("does not walk to the next fiend after a kill", () => {
+    const { tick } = attacking();
+    for (let t = 0; t < 100; t++) expect(tick(still, [foe(5, 420)])).toEqual(still);
+  });
+
+  it("does not begin by itself, nor go on once it is off, or in Stealth", () => {
+    const fresh = new MouseControl();
+    fresh.auto = true;
+    expect(fresh.input(still, { x: 260, y: 100 }, [foe(4, 300)], ARENA)).toEqual(still);
+
+    const off = attacking();
+    off.tick(walk);
+    off.mouse.auto = false;
+    expect(off.tick()).toEqual(still);
+
+    const unseen = attacking(HeroClass.Ranger);
+    unseen.tick(walk);
+    unseen.mouse.as(HeroClass.Ranger, true);
+    expect(unseen.tick()).toEqual(still);
   });
 });
 

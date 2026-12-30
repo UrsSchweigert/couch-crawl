@@ -120,6 +120,7 @@ import {
   read,
   rememberColor,
   rememberName,
+  switchedOn,
   tab,
   wishedColor,
   write,
@@ -127,13 +128,13 @@ import {
 import { OneBatch } from "./oneBatch";
 import { SCREEN_HEIGHT, SCREEN_WIDTH, Sharpness } from "./sharpness";
 import { SOLO_APP } from "./soloApp";
-import { MARKS_STORE, SHARP_STORE } from "./stores";
+import { AUTO_STORE, MARKS_STORE, SHARP_STORE } from "./stores";
 import { BossView } from "./bossView";
 import { DepartView, type Departing } from "./departView";
 import { IntroView, type IntroState } from "./introView";
 import { MercyView } from "./mercyView";
 import { StandInView } from "./standInView";
-import { LoneWatch, bossPanel, hallPanel } from "./bossText";
+import { FightStart, LoneWatch, bossPanel, hallPanel } from "./bossText";
 import { missingLine } from "./secretText";
 import { LANGUAGES, language } from "./language";
 import { switchLanguage } from "./languageChoice";
@@ -236,7 +237,7 @@ import { underAttack } from "./story";
 import { campLine } from "./storyText";
 import { followFocus, leaveFocus } from "./focus";
 import { HeldKeys, isGameKey, isPressing, isTyping, sampleInput } from "./input";
-import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR } from "./minimap";
+import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR, fightHidesMap } from "./minimap";
 import { RING_COLORS } from "./ringLooks";
 import { RingView, ringWidth } from "./ringView";
 import { type DoorTarget, type Friend, MouseControl, type Target } from "./mouse";
@@ -325,7 +326,6 @@ const measuring = !wantsOnline() && wantsMeasure() ? new MeasureView() : undefin
 const HIDDEN_ALPHA = 0.45;
 /** Over a figure whose lamp is out. */
 const DARK_TINT = 0x5c5a70;
-const AUTO_STORE = "cc.auto";
 
 /**
  * Minimal game app. Local mode (the default) runs the simulation in the tab for one player;
@@ -374,7 +374,7 @@ class GameScene extends Phaser.Scene {
   private measuredStart = 0;
   /** `&figures` in a session: frame times in a corner. */
   private figures: Figures | undefined;
-  /** Attack warnings and arcs on the floor; off unless the player turns them on with T. */
+  /** Attack warnings and arcs on the floor; on unless the player turns them off with T. */
   private marks = false;
   private frameStart = 0;
   private workMs = 0;
@@ -444,6 +444,7 @@ class GameScene extends Phaser.Scene {
   private quests!: QuestView;
   private readonly boss = new BossView();
   private readonly lone = new LoneWatch();
+  private readonly fight = new FightStart();
   private readonly mercy = new MercyView();
   private readonly standIn = new StandInView(() => this.net?.back());
   /** Alone one is one's own team lead. */
@@ -608,7 +609,7 @@ class GameScene extends Phaser.Scene {
     this.rings = this.add.graphics().setDepth(MARK_DEPTH);
     this.plights = new PlightView(this, lit, possible, (g) => this.oneBatch.join(g));
     this.enemies = new EnemyRenderer(this, this.scenery, this.plights, MARK_DEPTH + 1);
-    this.marks = !measuring && read(browser, MARKS_STORE) === "1";
+    this.marks = !measuring && switchedOn(browser, MARKS_STORE);
     this.gear = new HeroGear(this, this.scenery);
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
       const { figure, page } = heroArt(this, TOUCH ? startClass() : HeroClass.Warrior);
@@ -685,7 +686,7 @@ class GameScene extends Phaser.Scene {
       this.ownName = nameIn(browser);
       setOwnColor(watching ? 0 : (wishedColor() ?? 0));
     }
-    this.mouse.auto = read(browser, AUTO_STORE) === "1";
+    this.mouse.auto = switchedOn(browser, AUTO_STORE);
     this.party = new PartyList((slot) => {
       if (watching) watching.follow(slot);
       else this.mendRow(this.friends().find((f) => f.id === slot));
@@ -2294,6 +2295,7 @@ class GameScene extends Phaser.Scene {
     const before =
       !!self && !!arena && Math.abs(self.x - arena.x) <= near && Math.abs(self.y - arena.y) <= near;
     const alone = this.lone.alone(enemies, views, arena, now);
+    const begins = this.fight.begins(enemies, now);
     if (arena && arena.bosses.length > 1) {
       const stands = !!this.bell || !views.some((hero) => hero.health > 0 && inArena(arena, hero));
       const next = this.turns.next(enemies, arena.bosses, now, stands);
@@ -2304,7 +2306,7 @@ class GameScene extends Phaser.Scene {
       this.boss.show(
         this.over()
           ? undefined
-          : bossPanel(enemies, hall, now, this.secretsThatCount(), before, alone),
+          : bossPanel(enemies, hall, now, this.secretsThatCount(), before, alone, begins),
       );
     }
     this.help.refresh();
@@ -2457,6 +2459,7 @@ class GameScene extends Phaser.Scene {
       wayDown: this.online ? (this.net?.stairsHinted ?? false) : stairsHinted(this.world),
       secret: secrets?.hint ? this.room().secret?.chamber : undefined,
     });
+    this.minimap.show(!fightHidesMap(enemies, arena, self));
     this.minimap.draw(
       map.room,
       explored,

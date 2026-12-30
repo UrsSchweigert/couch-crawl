@@ -91,7 +91,7 @@ After a fall or a win in the hall nobody is asked again.
 | Never two rings pending | Between two there may be no ground to walk to |
 | The Supper bell hangs alone; the clock stops for its 3 s | "Together" and "apart" never at once |
 | At most 12 circles pending | For the eye, and for the bots' search for shelter |
-| Warnings on the floor are always shown | They are off by default elsewhere |
+| Warnings on the floor are always shown | Elsewhere a player can switch them off |
 | Only the King calls fiends (Bramblets), at most as many as now | His ember puzzle needs them; four callers would bury the hall |
 
 **How it is built** (`conductor.ts`, #158):

@@ -1,5 +1,7 @@
 /** What the game and the screens before it both keep in the browser. */
 export const MUTED_STORE = "cc.muted";
+/** Whether a click on a fiend is enough to go on attacking. */
+export const AUTO_STORE = "cc.auto";
 /** Dangerous spots on the floor in stronger colours. */
 export const MARKS_STORE = "cc.marks";
 export const SHARP_STORE = "cc.sharp";
