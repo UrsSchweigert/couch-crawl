@@ -25,6 +25,7 @@ import {
   staffPageOf,
   VILLAGE_PAGE,
   floorPages,
+  halvedPages,
   keptPages,
 } from "../../../apps/game/src/pages";
 import { villageSize } from "../../../apps/game/src/village";
@@ -54,6 +55,14 @@ const read = (page: string): Record<string, Frame> =>
 const MOST_MIB = 480;
 /** The same for one floor, which is all that is kept of the original pages. */
 const MOST_ORIGINAL_MIB = 480;
+/**
+ * The Casting Hall with all four bosses (docs/specs/foundry.md), which no other floor is kept with.
+ * Its limits are its own: of compressed pages a quarter of this is held, of original ones all of it,
+ * so there the bosses come at half their size.
+ */
+const CASTING_HALL = 13;
+const MOST_HALL_MIB = 640;
+const MOST_ORIGINAL_HALL_MIB = 330;
 const HEROES = ["warrior", "cleric", "ranger"];
 /** Always loaded: `atlas` holds the room, `living` its plants and critters. Heroes nobody plays are freed below floor 0. */
 const CORE = ["atlas", "living", ...HEROES, ...PLAIN_PAGES];
@@ -176,6 +185,27 @@ describe("the atlas", () => {
         (secrets ? memory(secrets) : 0);
       expect(sum(pages.map(memory)) + besides, `floor ${level}`).toBeLessThan(most * 2 ** 20);
     }
+  });
+
+  it.each([
+    ["compressed ones", true, MOST_HALL_MIB],
+    ["original ones", false, MOST_ORIGINAL_HALL_MIB],
+  ])("keeps the hall of all four bosses to a limit of its own, of %s", (_, compressed, most) => {
+    const half = halvedPages(CASTING_HALL, compressed);
+    const four = [10, 11, 12, 13];
+    expect(half).toEqual(compressed ? [] : four.flatMap((type) => FIGURE_PAGES[type]!));
+    const pages = [...CORE, ...keptPages(CASTING_HALL, compressed)];
+    const besides = [
+      ...[QUEST_PAGE, HOST_PAGE, SHRINE_PAGE, SMALLS_PAGE, BELL_PAGE],
+      ...four.map((type) => THROWS_PAGES[type]!),
+    ];
+    const held = sum(
+      [...pages, ...besides].map((page) => memory(page) / (half.includes(page) ? 4 : 1)),
+    );
+    const holiday = Math.max(...HOLIDAY_PAGES.map(memory));
+    expect((held + holiday) / 2 ** 20).toBeLessThan(most);
+    // Only there: nobody else's bosses are less sharp.
+    for (const level of LEVELS) expect(halvedPages(level, compressed)).toEqual([]);
   });
 
   it("does not hold the last hall's pages before the party is there", () => {

@@ -27,7 +27,7 @@ async function get(url: string, options?: RequestInit): Promise<Response> {
   return response;
 }
 
-async function picture(url: string, webgl: boolean): Promise<Picture> {
+async function picture(url: string, webgl: boolean, half: boolean): Promise<Picture> {
   const blob = await (await get(url)).blob();
   const image = new Image();
   image.src = URL.createObjectURL(blob);
@@ -36,14 +36,15 @@ async function picture(url: string, webgl: boolean): Promise<Picture> {
     image.onerror = () => failed(new Error(`${url}: not a picture`));
   }).finally(() => URL.revokeObjectURL(image.src));
   if (TOUCH) return { image: halfPicture(image), bitmap: undefined };
+  const shown = half ? halfPicture(image) : image;
   // As Phaser would upload the image. An old browser that cannot do it takes the slow way.
   const bitmap = webgl
-    ? await createImageBitmap(blob, {
+    ? await createImageBitmap(half ? (shown as HTMLCanvasElement) : blob, {
         imageOrientation: "flipY",
         premultiplyAlpha: "premultiply",
       }).catch(() => undefined)
     : undefined;
-  return { image, bitmap };
+  return { image: shown, bitmap };
 }
 
 async function binary(url: string): Promise<ArrayBuffer> {
@@ -81,11 +82,15 @@ export async function fetchAhead(key: string, signal: AbortSignal): Promise<void
   }
 }
 
-/** Adds the page unless `wanted` says no by the time it is here. Rejects if it cannot be loaded. */
+/**
+ * Adds the page unless `wanted` says no by the time it is here. Rejects if it cannot be loaded.
+ * `half`: the original page at half its size, as every page is on a phone.
+ */
 export async function loadPage(
   scene: Phaser.Scene,
   key: string,
   wanted: () => boolean,
+  half = false,
 ): Promise<void> {
   if (COMPRESSED) {
     try {
@@ -98,8 +103,8 @@ export async function loadPage(
   const webgl = scene.renderer.type === Phaser.WEBGL;
   const { textureURL, normalMap, atlasURL } = pageFiles(key);
   const [color, normal, frames] = await Promise.all([
-    picture(textureURL, webgl),
-    picture(normalMap, webgl),
+    picture(textureURL, webgl, half),
+    picture(normalMap, webgl, half),
     get(atlasURL).then((response) => response.json() as Promise<object>),
   ]);
   const pictures = [color, normal];
@@ -110,7 +115,7 @@ export async function loadPage(
     const texture = scene.textures.addAtlas(
       key,
       source!,
-      TOUCH ? halfFrames(frames) : frames,
+      TOUCH || half ? halfFrames(frames) : frames,
       dataSource,
     );
     [texture?.source[0], texture?.dataSource[0]].forEach((part, i) => {

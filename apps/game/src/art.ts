@@ -17,6 +17,7 @@ import {
   THROWS_PAGES,
   floorPages,
   gearPage,
+  halvedPages,
   keptPages,
   nearPages,
   STAFF_PAGE,
@@ -171,6 +172,9 @@ const asked = new Set<string>(
   TOUCH ? START.filter((page) => isOf(HEROES, page)) : [FIRST_PAGE, ...HEROES, ...PLAIN],
 );
 
+/** Of those the ones at half their size: another floor may want the same page in full. */
+const halved = new Set<string>();
+
 /** A weapon or armour that nobody has worn for this long gives its memory back. */
 const UNWORN_MS = 10_000;
 /** When each page of weapons and armour was last drawn. */
@@ -227,7 +231,8 @@ function request(scene: Phaser.Scene, pages: readonly string[]): void {
     if (asked.has(page)) continue;
     asked.add(page);
     loading++;
-    loadPage(scene, page, () => asked.has(page))
+    const half = halved.has(page);
+    loadPage(scene, page, () => asked.has(page) && halved.has(page) === half, half)
       .then(() => fetched.add(page))
       .catch((error: unknown) => {
         console.warn("page of the atlas not loaded", error);
@@ -369,9 +374,10 @@ export function loadFloor(
       if (GEAR_PAGES.includes(old) && !kept.includes(old) && !isWorn(old)) drop(old);
     }
   };
+  const half = halvedPages(level, COMPRESSED);
   for (const old of asked) {
     const stays =
-      kept.includes(old) ||
+      (kept.includes(old) && half.includes(old) === halved.has(old)) ||
       [QUEST_PAGE, HOST_PAGE, SHRINE_PAGE, BELL_PAGE, SMALLS_PAGE].includes(old) ||
       // These see to themselves: what shows them lets go of them first.
       old.startsWith(STAFF_PAGE) ||
@@ -380,6 +386,8 @@ export function loadFloor(
       old.startsWith(THROWS_PAGE);
     if (!stays && !GEAR_PAGES.includes(old)) drop(old);
   }
+  halved.clear();
+  for (const page of half) halved.add(page);
   dropUnworn();
   const own = [...floorPages(level), ...party];
   // What this floor needs goes first.

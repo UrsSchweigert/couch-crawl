@@ -84,6 +84,18 @@ export const nearPages = (level: number, compressed: boolean): readonly string[]
   return [...new Set(beside(level).flatMap(floorPages))].filter((page) => !kept.includes(page));
 };
 
+/** The Casting Hall, where all four bosses fight at once (docs/specs/foundry.md). */
+const FOUR_BOSSES = 13;
+
+/**
+ * Pages that a computer without compressed ones shows at half their size, a quarter of the memory:
+ * the four bosses where they are all there. Alone on their own floors they are as sharp as ever.
+ */
+export const halvedPages = (level: number, compressed: boolean): readonly string[] =>
+  compressed || level !== FOUR_BOSSES
+    ? []
+    : [10, 11, 12, 13].flatMap((type) => FIGURE_PAGES[type]!);
+
 /** Loaded with the floors that need them; every other page is loaded at the start. */
 export const FLOOR_PAGES: readonly string[] = [
   ...new Set([...TILES.flat(), ...Object.values(FIGURE_PAGES).flat()]),
