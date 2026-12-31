@@ -157,7 +157,7 @@ import { DepartView, type Departing } from "./departView";
 import { IntroView, type IntroState } from "./introView";
 import { MercyView } from "./mercyView";
 import { StandInView } from "./standInView";
-import { FightStart, LoneWatch, bossPanel, hallPanel } from "./bossText";
+import { FightStart, bossPanel, hallPanel } from "./bossText";
 import { missingLine } from "./secretText";
 import { LANGUAGES, language } from "./language";
 import { switchLanguage } from "./languageChoice";
@@ -483,7 +483,6 @@ class GameScene extends Phaser.Scene {
   private hall!: HallRenderer;
   private quests!: QuestView;
   private readonly boss = new BossView();
-  private readonly lone = new LoneWatch();
   private readonly fight = new FightStart();
   private readonly numbers = new Numbers();
   private numbersView!: NumbersView;
@@ -2470,7 +2469,6 @@ class GameScene extends Phaser.Scene {
     const near = arena ? arena.half + BOSS_NOTICE : 0;
     const before =
       !!self && !!arena && Math.abs(self.x - arena.x) <= near && Math.abs(self.y - arena.y) <= near;
-    const alone = this.lone.alone(enemies, views, arena, now);
     const begins = this.fight.begins(enemies, now);
     if (arena && arena.bosses.length > 1) {
       const stands = !!this.bell || !views.some((hero) => hero.health > 0 && inArena(arena, hero));
@@ -2482,7 +2480,7 @@ class GameScene extends Phaser.Scene {
       this.boss.show(
         this.over()
           ? undefined
-          : bossPanel(enemies, hall, now, this.secretsThatCount(), before, alone, begins),
+          : bossPanel(enemies, hall, now, this.secretsThatCount(), before, begins),
       );
     }
     this.help.refresh();

@@ -26,8 +26,7 @@
  * the team lead's divine intervention when half of the party is down at a boss. `--floors`: stop
  * after so many. `--first`: the first seed. `--brief`: no table by floor. `--set`: other numbers in memory, never in the game:
  * PACK_POWER, NO_CLERIC_POWER, NO_CLERIC_BOSS, ELITE_POWER, ELITE_PACK_POWER, ELITE_PARTY_POWER, ELITE_HEALTH,
- * FLOOR_DAMAGE, FLOOR_HEALTH, and BOSS_DAMAGE and BOSS_HEALTH as percent for the four bosses;
- * `"BOSS_ALONE":[0]` as percent of what a boss heals against one hero, who can else beat none.
+ * FLOOR_DAMAGE, FLOOR_HEALTH, and BOSS_DAMAGE and BOSS_HEALTH as percent for the four bosses.
  *
  * `--shard 2/16`: only every 16th run, from the second on, for the workflow balance.yml. `--out`:
  * write the runs to a file, each as soon as it is finished, and print no table. `--minutes`: stop after so long by the clock and
@@ -103,8 +102,6 @@ function setNumbers(json: string): void {
         if (name === "BOSS_HEALTH") kind.health = Math.round((kind.health * percent) / 100);
         else for (const move of kind.cycle) move.damage = (move.damage * percent) / 100;
       });
-    } else if (name === "BOSS_ALONE") {
-      for (const kind of Object.values(BOSSES)) kind.healsAlone *= (values[0] ?? 100) / 100;
     } else if (tables[name]) Object.assign(tables[name], values);
     else throw new Error(`--set does not know ${name}`);
   }

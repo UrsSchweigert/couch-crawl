@@ -6,9 +6,6 @@ import {
   EnemyType,
   Puzzle,
   TICK_RATE,
-  type Arena,
-  companyLeft,
-  inArena,
   isBoss,
   toughness,
 } from "@couch-crawl/sim";
@@ -49,40 +46,6 @@ export interface HallPanel {
   bars: readonly HallBar[];
   /** What the King's puzzle wants, as long as he stands. */
   line: string;
-}
-
-/**
- * Whether a boss takes its heroes for one alone, by the rule of the simulation (`companyLeft`), from
- * what the page sees: all heroes of the run are always in view. A page loaded in the middle of a
- * fight does not know who was there before.
- */
-export class LoneWatch {
-  private boss = -1;
-  private most = 0;
-  private left = 0;
-  private tick = 0;
-
-  /** Call once per drawn frame. */
-  alone(
-    enemies: readonly { id: number; type: number; state: number }[],
-    heroes: readonly { x: number; y: number; health: number }[],
-    arena: Arena | undefined,
-    tick: number,
-  ): boolean {
-    const boss = enemies.find((e) => isBoss(e.type));
-    // Where several fight together nobody is alone in that way.
-    if (!boss || !arena || arena.bosses.length > 1 || boss.state === EnemyState.Asleep) {
-      this.boss = -1;
-      return false;
-    }
-    if (boss.id !== this.boss) [this.boss, this.most, this.left] = [boss.id, 0, 0];
-    else if (tick <= this.tick) return this.left === 0;
-    const there = heroes.filter((h) => h.health > 0 && inArena(arena, h)).length;
-    this.most = Math.max(this.most, there);
-    this.left = companyLeft(this.left, this.most, heroes.length, tick - this.tick);
-    this.tick = tick;
-    return this.left === 0;
-  }
 }
 
 /** So long the line over a fight says what the secrets found were worth. */
@@ -147,8 +110,6 @@ export function bossPanel(
   found: number,
   /** The own hero stands before a boss who still sleeps. */
   before = false,
-  /** It recovers as from one hero alone (`LoneWatch`): faster than that one can strike. */
-  alone = false,
   /** The fight has just begun (`FightStart`). */
   begins = false,
 ): BossPanel | undefined {
@@ -168,8 +129,7 @@ export function bossPanel(
   if (!king) {
     const weaker = begins ? weakerLine(found, boss.type) : "";
     if (weaker) return { name, health: boss.health, shielded: false, line: weaker, secrets: true };
-    const line = alone ? "It recovers too fast for one hero alone: this one takes a team" : "";
-    return { name, health: boss.health, shielded: false, line };
+    return { name, health: boss.health, shielded: false, line: "" };
   }
   if (hall.until > 0) {
     const line = `His shield is broken: hit him! (${secondsTo(hall.until, tick)} s)`;

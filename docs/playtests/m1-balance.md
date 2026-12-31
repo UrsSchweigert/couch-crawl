@@ -297,6 +297,24 @@ Six heroes, five down before a boss. A last hero who plays ended every fight on 
 
 Bots know the way, never get lost and never misclick; they do not talk, plan, hold back or retreat, and they stand on each other. The step from "casual" (about 50%) to "practised" (100%) is larger than anything tuned here, so where real colleagues stand between the two decides their share of wins. Only play sessions can tell.
 
+## One hero alone before a boss (2026-12-31, #167)
+
+Without the faster recovery against one hero (owner: "no artificial gate please") and with the abilities, potions and paid dodge of #167. `npx tsx tools/playtest/bosses.ts --floor 3 --parties w,c,r --runs 40` and floors 6 and 9: practised bots, boons and gear of the floor, three potions. Fights won of 40, in brackets those that took longer than half an hour.
+
+| Boss | Secrets | Warrior | Cleric | Ranger |
+| --- | --- | --- | --- | --- |
+| Old Clapper | all | 40 | 34 (6) | 40 |
+| Old Clapper | none | 39 | 33 (7) | 12 |
+| Mother Morel | all | 0 | 40 | 34 |
+| Mother Morel | none | 0 | 32 (8) | 12 |
+| The Hoarfrost Hog | all | 0 | 35 (5) | 16 |
+| The Hoarfrost Hog | none | 0 | 30 (10) | 1 |
+
+The Lantern King against a lone Warrior played by the simple bot of the tests, ten seeds with each of the puzzles 1 to 5: 2, 9, 7, 1 and 7 won; before #167 10, 10, 10, 9 and 10. One player with two healers of the computer wins 10 of 10 with every puzzle and every class.
+
+- "Really hard" is not true yet: the Cleric hardly ever loses, she only takes long, and Old Clapper falls to anybody. For the balance pass.
+- The Warrior has nothing against Mother Morel and the Hog, who hit all round.
+
 ## Bosses that recover (2026-12-24, #82)
 
 Every boss gets health back while it is awake (`../specs/run.md`, "Bosses"); nothing else was changed. All floor secrets counted as found.

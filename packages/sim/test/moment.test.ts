@@ -587,7 +587,10 @@ describe("a world saved by an earlier version", () => {
     ] as const) {
       const world = unpackWorld(saved)!;
       const { boss } = saved.body.world as { boss?: unknown };
-      expect(written(world).body.world["bosses"]).toEqual(boss ? [boss] : []);
+      // How long it still counted as fighting a party is no longer asked.
+      const { company, ...rest } = (boss ?? {}) as { company?: number };
+      expect(company === undefined).toBe(!boss);
+      expect(written(world).body.world["bosses"]).toEqual(boss ? [rest] : []);
       expect(world.bosses.length).toBe(saved === hall ? 1 : 0);
       const again = written(world);
       expect(again.format).toBe(WORLD_FORMAT);

@@ -217,14 +217,12 @@ export { CONTAINER_RADIUS, TRAP_HALF, TRAPS, TRAP_WARN_TICKS } from "./constants
 export { REVIVE_HEALTH, REVIVE_RANGE, REVIVE_TICKS, SECOND_WIND_TICKS } from "./constants";
 export {
   BOSSES,
-  COMPANY_TICKS,
   INTERVENTION_PERCENT,
   ALL_BOSSES,
   MAX_INTERVENTIONS,
   barred,
   bossAwake,
   bossFactor,
-  companyLeft,
   fuseOf,
   warningTicks,
   intervene,

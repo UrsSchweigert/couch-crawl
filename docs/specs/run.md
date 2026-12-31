@@ -75,12 +75,10 @@ The boss sleeps in its arena and wakes when more than half of the standing, stee
 
 | Health a second | Old Clapper | Mother Morel | The Hoarfrost Hog | The Lantern King |
 | --- | --- | --- | --- | --- |
-| Against a party | 10 | 15 | 20 | 3 |
-| Against one hero alone | 75 | 100 | 130 | 0 |
+| Against any number of heroes | 10 | 15 | 20 | 3 |
 
-- **One hero alone cannot beat the first three.** The second row is more than the luckiest hero can take off who is never hit and never stops: at most 71 a second at Old Clapper, a Ranger with the best boons, gear and shrine. The boss's panel then says that this one takes a team.
-- **Alone** means that no two have been in the arena at the same time, or that only one hero is left in the run and has been for 3 minutes (`COMPANY_TICKS`): a lost connection takes a hero out of the run after 30 s, and the player gets time to come back. Someone who is down, or just outside, still counts, so a pair does not lose its progress when one falls. The page works out the same from what it sees; one that is reloaded in the middle of a fight may say so too early.
-- **The King** does not recover at all once only one hero is left in the run, without the 3 minutes: that one can still finish him.
+- **A lone hero can beat every boss, and it shall be really hard** (owner, 2026-12-31: "they can. it will be just really hard. no artificial gate please"). Nothing but the difficulty stands in the way. Until then the first three got back 75, 100 and 130 a second against one hero alone (#82), more than anybody could take off. How often a lone bot wins now, and with which class, is in `docs/playtests/m1-balance.md`: too often still, which is for the balance pass.
+- **The King** does not recover at all from the only hero left in the run.
 
 | Boss (floor) | Cycle, then repeat | Damage (before floor; raised in #84) |
 | --- | --- | --- |
@@ -262,5 +260,5 @@ For the offline game on a phone, which the system may close whenever it likes (`
 6. All down sets `wiped`, except that Second wind raises a hero once per floor when the session has 1 or 2.
 7. A new run clears floor, gear, boons, gold and stats; a restart from the last boss beaten equals taking the stairs when it fell, any number of times.
 8. Same seed and inputs give the same `hashWorld`; 10 heroes and 100 enemies step below 4 ms and fit 1200 bytes.
-9. Bot runs, relaxed, casual, damage at every choice, no intervention: parties of 4 to 10 win 40 to 60 percent (#84; measured, not a test). One hero alone ends at Old Clapper (#82).
-10. Every boss recovers at its rate up to its full health, the King up to the end of his third, and the blow that breaks a third off is never undone; a lone hero of any class who is never hit does not get the first three below three quarters of their health.
+9. Bot runs, relaxed, casual, damage at every choice, no intervention: parties of 4 to 10 win 40 to 60 percent (#84; measured, not a test). One hero alone: "One hero alone before a boss" in `docs/playtests/m1-balance.md`.
+10. Every boss recovers at its rate up to its full health, the King up to the end of his third, and the blow that breaks a third off is never undone.

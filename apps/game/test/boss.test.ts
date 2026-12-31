@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ALL_BOSSES, ALL_SECRETS, COMPANY_TICKS, EnemyState, Puzzle } from "@couch-crawl/sim";
+import { ALL_BOSSES, ALL_SECRETS, EnemyState, Puzzle } from "@couch-crawl/sim";
 import { BOSS_LOOKS, bossPose } from "../src/bossArt";
-import { BEGINS_TICKS, FightStart, LoneWatch, bossPanel, hallPanel } from "../src/bossText";
+import { BEGINS_TICKS, FightStart, bossPanel, hallPanel } from "../src/bossText";
 import { mercyLine } from "../src/mercyView";
 import { countLine } from "../src/secretText";
 
@@ -26,8 +26,6 @@ describe("the line in a boss fight", () => {
       name: "Old Clapper",
       line: "",
     });
-    const alone = bossPanel([awake], undefined, 0, ALL_SECRETS, false, true);
-    expect(alone?.line).toContain("takes a team");
   });
 
   it("says what to do, and when to hit", () => {
@@ -67,12 +65,6 @@ describe("the line where several bosses fight together", () => {
   it("goes on with the next while one falls", () => {
     expect(line([{ ...clapper, state: Dying }, hog])?.name).toBe("The Hoarfrost Hog");
     expect(line([{ ...clapper, state: Dying }])).toBeUndefined();
-  });
-
-  it("calls nobody alone there", () => {
-    const arena = { x: 0, y: 0, half: 290, bosses: [10, 12] };
-    const one = { x: 0, y: 0, health: 100 };
-    expect(new LoneWatch().alone([{ ...clapper, id: 1 }], [one], arena, 5)).toBe(false);
   });
 
   it("says that an intervention weakens all of them", () => {
@@ -143,33 +135,6 @@ describe("the four bars of the hall where all bosses fight", () => {
   });
 });
 
-describe("whether a boss has one hero alone before it", () => {
-  const arena = { x: 0, y: 0, half: 290, bosses: [10] };
-  const clapper = { id: 5, type: 10, state: EnemyState.Walk as number };
-  const [near, far] = [
-    { x: 50, y: 0, health: 100 },
-    { x: 900, y: 0, health: 100 },
-  ];
-
-  it("goes by who has been in the arena together, and gives a lost player time", () => {
-    const watch = new LoneWatch();
-    const alone = (heroes: (typeof near)[], tick: number, state = clapper.state): boolean =>
-      watch.alone([{ ...clapper, state }], heroes, arena, tick);
-    expect(alone([near], 1, EnemyState.Asleep)).toBe(false);
-    expect(alone([near], 2)).toBe(true);
-    expect(alone([near, far], 3)).toBe(true);
-    expect(alone([near, near], 4)).toBe(false);
-    // Down or outside is still company.
-    expect(alone([near, { ...far, health: 0 }], 5)).toBe(false);
-    expect(alone([near], 4 + COMPANY_TICKS)).toBe(false);
-    expect(alone([near], 5 + COMPANY_TICKS)).toBe(true);
-    expect(alone([near, near], 6 + COMPANY_TICKS)).toBe(false);
-    // The next fight begins anew.
-    expect(alone([near, near], 7 + COMPANY_TICKS, EnemyState.Asleep)).toBe(false);
-    expect(alone([near], 8 + COMPANY_TICKS)).toBe(true);
-  });
-});
-
 describe("the words before a boss", () => {
   const asleep = (type: number, found: number) =>
     bossPanel([{ type, health: 1, state: EnemyState.Asleep }], undefined, 0, found, true);
@@ -200,13 +165,13 @@ describe("the words before a boss", () => {
   it("say as the fight begins that the secrets found were worth it", () => {
     const awake = { type: 10, health: 1, state: EnemyState.Walk };
     const line = (found: number, begins: boolean) =>
-      bossPanel([awake], undefined, 0, found, true, false, begins)?.line;
+      bossPanel([awake], undefined, 0, found, true, begins)?.line;
     expect(line(0b11, true)).toBe("2 of 3 secrets found: Old Clapper is weaker");
     expect(line(0b111, true)).toBe("All 3 secrets found: Old Clapper is as weak as can be");
     // Those of another place are not for him.
     expect([line(0b111000, true), line(0, true), line(0b11, false)]).toEqual(["", "", ""]);
     // The King's puzzle has to be read at once.
-    expect(bossPanel([king], hall, 0, ALL_SECRETS, true, false, true)?.line).toContain("plates");
+    expect(bossPanel([king], hall, 0, ALL_SECRETS, true, true)?.line).toContain("plates");
   });
 
   it("know when a fight has just begun", () => {

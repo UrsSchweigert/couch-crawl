@@ -110,7 +110,7 @@ After a fall or a win in the hall nobody is asked again.
 **Numbers to begin with,** to be measured with bots:
 
 - Health 60% of each boss's base, times the usual factor for the party. Secrets do not count here: nobody is tougher.
-- What they get back stays (10, 15, 20 and 3 a second), so that it pays to go for one at a time. For one to three heroes less: 25, 50 and 75%. There is no faster recovery against one alone.
+- What they get back stays (10, 15, 20 and 3 a second), so that it pays to go for one at a time. For one to three heroes less: 25, 50 and 75%.
 - Damage as on each one's own floor, times the party's factor as always. Only the Clapper hits twice as hard as on floor 3, or nobody would mind him. Called Bramblets are as strong as the last hall's fiends.
 - Favours done in this run still make each of them kinder.
 - Divine intervention weakens all four by a quarter, twice at most, and is counted apart from those on the way.

@@ -1309,7 +1309,8 @@ const crowded = (page: Page, side: number): Promise<string[]> =>
       plight!.querySelector("b")!.textContent = "Snuffed out: your light is gone";
       plight!.querySelector("div")!.textContent = "Stand beside a friend whose light still burns";
       boss!.querySelector("b")!.textContent = "The Lantern King x3.25";
-      boss!.querySelector("p")!.textContent = "It recovers too fast for one hero alone";
+      boss!.querySelector("p")!.textContent =
+        "Watch the plates light up, then step on them in the same order";
       // The healers have been at work meanwhile, but the potion may be there at any size.
       document.querySelector("#bar .useless")?.classList.remove("useless");
       const boxes: { name: string; box: DOMRect }[] = [];

@@ -522,7 +522,6 @@ const boss = record<Boss>({
   calls: count,
   scaledFor: whole(0, MAX_PLAYERS),
   share: count,
-  company: count,
   tough: within(1, 100),
   lastTarget: anySlot,
   hall: maybe(hall),
@@ -704,6 +703,17 @@ const eachWith = (all: unknown, added: object): unknown[] =>
       : { ...each, ...added };
   });
 
+/** Up to format 5 a boss knew for how long it still counted as fighting a party. */
+const withoutCompany = (bosses: unknown): unknown[] =>
+  (Array.isArray(bosses) ? (bosses as unknown[]) : refuse()).map((each) => {
+    if (typeof each !== "object" || each === null || !Object.hasOwn(each, "company")) {
+      return refuse();
+    }
+    const { company, ...boss } = each as { company: unknown };
+    count(company);
+    return boss;
+  });
+
 /** Format 6 knows two more skills, which are ready, and counts potions: as many as at the start. */
 function beforeUltimates(world: Record<string, unknown>): Record<string, unknown> {
   const heroes = eachWith(world["heroes"], {
@@ -715,7 +725,7 @@ function beforeUltimates(world: Record<string, unknown>): Record<string, unknown
     return { ...hero, skillCooldown: [...exactly(3, count)(skillCooldown), 0, 0] };
   });
   const enemies = eachWith(world["enemies"], { burnTicks: 0, burnDamage: 0, burnBy: -1 });
-  return { ...world, heroes, enemies };
+  return { ...world, heroes, enemies, bosses: withoutCompany(world["bosses"]) };
 }
 
 /** Format 5 has more to say of a hero and of the secret. */

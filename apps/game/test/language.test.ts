@@ -218,7 +218,7 @@ describe("the panel of a boss", () => {
   it("is English but for its line about the secrets", () => {
     speak("de");
     const panel = (state: number, type: number = EnemyType.Clapper) =>
-      bossPanel([{ type, health: 1, state }], undefined, 0, 0, true, true);
+      bossPanel([{ type, health: 1, state }], undefined, 0, 0, true);
     expect(panel(EnemyState.Asleep)).toMatchObject({
       name: "Old Clapper x1.75",
       line: "0 von 3 Geheimnissen hier gefunden. Old Clapper ist 1,75-mal so stark. Fehlende könnt ihr noch holen.",
@@ -229,7 +229,7 @@ describe("the panel of a boss", () => {
     expect(panel(EnemyState.Asleep, EnemyType.King)?.line).toBe(
       "0 von 9 Geheimnissen gefunden. Der Lantern King ist 3,25-mal so stark.",
     );
-    expect(panel(EnemyState.Walk)?.line).toMatch(/^It recovers too fast/);
+    expect(panel(EnemyState.Walk)?.line).toBe("");
   });
 });
 

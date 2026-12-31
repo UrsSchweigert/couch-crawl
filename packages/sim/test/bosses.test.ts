@@ -5,8 +5,6 @@ import {
   BOSSES,
   BOSS_FLOOR_ELITES,
   BOSS_FLOOR_PACKS,
-  Boon,
-  COMPANY_TICKS,
   DropKind,
   EnemyState,
   FINAL_FLOOR,
@@ -16,7 +14,6 @@ import {
   Puzzle,
   RunResult,
   SHOT_FUSE,
-  Shrine,
   TICK_RATE,
   WINDOW_TICKS,
   bossFactor,
@@ -32,7 +29,7 @@ import {
   step,
   type World,
 } from "../src/index";
-import { bossWorld, fight, finalWorld, think, withHealers } from "./bossBots";
+import { bossWorld, fight, finalWorld, withHealers } from "./bossBots";
 
 const run = (world: World, ticks: number): void => {
   for (let t = 0; t < ticks; t++) step(world, new Map());
@@ -306,7 +303,7 @@ describe("a boss recovers", () => {
 
   it.each([3, 6, 9, FINAL_FLOOR])("slowly on floor %i, up to its full health", (level) => {
     const world = hurt(level, 4);
-    const { heals, healsAlone } = BOSSES[boss(world).type]!;
+    const { heals } = BOSSES[boss(world).type]!;
     expect(heals).toBeGreaterThan(0);
     const half = boss(world).health;
     wait(world, 5);
@@ -317,50 +314,25 @@ describe("a boss recovers", () => {
     const alone = hurt(level, 1);
     const before = boss(alone).health;
     wait(alone, 5);
-    expect(boss(alone).health).toBe(before + 5 * healsAlone);
+    // The King does not recover from the only hero left in the run.
+    expect(boss(alone).health).toBe(before + (level === FINAL_FLOOR ? 0 : 5 * heals));
   });
 
-  it("as against a party also while the others are down, outside or just gone", () => {
-    const { heals, healsAlone } = BOSSES[10]!;
-    const world = hurt(3, 2);
-    const gained = (): number => {
+  it("no faster from one hero alone, whether the others are down, outside, gone or never came", () => {
+    const { heals } = BOSSES[10]!;
+    const gained = (world: World): number => {
       const before = boss(world).health;
-      for (let t = 0; t < TICK_RATE; t++) {
-        world.heroes[0]!.health = 100;
-        run(world, 1);
-      }
+      wait(world, 1);
       return boss(world).health - before;
     };
+    expect(gained(hurt(3, 1))).toBe(heals);
+    const world = hurt(3, 2);
     Object.assign(world.heroes[1]!, world.room.up);
-    expect(gained()).toBe(heals);
+    expect(gained(world)).toBe(heals);
     world.heroes[1]!.health = 0;
-    expect(gained()).toBe(heals);
-    // A lost connection: time to come back.
-    world.heroes[1] = undefined;
-    expect(gained()).toBe(heals);
-    boss(world).health = 1000;
-    wait(world, COMPANY_TICKS / TICK_RATE - 3);
-    boss(world).health = 1000;
-    expect(gained()).toBe(heals);
     run(world, TICK_RATE);
-    expect(gained()).toBe(healsAlone);
-  });
-
-  it("at once as against one hero where there never were two", () => {
-    const { heals, healsAlone } = BOSSES[10]!;
-    const world = hurt(3, 1);
-    const before = boss(world).health;
-    wait(world, 1);
-    expect(boss(world).health).toBe(before + healsAlone);
-    // Nor does somebody help who is in the run but was never there.
-    const apart = bossWorld(3, 2);
-    Object.assign(apart.heroes[1]!, apart.room.up, { health: 0 });
-    run(apart, 2);
-    boss(apart).health = 1000;
-    apart.heroes[0]!.health = 100;
-    run(apart, TICK_RATE);
-    expect(boss(apart).health).toBe(1000 + healsAlone);
-    expect(healsAlone).toBeGreaterThan(heals);
+    world.heroes[1] = undefined;
+    expect(gained(world)).toBe(heals);
   });
 
   it("but the King not from the last hero left in the run", () => {
@@ -405,39 +377,6 @@ describe("a boss recovers", () => {
     boss(world).health = Math.round((2 * maxHealth) / 3) - 1;
     wait(world, 5);
     expect(boss(world).health).toBe(Math.round((2 * maxHealth) / 3));
-  });
-
-  it("faster than the best of heroes alone can hurt it", { timeout: 60000 }, () => {
-    // As lucky as one can be before that floor, never hit, always in reach, no key ever late.
-    const luck = [
-      [HeroClass.Warrior, Boon.Sharp, Shrine.Ember],
-      [HeroClass.Cleric, Boon.BrightBolt, Shrine.Ember],
-      [HeroClass.Ranger, Boon.KeenArrows, Shrine.Knack],
-    ] as const;
-    for (const level of [3, 6, 9]) {
-      for (const [heroClass, boon, shrine] of luck) {
-        const world = bossWorld(level, 1);
-        const hero = world.heroes[0]!;
-        const rarity = 2 + level / 3;
-        Object.assign(hero, { heroClass, gear: [rarity, rarity, rarity], shrine });
-        hero.boons.fill(0);
-        hero.boons[boon] = Math.min(level - 1, 3);
-        if (level > 3) hero.boons[Boon.Sharp] = Math.min(level - 1, 3);
-        const { x } = world.room.arena!;
-        run(world, 1);
-        let lowest = 1;
-        for (let t = 0; t < 120 * TICK_RATE; t++) {
-          const at = boss(world);
-          const side = (at.x > x ? -1 : 1) * (heroClass === HeroClass.Warrior ? 45 : 60);
-          Object.assign(hero, { x: at.x + side, y: at.y, health: 200, shrineTicks: 100 });
-          Object.assign(hero, { invulnTicks: 5, slowTicks: 0 });
-          step(world, new Map([[0, think(world, hero)]]));
-          lowest = Math.min(lowest, boss(world).health / boss(world).maxHealth);
-        }
-        expect(world.bossesBeaten, `${level} ${heroClass}`).toBe(level / 3 - 1);
-        expect(lowest, `${level} ${heroClass}`).toBeGreaterThan(0.75);
-      }
-    }
   });
 });
 

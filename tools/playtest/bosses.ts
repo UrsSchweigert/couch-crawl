@@ -4,19 +4,20 @@
  * Deterministic: the same arguments print the same numbers.
  *
  *   npx tsx tools/playtest/bosses.ts [--floor 3] [--parties w,c,r,wc] [--profiles practised]
- *       [--runs 40] [--secrets all|none] [--lucky] [--heals 10,75]
+ *       [--runs 40] [--secrets all|none] [--lucky] [--heals 10]
  *       [--damage] [--lead]
  *
  * One letter for each hero: Warrior, Cleric, Ranger. `--lucky`: two boons for damage and a rare
  * weapon for everybody, the best there is before floor 3. `--damage`: the boon that hurts most in
  * every camp. `--lead`: divine intervention when half of the party is down, as in runs.ts. `--heals` changes in memory what the boss
- * gets back a second, from a party and from one hero alone; `0,0` is a boss that does not recover.
+ * gets back a second; `0` is a boss that does not recover.
  */
 import type { HeroClassValue } from "@couch-crawl/protocol";
 import {
   ALL_SECRETS,
   BOSSES,
   Boon,
+  POTIONS_MOST,
   RunResult,
   TICK_RATE,
   addHero,
@@ -71,6 +72,8 @@ export function bossFight(options: FightOptions): Fight {
       gainBoon(hero, hero.offer[botPicks(hero, 0, true)]!);
     }
     catchUp(world, hero);
+    // The camp before the boss has filled them up.
+    hero.potions = POTIONS_MOST;
     if (lucky) {
       hero.boons.fill(0);
       hero.boons[Boon.Sharp] = 2;
@@ -113,13 +116,10 @@ function main(): void {
   const floor = Number(arg("floor", "3"));
   const runs = Number(arg("runs", "40"));
   const kind = BOSSES[9 + bossOf(floor)]!;
-  const [heals, healsAlone] = arg("heals", `${kind.heals},${kind.healsAlone}`)
-    .split(",")
-    .map(Number);
-  Object.assign(kind, { heals, healsAlone });
+  kind.heals = Number(arg("heals", String(kind.heals)));
   const secrets = arg("secrets", "all") === "none" ? 0 : ALL_SECRETS;
   const [lucky, damage, lead] = ["--lucky", "--damage", "--lead"].map((a) => args.includes(a));
-  console.log(`${kind.name}, ${heals} a second, ${healsAlone} alone; seeds 1 to ${runs}`);
+  console.log(`${kind.name}, ${kind.heals} a second; seeds 1 to ${runs}`);
   for (const profile of arg("profiles", "practised").split(",")) {
     for (const party of arg("parties", "w,c,r,wc,wr,cr,ww,cc,rr").split(",")) {
       const fights = Array.from({ length: runs }, (_, i) =>

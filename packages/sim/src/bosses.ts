@@ -71,12 +71,8 @@ export interface BossKind {
   /** Ticks from one attack to the next, and below a third of its health. */
   every: number;
   angry: number;
-  /**
-   * Health it gets back a second while awake, whatever the size of the party, and against one
-   * hero alone: more than one can take off, so that nobody beats it alone (but for the King).
-   */
+  /** Health it gets back a second while awake, whatever the size of the party. */
   heals: number;
-  healsAlone: number;
   cycle: readonly Move[];
 }
 
@@ -93,7 +89,6 @@ export const BOSSES: Record<number, BossKind> = {
     every: 150,
     angry: 120,
     heals: 10,
-    healsAlone: 75,
     cycle: [
       { do: "ring", damage: 18, radius: 140, kinder: { radius: 110 } },
       LITTLE_BELLS,
@@ -108,7 +103,6 @@ export const BOSSES: Record<number, BossKind> = {
     every: 150,
     angry: 120,
     heals: 15,
-    healsAlone: 100,
     cycle: [
       {
         ...{ do: "circles", damage: 24, radius: 50, count: 5, fill: true, patch: true },
@@ -126,7 +120,6 @@ export const BOSSES: Record<number, BossKind> = {
     every: 120,
     angry: 100,
     heals: 20,
-    healsAlone: 130,
     cycle: [
       { do: "rush", damage: 31, radius: 0 },
       { do: "rush", damage: 31, radius: 0 },
@@ -146,7 +139,6 @@ export const BOSSES: Record<number, BossKind> = {
     angry: 130,
     // Nothing once a single hero is left in the run, who can then still finish him.
     heals: 3,
-    healsAlone: 0,
     cycle: [
       { do: "circles", damage: 7, radius: 40, count: 3 },
       { do: "ring", damage: 8, radius: 100, ailment: Ailment.Snuffed },
@@ -191,8 +183,6 @@ export interface Boss {
    * changes nothing; when more come than it was made for it is looked at again, and can only fall.
    */
   share: number;
-  /** Ticks for which it still counts as fighting a party (`companyLeft`). */
-  company: number;
   tough: number;
   lastTarget: number;
   /** The King's puzzle. */
@@ -212,8 +202,6 @@ export function warningTicks(kind: number, radius: number): number {
   return kind === Marked.Bell ? BELL_TICKS : fuseOf(radius);
 }
 
-/** Three minutes for a player to come back after the last but one has gone. */
-export const COMPANY_TICKS = 180 * TICK_RATE;
 const FIRST_ATTACK = 90;
 const RECOVER = 30;
 const STOP_AT = 70;
@@ -357,7 +345,6 @@ function placeBoss(world: World, type: number, { x, y }: Point): Boss {
     calls: 0,
     scaledFor: 0,
     share: 100,
-    company: 0,
     tough,
     lastTarget: -1,
     ...(type === KING ? { hall: newHall(world) } : {}),
@@ -388,26 +375,17 @@ function scale(world: World, boss: Boss, enemy: Enemy, heroes: number): void {
   enemy.maxHealth = most;
 }
 
-/**
- * How long a boss still counts as fighting a party: as long as two are left in the run, once `most`
- * have stood in its arena together, also when they are down or just outside; and then for a while,
- * because a lost connection takes a hero out of the run. The page works out the same for its line.
- */
-export const companyLeft = (left: number, most: number, inRun: number, ticks = 1): number =>
-  most > 1 && inRun > 1 ? COMPANY_TICKS : Math.max(left - ticks, 0);
-
 /** It slowly gets health back, but no third that is broken off the King. */
 function heal(world: World, boss: Boss, enemy: Enemy): void {
-  const { heals, healsAlone } = BOSSES[enemy.type]!;
-  const inRun = world.heroes.filter(Boolean).length;
-  boss.company = companyLeft(boss.company, boss.scaledFor, inRun);
+  const { heals } = BOSSES[enemy.type]!;
   // The blow that breaks a third off is counted in `stepHall`, after this: it must not be undone.
   if (boss.hall && boss.hall.window > 0 && enemy.health <= enemy.least) return;
-  const alone = boss.hall ? inRun < 2 : boss.company === 0;
+  // The only hero left in the run has to break thirds off him, which is hard enough.
+  const alone = !!boss.hall && world.heroes.filter(Boolean).length < 2;
   const rate = inCastingHall(world)
     ? Math.floor((heals * (HALL_HEALS[boss.scaledFor] ?? 100)) / 100)
     : alone
-      ? healsAlone
+      ? 0
       : heals;
   const most = Math.round((enemy.maxHealth * (boss.hall?.thirds ?? 3)) / 3);
   // Whole health only: so much in this tick that it adds up to the rate in a second.
