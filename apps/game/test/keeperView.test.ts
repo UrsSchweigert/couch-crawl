@@ -171,3 +171,25 @@ describe("the key at the floorkeeper's", () => {
     expect(main().textContent).toBe("Yes: 1 of 2 (press E again)");
   });
 });
+
+describe("the button at the top", () => {
+  it("takes no click of a fight in the second after it has come up, wherever the hero is", () => {
+    draw({ near: false });
+    wait(5000);
+    draw({ shop: vote() });
+    expect(main().textContent).toBe("Yes: 1 of 2");
+    wait(900);
+    main().onclick();
+    expect(acts).toEqual([]);
+    wait(100);
+    main().onclick();
+    expect(acts).toEqual(["yes"]);
+  });
+
+  it("buys with one click for who stands there", () => {
+    draw();
+    wait(1000);
+    main().onclick();
+    expect(acts).toEqual(["propose"]);
+  });
+});

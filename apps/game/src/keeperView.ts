@@ -29,7 +29,10 @@ const HALF = 12;
 const TALL = 70;
 /** After the button has come to mean something else, a click was still meant for what it was before. */
 const SETTLE_MS = 400;
-/** The key is also how one walks up to somebody: nothing is bought before the price could be read. */
+/**
+ * Nothing is bought before the price could be read: the key is also how one walks up to somebody, and
+ * the button can come up under the pointer of who is in a fight far away.
+ */
 const READ_MS = 1000;
 /** So long the button waits for the second press of the key. */
 const ARMED_MS = 5000;
@@ -62,7 +65,7 @@ export class KeeperView {
     this.main.onclick = () => {
       // Or the space bar would press it again.
       this.main.blur();
-      this.use(SETTLE_MS);
+      this.use();
     };
     this.back.onclick = () => {
       this.back.blur();
@@ -97,10 +100,10 @@ export class KeeperView {
     const fresh = down && !this.pressed;
     this.pressed = down;
     if (!fresh || !this.useful || !this.settled(READ_MS)) return;
-    if (TOUCH) this.use(READ_MS);
+    if (TOUCH) this.use();
     else if (!this.isArmed()) this.armed = performance.now();
     // Pressed twice in a hurry is still the first press.
-    else if (performance.now() - this.armed! >= SETTLE_MS) this.use(READ_MS);
+    else if (performance.now() - this.armed! >= SETTLE_MS) this.use();
   }
 
   /** Once per drawn frame. `at`: where he stands, undefined while there is nobody. */
@@ -161,9 +164,9 @@ export class KeeperView {
     return this.isArmed() ? fill(keeperWords().again, { key }) : key;
   }
 
-  private use(after: number): void {
+  private use(): void {
     const act = this.panel?.press;
-    if (!act || !this.settled(after)) return;
+    if (!act || !this.settled(READ_MS)) return;
     this.armed = undefined;
     this.act(act);
   }
