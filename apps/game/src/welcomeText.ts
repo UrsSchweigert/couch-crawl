@@ -7,7 +7,7 @@ export const WELCOME = {
   lines: [
     "Ten floors down waits the Lantern King.",
     "Stay together. Help up whoever has fallen: just stand beside them.",
-    "Each floor hides a secret. Every secret found makes the bosses weaker.",
+    "Each floor hides a secret. Each one weakens the bosses and brings better gear.",
     "Better gear puts itself on. Spend your gold together at the merchant.",
     "Red on the floor means: step out.",
   ],

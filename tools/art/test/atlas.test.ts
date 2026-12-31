@@ -22,6 +22,7 @@ import {
   SHRINE_PAGE,
   SMALLS_PAGE,
   THROWS_PAGES,
+  namedPageOf,
   secretPageOf,
   staffPageOf,
   VILLAGE_PAGE,
@@ -30,7 +31,7 @@ import {
   keptPages,
 } from "../../../apps/game/src/pages";
 import { villageSize } from "../../../apps/game/src/village";
-import { SECRET_THINGS, secretFrame } from "../../../apps/game/src/secretLooks";
+import { SECRET_THINGS, namedFrame, secretFrame } from "../../../apps/game/src/secretLooks";
 import { SHRINE_LOOKS } from "../../../apps/game/src/shrineLooks";
 import { staffFrames } from "../../../apps/game/src/staffLooks";
 import { ROCKET, holidayFrames } from "../../../apps/game/src/surprise";
@@ -73,6 +74,7 @@ const HOLIDAY_PAGES = HOLIDAYS.map((holiday) => `${HOLIDAY_PAGE}${holiday}`);
 /** One at a time too: that of the floor the party is on. */
 const STAFF_PAGES = [...new Set(LEVELS.flatMap((level) => staffPageOf(level) ?? []))];
 /** One at a time too: that of the place the party is in. */
+const NAMED_PAGES = [...new Set(LEVELS.flatMap((level) => namedPageOf(level) ?? []))];
 const SECRET_PAGES = [...new Set(LEVELS.flatMap((level) => secretPageOf(level) ?? []))];
 /** Better weapons and armour, loaded once somebody wears them. */
 const GEAR = GEAR_PAGES.filter((page) => !PLAIN_PAGES.includes(page));
@@ -94,6 +96,7 @@ const PAGES = [
   SMALLS_PAGE,
   ...Object.values(THROWS_PAGES as Record<number, string>),
   ...SECRET_PAGES,
+  ...NAMED_PAGES,
 ];
 const frames: Record<string, Frame> = Object.assign({}, ...PAGES.map(read));
 
@@ -131,6 +134,7 @@ const sharpOf = (id: string): number => manifest.assets.find((entry) => entry.id
 const canvasOf = (name: string): number => {
   if (name in village) return style.canvas * sharpOf("village") * villageSize(name);
   if (name in read(KEEPER_PAGE)) return style.canvas * sharpOf("keeper");
+  if (name.startsWith("named")) return style.canvas * sharpOf("named-crypt");
   if (name.startsWith("ghost_")) return style.canvas * sharpOf("hostghost");
   if (name in read(SMALLS_PAGE)) return style.canvas * sharpOf("smalls");
   if (/^(shade|cast|flame\d)$/.test(name)) return style.canvas;
@@ -175,6 +179,7 @@ describe("the atlas", () => {
     for (const level of LEVELS) {
       const pages = [...CORE, ...keptPages(level, compressed)];
       const secrets = secretPageOf(level);
+      const named = namedPageOf(level);
       const staff = staffPageOf(level);
       const besides =
         holiday +
@@ -186,6 +191,7 @@ describe("the atlas", () => {
         (staff ? memory(staff) : 0) +
         (floorPages(level).includes("clapper") ? memory(BELL_PAGE) : 0) +
         (throws(level) ? memory(throws(level)!) : 0) +
+        (named ? memory(named) : 0) +
         (secrets ? memory(secrets) : 0);
       expect(sum(pages.map(memory)) + besides, `floor ${level}`).toBeLessThan(most * 2 ** 20);
     }
@@ -293,6 +299,16 @@ describe("the atlas", () => {
       expect(Object.keys(read(page)).sort()).toEqual(names.sort());
       expect(memory(page), page).toBeLessThan(MOST_SECRETS_MIB * 2 ** 20);
       expect(download(page), page).toBeLessThan(300 * 2 ** 10);
+    });
+  });
+
+  it("has the chest with a name on it, shut and open, in the look of each place", () => {
+    expect(NAMED_PAGES).toHaveLength(3);
+    NAMED_PAGES.forEach((page, place) => {
+      const names = [false, true].map((open) => namedFrame(1 + 3 * place, open));
+      expect(Object.keys(read(page)).sort()).toEqual(names);
+      expect(memory(page), page).toBeLessThan(0.4 * 2 ** 20);
+      expect(download(page), page).toBeLessThan(40_000);
     });
   });
 

@@ -9,6 +9,7 @@ import {
   HOLIDAY_PAGE,
   HOST_PAGE,
   KEEPER_PAGE,
+  NAMED_PAGE,
   PLAIN_PAGES,
   QUEST_PAGE,
   SECRET_PAGE,
@@ -22,6 +23,7 @@ import {
   keptPages,
   nearPages,
   STAFF_PAGE,
+  namedPageOf,
   secretPageOf,
   staffPageOf,
   type HeroFigure,
@@ -275,6 +277,17 @@ export function secretPage(scene: Phaser.Scene, level: number): string | undefin
   return page && hasPage(scene, page) ? page : undefined;
 }
 
+/** The page of the chests with a name on them, once it is there. */
+export function chestPage(scene: Phaser.Scene, level: number): string | undefined {
+  const page = namedPageOf(level);
+  if (page && !hasPage(scene, page)) request(scene, [page]);
+  return page && hasPage(scene, page) ? page : undefined;
+}
+
+/** Gives back that of another place, which nothing may show any more. */
+export const leaveChests = (scene: Phaser.Scene, level: number): void =>
+  only(scene, NAMED_PAGE, [namedPageOf(level)]);
+
 /** The page of the quests, once it is there; it stays for the runs to come. */
 export function questPage(scene: Phaser.Scene, wanted: boolean): string | undefined {
   if (wanted && !hasPage(scene, QUEST_PAGE)) request(scene, [QUEST_PAGE]);
@@ -390,6 +403,7 @@ export function loadFloor(
       old.startsWith(STAFF_PAGE) ||
       old.startsWith(HOLIDAY_PAGE) ||
       old.startsWith(SECRET_PAGE) ||
+      old.startsWith(NAMED_PAGE) ||
       old.startsWith(THROWS_PAGE);
     if (!stays && !GEAR_PAGES.includes(old)) drop(old);
   }

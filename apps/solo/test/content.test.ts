@@ -24,6 +24,7 @@ import {
   atlasPages,
   floorPages,
   gearPages,
+  namedPageOf,
   secretPageOf,
 } from "../../game/src/pages";
 import { FLOORS, PHONE_CLASSES } from "../../game/src/phoneChoice";
@@ -73,7 +74,7 @@ describe("the app has everything of the shared game", () => {
     expect(FLOORS).toBe(FINAL_FLOOR);
     for (const level of PLAYED) {
       expect(floorPages(level).length, `floor ${level}`).toBeGreaterThan(0);
-      expect(lacking([...floorPages(level), secretPageOf(level)])).toEqual([]);
+      expect(lacking([...floorPages(level), secretPageOf(level), namedPageOf(level)])).toEqual([]);
       const tracks = [trackFor(level), trackFor(level, "boss"), trackFor(level, "final")];
       for (const track of tracks) expect(files).toContain(musicPath(track));
       const bed = bedFor(level);

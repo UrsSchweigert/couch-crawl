@@ -791,6 +791,36 @@
       "status": "done"
     },
     {
+      "id": "named-crypt",
+      "kind": "tile",
+      "milestone": "M4",
+      "script": "named.py",
+      "prompt": "a chest for one hero by name, shut and open: warm brown wood, with grit, bound in brass, a brass name plate on its front; open, coins and stones in golden light",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
+      "id": "named-moss",
+      "kind": "tile",
+      "milestone": "M4",
+      "script": "named.py",
+      "prompt": "a chest for one hero by name, shut and open: damp wood, with moss and grass, bound in brass, a brass name plate on its front; open, coins and stones in golden light",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
+      "id": "named-ice",
+      "kind": "tile",
+      "milestone": "M4",
+      "script": "named.py",
+      "prompt": "a chest for one hero by name, shut and open: grey wood, with snow, bound in brass, a brass name plate on its front; open, coins and stones in golden light",
+      "sharp": 1.5,
+      "samples": 96,
+      "status": "done"
+    },
+    {
       "id": "site-team",
       "kind": "scene",
       "milestone": "M1",

@@ -1,7 +1,8 @@
 /** The things of a floor's secret, the witchfire once it is found, and the lines about it. */
 import Phaser from "phaser";
-import { type Point, type Room } from "@couch-crawl/sim";
-import { type SecretProgress } from "@couch-crawl/protocol";
+import { RING_RADIUS, RING_TICKS, TICK_RATE, type Point, type Room } from "@couch-crawl/sim";
+import type { SecretProgress, SecretRing } from "@couch-crawl/protocol";
+import { band, pool } from "./effectsBrush";
 import { fit, leaveSecrets, secretPage, sprite } from "./art";
 import { FONT } from "./fonts";
 import { Pool } from "./imagePool";
@@ -20,7 +21,7 @@ import {
   secretFrame,
   witchfire,
 } from "./secretLooks";
-import { SecretNews, chestLine, secretLine } from "./secretText";
+import { SecretNews, chestLine, ringLine, secretLine } from "./secretText";
 import { WALL_HALF, hidesHero } from "./seeThrough";
 import { toScreen } from "./view";
 import { EMBER, POOL, TONGUE, WITCH_LIGHT, makeWitchTexture } from "./witchTexture";
@@ -58,6 +59,8 @@ export interface SecretSight {
 
 export class SecretView {
   private readonly calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  /** The ring in which the party gathers. */
+  private readonly light: Phaser.GameObjects.Graphics;
   private readonly near: Phaser.GameObjects.Text;
   /** Pictures by what they are, and whether this frame shows them. */
   private readonly things = new Map<string, { image: Image; shown: boolean }>();
@@ -84,6 +87,10 @@ export class SecretView {
       // Over what is behind it also on snow, where added light would be lost.
       air: pool(0, Phaser.BlendModes.NORMAL),
     };
+    this.light = scene.add
+      .graphics()
+      .setDepth(FLOOR_DEPTH + 0.01)
+      .setBlendMode(Phaser.BlendModes.ADD);
     this.near = scene.add
       .text(0, 0, "", {
         fontFamily: FONT,
@@ -103,6 +110,7 @@ export class SecretView {
   /** Once per drawn frame; undefined while there is nothing to show. `middle`: of the view. */
   draw(sight: SecretSight | undefined, middle: Point, now: number): void {
     this.near.setVisible(false);
+    this.light.clear();
     for (const thing of this.things.values()) thing.shown = false;
     this.lightsUsed = 0;
     const secret = sight?.room.secret;
@@ -118,6 +126,7 @@ export class SecretView {
           now,
           sight.progress.hint,
           (sight.room.seed ?? 0) - level,
+          sight.progress.ring,
         )
       : "";
     write(this.panel, line);
@@ -142,9 +151,11 @@ export class SecretView {
     now: number,
   ): void {
     const level = room.level!;
+    // Its fire burns as soon as it is solved, also while the ring waits for the party.
+    const solved = done || progress.ring !== null;
     // With reduced motion the fire stands still.
     const t = this.calm.matches ? 4.2 : now / 1000;
-    const burns = this.fire.next((room.seed ?? 0) * 16 + level, done, now / 1000);
+    const burns = this.fire.next((room.seed ?? 0) * 16 + level, solved, now / 1000);
     const page = secretPage(this.scene, level);
     const seen = (at: Point): boolean =>
       Math.abs(at.x - middle.x) < IN_VIEW && Math.abs(at.y - middle.y) < IN_VIEW;
@@ -169,12 +180,12 @@ export class SecretView {
     };
     const barrels = secret.containers.map((i) => room.containers[i]!);
     let parts: readonly Point[] = secret.kind === "barrels" ? barrels : secret.spots;
-    const fallen = secret.kind === "wall" && (done || progress.step > 0);
+    const fallen = secret.kind === "wall" && (solved || progress.step > 0);
     if (secret.kind === "stones") {
       for (const [i, spot] of secret.spots.entries()) {
         if (!seen(spot)) continue;
         const dots = secret.order[i]! as 1 | 2 | 3 | 4;
-        const trodden = done || dots <= progress.step;
+        const trodden = solved || dots <= progress.step;
         const tint = this.lit() ? STONE_TINT : multiply(STONE_TINT, UNLIT_ROOM_TINT);
         show(`stone${i}`, `Stone${dots}`, spot)
           ?.setDepth(STAIRS_DEPTH)
@@ -187,7 +198,7 @@ export class SecretView {
           .setBlendMode(Phaser.BlendModes.ADD)
           .setLighting(false)
           .setAlpha(trodden ? 0.45 + 0.15 * pulse : 0.14 + 0.12 * pulse);
-        if (trodden && !done) {
+        if (trodden && !solved) {
           this.pool("floor", "pool", spot, 150, 0.4 + 0.1 * pulse);
           this.flames(spot, witchfire(HEARTHS.stone, t, i, 0.45, 0.5));
         }
@@ -197,14 +208,14 @@ export class SecretView {
     } else if (secret.kind === "lamps") {
       for (const [i, spot] of secret.spots.entries()) {
         if (!seen(spot)) continue;
-        const tenths = done ? 0 : progress.lit[i]!;
+        const tenths = solved ? 0 : progress.lit[i]!;
         const size = burns(i);
         const lamp = show(`lamp${i}`, "LampCold", spot);
         upright(lamp, spot);
         shape(`shape${i}`, "LampColdShape", spot, lamp);
         if (tenths > 0) this.flame(show, i, spot, tenths, t, lamp?.alpha ?? 1);
         // The glass shines by itself, whatever light falls on the lamp.
-        const glass = done && show(`flame${i}`, "LampWitch", spot);
+        const glass = solved && show(`flame${i}`, "LampWitch", spot);
         if (glass) {
           glass
             .setDepth(spot.x + spot.y + 0.001)
@@ -219,7 +230,7 @@ export class SecretView {
       secret.containers.forEach((container, i) => {
         const at = barrels[i]!;
         if (!seen(at)) return;
-        if (!done) this.flames(at, motes(t, i, broken.has(container) ? 2 : 4, 30, 80));
+        if (!solved) this.flames(at, motes(t, i, broken.has(container) ? 2 : 4, 30, 80));
         this.burn(at, HEARTHS.barrel, t, i, burns(i));
       });
       parts = barrels.filter((_, i) => !broken.has(secret.containers[i]!));
@@ -232,10 +243,10 @@ export class SecretView {
           ?.setDepth(LITTER_DEPTH + 0.01)
           .setAlpha(1)
           .setTint2(0);
-        const box = show("chest", done ? "ChestOpen" : "Chest", chest);
+        const box = show("chest", solved ? "ChestOpen" : "Chest", chest);
         upright(box, chest);
-        if (!done) shape("shape", "ChestShape", chest, box);
-        if (!done) this.flames(chest, motes(t, 3, 4, 26, 60));
+        if (!solved) shape("shape", "ChestShape", chest, box);
+        if (!solved) this.flames(chest, motes(t, 3, 4, 26, 60));
         this.burn(chest, HEARTHS.chest, t, 0, burns(0));
       } else {
         const hides = own && hidesHero(wall, WALL_HALF * 2, own);
@@ -248,13 +259,36 @@ export class SecretView {
         parts = [{ x: wall.x + room.tile, y: wall.y }];
       }
     }
-    if (done || !own) return;
+    if (!done && progress.ring) this.ring(secret.chamber, progress.ring, t);
+    if (solved || !own) return;
     const near = secretLine(secret.kind, parts, own);
     if (!near) return;
     const at = toScreen(near.at.x, near.at.y);
     this.near
       .setText(fallen ? chestLine() : near.text)
       .setPosition(at.x, at.y + LINE_DOWN)
+      .setVisible(true);
+  }
+
+  /** Light on the floor round the chamber's middle, that fills once enough of the party are in it. */
+  private ring(at: Point, ring: SecretRing, t: number): void {
+    const [inside, needed, tenths] = ring;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
+    const whole = { from: 0, to: Math.PI * 2, steps: 48 };
+    const g = this.light;
+    pool(g, at, RING_RADIUS, WITCH.light, 0.3 + 0.1 * pulse);
+    band(g, at, { ...whole, inner: RING_RADIUS - 12, outer: RING_RADIUS }, WITCH.body, 0, 0.75);
+    band(g, at, { ...whole, inner: RING_RADIUS, outer: RING_RADIUS + 9 }, WITCH.body, 0.75, 0);
+    const share = Math.min(1, (tenths * TICK_RATE) / 10 / RING_TICKS);
+    const from = -Math.PI * 0.75;
+    const filled = { from, to: from + share * Math.PI * 2, steps: 48 };
+    if (inside >= needed)
+      band(g, at, { ...filled, inner: RING_RADIUS - 5, outer: RING_RADIUS + 1 }, WITCH.heart, 1, 1);
+    this.shine(at, WITCH.light, 220, 1.2 + 0.4 * pulse, 60);
+    const { x, y } = toScreen(at.x, at.y);
+    this.near
+      .setText(ringLine(ring))
+      .setPosition(x, y + RING_RADIUS * Math.SQRT2 + 14)
       .setVisible(true);
   }
 

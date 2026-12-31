@@ -141,6 +141,11 @@ export const SECRET_PAGE = "secrets-";
 export const secretPageOf = (level: number): string | undefined =>
   level >= 1 && level <= 9 ? SECRET_PAGE + PLACE_PAGES[Math.floor((level - 1) / 3)]! : undefined;
 
+/** The chest with a name on it, from a secret or a boss, in the look of its place: one page at a time. */
+export const NAMED_PAGE = "named-";
+export const namedPageOf = (level: number): string | undefined =>
+  secretPageOf(level)?.replace(SECRET_PAGE, NAMED_PAGE);
+
 /** The host's ghost: loaded only where there is a host. */
 export const HOST_PAGE = "hostghost";
 
@@ -176,6 +181,7 @@ export const atlasPages = (files: readonly string[]): string[] =>
         ].includes(page) &&
         !page.startsWith(HOLIDAY_PAGE) &&
         !page.startsWith(SECRET_PAGE) &&
+        !page.startsWith(NAMED_PAGE) &&
         !page.startsWith(THROWS_PAGE) &&
         !page.startsWith(STAFF_PAGE) &&
         (!GEAR_PAGES.includes(page) || PLAIN_PAGES.includes(page)),

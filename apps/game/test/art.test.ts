@@ -102,6 +102,7 @@ describe("the pages of weapons and armour", () => {
     );
     expect(atlasPages(["bell.json"])).toEqual([]);
     expect(atlasPages(["secrets-crypt.json", "secrets-ice.json"])).toEqual([]);
+    expect(atlasPages(["named-crypt.json", "named-ice.json"])).toEqual([]);
     expect(gearPages(files)).toEqual(["warrior_w0", "warrior_w1", "warrior_a1"]);
   });
 

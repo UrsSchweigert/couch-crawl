@@ -1,4 +1,5 @@
 /** The words about floor secrets; in German: german/secrets.ts. */
+import type { SecretRing } from "@couch-crawl/protocol";
 import {
   BOSSES,
   EnemyType,
@@ -23,7 +24,10 @@ export const SECRET_WORDS = {
   } satisfies Record<SecretKind, string>,
   /** The hollow wall has fallen in. */
   chest: "The wall has fallen in: go to the chest",
-  arrival: "Something is hidden here. Find it, and the bosses grow weaker",
+  arrival: "Something is hidden here. It weakens the bosses and brings better gear",
+  /** The riddle is solved: at the top, and at the ring itself. */
+  gather: "Solved! Now stand in the ring of light together: {in} of {need}",
+  ring: "Stand in the ring together: {in} of {need}",
   map: "The ? on the map marks what is hidden here",
   /** On finding one: of the secrets that count for the next boss. */
   found: "Secret found, {found} of {all}: {boss} grows weaker",
@@ -125,6 +129,7 @@ export class SecretNews {
     now: number,
     hint: boolean,
     run = 0,
+    ring: SecretRing | null = null,
   ): string {
     // Another run, also an earlier one taken up again: what it has found is not found now.
     if (run !== this.run) [this.run, this.level, this.found] = [run, undefined, undefined];
@@ -141,11 +146,16 @@ export class SecretNews {
       [this.text, this.until] = [() => words().map, now + ARRIVAL_MS];
     }
     [this.level, this.found] = [level, found];
+    if (hidden && ring) return fill(words().gather, { in: ring[0], need: ring[1] });
     const news = now < this.until ? this.text() : "";
     // On the surface nothing is known of secrets yet.
     return news || (level > 0 ? countLine(found, level, beaten) : "");
   }
 }
+
+/** At the ring itself. */
+export const ringLine = ([inside, needed]: SecretRing): string =>
+  fill(words().ring, { in: inside, need: needed });
 
 /** The line about the part of a secret that the own hero is near. */
 export function secretLine(

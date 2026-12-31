@@ -20,6 +20,10 @@ export type SecretThing = (typeof SECRET_THINGS)[number];
 export const secretFrame = (level: number, thing: SecretThing): string =>
   `secret${PLACES[Math.floor((level - 1) / 3)] ?? PLACES[0]}${thing}`;
 
+/** The chest with a name on it, in the look of its place. */
+export const namedFrame = (level: number, open: boolean): string =>
+  `named${PLACES[Math.floor((level - 1) / 3)] ?? PLACES[0]}${open ? "Open" : ""}`;
+
 /** Of witchfire, from its edge to its heart, and of a lamp that one lights: none is a warning's red. */
 export const WITCH = { edge: 0x4a1fc4, body: 0x8a46ff, heart: 0xe6d4ff, light: 0x7646ff } as const;
 export const LAMP_LIGHT = 0xffb45a;

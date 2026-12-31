@@ -75,6 +75,7 @@ The game always has `atlas` (what every floor uses), `living` (small plants and 
 | Of that, the things of the King's Staff (`staff1` to `staff9`, #74 to #76), only with that quest on, one page at a time, that of the floor the party is on; not in the 462 | under 2 MiB each (3.5 for one page until #75), under 0.12 MB of download each | 1.1 to 1.9 MiB, 0.05 to 0.10 MB; all nine 0.65 MB |
 | Of that, the shrine page (`shrines`, #83), on floors with a shrine; not in the 462 | under 1.5 MiB, under 0.2 MB of download | 1.3 MiB, 0.08 MB |
 | Of that, the floorkeeper (`keeper`, #169), loaded where he is first in view, floors 1 to 9; not in the 462 | under 0.5 MiB, under 0.06 MB of download | 0.4 MiB, 0.03 MB |
+| Of that, the chests with a name (`named-...`, #166), one place's page at a time, loaded where the first is in view, floors 1 to 9; not in the 462 | under 0.4 MiB, under 0.04 MB of download | 0.34 MiB, 0.02 MB |
 | Of that, the Supper bell (`bell`), on floor 3 only; not in the 462 | under 1.5 MiB, under 0.1 MB of download | 1.2 MiB, 0.08 MB |
 | Of that, the small things (`smalls`: burrs, the dead lamp, the net, arrows, coals, what fiends spit, the chest with gear), on every floor, loaded after the start as soon as the first floor's own pages are in; not in the 462 | under 1.5 MiB, under 0.12 MB of download | 1.5 MiB, 0.12 MB |
 | Of that, the things of a place's secrets (`secrets-...`, #78), one page at a time on floors 1 to 9; not in the 462 | under 3 MiB, under 0.3 MB of download | 2.9 MiB, 0.25 MB |
@@ -90,7 +91,7 @@ In MiB of original pages, normals at half size included, with all three heroes; 
 | Three floors, on floor 9 two and on floor 10 one (kept if compressed, at a quarter of this) | 249 | 244 | 370 | 411 | 438 | 401 | 443 | 468 | 462 | 462 | 310 |
 | The floor alone (kept of the original pages) | 209 | 204 | 230 | 370 | 206 | 233 | 401 | 206 | 231 | 462 | 310 |
 
-With every extra page at once (quests, the King's Staff, secrets, shrines, host's ghost, the largest holiday, the Supper bell, what a boss throws and the small things), worked out from the files, 2026-12-28, after the fiends were packed anew; the floorkeeper (0.4, 2026-12-31) comes on top. Floor 7 has 0.8 MiB left, floor 9 has 6.1: the next picture for every floor needs room made first:
+With every extra page at once (quests, the King's Staff, secrets, shrines, host's ghost, the largest holiday, the Supper bell, what a boss throws and the small things), worked out from the files, 2026-12-28, after the fiends were packed anew; the floorkeeper (0.4, 2026-12-31) and the chests with a name (0.34, 2026-12-31) come on top. Floor 7 has 0.4 MiB left, floor 9 has 5.7: the next picture for every floor needs room made first:
 
 | Floor | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

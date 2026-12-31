@@ -11,6 +11,7 @@ import {
   type HeroClassValue,
   type Holiday,
   facingAsSlot,
+  type ChestRow,
   type ShopAct,
   type RunSummary,
   NO_QUESTS,
@@ -218,6 +219,7 @@ import { PartyList } from "./partyList";
 import { partyLines } from "./partyRows";
 import { BarrowView } from "./barrowView";
 import { KeeperView } from "./keeperView";
+import { ChestView, chestMarks } from "./chestView";
 import { MAP_FOR, type KeeperSight } from "./keeperText";
 import { lootMarks } from "./keeperMarks";
 import { CampView, type CampState } from "./campView";
@@ -428,6 +430,7 @@ class GameScene extends Phaser.Scene {
   private heroPanel!: HeroPanel;
   private signals!: SignalView;
   private secretView!: SecretView;
+  private chestView!: ChestView;
   private readonly screams = new Screams();
   private shrineView!: ShrineView;
   private readonly ebbs = new EbbClock();
@@ -706,6 +709,13 @@ class GameScene extends Phaser.Scene {
       this,
       () => this.scenery.lit,
       (image, on) => this.scenery.stand(image, 0.6, on),
+    );
+    this.chestView = new ChestView(
+      this,
+      () => this.scenery.lit,
+      (image, on) => this.scenery.stand(image, 1, on),
+      HUD_DEPTH - 1,
+      (slot) => this.nameOf(slot),
     );
     this.shrineView = new ShrineView(
       this,
@@ -1526,6 +1536,12 @@ class GameScene extends Phaser.Scene {
 
   private floorMapped(): boolean {
     return this.online ? (this.net?.floorMapped ?? false) : hasFloorMap(this.world);
+  }
+
+  /** Those with a name on them, from the floor's secret and its boss. */
+  private chests(): readonly ChestRow[] {
+    if (this.online) return this.net?.floor?.chests ?? [];
+    return this.world.chests.map(({ x, y, owner, opened }) => [x, y, owner, opened ? 1 : 0]);
   }
 
   /** All that lies on the floor, whoever it is for. */
@@ -2601,6 +2617,8 @@ class GameScene extends Phaser.Scene {
       middle,
       time,
     );
+    const chests = this.chests();
+    this.chestView.draw(chests, room.level ?? 0, ownSlot, own, middle, this.covered || this.over());
     const shrines = this.shrineSight(views, ownSlot, time);
     this.shrineView.draw(shrines, middle, time);
     this.signalButtons.reflect((signal) => this.net?.calls.has(ownSlot!, signal) ?? false);
@@ -2615,6 +2633,7 @@ class GameScene extends Phaser.Scene {
           ? questMarks(sight)
           : []),
         ...this.shrineMarks(shrines, explored),
+        ...chestMarks(chests, ownSlot),
         ...(this.floorMapped() ? lootMarks(this.dropsLeft()) : []),
       ],
       wayDown: this.online ? (this.net?.stairsHinted ?? false) : stairsHinted(this.world),
