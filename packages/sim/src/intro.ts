@@ -3,6 +3,7 @@
  * world waits while everybody is shown a short film. The design is in docs/specs/run.md.
  */
 import { comeRound } from "./ailments";
+import { noDodge } from "./clear";
 import { TICK_RATE } from "./constants";
 import { EnemyType } from "./enemies";
 import type { World } from "./world";
@@ -27,7 +28,7 @@ export function startIntro(world: World, boss: number): void {
   for (const hero of world.heroes) {
     if (!hero) continue;
     // As in a pause: the clients drop their dodges too.
-    hero.dodgeTicks = 0;
+    Object.assign(hero, noDodge());
     comeRound(hero);
   }
 }

@@ -17,6 +17,7 @@ import {
   turned,
   type AilmentValue,
 } from "./ailments";
+import { noAid, noDodge } from "./clear";
 import { Rng } from "./rng";
 import { generateFloor } from "./floor";
 import { stepDoors } from "./doors";
@@ -423,11 +424,6 @@ export function createWorld(
 
 const noCooldowns = (): number[] => [0, 0, 0, 0, 0];
 
-/** As for a hero for whom no ability is doing anything. */
-const noAid = (): Pick<Hero, "braceTicks" | "inspireTicks" | "guardianTicks" | "guarded"> => ({
-  ...{ braceTicks: 0, inspireTicks: 0, guardianTicks: 0, guarded: false },
-});
-
 /** Adds a hero in the first free slot, or the requested one. Returns the slot, or -1 when full. */
 export function addHero(
   world: World,
@@ -454,8 +450,7 @@ export function addHero(
     aimX: 0,
     aimY: 1,
     health: CLASSES[heroClass].maxHealth,
-    dodgeTicks: 0,
-    hopTicks: 0,
+    ...noDodge(),
     dodgeCooldown: 0,
     dodgeHeld: false,
     invulnTicks: 0,
@@ -789,8 +784,7 @@ export function resetRoom(world: World): void {
     if (hero.stealthTicks > 0) hero.skillCooldown[2] = cooldownOf(hero, STEALTH_COOLDOWN);
     Object.assign(hero, spawnPoint(world), {
       health: maxHealth(hero),
-      dodgeTicks: 0,
-      hopTicks: 0,
+      ...noDodge(),
       stealthTicks: 0,
       windTicks: 0,
       attackQueued: false,
@@ -854,6 +848,7 @@ export function moveHero(
   // A hero who is down stays where they fell.
   const stick = hero.health === 0 ? { x: 0, y: 0 } : clampStick(input.stickX, input.stickY);
   if (turned(hero)) [stick.x, stick.y] = [-stick.x, -stick.y];
+  if (hero.health === 0) Object.assign(hero, noDodge());
   const length = Math.hypot(stick.x, stick.y);
   if (hero.dodgeCooldown > 0) hero.dodgeCooldown--;
   // No steering during a dodge or a hop.

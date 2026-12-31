@@ -57,6 +57,14 @@ describe("a boss's introduction", () => {
     expect(hero.x).toBeGreaterThan(before.hero.x);
   });
 
+  it.each(["dodgeTicks", "hopTicks"] as const)("ends a leap under way: %s", (leap) => {
+    const world = waiting();
+    world.heroes[1]![leap] = 10;
+    run(world, 1);
+    expect(world.introTicks).toBe(INTRO_TICKS);
+    expect(world.heroes[1]![leap]).toBe(0);
+  });
+
   it("can be skipped, and comes once a run and boss", () => {
     const world = waiting();
     expect(skipIntro(world)).toBe(false);

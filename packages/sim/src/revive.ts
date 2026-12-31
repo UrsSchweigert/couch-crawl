@@ -7,6 +7,7 @@ import {
   SECOND_WIND_PERCENT,
   SECOND_WIND_TICKS,
 } from "./constants";
+import { noAid } from "./clear";
 import { helpingSpeed, maxHealth, revivedHealth } from "./strength";
 import { lineOfSight } from "./room";
 import type { Hero, World } from "./world";
@@ -48,6 +49,8 @@ export function stand(hero: Hero, health: number): void {
   hero.health = health;
   hero.invulnTicks = REVIVE_INVULNERABLE_TICKS;
   hero.queuedSkill = 0;
+  // What helped them before the fall is over, also if they were down for a moment only.
+  Object.assign(hero, noAid());
 }
 
 export function stepRevive(world: World): void {

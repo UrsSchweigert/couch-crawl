@@ -9,6 +9,7 @@ import {
   BURN_EVERY,
   BURN_TICKS,
   DAWN_HEAL,
+  DAWN_MISSING_PERCENT,
   DODGE_COST,
   DODGE_COOLDOWN,
   GUARDIAN_TICKS,
@@ -24,6 +25,8 @@ import {
   RAIN_TICKS,
   addHero,
   aidOf,
+  bringToParty,
+  catchUp,
   createWorld,
   damageHero,
   dummyEnemy,
@@ -105,6 +108,28 @@ describe("the dodge", () => {
   });
 });
 
+describe("a hop", () => {
+  const right = press(Dodge, { stickX: 1 });
+
+  it("ends where the hero falls", () => {
+    const { world, own } = party(Warrior);
+    own.resource = 0;
+    run(world, right, 2);
+    expect(own.hopTicks).toBeGreaterThan(0);
+    own.health = 0;
+    const at = own.x;
+    run(world, right, 10);
+    expect([own.x, own.hopTicks]).toEqual([at, 0]);
+  });
+
+  it("does not go on where somebody is brought to the party", () => {
+    const { world, heroes } = party(Warrior, Ranger);
+    Object.assign(heroes[1]!, { hopTicks: 10, dodgeTicks: 5 });
+    expect(bringToParty(world, 1)).toBe(true);
+    expect(heroes[1]).toMatchObject({ hopTicks: 0, dodgeTicks: 0 });
+  });
+});
+
 describe("potions", () => {
   it("are a supply: one each, not two at once, and none when all are gone", () => {
     const { world, own } = party(Warrior);
@@ -134,6 +159,34 @@ describe("potions", () => {
     heroes[1]!.potions = 0;
     startCamp(world);
     expect(heroes.map((h) => h.potions)).toEqual([POTIONS_MOST, POTIONS_MOST]);
+  });
+});
+
+describe("the potions of who was not there", () => {
+  /** Beyond the first camp. */
+  const deep = (): World => createWorld(1, generateFloor(1, 3));
+
+  it("are those of a camp for a late joiner, but not before there was one", () => {
+    const world = deep();
+    const late = world.heroes[addHero(world)]!;
+    catchUp(world, late);
+    expect(late.potions).toBe(POTIONS_MOST);
+    const early = createWorld(1, generateFloor(1, 1));
+    const hero = early.heroes[addHero(early)]!;
+    catchUp(early, hero);
+    expect(hero.potions).toBe(POTIONS_AT_START);
+  });
+
+  it("are filled up only for a camp that was missed", () => {
+    const world = deep();
+    const hero = world.heroes[addHero(world)]!;
+    catchUp(world, hero);
+    hero.potions = 0;
+    catchUp(world, hero);
+    expect(hero.potions).toBe(0);
+    world.deepest++;
+    catchUp(world, hero);
+    expect(hero.potions).toBe(POTIONS_MOST);
   });
 });
 
@@ -214,6 +267,32 @@ describe("the ultimates", () => {
     expect(heroes[1]!.health).toBe(maxHealth(heroes[1]!) / 2);
     expect(heroes[2]!.health).toBe(maxHealth(heroes[2]!) / 2);
     expect(heroes[3]!.health).toBe(50 + DAWN_HEAL);
+  });
+
+  it("New Dawn waits until somebody misses a quarter of their health", () => {
+    const { world, heroes, own } = party(Cleric, Warrior);
+    const friend = heroes[1]!;
+    const quarter = Math.ceil((maxHealth(friend) * DAWN_MISSING_PERCENT) / 100);
+    for (const missing of [1, quarter - 1]) {
+      friend.health = maxHealth(friend) - missing;
+      run(world, press(Skill5));
+      run(world, press());
+      expect(own.skillCooldown[4], `${missing} missing`).toBe(0);
+    }
+    Object.assign(own, { queuedSkill: 0 });
+    friend.health = maxHealth(friend) - quarter;
+    run(world, press(Skill5));
+    expect(own.skillCooldown[4]).toBeGreaterThan(0);
+  });
+
+  it("and the fourth abilities do nothing any more for who has fallen and got up", () => {
+    const { world, heroes } = party(Cleric, Warrior);
+    const fallen = heroes[1]!;
+    Object.assign(fallen, { braceTicks: 300, inspireTicks: 300, guardianTicks: 300, health: 0 });
+    run(world, press(Skill5));
+    expect(fallen.health).toBeGreaterThan(0);
+    expect(aidOf(fallen)).toBe(0);
+    expect(blow(world, 1)).toBe(20);
   });
 
   it("the rain of arrows falls where most fiends stand, about 120 on each", () => {

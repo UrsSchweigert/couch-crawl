@@ -10,6 +10,7 @@ import {
   Action,
   BRACE_TICKS,
   DAWN_HEAL,
+  DAWN_MISSING_PERCENT,
   DAWN_PERCENT,
   GRIT_PER_SWING,
   GUARDIAN_TICKS,
@@ -164,8 +165,11 @@ function hasPurpose(world: World, hero: Hero, skill: Skill): boolean {
       return crowd(world, hero, skill) !== undefined;
     case Action.Guardian:
       return !outOfCombat(world, hero);
+    // Somebody has fallen, or misses a good part of their health: a scratch is no reason.
     case Action.NewDawn:
-      return friendsIn(world, hero, skill.range).some((h) => h.health < maxHealth(h));
+      return friendsIn(world, hero, skill.range).some(
+        (h) => (maxHealth(h) - h.health) * 100 >= maxHealth(h) * DAWN_MISSING_PERCENT,
+      );
     default:
       return true;
   }

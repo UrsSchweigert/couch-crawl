@@ -36,6 +36,7 @@ import {
   EnemyState,
   Shrine,
   FINAL_FLOOR,
+  POTIONS_MOST,
   STAIR_TICKS,
   addHero,
   createWorld,
@@ -624,6 +625,29 @@ describe("team lead controls", () => {
     expect(s.world.heroes[1]).toBeDefined();
     expect(joined(network, "", tokenOf(a.welcome)).welcome).toMatchObject({ slot: 0 });
     expect(s.world.heroes[0]!.health).toBe(180);
+  });
+
+  it.each([
+    ["the same floor with what they left with", 0, 1],
+    ["a deeper floor with the potions of its camp", 1, POTIONS_MOST],
+  ])("lets somebody back in on %s", (_, down, potions) => {
+    const { network, session: s } = session();
+    s.world.room = { ...generateFloor(5, 2), traps: [] };
+    s.world.deepest = 2;
+    joined(network);
+    const b = joined(network);
+    expect(s.world.heroes[1]!.potions).toBe(POTIONS_MOST);
+    s.world.heroes[1]!.potions = 1;
+    b.client.close();
+    network.advance(1);
+    for (let t = 0; t < AUTOPILOT_TICKS; t++) s.tick();
+    expect(s.world.heroes[1]).toBeUndefined();
+    if (down) {
+      s.world.room = { ...generateFloor(6, 3), traps: [] };
+      s.world.deepest = 3;
+    }
+    expect(joined(network, "", tokenOf(b.welcome)).welcome).toMatchObject({ slot: 1 });
+    expect(s.world.heroes[1]!.potions).toBe(potions);
   });
 });
 

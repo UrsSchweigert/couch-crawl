@@ -20,7 +20,7 @@ Units: ticks (60 per second) and world units. Numbers are in `packages/sim/src/c
 - **Mend goes on.** After the first 35 the hero gets 5 health a second for six seconds, more with the Cleric's gear and boons like every heal. A new Mend starts that anew and does not add to it. It ends with a fall and at the stairs, and goes on if the Cleric leaves the game. Warm Light adds to the first part only.
 - **Who is healed.** The hero under the pointer when the key is pressed, if hurt and in range; else the one who has lost the largest share of their health, the Cleric included. Walls do not matter. The downed cannot be healed, only revived.
 - **Healing Circle** lies where that hero stands at that moment and does not follow them.
-- **No waste.** Mend and Circle with nobody hurt in range, and a New Dawn with nobody hurt or fallen in reach, only wait as an early press, cost nothing and do not hold up the Bolt.
+- **No waste.** Mend and Circle with nobody hurt in range, and a New Dawn with nobody in reach who has fallen or misses at least a quarter of their health, only wait as an early press, cost nothing and do not hold up the Bolt.
 - **Inspire** is given once, to whoever is in reach at that moment, and goes with them. A second one starts it anew and does not add to it.
 - **Mouse.** A left click on a hurt friend is a Mend for them. A click on an enemy walks into range and shoots.
 - The health bars of all heroes are always shown to a Cleric.

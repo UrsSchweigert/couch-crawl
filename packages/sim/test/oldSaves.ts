@@ -27,6 +27,7 @@ import {
   hashWorld,
   questSpots,
   addHero,
+  POTIONS_AT_START,
   catchUp,
   createWorld,
   generateFloor,
@@ -113,6 +114,8 @@ function visit(level: number): number {
   for (let slot = 0; slot < 4; slot++) {
     addHero(world, slot, (slot % 3) as 0 | 1 | 2);
     catchUp(world, world.heroes[slot]!);
+    // As many as when the numbers were taken: a camp that was missed now brings three.
+    world.heroes[slot]!.potions = POTIONS_AT_START;
   }
   return playOn(world);
 }

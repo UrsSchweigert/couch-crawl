@@ -209,7 +209,7 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
   - **Players, not numbers:** each player gets back their own, also if they left and came back. Who has joined since is treated as a late joiner. Quests are those of that run, not what the lead has ticked meanwhile.
   - **The session's time goes on.** The pace line counts the run as if the time since that state was taken had not been played.
   - The game server holds one such state: the latest boss beaten replaces it, and so does the way down to floor 10; a new run does not touch it, a won run and the end of the session clear it. Local play without a lead does not have it.
-- **Late join:** one auto-picked boon per camp held, and gear of the rarity rolled for the current place in all slots. A rejoin keeps its own.
+- **Late join:** one auto-picked boon per camp held, gear of the rarity rolled for the current place in all slots, and the three potions of a camp from floor 2 on. A rejoin keeps its own; with camps missed meanwhile it gets their boons and three potions too.
 
 ## Data
 

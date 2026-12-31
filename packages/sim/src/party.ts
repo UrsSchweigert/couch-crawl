@@ -1,4 +1,5 @@
 /** The team lead brings somebody who is lost or lies far off back to the others. */
+import { noDodge } from "./clear";
 import { HERO_RADIUS, TRAP_HALF } from "./constants";
 import { collide, lineOfSight, type Point } from "./room";
 import type { Hero, World } from "./world";
@@ -71,7 +72,7 @@ export function bringToParty(world: World, slot: number): boolean {
   const at = beside(world, anchor, moved);
   moved.x = at.x;
   moved.y = at.y;
-  moved.dodgeTicks = 0;
+  Object.assign(moved, noDodge());
   moved.reviveTicks = 0;
   moved.ready = false;
   return true;

@@ -46,6 +46,7 @@ export {
   BURN_EVERY,
   BURN_TICKS,
   DAWN_HEAL,
+  DAWN_MISSING_PERCENT,
   DAWN_PERCENT,
   GUARDIAN_PERCENT,
   GUARDIAN_TICKS,
@@ -390,6 +391,7 @@ export { AUTO_POTION_PERCENT, RELAXED_DAMAGE_PERCENT, REST_RANGE } from "./const
 export { Difficulty, outOfCombat, type DifficultyValue } from "./recovery";
 export { BEATS, MOST_CIRCLES, inCastingHall, isRing, type Conductor } from "./conductor";
 export * from "./checkpoint";
+export { noDodge } from "./clear";
 export { WORLD_FORMAT, packWorld, unpackWorld, type PackedWorld } from "./moment";
 export { ELITE_NAMES, RUNS_APART, RUN_STEP, eliteName, firstSeed } from "./names";
 export * from "./hints";

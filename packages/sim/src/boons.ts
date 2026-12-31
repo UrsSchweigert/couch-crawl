@@ -74,9 +74,11 @@ export function gainBoon(hero: Hero, boon: number): void {
 /** How many camps the party has had, so how many boons everybody should hold. */
 const camps = (world: World): number => Math.max(floorsDown(world.deepest) - 1, 0);
 
-/** Gives a hero who was not there for it what the others have had: the first card each time, and gear. */
+/** Gives a hero who was not there for it what the others have had: the first card each time, gear, and the potions of a camp. */
 export function catchUp(world: World, hero: Hero): void {
   let held = hero.boons.reduce((sum, n) => sum + n, 0);
+  // A camp they missed would have filled up their potions too.
+  if (held < camps(world)) hero.potions = POTIONS_MOST;
   for (; held < camps(world); held++) gainBoon(hero, rollOffer(hero, world.rng)[0]!);
   hero.offer = [];
   hero.picked = -1;

@@ -77,6 +77,7 @@ import {
   weaponLook,
   heroSpeed,
   maxHealth,
+  noDodge,
   ebbOf,
   pickBoon,
   createWorld,
@@ -842,8 +843,7 @@ export class Session {
     ) {
       this.phase = "paused";
       // A dodge is over once the game stops; the clients drop theirs too.
-      for (const hero of this.world.heroes)
-        if (hero) Object.assign(hero, { dodgeTicks: 0, hopTicks: 0 });
+      for (const hero of this.world.heroes) if (hero) Object.assign(hero, noDodge());
     } else if (command === "resume" && phase === "paused") {
       // The vote below the King is after the end of the run.
       this.phase = this.world.result === RunResult.None ? "running" : "over";

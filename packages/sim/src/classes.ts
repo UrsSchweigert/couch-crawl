@@ -95,6 +95,8 @@ export const GUARDIAN_TICKS = 360;
 /** New Dawn: percent of their health for the fallen, and what the others get. */
 export const DAWN_PERCENT = 50;
 export const DAWN_HEAL = 60;
+/** It waits until somebody misses at least this share of their health, in percent, or has fallen. */
+export const DAWN_MISSING_PERCENT = 25;
 /** The rain of arrows: how wide, how long, and how often it does its damage. */
 export const RAIN_RADIUS = 110;
 export const RAIN_TICKS = 240;

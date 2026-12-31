@@ -50,6 +50,7 @@ import {
   TICK_RATE,
   moveGhost,
   moveHero,
+  noDodge,
   turned,
   type AilmentValue,
   type HeroInput,
@@ -79,8 +80,7 @@ type DodgeState = Pick<
 >;
 
 const NO_DODGE: DodgeState = {
-  dodgeTicks: 0,
-  hopTicks: 0,
+  ...noDodge(),
   dodgeCooldown: 0,
   dodgeHeld: false,
   invulnTicks: 0,
@@ -446,7 +446,7 @@ export class ClientNet {
   /** As on the server when everything stops: a dodge in progress ends there. */
   private endDodge(): void {
     for (const dodge of [...this.dodges.values(), ...(this.own ? [this.own] : [])]) {
-      Object.assign(dodge, { dodgeTicks: 0, hopTicks: 0 });
+      Object.assign(dodge, noDodge());
     }
   }
 
