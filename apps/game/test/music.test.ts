@@ -13,6 +13,13 @@ import {
   volumeWords,
 } from "../src/music";
 
+interface Node {
+  gain: { value: number };
+  to?: unknown;
+  /** What was set when: value and time. */
+  set: [number, number][];
+}
+
 /** As much of Web Audio as the player uses; it notes when sources start and stop. */
 function fake(): {
   context: AudioContext;
@@ -20,19 +27,34 @@ function fake(): {
   stops: number[];
   /** Every level a track or the sound of the place was faded up or down to. */
   ramps: number[];
+  /** The gain nodes in the order they were made: what each stands at, and where it leads. */
+  nodes: Node[];
   time(t: number): void;
 } {
+  const nodes: Node[] = [];
   const ramps: number[] = [];
   const starts: number[] = [];
   const stops: number[] = [];
   const state = { currentTime: 0 };
-  const param = {
-    value: 0.3,
-    setValueAtTime() {},
-    linearRampToValueAtTime(to: number) {
-      ramps.push(to);
-    },
-    cancelScheduledValues() {},
+  const gain = () => {
+    const set: [number, number][] = [];
+    const made = {
+      set,
+      gain: {
+        value: 1,
+        setValueAtTime(value: number, at: number) {
+          set.push([value, at]);
+        },
+        linearRampToValueAtTime(to: number) {
+          ramps.push(to);
+        },
+        cancelScheduledValues() {},
+      },
+      to: undefined as unknown,
+      connect: (to: unknown) => (made.to = to),
+    };
+    nodes.push(made);
+    return made;
   };
   const node = { connect: (to: unknown) => to };
   const context = {
@@ -44,10 +66,10 @@ function fake(): {
       start: (at: number) => starts.push(at),
       stop: (at: number) => stops.push(at),
     }),
-    createGain: () => ({ ...node, gain: param }),
+    createGain: gain,
     decodeAudioData: () => Promise.resolve({ duration: 60 }),
   } as unknown as AudioContext;
-  return { context, starts, stops, ramps, time: (t) => (state.currentTime = t) };
+  return { context, starts, stops, ramps, nodes, time: (t) => (state.currentTime = t) };
 }
 
 const settled = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
@@ -95,6 +117,38 @@ describe("music", () => {
     time(20);
     expect(await enter(0)).toBe(SURFACE_LEVEL);
     expect(SURFACE_LEVEL).toBe(MUSIC_LEVEL / 2);
+  });
+
+  it("puts the player's volume on the tracks, and not on the sound of the place", async () => {
+    const { context, nodes } = fake();
+    const output = {} as AudioNode;
+    const music = new Music(context, output, () => Promise.resolve(new ArrayBuffer(0)));
+    music.setVolume(0.25);
+    music.update(1);
+    await settled();
+    music.update(1);
+    const [own, track, bed] = nodes;
+    expect(nodes).toHaveLength(3);
+    expect(own).toMatchObject({ gain: { value: 0.25 }, to: output });
+    expect(track!.to).toBe(own);
+    expect(bed!.to).toBe(output);
+  });
+
+  it("holds a round silent from when it is laid, ahead of its start", async () => {
+    const { context, nodes, time } = fake();
+    const music = new Music(context, {} as AudioNode, (path) =>
+      path.includes("music")
+        ? Promise.resolve(new ArrayBuffer(0))
+        : Promise.reject(new Error("not there")),
+    );
+    music.update(0);
+    await settled();
+    music.update(0);
+    time(55);
+    music.update(0);
+    // The volume's node, the first round, and the next one, due at 56.
+    expect(nodes).toHaveLength(3);
+    expect(nodes[2]!.set[0]).toEqual([0, 55]);
   });
 
   it("goes through its steps of volume and back to full", () => {

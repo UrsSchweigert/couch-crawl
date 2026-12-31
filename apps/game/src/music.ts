@@ -128,6 +128,9 @@ class Loop {
     source.buffer = buffer;
     const volume = this.context.createGain();
     const end = at + buffer.duration;
+    // Silent from now and not only from its start: a round can be laid AHEAD, and one that is
+    // taken away before it starts must not read as full.
+    volume.gain.setValueAtTime(0, this.context.currentTime);
     volume.gain.setValueAtTime(0, at);
     const { crossfade } = this.kind;
     const level = this.kind.level(track);
