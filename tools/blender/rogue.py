@@ -172,7 +172,7 @@ def rogue_clothes(f, b):
         knives.append(np.array([out(u, 0.040) for u in (-0.005, 0.020, 0.048, 0.072)]))
         grips.append(np.array([out(u, 0.041) for u in (-0.058, -0.034, -0.008)]))
     f.cords(knives, lambda t: 0.0160 * (1 - t) ** 0.6 + 0.001, POLISHED, PLATE, "chest", seg=6, flat=0.5, up=(0, 1, 0))
-    f.cords(grips, lambda t: 0.0078, BONE, WEAVE, "chest", seg=6)
+    f.cords(grips, lambda t: 0.0078, (0.26, 0.15, 0.075), WEAVE, "chest", seg=6)
 
     # wrappings on the forearms, a band of the player's colour above each elbow, gloves without fingers
     wrap = lambda p, off: arm(p) - off - 0.0045 * np.abs(np.sin(along(p)[0] * 95 + 0.9 * np.arctan2(along(p)[1], along(p)[2])))
@@ -368,7 +368,7 @@ def make_rogue(root):
     b = SHADOW
     f = Figure(b, root)
     f.bulk = 1.0
-    face(f, b, SKIN_ROGUE, 0.92, 0.90, iris=(0.05, 0.16, 0.10), lip=(0.44, 0.105, 0.085), brow=(0.20, 0.06, 0.02))
+    face(f, b, SKIN_ROGUE, 1.0, 0.86, iris=(0.05, 0.16, 0.10), lip=(0.44, 0.105, 0.085), brow=(0.20, 0.06, 0.02))
     copper_hair(f)
     rogue_clothes(f, b)
     scarf(f, b)
