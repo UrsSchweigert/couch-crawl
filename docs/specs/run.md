@@ -13,6 +13,8 @@ Units: ticks (60 per second) and world units. Extends `enemies.md` and `loot.md`
 | 7 to 9 | Icehouse | 9 | dungeon-2 |
 | 10 | The last hall: one bare arena | 10 | dungeon-3 |
 
+Up in the yard the village track plays half as loud as the others (owner, 2026-12-31). Each player sets the music for themselves, apart from the other sounds: "Music volume" in the help (H), in the pause of a phone or of the app, and in the app's settings before a game. It goes 100, 75, 50, 25 % and off, and is kept in the browser. "Sound: off" still silences everything.
+
 | | Normal floor | Boss floor |
 | --- | --- | --- |
 | Sections | 12 x 10, as built | 12 x 10, the goal is an open arena of 2 x 2 sections |

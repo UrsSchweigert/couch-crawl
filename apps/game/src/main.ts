@@ -174,7 +174,15 @@ import { cardLine, favoured, giftLine, nextStep, type QuestSight } from "./quest
 import { QuestView, questMarks } from "./questView";
 import { HelpView } from "./helpView";
 import { PauseView, type Standing } from "./pauseView";
-import { LARGER_TEXT, NUMBERS_NAME, STORY_LANGUAGE, controlRows, onOff } from "./settingRows";
+import { volumeWords } from "./music";
+import {
+  LARGER_TEXT,
+  MUSIC_NAME,
+  NUMBERS_NAME,
+  STORY_LANGUAGE,
+  controlRows,
+  onOff,
+} from "./settingRows";
 import type { MapSight } from "./mapView";
 import { boonList } from "./boonCards";
 import { keyMap, say } from "./keymap";
@@ -938,6 +946,13 @@ class GameScene extends Phaser.Scene {
   }
 
   /** For the help and for the pause of a phone. */
+  private readonly musicRow = {
+    name: MUSIC_NAME,
+    state: () => volumeWords(this.audio.musicVolume),
+    toggle: () => this.audio.nextMusicVolume(),
+  };
+
+  /** For the help and for the pause of a phone. */
   private readonly numbersRow = {
     name: NUMBERS_NAME,
     state: () => onOff(this.numbers.on),
@@ -969,6 +984,7 @@ class GameScene extends Phaser.Scene {
           state: () => onOff(!this.audio.muted),
           toggle: () => this.audio.toggleMute(),
         },
+        this.musicRow,
         LARGER_TEXT,
         {
           name: "Attack warnings on the floor",
@@ -1056,6 +1072,7 @@ class GameScene extends Phaser.Scene {
           state: () => onOff(!this.audio.muted),
           toggle: () => this.audio.toggleMute(),
         },
+        this.musicRow,
         {
           key: "voice",
           name: "Microphone",

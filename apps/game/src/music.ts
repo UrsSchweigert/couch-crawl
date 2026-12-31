@@ -10,6 +10,21 @@ import { placeLook } from "./places";
 export const CROSSFADE = 4;
 /** Quiet, under the sound effects. */
 export const MUSIC_LEVEL = 0.3;
+/** Above ground, among the villagers, half of that (owner, 2026-12-31). */
+export const SURFACE_LEVEL = MUSIC_LEVEL / 2;
+const SURFACE = "surface-3";
+
+/** What a player may set the music to, in the order a tap goes through; 0 is off. */
+const VOLUMES = [1, 0.75, 0.5, 0.25, 0] as const;
+
+/** The setting as it was kept; full where nothing, or something else, is there. */
+export const keptVolume = (kept: string | null | undefined): number =>
+  VOLUMES.find((volume) => String(volume) === kept) ?? VOLUMES[0];
+
+export const nextVolume = (volume: number): number =>
+  VOLUMES[(VOLUMES.findIndex((v) => v === volume) + 1) % VOLUMES.length]!;
+
+export const volumeWords = (volume: number): string => (volume === 0 ? "off" : `${volume * 100}%`);
 /** The next round is laid this long before it is due: a hidden tab draws rarely. */
 const AHEAD = 2;
 
@@ -27,7 +42,7 @@ export function trackFor(level: number, fight?: Fight): string {
   if (fight === "final") return "finale-1";
   const place = Math.floor(Math.max(level - 1, 0) / 3);
   if (fight) return BOSSES[place % BOSSES.length]!;
-  return level <= 0 ? "surface-3" : DUNGEON[place % DUNGEON.length]!;
+  return level <= 0 ? SURFACE : DUNGEON[place % DUNGEON.length]!;
 }
 
 /** The quiet sound of the place a floor is in (places.ts); none above ground. */
@@ -38,8 +53,12 @@ export const musicPath = (track: string): string => `assets/music/${track}.m4a`;
 
 const bedPath = (bed: string): string => `assets/sfx/${bed}.mp3`;
 /** Under the music: it is felt when it stops rather than heard. */
-const BED = { level: 0.22, crossfade: 3, path: bedPath };
-const MUSIC = { level: MUSIC_LEVEL, crossfade: CROSSFADE, path: musicPath };
+const BED = { level: () => 0.22, crossfade: 3, path: bedPath };
+const MUSIC = {
+  level: (track: string) => (track === SURFACE ? SURFACE_LEVEL : MUSIC_LEVEL),
+  crossfade: CROSSFADE,
+  path: musicPath,
+};
 
 interface Round {
   source: AudioBufferSourceNode;
@@ -59,7 +78,11 @@ class Loop {
     private readonly output: AudioNode,
     /** The bytes of a file. */
     private readonly load: (path: string) => Promise<ArrayBuffer>,
-    private readonly kind: { level: number; crossfade: number; path: (track: string) => string },
+    private readonly kind: {
+      level: (track: string) => number;
+      crossfade: number;
+      path: (track: string) => string;
+    },
     /** Keeps one track only: unpacked a track takes tens of MB. */
     private readonly frugal: boolean,
   ) {}
@@ -82,7 +105,7 @@ class Loop {
     if (!buffer) return this.keepGoing(now);
     if (this.playing?.track !== track) {
       this.fadeOut(now);
-      this.playing = { track, rounds: [this.round(buffer, now)] };
+      this.playing = { track, rounds: [this.round(buffer, track, now)] };
       if (this.frugal) this.forget(track);
     }
     this.keepGoing(now);
@@ -94,18 +117,20 @@ class Loop {
     const buffer = this.buffers.get(playing.track)!;
     const last = playing.rounds.at(-1)!;
     if (now >= last.next - AHEAD) {
-      playing.rounds = [last, this.round(buffer, Math.max(last.next, now))];
+      const at = Math.max(last.next, now);
+      playing.rounds = [last, this.round(buffer, playing.track, at)];
     }
   }
 
   /** One play of a track, faded in and out so that the next one overlaps it. */
-  private round(buffer: AudioBuffer, at: number): Round {
+  private round(buffer: AudioBuffer, track: string, at: number): Round {
     const source = this.context.createBufferSource();
     source.buffer = buffer;
     const volume = this.context.createGain();
     const end = at + buffer.duration;
     volume.gain.setValueAtTime(0, at);
-    const { level, crossfade } = this.kind;
+    const { crossfade } = this.kind;
+    const level = this.kind.level(track);
     volume.gain.linearRampToValueAtTime(level, at + crossfade);
     volume.gain.setValueAtTime(level, end - crossfade);
     volume.gain.linearRampToValueAtTime(0, end);
@@ -141,6 +166,8 @@ class Loop {
 export class Music {
   private readonly tracks: Loop;
   private readonly beds: Loop;
+  /** The player's own setting; the sound of the place does not go through it. */
+  private readonly volume: GainNode;
 
   constructor(
     context: AudioContext,
@@ -149,8 +176,15 @@ export class Music {
     load: (path: string) => Promise<ArrayBuffer>,
     frugal = false,
   ) {
-    this.tracks = new Loop(context, output, load, MUSIC, frugal);
+    this.volume = context.createGain();
+    this.volume.connect(output);
+    this.tracks = new Loop(context, this.volume, load, MUSIC, frugal);
     this.beds = new Loop(context, output, load, BED, frugal);
+  }
+
+  /** How loud the tracks are, 1 for full. */
+  setVolume(volume: number): void {
+    this.volume.gain.value = volume;
   }
 
   /** Call once per drawn frame with the floor the party is on and the fight there, if any. */

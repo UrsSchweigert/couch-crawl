@@ -302,6 +302,25 @@ describe("playback", () => {
     expect(again.muted).toBe(false);
   });
 
+  it("keeps the music's volume for this player, apart from the other sounds", () => {
+    const { make, played, gains, press } = setup();
+    const audio = make();
+    press("KeyW");
+    audio.nextMusicVolume();
+    audio.nextMusicVolume();
+    expect(audio.musicVolume).toBe(0.5);
+    expect(gains.some(({ gain }) => gain.value === 0.5)).toBe(true);
+    audio.play("hit");
+    expect(played).toHaveLength(1);
+    expect(audio.muted).toBe(false);
+    audio.dispose();
+    gains.length = 0;
+    const again = make();
+    expect(again.musicVolume).toBe(0.5);
+    press("KeyW");
+    expect(gains.some(({ gain }) => gain.value === 0.5)).toBe(true);
+  });
+
   it("goes on without audio when there is none", () => {
     const target = new EventTarget();
     const audio = new GameAudio({

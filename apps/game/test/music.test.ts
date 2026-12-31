@@ -1,21 +1,37 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CROSSFADE, Music, bedFor, musicPath, trackFor } from "../src/music";
+import {
+  CROSSFADE,
+  MUSIC_LEVEL,
+  Music,
+  SURFACE_LEVEL,
+  bedFor,
+  keptVolume,
+  musicPath,
+  nextVolume,
+  trackFor,
+  volumeWords,
+} from "../src/music";
 
 /** As much of Web Audio as the player uses; it notes when sources start and stop. */
 function fake(): {
   context: AudioContext;
   starts: number[];
   stops: number[];
+  /** Every level a track or the sound of the place was faded up or down to. */
+  ramps: number[];
   time(t: number): void;
 } {
+  const ramps: number[] = [];
   const starts: number[] = [];
   const stops: number[] = [];
   const state = { currentTime: 0 };
   const param = {
     value: 0.3,
     setValueAtTime() {},
-    linearRampToValueAtTime() {},
+    linearRampToValueAtTime(to: number) {
+      ramps.push(to);
+    },
     cancelScheduledValues() {},
   };
   const node = { connect: (to: unknown) => to };
@@ -31,7 +47,7 @@ function fake(): {
     createGain: () => ({ ...node, gain: param }),
     decodeAudioData: () => Promise.resolve({ duration: 60 }),
   } as unknown as AudioContext;
-  return { context, starts, stops, time: (t) => (state.currentTime = t) };
+  return { context, starts, stops, ramps, time: (t) => (state.currentTime = t) };
 }
 
 const settled = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
@@ -57,6 +73,37 @@ describe("music", () => {
     for (const track of [0, 1, 4, 7].map((l) => trackFor(l)).concat("boss-1", "finale-1")) {
       expect(existsSync(`apps/game/public/${musicPath(track)}`)).toBe(true);
     }
+  });
+
+  it("is half as loud above ground as below", async () => {
+    const { context, ramps, time } = fake();
+    const music = new Music(context, {} as AudioNode, (path) =>
+      path.includes("music")
+        ? Promise.resolve(new ArrayBuffer(0))
+        : Promise.reject(new Error("not there")),
+    );
+    const enter = async (level: number): Promise<number> => {
+      ramps.length = 0;
+      music.update(level);
+      await settled();
+      music.update(level);
+      return Math.max(...ramps);
+    };
+    expect(await enter(0)).toBe(SURFACE_LEVEL);
+    time(10);
+    expect(await enter(1)).toBe(MUSIC_LEVEL);
+    time(20);
+    expect(await enter(0)).toBe(SURFACE_LEVEL);
+    expect(SURFACE_LEVEL).toBe(MUSIC_LEVEL / 2);
+  });
+
+  it("goes through its steps of volume and back to full", () => {
+    const steps = [keptVolume(null)];
+    for (let i = 0; i < 5; i++) steps.push(nextVolume(steps.at(-1)!));
+    expect(steps).toEqual([1, 0.75, 0.5, 0.25, 0, 1]);
+    expect(steps.map(volumeWords)).toEqual(["100%", "75%", "50%", "25%", "off", "100%"]);
+    expect(steps.map((v) => keptVolume(String(v)))).toEqual(steps);
+    expect(keptVolume("loud")).toBe(1);
   });
 
   it("lays the next round over the end of the last, and changes with the floor", async () => {

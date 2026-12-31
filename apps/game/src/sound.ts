@@ -7,7 +7,7 @@
 import { isTyping } from "./input";
 import { EnemyState, EnemyType, isBoss } from "@couch-crawl/sim";
 import { keyMap } from "./keymap";
-import { type Fight, Music } from "./music";
+import { type Fight, Music, keptVolume, nextVolume } from "./music";
 import { type Echo, placeLook } from "./places";
 import {
   CALLS,
@@ -25,7 +25,7 @@ import {
 } from "./soundClips";
 import { SoundWatcher, type SoundFrame } from "./soundEvents";
 import { renderSound, type SoundName } from "./soundSynth";
-import { MUTED_STORE } from "./stores";
+import { MUSIC_STORE, MUTED_STORE } from "./stores";
 import { CONTROLS, TOUCH } from "./touch";
 
 /** How loud the game stays while somebody speaks, and how fast it changes. */
@@ -87,6 +87,8 @@ export interface SoundSetup {
 
 export class GameAudio {
   muted = false;
+  /** How loud the music is for this player, 1 for full; the other sounds keep theirs. */
+  musicVolume = 1;
   private ducked = false;
   /** Underground: every sound but the clicks of buttons rings in the stone. */
   echo = false;
@@ -127,6 +129,7 @@ export class GameAudio {
     this.random = setup.random ?? Math.random;
     try {
       this.muted = this.storage().getItem(MUTED_STORE) === "1";
+      this.musicVolume = keptVolume(this.storage().getItem(MUSIC_STORE));
     } catch {
       // Storage can be blocked by the browser; the game then only forgets.
     }
@@ -254,6 +257,17 @@ export class GameAudio {
     this.voices.push({ end: now + sound.duration, fiend: isFiend });
   }
 
+  /** The next step of the music's volume, kept for the next game. */
+  nextMusicVolume(): void {
+    this.musicVolume = nextVolume(this.musicVolume);
+    this.music?.setVolume(this.musicVolume);
+    try {
+      this.storage().setItem(MUSIC_STORE, String(this.musicVolume));
+    } catch {
+      // As above.
+    }
+  }
+
   toggleMute(): void {
     this.muted = !this.muted;
     if (this.musicSwitch) this.musicSwitch.gain.value = this.muted ? 0 : 1;
@@ -311,6 +325,7 @@ export class GameAudio {
         this.musicSwitch.gain.value = this.muted ? 0 : 1;
         this.musicSwitch.connect(master);
         this.music = new Music(this.context, this.musicSwitch, this.load, TOUCH);
+        this.music.setVolume(this.musicVolume);
       }
       // Also after the system interrupted it: every gesture tries again.
       if (this.context.state !== "running") void this.context.resume().catch(() => {});

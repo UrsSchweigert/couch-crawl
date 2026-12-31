@@ -1,5 +1,7 @@
 /** What the game and the screens before it both keep in the browser. */
 export const MUTED_STORE = "cc.muted";
+/** How loud this player has the music. */
+export const MUSIC_STORE = "cc.music";
 /** Whether a click on a fiend is enough to go on attacking. */
 export const AUTO_STORE = "cc.auto";
 /** The short page on entering has been read. */
