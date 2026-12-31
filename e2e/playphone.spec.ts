@@ -1109,7 +1109,7 @@ for (const [width, height, heroClass] of [
       for (const hero of w.heroes) if (hero) hero.health = 0;
     });
     const again = page.getByRole("button", { name: "Play again" });
-    await tapTooEarly(page, "#summary", ".ways button");
+    await tapTooEarly(page, "#summary", ".ways button:visible");
     await expect(again).toBeInViewport({ ratio: 1 });
     await ready(page, "#summary");
     await again.tap();
