@@ -150,6 +150,10 @@ async function signIn(page: Page, url: string, email: string, picture = ""): Pro
 const status = (page: Page): Promise<unknown> =>
   page.waitForFunction("window.couchNet && window.couchNet.view() !== undefined");
 
+/** The page that says what to do, which lies over the game at first. */
+const gotIt = (page: Page): Promise<void> =>
+  page.locator("#welcome").getByRole("button", { name: "Got it" }).click();
+
 mkdirSync(OUT, { recursive: true });
 const database = new MemoryDatabase();
 const windows = [1, 2, 3, 4, 5].map((day) => ({ day, from: 7 * 60, to: 19 * 60 }));
@@ -267,9 +271,13 @@ async function pages(browser: Browser): Promise<void> {
   const anna = await open(browser, 1366, 768, 2);
   await anna.goto(link);
   await anna.locator("#join input[name=name]").fill("Anna");
+  // Higher for the two panels, or their ends would have to be scrolled to.
+  await anna.setViewportSize({ width: 1366, height: 940 });
   await shot(anna, "player-join", { from: anna.locator("#join") });
+  await anna.setViewportSize({ width: 1366, height: 768 });
   await anna.locator("#join input[name=name]").press("Enter");
   await status(anna);
+  await gotIt(anna);
   await anna.locator("#practice").waitFor();
   const players: Page[] = [];
   for (const name of PLAYERS) {
@@ -279,6 +287,7 @@ async function pages(browser: Browser): Promise<void> {
     await page.locator("#join input[name=name]").fill(name);
     await page.locator("#join input[name=name]").press("Enter");
     await status(page);
+    await gotIt(page);
   }
   const { world } = games.sessions.get(new URL(link).searchParams.get("code")!)!;
   // Not all on one spot.
@@ -343,9 +352,12 @@ async function pages(browser: Browser): Promise<void> {
     .click({ trial: true })
     .catch(() => {});
   await anna.keyboard.press("x");
+  await anna.setViewportSize({ width: 1366, height: 940 });
   await skipFloor();
   await skipFloor();
   await anna.waitForTimeout(3000);
+  // It must not end before a slow computer has its picture.
+  run.campTicks = 40 * 60;
   await shot(anna, "player-camp", { from: anna.locator("#camp") });
   run.campTicks = 1;
   await lead.waitForTimeout(4000);
