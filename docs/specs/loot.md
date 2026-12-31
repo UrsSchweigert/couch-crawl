@@ -3,7 +3,7 @@
 Asked for by the owner on 2026-12-22. Numbers are in `packages/sim/src/constants.ts`.
 
 - **Containers.** Up to three barrels or crates stand along the walls of a chamber. A Swing or a damaging skill breaks them; so does clicking one. They do not block movement.
-- **Drops.** 30% gold (5 to 20, shared by the party, kept from floor to floor), 20% a potion (heals on pickup, waits for somebody hurt), 10% a piece of gear for the hero who broke it, else nothing. Walk over a drop to take it.
+- **Drops.** 30% gold (5 to 20, shared by the party, kept from floor to floor), 20% a potion (for a hero who carries fewer than three, `warrior.md`; before #167 it healed on pickup), 10% a piece of gear for the hero who broke it, else nothing. Walk over a drop to take it.
 - **Gear** (`gear.ts`, design in `run.md`). Weapon, armour and charm, common to legendary. Better is put on at once, anything else is 10 gold. A drop belongs to one hero and only they see it; it is taken within 40, or flies to them after 8 seconds or when the party leaves the floor. A piece is always for the slot in which its hero has the weakest, so it is seldom gold (#166; before that for any of the three). An elite leaves one for every hero within 480.
 - **Chests with a name** (`chests.ts`, #166). A secret found (`secrets.md`) and a boss beaten on floors 3, 6 and 9 give something at once:
   - Everybody who stands is healed to the full. The downed are helped up as ever.

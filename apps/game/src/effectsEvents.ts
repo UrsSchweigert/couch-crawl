@@ -43,6 +43,8 @@ export interface EffectEnemy {
   facing: number;
   health: number;
   state: number;
+  /** A burning arrow has set it on fire. */
+  burning?: boolean;
   /** Its own `EnemyType` if it is a boss: `type` is then the fiend it moves like. */
   boss?: number;
 }
@@ -114,6 +116,13 @@ export type EffectKind =
   | "volley"
   | "snare"
   | "stealth"
+  // The fourth abilities and the ultimates.
+  | "brace"
+  | "guardian"
+  | "inspire"
+  | "newDawn"
+  | "fireArrow"
+  | "arrowRain"
   | "hurt"
   | "downed"
   | "reviving"
@@ -134,6 +143,7 @@ export type EffectKind =
   | "burn"
   | "zap"
   | "pierce"
+  | "ignite"
   | "wall"
   | "fizzle"
   | "taunted"
@@ -145,6 +155,10 @@ export type EffectKind =
   | "netLands"
   | "patchLands"
   | "arrowTrail"
+  | "emberTrail"
+  | "flames"
+  | "rainBegins"
+  | "rainFalls"
   | "dodgeEnd"
   | "appear"
   // Bosses.
@@ -205,6 +219,18 @@ const ACTIONS: Record<number, EffectKind> = {
   [Action.Volley]: "volley",
   [Action.Snare]: "snare",
   [Action.Stealth]: "stealth",
+  [Action.Brace]: "brace",
+  [Action.Guardian]: "guardian",
+  [Action.Inspire]: "inspire",
+  [Action.NewDawn]: "newDawn",
+  [Action.FireArrow]: "fireArrow",
+  [Action.ArrowRain]: "arrowRain",
+};
+/** Who laid what lies on the floor, and what it looks like when it comes; a patch is a boss's. */
+const LAID: Record<number, { action: number; kind: EffectKind }> = {
+  [Missile.Circle]: { action: Action.HealingCircle, kind: "circleLaid" },
+  [Missile.Net]: { action: Action.Snare, kind: "netLands" },
+  [Missile.Rain]: { action: Action.ArrowRain, kind: "rainBegins" },
 };
 /** A shot gone with more fuse than this left only went out of view. */
 export const BURST_FUSE = 10;
@@ -216,8 +242,11 @@ const HEAVY = 0.15;
 const LATE_MS = 250;
 /** The server sends each player only so many missiles, the nearest ones. */
 const SENT = 16;
-/** A Taunt is heard this far. */
-const TAUNT_RANGE = SKILLS[2].range;
+/** A Taunt is heard this far, and a Guardian calls the fiends from as far as it covers friends. */
+const CALLS_FROM: Record<number, number> = {
+  [Action.Taunt]: SKILLS[2].range,
+  [Action.Guardian]: SKILLS[4].range,
+};
 
 /** Where a shot was sent from: the boss, the nearest Puffcap, or straight above it. */
 export function spitter(frame: EffectFrame, shot: EffectShot): Place {
@@ -326,7 +355,8 @@ export class EffectWatcher {
           for (const hit of this.hits.strike(hero, frame.enemies, now)) {
             effects.push(this.impact(hit, frame));
           }
-          if (hero.action === Action.Taunt) this.taunt(hero, frame, effects);
+          const called = CALLS_FROM[hero.action];
+          if (called) this.taunt(hero, called, frame, effects);
           if (hero.action === Action.Mend) this.lateMend(hero, frame, now, effects);
         } else if (hero.action === Action.Dodge) add("dodge", heading);
         if (old.action === Action.Dodge && hero.health > 0) add("dodgeEnd", heading);
@@ -350,11 +380,11 @@ export class EffectWatcher {
   }
 
   /** Whoever hears it is provoked. */
-  private taunt(hero: EffectHero, frame: EffectFrame, effects: Effect[]): void {
+  private taunt(hero: EffectHero, range: number, frame: EffectFrame, effects: Effect[]): void {
     for (const enemy of frame.enemies) {
       const away = Math.hypot(enemy.x - hero.x, enemy.y - hero.y);
       const deaf = enemy.state === EnemyState.Dying || enemy.state === EnemyState.Asleep;
-      if (away > TAUNT_RANGE || deaf) continue;
+      if (away > range || deaf) continue;
       const { x, y } = enemy;
       effects.push(this.impact({ kind: "taunted", slot: hero.slot, x, y, angle: 0, enemy }, frame));
     }
@@ -384,6 +414,7 @@ export class EffectWatcher {
       } else if (gain > REGEN_GAIN) {
         const healer = this.hits.caster(Action.Mend, now);
         if (gain <= CIRCLE_GAIN) add("soothed");
+        else if (!healer && this.hits.caster(Action.NewDawn, now)) add("mended");
         else if (!healer) {
           add("potion");
           this.gains.set(hero.slot, now);
@@ -409,7 +440,7 @@ export class EffectWatcher {
     const old = new Set(before.missiles?.map((m) => m.id));
     const present = new Set(frame.missiles?.map((m) => m.id));
     const flies = (m: EffectMissile): boolean =>
-      m.kind === Missile.Arrow || m.kind === Missile.Light;
+      m.kind === Missile.Arrow || m.kind === Missile.Light || m.kind === Missile.FireArrow;
     for (const m of frame.missiles ?? []) {
       const { kind: type, x, y, angle, radius } = m;
       const add = (kind: EffectKind, slot: number): void => {
@@ -420,18 +451,21 @@ export class EffectWatcher {
         if (!old.has(m.id)) this.hits.claim(m, now);
         // The lightning throws sparks by itself (missiles.ts).
         if (trail && m.kind === Missile.Arrow) add("arrowTrail", this.hits.ownerOf(m));
+        if (trail && m.kind === Missile.FireArrow) add("emberTrail", this.hits.ownerOf(m));
         continue;
       }
       if (m.kind === Missile.Circle && slow) add("circleMotes", -1);
+      if (m.kind === Missile.Rain && trail) add("rainFalls", -1);
       if (old.has(m.id)) continue;
-      if (m.kind === Missile.Patch) {
+      const laid = LAID[m.kind];
+      if (!laid) {
         add("patchLands", -1);
         continue;
       }
-      const net = m.kind === Missile.Net;
-      const caster = this.hits.caster(net ? Action.Snare : Action.HealingCircle, now);
-      add(net ? "netLands" : "circleLaid", caster?.slot ?? -1);
-      if (caster) effects.push(stream(caster, m, m.kind, frame));
+      const caster = this.hits.caster(laid.action, now);
+      add(laid.kind, caster?.slot ?? -1);
+      // The rain comes from above.
+      if (caster && m.kind !== Missile.Rain) effects.push(stream(caster, m, m.kind, frame));
     }
     const own = frame.heroes.find((h) => h.slot === frame.ownSlot);
     const away = (m: EffectMissile): number => (own ? Math.hypot(m.x - own.x, m.y - own.y) : 0);
@@ -488,6 +522,7 @@ export class EffectWatcher {
         else if (enemy.state === EnemyState.Dazed) add("shieldBreak");
       }
       if (enemy.state === EnemyState.Cast && slow) add("gather");
+      if (enemy.burning && slow) add("flames");
 
       if (enemy.state === EnemyState.Windup) {
         if (enemy.type === EnemyType.Boulderback && slow) add("scrape");

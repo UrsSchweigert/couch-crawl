@@ -192,7 +192,7 @@ for (const [name, heroClass, floor, place] of [
     await expect(page.locator("#bar .health")).toBeVisible();
     await expect(page.locator("#loading")).toBeHidden();
     await expect(page.locator("#place b")).toContainText(place);
-    await expect(page.locator("#bar .slots button")).toHaveCount(5);
+    await expect(page.locator("#bar .slots button")).toHaveCount(7);
     await hearsTheFinger(page);
 
     // Compressed art, as on a phone: the pages told so, and none was taken back.
@@ -1292,7 +1292,7 @@ test("the camp and the end of a run are whole at every size", async ({ page }) =
 const PLAYED = [
   ...["#bar .health", "#bar .resource", "#faces", "#place", "#help-hint", "#map-open", "#stick"],
   ...["#attack", "#use", "#plight", "#boss"],
-  ...[1, 2, 3, 4, 5].map((nth) => `#bar .slots button:nth-child(${nth})`),
+  ...[1, 2, 3, 4, 5, 6, 7].map((nth) => `#bar .slots button:nth-child(${nth})`),
 ];
 /** What of it is off the screen, or over something else; the game not all over the window. */
 const crowded = (page: Page, side: number): Promise<string[]> =>
@@ -1311,8 +1311,6 @@ const crowded = (page: Page, side: number): Promise<string[]> =>
       boss!.querySelector("b")!.textContent = "The Lantern King x3.25";
       boss!.querySelector("p")!.textContent =
         "Watch the plates light up, then step on them in the same order";
-      // The healers have been at work meanwhile, but the potion may be there at any size.
-      document.querySelector("#bar .useless")?.classList.remove("useless");
       const boxes: { name: string; box: DOMRect }[] = [];
       for (const shown of [plight!, boss!]) {
         shown.toggleAttribute("hidden", false);

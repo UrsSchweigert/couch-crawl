@@ -166,7 +166,14 @@ export interface HeroNow {
 }
 
 /** These are no blow and move no weapon. */
-const QUIET: readonly number[] = [Action.None, Action.Dodge, Action.Taunt, Action.Stealth];
+const QUIET: readonly number[] = [
+  Action.None,
+  Action.Dodge,
+  Action.Taunt,
+  Action.Stealth,
+  Action.Brace,
+  Action.Guardian,
+];
 
 /**
  * A Swing hits the moment it is pressed, so the picture pulls back for two screen frames only

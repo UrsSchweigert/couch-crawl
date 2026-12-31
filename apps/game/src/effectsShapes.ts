@@ -7,7 +7,7 @@ import type Phaser from "phaser";
 import { around, band, castWindow, pool, strip, tri } from "./effectsBrush";
 import { COLORS } from "./effectsColors";
 import type { Mark, Shape } from "./effectsParticles";
-import { FLASH_GLASS } from "./roseWindow";
+import { DAWN_GLASS, FLASH_GLASS } from "./roseWindow";
 import type { Point } from "./view";
 
 type Graphics = Phaser.GameObjects.Graphics;
@@ -188,7 +188,8 @@ const PAINT: Record<Shape["kind"], (l: Layers, s: Shape, done: number, fade: num
 
   /** The window's light, burnt into the eye: it fades. */
   window({ floorLight }, s, _done, fade) {
-    castWindow(floorLight, s, s.radius, FLASH_GLASS, fade);
+    const glass = s.color === COLORS.gold ? DAWN_GLASS : FLASH_GLASS;
+    castWindow(floorLight, s, s.radius, glass, fade);
   },
 
   /** Ropes that are pulled taut around a net; the net itself is a missile (missiles.ts). */

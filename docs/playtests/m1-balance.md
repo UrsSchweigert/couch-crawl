@@ -672,7 +672,7 @@ Casual bots, relaxed, that do all four quests: `runs.ts --quests staff --seek --
 
 - The quests add 2.1 minutes in the median to a run of six, from 3.8 fewer to 6.1 more. Asked was at most 5.
 - The target is 90 to 120 minutes. One and three heroes are within it; six and ten are 3 and 5 minutes short, as they were without the quests. Bots neither talk nor read, so people should take longer.
-- One hero cannot beat the first three bosses, who heal faster than one can hurt them. Those runs were made with that healing off (`--set '{"BOSS_ALONE":[0]}'`), which the game does not do.
+- One hero cannot beat the first three bosses, who heal faster than one can hurt them. Those runs were made with that healing off (`--set '{"BOSS_ALONE":[0]}'`), which the game did not do then. (Since 2026-12-31 it never heals faster against one hero, and the option is gone.)
 
 | Heroes, not spared, 32 runs each | 4 | 6 | 10 | Together |
 | --- | --- | --- | --- | --- |

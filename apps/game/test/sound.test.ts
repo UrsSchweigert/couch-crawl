@@ -178,6 +178,10 @@ describe("sound events", () => {
     // A Taunt calls to the party too.
     expect(acting(Action.Taunt)).toEqual(["taunt"]);
     expect(heard({ heroes: [hero, { ...mate, action: Action.Taunt }] })).toEqual(["taunt"]);
+    // So does what helps the friends near, but not a Brace.
+    expect(heard({ heroes: [hero, { ...mate, action: Action.Guardian }] })).toEqual(["guardian"]);
+    expect(heard({ heroes: [hero, { ...mate, action: Action.NewDawn }] })).toEqual(["newDawn"]);
+    expect(heard({ heroes: [hero, { ...mate, action: Action.Brace }] })).toEqual([]);
   });
 
   it("has a sound for every action of the Cleric and the Ranger", () => {
@@ -186,6 +190,15 @@ describe("sound events", () => {
     const all = [Bolt, Mend, HealingCircle, Flash, Shot, Volley, Snare, Stealth].flatMap(acting);
     expect(all).toHaveLength(8);
     expect(new Set(all).size).toBe(8);
+  });
+
+  it("has a sound of its own for every fourth ability and ultimate", () => {
+    const { Brace, Guardian, Inspire, NewDawn, FireArrow, ArrowRain } = Action;
+    const all = [Brace, Guardian, Inspire, NewDawn, FireArrow, ArrowRain].flatMap((action) =>
+      heard({ heroes: [{ ...hero, action }, mate] }),
+    );
+    expect(all).toHaveLength(6);
+    expect(new Set(all).size).toBe(6);
   });
 
   it("hears pickups and the run's turns", () => {

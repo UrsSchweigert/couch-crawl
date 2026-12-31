@@ -1,6 +1,6 @@
 /**
- * The light of a round church window on the floor: two rings of pointed panes. The healing circle
- * and the Cleric's Flash cast it. No Phaser, so it is tested in Node.
+ * The light of a round church window on the floor: two rings of pointed panes. The healing circle,
+ * the Cleric's Flash and a New Dawn cast it. No Phaser, so it is tested in Node.
  */
 
 /** Of a pane's edge: the angle, and the share of the window's radius. */
@@ -48,4 +48,6 @@ export interface Glass {
 
 /** Green and gold. */
 export const HEALING_GLASS: Glass = { tones: [0x7fae42, 0xd6a63e, 0x4f9a50], lead: 0xd2e67e };
+/** The first sun of a New Dawn. */
+export const DAWN_GLASS: Glass = { tones: [0xc8862e, 0xe8c060, 0xb86a3c], lead: 0xffe8b0 };
 export const FLASH_GLASS: Glass = { tones: [0x5a86a8, 0x8fb8d4, 0x4a6c94], lead: 0xdff1ff };

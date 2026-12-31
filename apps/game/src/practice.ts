@@ -1,7 +1,8 @@
 /**
  * The guided first minute: one thing to do at a time, ticked by the own input, and the tips that
  * come when they are needed. No DOM, so it is tested in Node. What a skill does is not judged:
- * several do nothing without somebody to do it to.
+ * several do nothing without somebody to do it to. The fourth ability and the ultimate are only
+ * named at the end: five in a row would be too much for the first minute.
  */
 import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { TICK_RATE, type Point } from "@couch-crawl/sim";
@@ -20,7 +21,7 @@ const BY_BUTTON: readonly (readonly [Step, number])[] = [
   ["dodge", Button.Dodge],
 ];
 /** These are over after a time. */
-const LASTS: Partial<Record<Step, number>> = { friends: 8 * TICK_RATE, done: 6 * TICK_RATE };
+const LASTS: Partial<Record<Step, number>> = { friends: 8 * TICK_RATE, done: 8 * TICK_RATE };
 const GOOD_TICKS = TICK_RATE;
 /** World units in all until one knows how to walk. */
 const WALKED = 150;

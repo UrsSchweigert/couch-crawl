@@ -57,6 +57,8 @@ export interface EnemyView {
   /** 0 to 1 of its maximum. */
   health: number;
   state: number;
+  /** A burning arrow has set it on fire. */
+  burning: boolean;
 }
 
 export interface ShotView {

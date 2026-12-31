@@ -34,6 +34,8 @@ interface Scene {
           attackCooldown: number;
           dodgeCooldown: number;
           skillCooldown: number[];
+          inspireTicks: number;
+          potions: number;
           stats: { kills: number };
           /** The boon in the camp, or -1. */
           picked: number;
@@ -210,6 +212,8 @@ async function middle(page: Page, control: string): Promise<Point> {
   return { x: x + width / 2, y: y + height / 2 };
 }
 const slot = (nth: number): string => `#bar .slots button:nth-child(${nth})`;
+/** Four abilities, the ultimate, the potion with its number, and the dodge. */
+const [ULTIMATE, POTION, DODGE] = [5, 6, 7];
 /** Where the left thumb lands, and how far it pushes the stick. */
 const THUMB = { x: 150, y: 270 };
 const PUSH = 50;
@@ -308,7 +312,7 @@ test("a button works while the stick is held, and the game waits while upright",
   const thumbs = await Fingers.on(page, context);
   await thumbs.down(0, THUMB);
   await thumbs.move(0, { x: THUMB.x, y: THUMB.y + PUSH });
-  await thumbs.down(1, await middle(page, slot(5)));
+  await thumbs.down(1, await middle(page, slot(DODGE)));
   await expect.poll(() => world(page, (w) => w.heroes[0]!.dodgeCooldown)).toBeGreaterThan(0);
   await thumbs.up(1);
   await thumbs.up(0);
@@ -519,7 +523,7 @@ for (const [heroClass, skill] of [
     await thumbs.down(1, await middle(page, "#attack"));
     await thumbs.down(2, await middle(page, slot(skill)));
     await thumbs.up(2);
-    await thumbs.down(3, await middle(page, slot(5)));
+    await thumbs.down(3, await middle(page, slot(DODGE)));
     await thumbs.up(3);
     await expect
       .poll(() => page.evaluate(() => (window as unknown as { done: Done }).done))
@@ -645,7 +649,7 @@ test("a call, a hidden page, a menu and a fall let go of everything", async ({ p
     await ticks(page, 30);
     const { x, y } = await me(page);
     await ticks(page, 30);
-    expect(await me(page)).toMatchObject({ x, y, skillCooldown: [0, 0, 0] });
+    expect(await me(page)).toMatchObject({ x, y, skillCooldown: [0, 0, 0, 0, 0] });
   };
   const lift = async (): Promise<void> => {
     for (const id of [2, 1, 0]) await thumbs.up(id);
@@ -785,6 +789,28 @@ test("a Cleric alone heals herself however the finger slides", async ({ page, co
   }
 });
 
+test("the fourth ability, the ultimate and the potion work with a tap", async ({ page }) => {
+  await begin(page, "?class=cleric&healers=0");
+  await byTheClock(page);
+  // Always hurt, but not so badly that a potion drinks itself.
+  await world(page, (w) => void setInterval(() => (w.heroes[0]!.health = 45), 5));
+  const count = page.locator(`${slot(POTION)} .count`);
+  await expect(count).toHaveText("2");
+  const own = (): Promise<number[]> =>
+    world(page, (w) => {
+      const { skillCooldown, inspireTicks, potions } = w.heroes[0]!;
+      return [skillCooldown[4]!, inspireTicks, potions];
+    });
+  // One after the other: only one action at a time.
+  await page.locator(slot(POTION)).tap();
+  await expect.poll(async () => (await own())[2]).toBe(1);
+  await expect(count).toHaveText("1");
+  await page.locator(slot(4)).tap();
+  await expect.poll(async () => (await own())[1]).toBeGreaterThan(0);
+  await page.locator(slot(ULTIMATE)).tap();
+  await expect.poll(async () => (await own())[0]).toBeGreaterThan(0);
+});
+
 test("the attack goes on until its last finger is gone", async ({ page, context }) => {
   test.skip(!chromium(), TWO);
   await begin(page, "?class=ranger&healers=0");
@@ -909,7 +935,7 @@ test("nothing used beside the stairs up on floor 1 ends the run", async ({ page 
 /** What must not overlap: all controls, with the hero in the middle. */
 const CONTROLS = [
   ...["#bar .health", "#bar .resource", "#faces", "#place", "#help-hint", "#map-open", "#stick"],
-  ...["#attack", "#use", ...[1, 2, 3, 4, 5].map(slot)],
+  ...["#attack", "#use", ...[1, 2, 3, 4, 5, 6, 7].map(slot)],
 ];
 
 for (const [width, height, side, bottom] of [
@@ -958,7 +984,7 @@ for (const [width, height, side, bottom] of [
         Object.assign(w.heroes[0]!, { x: exit.x + 30, y: exit.y + 25 });
       });
       await expect(page.locator("#use")).toBeVisible();
-      await expect(page.locator(slot(4))).toBeVisible();
+      await expect(page.locator(slot(POTION))).toBeVisible();
       // The longest of the floor's words: a few seconds in, the secrets are counted.
       await expect(page.locator("#secrets")).toContainText("Secrets found");
       const boxes = await page.evaluate(
@@ -992,7 +1018,7 @@ for (const [width, height, side, bottom] of [
         "#use",
         "#help-hint",
         "#map-open",
-        ...[1, 2, 3, 4, 5].map(slot),
+        ...[1, 2, 3, 4, 5, 6, 7].map(slot),
       ]) {
         const { x, y, right, bottom } = boxes.find((box) => box.name === name)!;
         expect(Math.min(right - x, bottom - y), name).toBeGreaterThanOrEqual(44);

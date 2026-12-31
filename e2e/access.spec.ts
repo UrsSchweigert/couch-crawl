@@ -162,7 +162,7 @@ test("after a click the keys are the game's again, and Esc brings them back from
 
 test("a skill clicked below the game is used", async ({ page }) => {
   await page.goto(`${GAME}/?lights=off`);
-  const dodge = page.locator("#bar .slots button").nth(4);
+  const dodge = page.locator("#bar .slots button").last();
   await dodge.click();
   await expect(dodge).toHaveClass(/cooling/);
 });

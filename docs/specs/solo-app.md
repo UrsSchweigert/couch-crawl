@@ -78,9 +78,10 @@ Decided: "A is good". From the drawn proposal, and built: the controls with S1-0
 | --- | --- |
 | Move | The stick appears where the left thumb lands, anywhere on the left half, and fades when it is not in use |
 | Attack | The big button at the lower right, 84 points. Held, it goes on. It takes the nearest fiend where the stick points |
-| Abilities | Three windows in an arc round the attack, 54 points wide. Tap: aims by itself. Hold and drag: aim, let go to use. Back onto the window: cancel |
-| Dodge | Round, 52 points, left of the attack; goes where the stick points |
-| Potion | Round, 48 points, above the abilities |
+| Abilities | Four windows in an arc round the attack, 54 points wide. Tap: aims by itself. Hold and drag: aim, let go to use. Back onto the window: cancel |
+| Ultimate | Round, 56 points, above the abilities; a brighter rim, and light around it once it is ready (#167) |
+| Dodge | Round, 52 points, left of the attack; goes where the stick points. Dark when there is too little of the resource: then it is only a hop |
+| Potion | Round, 48 points, beside the ultimate, with the number that is left on its corner. Half as bright at full health |
 | Use | A button with words appears when stairs, a shrine, the floorkeeper with a map to sell, a villager or a door is near; of several the first in this order. Tapping the thing works too. Doors open, things are picked up and quests done by walking up, as today |
 | Cleric | Tap Mend: the most hurt. Hold Mend: the healers' faces fan out, slide to one. Or tap a face at the upper left |
 | Own health | A bar with numbers, upper left |
@@ -192,7 +193,7 @@ Kept on the device (`touchSettings.ts`, key `cc.touch`; the left hand, sound and
 | Text | usual, larger (1.15): all panels and the words at the top, not the words and numbers inside the room |
 | Sound, music volume, sharp picture, attack warnings on the floor, own damage and healing in numbers, story language | as in the game |
 
-A game controller (`gamepad.ts`): left stick or cross walk, A attack, B dodge, X, Y and R1 the abilities, L1 potion, R2 stairs and doors, Menu the pause, View the map. In a panel the stick goes from button to button, A presses, B goes back a page and from the first one out of the panel, Menu in the pause goes straight back to the game. A button that has been pressed stays chosen, so the second A takes a marked card. Menu and View work while the hero is down too. A controller that goes away lets go of everything it held. It is asked for once per picture, and only while one is there.
+A game controller (`gamepad.ts`): left stick or cross walk, A attack, B dodge, X, Y, R1 and L2 the abilities, a stick pressed the ultimate, L1 potion, R2 stairs and doors, Menu the pause, View the map. In a panel the stick goes from button to button, A presses, B goes back a page and from the first one out of the panel, Menu in the pause goes straight back to the game. A button that has been pressed stays chosen, so the second A takes a marked card. Menu and View work while the hero is down too. A controller that goes away lets go of everything it held. It is asked for once per picture, and only while one is there.
 
 ## Saving
 

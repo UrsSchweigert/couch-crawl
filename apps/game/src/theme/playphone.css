@@ -279,11 +279,24 @@ body[data-around="none"] #bar > div {
   --dy: 95;
 }
 #bar .slots button:nth-child(4) {
+  --dx: 104;
+  --dy: 98;
+}
+#bar .slots .ultimate {
+  --dx: 72;
+  --dy: 160;
+  --scale: calc(var(--c) * 56 / 84);
+}
+/* Its glass here is the round one of `::before`. */
+#bar .slots .ultimate:not(.cooling, .starved) {
+  background: none;
+}
+#bar .slots .supply {
   --dx: 6;
   --dy: 163;
   --scale: calc(var(--c) * 48 / 84);
 }
-#bar .slots button:nth-child(5) {
+#bar .slots button:nth-child(7) {
   --dx: 93;
   --dy: -33;
   --scale: calc(var(--c) * 52 / 84);
@@ -327,17 +340,17 @@ body[data-around="none"] #bar > div {
 #bar .slots :is(.key, .name) {
   display: none;
 }
-/* The flask and the boot are round, and their light runs round the rim. */
-#bar .slots button:nth-child(n + 4) {
+/* The ultimate, the flask and the boot are round, and their light runs round the rim. */
+#bar .slots button:nth-child(n + 5) {
   height: 84px;
 }
-#bar .slots button:nth-child(n + 4)::before,
-#bar .slots button:nth-child(n + 4) .shade,
-#bar .slots button:nth-child(n + 4)::after {
+#bar .slots button:nth-child(n + 5)::before,
+#bar .slots button:nth-child(n + 5) .shade,
+#bar .slots button:nth-child(n + 5)::after {
   clip-path: none;
   border-radius: 50%;
 }
-#bar .slots button:nth-child(n + 4)::after {
+#bar .slots button:nth-child(n + 5)::after {
   background: none;
   box-shadow:
     inset 0 0 0 4px #0a080b,
@@ -346,17 +359,17 @@ body[data-around="none"] #bar > div {
   outline: 1.5px solid #f6dc9848;
   outline-offset: -16px;
 }
-#bar .slots button:nth-child(n + 4) .shade {
+#bar .slots button:nth-child(n + 5) .shade {
   background: conic-gradient(#d9ab55 calc(var(--fill, 0) * 1turn), #3c332e 0);
 }
-#bar .slots .cooling:nth-child(n + 4)::after {
+#bar .slots .cooling:nth-child(n + 5)::after {
   box-shadow:
     inset 0 0 0 4px #0a080b,
     0 0 0 4px #0a080b;
   outline: none;
 }
 /* Over the shade all but the rim is dark. */
-#bar .slots .cooling:nth-child(n + 4) .picture::before {
+#bar .slots .cooling:nth-child(n + 5) .picture::before {
   content: "";
   position: absolute;
   inset: -4px 9px -8px;
@@ -364,15 +377,47 @@ body[data-around="none"] #bar > div {
   border-radius: 50%;
   background: #17111a;
 }
-#bar .slots button:nth-child(n + 4) :is(.picture, .time) {
+#bar .slots button:nth-child(n + 5) :is(.picture, .time) {
   top: 13px;
 }
-#bar .slots button:nth-child(n + 4) .time {
+#bar .slots button:nth-child(n + 5) .time {
   top: 20px;
 }
-/* What can do nothing now is not there. */
+/* The one that is worth the wait: a brighter rim, and light around it once it is ready. */
+#bar .slots .ultimate:not(.cooling)::after {
+  box-shadow:
+    inset 0 0 0 4px #0a080b,
+    inset 0 0 0 9px #ffe39a,
+    0 0 0 5px #0a080b,
+    0 0 0 8px #d9ab55,
+    0 0 14px 9px #f0c76670;
+  outline: none;
+}
+/* How many potions are left, on the outer corner. */
+#bar .slots .count {
+  inset: -10px -12px auto auto;
+  z-index: 3;
+  width: 40px;
+  height: 40px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 40px;
+  text-align: center;
+  color: #ffe9b8;
+  background: #17110f;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #d9ab55;
+}
+.left-handed #bar .slots .count {
+  inset: -10px auto auto -12px;
+}
+#bar .slots .none .count {
+  color: #b9b0a4;
+  box-shadow: 0 0 0 3px #6f675c;
+}
+/* It can do nothing now, but how many there are is still worth knowing. */
 #bar .slots .useless {
-  visibility: hidden;
+  opacity: 0.5;
 }
 /* Lit all round, as the finger covers the middle. */
 #bar .slots .held {
@@ -381,7 +426,7 @@ body[data-around="none"] #bar > div {
 #bar .slots .held:not(.back)::before {
   background: radial-gradient(circle at 50% 55%, #c98f3c, #4a2f16 80%);
 }
-#bar .slots .held:nth-child(-n + 3)::after {
+#bar .slots .held:nth-child(-n + 4)::after {
   background-image: url("./pane-held.svg");
 }
 #bar .slots .back {

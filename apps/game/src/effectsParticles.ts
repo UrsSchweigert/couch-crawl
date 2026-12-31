@@ -214,6 +214,12 @@ export class EffectStore {
     }
   }
 
+  /** The same effect at some place within `radius` of its own. */
+  within(e: Effect, radius: number): Effect {
+    const [angle, far] = [this.random() * Math.PI * 2, Math.sqrt(this.random()) * radius];
+    return { ...e, x: e.x + Math.cos(angle) * far, y: e.y + Math.sin(angle) * far };
+  }
+
   /** One soft light that is there at once and gone in a moment. `size` in screen pixels. */
   flash(e: Effect, tint: number, size: number, z = 30, life = 0.14): void {
     // A big one has a white core in its colour.

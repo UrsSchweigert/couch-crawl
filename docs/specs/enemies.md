@@ -11,7 +11,7 @@ A world is created `relaxed` (the default, for players who are not gamers) or `n
 | | relaxed | normal |
 | --- | --- | --- |
 | Mudling / Puffcap / Boulderback damage | 7 / 8 / 12 (75%) | 9 / 10 / 16 |
-| Potion | drinks itself at 35 percent of health or less; Q still works | Q only |
+| Potion | one drinks itself at 35 percent of health or less, while there are any; Q still works | Q only |
 | Traps | 20 | 20 |
 
 - **Recovery** is the same on both: only the Cleric has any (`cleric.md`); the Warrior and the Ranger get no health back by themselves.

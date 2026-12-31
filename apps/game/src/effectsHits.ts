@@ -44,6 +44,17 @@ const RANGED: Record<number, EffectKind> = {
   [Action.Bolt]: "zap",
   [Action.Shot]: "pierce",
   [Action.Volley]: "pierce",
+  [Action.FireArrow]: "ignite",
+};
+/** What a shot looks like in flight; every other one is a plain arrow. */
+const SENDS: Record<number, number> = {
+  [Action.Bolt]: Missile.Light,
+  [Action.FireArrow]: Missile.FireArrow,
+};
+/** What a missile looks like where it hits. */
+const LANDS: Record<number, EffectKind> = {
+  [Missile.Light]: "zap",
+  [Missile.FireArrow]: "ignite",
 };
 
 /** What anybody's blow looks like, bare hands to arrow. */
@@ -164,10 +175,9 @@ export class HitFinder {
   /** A missile has appeared: it belongs to the nearest hero who has just shot one like it. */
   claim(missile: EffectMissile, now: number): void {
     if (this.owners.has(missile.id)) return;
-    const light = missile.kind === Missile.Light;
     let nearest = Infinity;
     for (const s of this.strikes) {
-      if (!RANGED[s.action] || light !== (s.action === Action.Bolt)) continue;
+      if (!RANGED[s.action] || (SENDS[s.action] ?? Missile.Arrow) !== missile.kind) continue;
       if (now - s.at > WINDOW_MS * 2) continue;
       const distance = Math.hypot(s.x - missile.x, s.y - missile.y);
       if (distance >= nearest) continue;
@@ -197,7 +207,7 @@ export class HitFinder {
       );
       if (!enemy) continue;
       this.struck.set(enemy.id, now);
-      const kind = missile.kind === Missile.Light ? "zap" : "pierce";
+      const kind = LANDS[missile.kind] ?? "pierce";
       return { kind, slot, angle, enemy, ...edge(enemy, angle) };
     }
     return { kind: "fizzle", slot, angle, x: missile.x, y: missile.y };

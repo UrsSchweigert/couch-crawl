@@ -5,7 +5,7 @@ Colleagues with another keyboard, one hand or weak sight should be able to take 
 ## Keys
 
 - **Where:** help panel (H), "Change the keys". A click on a key, or Enter on it, asks for the next one; Esc leaves it as it is.
-- **What:** every action of `ACTIONS` in `apps/game/src/keymap.ts`, 21 in a session and 20 in local play. A chosen key takes the place of all the action had before, so W and the up arrow both go when another key is chosen for walking up.
+- **What:** every action of `ACTIONS` in `apps/game/src/keymap.ts`, 23 in a session and 22 in local play. A chosen key takes the place of all the action had before, so W and the up arrow both go when another key is chosen for walking up.
 - **Refused, with the reason:** a key that does something else here already; Ctrl, Alt, Cmd, Esc, Tab, Caps Lock and the F keys, which belong to the browser or the computer. What is only there in the other kind of play (the microphone in a session, bots alone) cannot be changed here, so it gives its key up, and the line under the row says so.
 - **Kept** in the browser as `cc.keys`. "Bring the default keys back" undoes all of it.
 - **Not changed:** the numbers on the cards of a camp, since they are written on the cards; Esc; Ctrl or Cmd with a click.

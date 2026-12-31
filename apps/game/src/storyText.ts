@@ -127,11 +127,12 @@ export function campLine(level: number): string {
 export const STEP_TEXT = {
   walk: "Walk: click the ground, or use {walk}.",
   attack: "Attack: click a barrel, or stand by it and press {attack}.",
-  dodge: "Hop: press {dodge}. While you hop, nothing can hurt you.",
+  dodge:
+    "Dodge: press {dodge}. In the leap nothing can hurt you, but it takes 20 of your coloured bar.",
   stairs:
     "The stairs lead down. Walk to them. The party leaves together: click them or press {use} once everyone is near.",
   friends: "The coloured dots on the map are your team. Stay with them: nobody does this alone.",
-  done: "That is it. {potion} drinks a potion, {help} shows all controls. Down you go.",
+  done: "That is it. {skill4} and {skill5} are strong skills for hard fights, {potion} drinks a potion, {help} shows all controls. Down you go.",
 } as const;
 
 export const SKILL_TEXT: Record<HeroClassValue, readonly [string, string, string]> = {

@@ -46,6 +46,7 @@ import {
   CONTAINER_RADIUS,
   doorLeaf,
   Action,
+  aidOf,
   ENEMY_KINDS,
   EXIT_RADIUS,
   EnemyState,
@@ -106,6 +107,7 @@ import {
   eliteName,
 } from "@couch-crawl/sim";
 import { addHealers, botInputs } from "./bots";
+import { AidView } from "./aidView";
 import { type HeroMemory, facing, frameName, heroPose, heroStride, newHero, voiceOf } from "./anim";
 import { HERO_GLOW, addStartPages, artIsLoading, fit, hasFloor, heroArt, preloadArt } from "./art";
 import { FONT, loadFonts } from "./fonts";
@@ -346,6 +348,8 @@ interface HeroView {
   ailment: number;
   helped: boolean;
   slowed: boolean;
+  /** What the abilities of the party are doing for them: `Aid` in packages/sim. */
+  aid: number;
 }
 
 /** Before the game, which takes its size from the page. */
@@ -356,6 +360,9 @@ let watching: Watch | undefined;
 
 /** `?measure`: the game measures itself (measure.ts). Never in a session. */
 const measuring = !wantsOnline() && wantsMeasure() ? new MeasureView() : undefined;
+
+/** What these do is seen where it lands. */
+const SHOWN: readonly number[] = [Action.FireArrow, Action.ArrowRain];
 
 /** A hero in Stealth: the party still sees where they are. */
 const HIDDEN_ALPHA = 0.45;
@@ -427,6 +434,7 @@ class GameScene extends Phaser.Scene {
   private hud!: Hud;
   private loot!: LootView;
   private missiles!: MissileRenderer;
+  private aids!: AidView;
   private guide!: GuideView;
   private heroPanel!: HeroPanel;
   private signals!: SignalView;
@@ -702,6 +710,7 @@ class GameScene extends Phaser.Scene {
     }
     this.effects = new Effects(this, () => this.scenery.lit);
     this.missiles = new MissileRenderer(this, () => this.scenery.lit);
+    this.aids = new AidView(this);
     this.guide = new GuideView();
     // Over the map: an arrow up and to the right would be hidden under it.
     this.signals = new SignalView(this, HUD_DEPTH + 2);
@@ -2115,7 +2124,10 @@ class GameScene extends Phaser.Scene {
       { buttons, at, heroClass, level, stairs: exit, visible: this.cardVisible },
       {
         revive: () => this.fallenNear,
-        potion: () => this.ownHealth()! * 2 < (this.ownState()?.most ?? 0),
+        potion: () => {
+          const own = this.ownState();
+          return !!own && own.potions > 0 && this.ownHealth()! * 2 < own.most;
+        },
       },
     );
   }
@@ -2195,6 +2207,7 @@ class GameScene extends Phaser.Scene {
           most: maxHealth(hero),
           action: hero.dodgeTicks > 0 ? Action.Dodge : hero.action,
           revive: hero.reviveTicks / REVIVE_TICKS,
+          aid: aidOf(hero),
         }));
     }
     const net = this.net;
@@ -2219,6 +2232,7 @@ class GameScene extends Phaser.Scene {
         helped: e.helped ?? false,
         slowed: e.slowed ?? false,
         revive: e.health === 0 ? reviveProgress(e.aim) : 0,
+        aid: net.aidOf(e.id),
       }));
     const own = net.view();
     if (own && net.slot !== undefined && !net.isHost) {
@@ -2235,6 +2249,7 @@ class GameScene extends Phaser.Scene {
         ailment: net.ailment,
         helped: net.helped,
         slowed: net.slowed,
+        aid: net.aidOf(net.slot),
         revive,
         ...own,
       });
@@ -2262,6 +2277,7 @@ class GameScene extends Phaser.Scene {
           facing: Math.atan2(e.facingY, e.facingX),
           health: e.health / e.maxHealth,
           state: e.state,
+          burning: e.burnTicks > 0,
         })),
         shots: this.world.shots.map((shot) => ({
           ...shot,
@@ -2284,6 +2300,7 @@ class GameScene extends Phaser.Scene {
           facing: e.facing,
           health: e.health / 255,
           state: e.action,
+          burning: e.burning ?? false,
         })),
       shots: others
         .filter((e) => e.kind === EntityKind.Projectile && isShot(e.action))
@@ -2459,6 +2476,10 @@ class GameScene extends Phaser.Scene {
       if (away < HEARING_RANGE) this.audio.play("hit", 1 - away / HEARING_RANGE, at.boss);
     }
     this.missiles.draw(missiles, time);
+    this.aids.draw(
+      views.map((view) => ({ ...view, own: view.slot === ownSlot })),
+      time,
+    );
     const played = this.online ? this.net?.hall : hallState(this.world);
     const hall = this.over() ? undefined : played;
     const king = enemies.find((e) => e.type === EnemyType.King && e.state !== EnemyState.Dying);
@@ -2876,7 +2897,9 @@ class GameScene extends Phaser.Scene {
   private drawAction(hero: HeroView, own: boolean): void {
     const { attack, ranged, skills } = CLASSES[hero.heroClass];
     // Only what strikes or calls around the hero: the rest shows where it goes by itself.
-    const near = skills.filter((s) => s.damage > 0 || s.action === Action.Taunt);
+    const near = skills.filter(
+      (s) => (s.damage > 0 && !SHOWN.includes(s.action)) || s.action === Action.Taunt,
+    );
     const shape = [...near, ...(ranged ? [] : [attack])].find((s) => s.action === hero.action);
     if (!shape) return;
     const color = colorOf(hero.slot);

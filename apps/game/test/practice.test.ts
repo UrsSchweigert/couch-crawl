@@ -47,7 +47,7 @@ describe("the guided first minute", () => {
     }
     expect(s.practice.step).toBe("done");
     expect(s.practice.running).toBe(true);
-    s.tick({}, 6 * 60);
+    s.tick({}, 8 * 60);
     expect(s.practice.running).toBe(false);
     expect(s.stored).toEqual([true]);
   });
@@ -147,7 +147,7 @@ describe("going down with the card still open", () => {
     expect(s.practice.step).toBe("friends");
     s.tick();
     expect(s.practice.step).toBe("done");
-    s.tick({}, 6 * 60 - 1);
+    s.tick({}, 8 * 60 - 1);
     expect(s.practice.step).toBe("done");
     s.tick();
     expect(s.practice.running).toBe(false);

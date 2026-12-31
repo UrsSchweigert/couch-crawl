@@ -36,6 +36,12 @@ export const SOUND_NAMES = [
   "softBell",
   "page",
   "press",
+  "brace",
+  "guardian",
+  "inspire",
+  "newDawn",
+  "fireArrow",
+  "arrowRain",
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 
@@ -243,6 +249,80 @@ const RECIPES: Record<SoundName, { level: number; layers: Layer[] }> = {
       { wave: "noise", from: 2200, to: 6500, seconds: 0.2, level: 0.8, decay: 1, attack: 0.08 },
       { wave: "noise", from: 6000, to: 1800, at: 0.17, seconds: 0.2, level: 1, decay: 3 },
       { wave: "noise", from: 900, to: 300, at: 0.33, seconds: 0.09, level: 0.7, decay: 5 },
+    ],
+  },
+  // Iron plates close: two short clanks.
+  brace: {
+    level: -20,
+    layers: [0, 0.09].flatMap((at, i): Layer[] => [
+      {
+        wave: "square",
+        from: 330 - 60 * i,
+        to: 300 - 60 * i,
+        at,
+        seconds: 0.16,
+        level: 0.4,
+        decay: 5,
+      },
+      { wave: "triangle", from: 912, to: 900, at, seconds: 0.22, level: 0.6, decay: 5 },
+      { wave: "noise", from: 3500, to: 900, at, seconds: 0.08, level: 0.8, decay: 5 },
+    ]),
+  },
+  // A great shield is struck on the floor and rings out.
+  guardian: {
+    level: -15,
+    layers: [
+      { wave: "noise", from: 900, to: 120, seconds: 0.35, level: 1, decay: 4 },
+      { wave: "triangle", from: 130, to: 65, seconds: 0.5, level: 1, decay: 3 },
+      ...[1, 1.5, 2.67].map((over, i): Layer => ({
+        ...{ wave: "triangle", from: 294 * over, to: 292 * over, at: 0.03, seconds: 1 },
+        ...{ level: 0.6 / (1 + i), decay: 3 + i, attack: 0.006 },
+      })),
+    ],
+  },
+  // A rising call that stays up.
+  inspire: { level: -19, layers: notes([392, 587, 784, 784], 0.08, 0.36) },
+  // Everything gets light: a wide chord that opens slowly, and bells over it.
+  newDawn: {
+    level: -15,
+    layers: [
+      ...[262, 330, 392, 523].map((pitch, i): Layer => ({
+        ...{ wave: "sine", from: pitch, to: pitch, at: i * 0.05, seconds: 1.1 },
+        ...{ level: 0.7, decay: 1.8, attack: 0.18 },
+      })),
+      ...notes([1047, 1319, 1568, 2093], 0.12, 0.45, "sine").map((l) => ({ ...l, level: 0.35 })),
+    ],
+  },
+  // The string, and a flame that flares up behind the arrow.
+  fireArrow: {
+    level: -20,
+    layers: [
+      { wave: "triangle", from: 240, to: 150, seconds: 0.09, level: 1, decay: 4 },
+      { wave: "noise", from: 500, to: 2600, seconds: 0.3, level: 0.8, decay: 2, attack: 0.05 },
+      { wave: "noise", from: 1800, to: 300, at: 0.14, seconds: 0.35, level: 0.7, decay: 3 },
+    ],
+  },
+  // Many strings at once, then the whistle of what comes down.
+  arrowRain: {
+    level: -16,
+    layers: [
+      ...[0, 0.03, 0.06, 0.09, 0.12].flatMap((at): Layer[] => [
+        { wave: "triangle", from: 260, to: 150, at, seconds: 0.09, level: 0.8, decay: 4 },
+        { wave: "noise", from: 4500, to: 1300, at, seconds: 0.16, level: 0.5, decay: 3 },
+      ]),
+      {
+        wave: "noise",
+        from: 6500,
+        to: 1200,
+        at: 0.3,
+        seconds: 0.7,
+        level: 0.7,
+        decay: 1.5,
+        attack: 0.15,
+      },
+      ...[0.55, 0.66, 0.74, 0.86, 0.95].map((at): Layer => ({
+        ...{ wave: "noise", from: 1400, to: 300, at, seconds: 0.07, level: 0.8, decay: 6 },
+      })),
     ],
   },
   // "Hey, you!": two barks, the second one longer and falling.

@@ -65,6 +65,12 @@ describe("watching frames", () => {
       [Action.Volley, "volley"],
       [Action.Snare, "snare"],
       [Action.Stealth, "stealth"],
+      [Action.Brace, "brace"],
+      [Action.Guardian, "guardian"],
+      [Action.Inspire, "inspire"],
+      [Action.NewDawn, "newDawn"],
+      [Action.FireArrow, "fireArrow"],
+      [Action.ArrowRain, "arrowRain"],
     ] as const;
     for (const [action, kind] of actions) {
       const heroes = [{ ...hero, action }];
@@ -206,6 +212,49 @@ describe("impacts", () => {
     expect(find(zapped, "zap")).toHaveLength(1);
   });
 
+  it("lights whom a burning arrow hits, and keeps them alight", () => {
+    const heroes = doing(Action.FireArrow);
+    const fire = { ...arrow, kind: Missile.FireArrow, x: 25 };
+    const burning = [{ ...fiend, health: 0.9, burning: true }];
+    const effects = play(
+      {},
+      { heroes, missiles: [fire] },
+      { heroes, missiles: [], enemies: burning },
+      { enemies: burning },
+      { enemies: burning },
+      { enemies: burning },
+    );
+    expect(find(effects, "emberTrail")).toMatchObject([{ own: true }]);
+    expect(find(effects, "ignite")).toMatchObject([{ own: true, slot: 0 }]);
+    expect(find(effects, "flames").length).toBeGreaterThan(0);
+    expect(find(effects, "arrowTrail")).toEqual([]);
+    const later = play({ enemies: burning }, { enemies: [{ ...burning[0]!, health: 0.8 }] });
+    // One second of the fire is nobody's blow.
+    expect(later.map((e) => e.kind)).toEqual(["hit", "flames"]);
+  });
+
+  it("tells the light of a New Dawn from a potion", () => {
+    const friend = { ...hero, slot: 1, x: 80, health: 20 };
+    const down = { ...hero, slot: 2, x: 90, health: 0 };
+    const effects = play(
+      { heroes: [hero, friend, down], enemies: [] },
+      {
+        heroes: [...doing(Action.NewDawn), { ...friend, health: 80 }, { ...down, health: 50 }],
+        enemies: [],
+      },
+    );
+    expect(effects.map((e) => e.kind)).toEqual(["newDawn", "mended", "revived"]);
+  });
+
+  it("shows whom a Guardian calls", () => {
+    const enemies = [
+      { ...fiend, x: 150 },
+      { ...fiend, id: 2, x: 200 },
+    ];
+    const effects = play({ enemies }, { enemies, heroes: doing(Action.Guardian) });
+    expect(find(effects, "taunted")).toMatchObject([{ x: 150 }]);
+  });
+
   it("shows a point-blank shot that nobody saw fly", () => {
     const effects = play({}, { heroes: doing(Action.Shot), enemies: hurt });
     expect(find(effects, "pierce")).toHaveLength(1);
@@ -248,6 +297,7 @@ describe("impacts", () => {
       [Missile.Circle, Action.HealingCircle, "circleLaid"],
       [Missile.Net, Action.Snare, "netLands"],
       [Missile.Patch, Action.None, "patchLands"],
+      [Missile.Rain, Action.ArrowRain, "rainBegins"],
     ] as const;
     for (const [kind, action, effect] of zones) {
       const next = { heroes: doing(action), missiles: [{ ...arrow, kind, x: 90, radius: 80 }] };
@@ -387,7 +437,9 @@ describe("pools", () => {
     const casts: EffectKind[] = ["zap", "circleLaid", "mended", "flash", "volley", "netLands"];
     const rest: EffectKind[] = ["stealth", "dodgeTrail", "potion", "hurt", "downed", "revived"];
     const fiends: EffectKind[] = ["death", "burst", "chargeEnd", "swipe"];
-    for (const kind of [...heroes, ...casts, ...rest, ...fiends]) {
+    const newer: EffectKind[] = ["brace", "guardian", "inspire", "newDawn", "fireArrow", "ignite"];
+    const rain: EffectKind[] = ["emberTrail", "flames", "arrowRain", "rainBegins", "rainFalls"];
+    for (const kind of [...heroes, ...casts, ...rest, ...fiends, ...newer, ...rain]) {
       for (const look of [0, 1, 2]) {
         const weapon = weaponColors(look);
         store.emit({ ...effect(kind, true), ...(weapon ? { weapon } : {}) }, 0x56b4e9);

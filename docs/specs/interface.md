@@ -19,7 +19,7 @@ The owner asked for a gothic look (2026-12-22). Everything is drawn in code, ori
 | The signs on those screens as leaded glass, in the manner of the skills | `apps/admin/src/session/icons.ts` |
 | Everything on the game page | `apps/game/src/theme/game.css` |
 | Edge of the panels (cut in nine), stone, window lit and cold | `frame.svg`, `stone.svg`, `window.svg`, `window-cold.svg` beside it |
-| The eleven skills as leaded glass | `apps/game/src/effectsIcons.ts` |
+| The skills, ultimates, potion and dodge as leaded glass | `apps/game/src/effectsIcons.ts` |
 | Place, goal and notices | `apps/game/src/placeText.ts`, `placeView.ts` |
 | Font of the words in the game itself | `apps/game/src/fonts.ts`; the game starts when it is loaded |
 
@@ -40,8 +40,8 @@ No page is ever dark and silent (owner, 2026-12-26). The loading screen is in th
 - **Upper left of the game**: the name of the place, the goal in one line, and only when needed a notice (waiting for the start, paused, the last ten minutes, connection lost). Below the goal come the quests, the secrets found and the boon of a shrine.
   - All of it but the notice fades out 30 s after the last change (owner, 2026-12-24) and back in for another 30 s at the next: a new floor, another goal, a quest's line, a secret found, a boss beaten, the mark on the map, a boon that starts or ends, the camp screen closing (so a floor entered or tried again shows its words). The clock of a boon is no change (`CornerClock` in `placeText.ts`). Time with the tab in the background does not count.
   - Faded it takes no clicks. The notice never fades: it is a warning. With `?perf` or `?stress` nothing fades, as the frame times stand there.
-- **Below the game**: gold and gear on the left (from floor 1 on), health and resource as two glass tubes with a mark at each tenth, five windows for the skills.
-- **Windows**: ready is lit with a brass edge; cooling is dark, fills with light from below and shows the seconds; too little of the resource is cold blue-grey; Stealth under way stays lit and drains. The key is on a brass tag; the little mouse marks the skill that is also on the right button.
+- **Below the game**: gold and gear on the left (from floor 1 on), health and resource as two glass tubes with a mark at each tenth, seven windows: four skills, the ultimate, the potion and the dodge.
+- **Windows**: ready is lit with a brass edge; cooling is dark, fills with light from below and shows the seconds; too little of the resource is cold blue-grey; Stealth, a Brace, an Inspire or a Guardian under way stays lit and drains. The ultimate has brighter glass, the potion the number that is left. The key is on a brass tag; the little mouse marks the skill that is also on the right button.
 - **Numbers over the fight** (#165): what one's own blows take in white, one's own healing in green with a plus, over the head of whom it is about, rising and gone within a second. Blows on the same one within 250 ms make one number (`numbers.ts`, drawn by `numbersView.ts` with one small picture of digits). The last blow shows all of its damage, a heal only what there was to heal; a potion is one's own healing. Nobody is sent anybody else's (`packages/sim/src/felt.ts`).
 - **Card over the skills**: burrs, a dark lamp, poison, confusion, the Supper bell, a friend to help, or slowed: picture, one sentence, a bar (`ailments.md`). It goes above the card of the first minute.
 - **Box after a step of a quest** (#114): in the place of the card of the first minute, which waits so long: what was done in gold, why it matters, what comes next in bold (`quests.md`). Not in a fight.

@@ -1,6 +1,6 @@
 /**
  * The heroes' arrows and light on their way, and what they lay on the floor: the healing circle
- * and the snare's net. Bright shapes that need no light of the room to be seen.
+ * the snare's net and the rain of arrows. Bright shapes that need no light of the room to be seen.
  */
 import { isCalm } from "./calm";
 import Phaser from "phaser";
@@ -49,6 +49,13 @@ const SNAPPED = 0.95;
 const HOOKS = 10;
 /** The world radius of the rendered net at size 1: 1.2 units in Blender, 40 world units each. */
 export const NET_RADIUS = 1.2 * 40;
+/** The rain: how many arrows are on their way down at once, from how high, in how many milliseconds. */
+const FALLING = 16;
+const FALLS_FROM = 260;
+const FALL_MS = 330;
+/** World units a falling one is long, and how far it comes from the side. */
+const FALLING_LONG = 26;
+const SLANT = 0.22;
 /** The picture of a patch, and the world units it was painted for. */
 const PATCH_PAGE = "moss";
 const PATCH_RADIUS = 40;
@@ -92,7 +99,9 @@ export class MissileRenderer {
     let patches = 0;
     for (const missile of missiles) {
       if (missile.kind === Missile.Arrow) this.arrow(missile);
+      else if (missile.kind === Missile.FireArrow) this.fire(missile, time);
       else if (missile.kind === Missile.Light) this.lightning(missile, time);
+      else if (missile.kind === Missile.Rain) this.rain(missile, time);
       else if (missile.kind === Missile.Circle) this.circle(missile, time);
       else if (missile.kind === Missile.Net) this.net(missile);
       else if (missile.kind === Missile.Patch) this.patch(missile, time, patches++);
@@ -146,6 +155,52 @@ export class MissileRenderer {
       [this.behind(m, ARROW - 4), this.behind(m, ARROW + 2, 3), this.behind(m, ARROW + 2, -3)],
       true,
     );
+  }
+
+  /** An arrow whose head burns, with a tail of flame; the smoke is the effects' (effectsLooks.ts). */
+  private fire(m: MissileView, time: number): void {
+    this.arrow(m);
+    const tail = isCalm() ? 0 : time / 60;
+    for (let i = 7; i >= 0; i--) {
+      const sway = Math.sin(tail + i * 1.7 + m.id) * i * 0.7;
+      const at = this.behind(m, i * 4, sway);
+      this.glow.fillStyle(i < 3 ? COLORS.lantern : COLORS.ember, 0.75 - i * 0.08);
+      this.glow.fillCircle(at.x, at.y - i, 8 - i * 0.7);
+    }
+    const head = this.behind(m, 0);
+    this.glow.fillStyle(0xffffff, 0.9);
+    this.glow.fillCircle(head.x, head.y, 3);
+  }
+
+  /** Arrows that come down all over a circle. Its rim says how far, and stays to the last one. */
+  private rain(m: MissileView, time: number): void {
+    const alpha = Math.min(m.left * 8, 1);
+    this.floor.fillStyle(COLORS.smoke, 0.28 * alpha);
+    this.floor.fillPoints(ring(m, m.radius), true);
+    this.floor.lineStyle(3, COLORS.feather, 0.75 * alpha);
+    this.floor.strokePoints(ring(m, m.radius), true, true);
+    this.cast.lineStyle(7, COLORS.feather, 0.25 * alpha);
+    this.cast.strokePoints(ring(m, m.radius - 4), true, true);
+    for (let i = 0; i < FALLING; i++) {
+      const fall = time / FALL_MS + i / FALLING;
+      const [turn, share] = [Math.floor(fall), fall % 1];
+      // Another place each time, spread evenly over the circle.
+      const n = i + turn * FALLING + m.id;
+      const far = Math.sqrt((n * 0.618034) % 1) * m.radius * 0.95;
+      const foot = toScreen(m.x + Math.cos(n * 2.4) * far, m.y + Math.sin(n * 2.4) * far);
+      const up = FALLS_FROM * (1 - share);
+      const [x, y] = [foot.x + up * SLANT, foot.y - up];
+      const [endX, endY] = [x + FALLING_LONG * SLANT, y - FALLING_LONG];
+      const seen = alpha * Math.min(share * 4, 1);
+      this.air.lineStyle(3.5, COLORS.smoke, 0.8 * seen);
+      this.air.lineBetween(x, y, endX, endY);
+      this.air.lineStyle(1.8, COLORS.silver, seen);
+      this.air.lineBetween(x, y, endX, endY);
+      this.air.lineStyle(4, COLORS.feather, seen);
+      this.air.lineBetween(endX, endY, endX + 7 * SLANT, endY - 7);
+      this.glow.lineStyle(2, 0xc8c0e0, 0.3 * seen);
+      this.glow.lineBetween(endX, endY, endX + 50 * SLANT, endY - 50);
+    }
   }
 
   /** A forked bolt behind a bright head, with sparks flying off; a new shape a few times a second. */

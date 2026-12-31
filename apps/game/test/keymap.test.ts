@@ -190,7 +190,7 @@ describe("the texts of the game", () => {
     ];
     for (const text of texts) expect(say(text)).not.toMatch(/[{}]/);
     expect(say(STEP_TEXT.done)).toBe(
-      "That is it. Q drinks a potion, H shows all controls. Down you go.",
+      "That is it. 4 and 5 are strong skills for hard fights, Q drinks a potion, H shows all controls. Down you go.",
     );
   });
 });

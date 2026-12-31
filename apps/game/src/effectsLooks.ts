@@ -18,6 +18,8 @@ const OWN_JOLT: Partial<Record<EffectKind, number>> = {
   sweep: 0.006,
   backOff: 0.005,
   flash: 0.004,
+  guardian: 0.006,
+  newDawn: 0.004,
   downed: 0.008,
 };
 const BOSS_JOLT: Partial<Record<EffectKind, number>> = {
@@ -114,6 +116,25 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       s.flash(e, COLORS.shout, 190, 50, 0.3);
       s.motes(e, COLORS.shout, 7, 36, 20);
       break;
+    case "brace":
+      // Plates of iron close round the hero.
+      s.shape(e, "shield", 34, Math.PI, 0, COLORS.silver, 0.5);
+      s.flash(e, COLORS.iron, 150, 34, 0.25);
+      s.sparks(e, COLORS.silver, 10, { ring: 34, turn: Math.PI, speed: 90, up: 40, z: 26 });
+      s.dust(e, 4, 40, 18, 10);
+      break;
+    case "guardian": {
+      const { range } = SKILLS[4];
+      s.shape(e, "brass", range, Math.PI, 0, COLORS.shout, 0.9);
+      s.shape(e, "shield", range * 0.55, Math.PI, 0, COLORS.silver, 0.7);
+      s.shape(e, "wave", range, Math.PI, 0, COLORS.silver, 0.6);
+      s.flash(e, COLORS.shout, 300, 46, 0.4);
+      s.beams(e, COLORS.gold, 8, range * 0.8, 120);
+      s.sparks(e, COLORS.spark, 14, { speed: 230, up: 70, z: 40, ring: 16 });
+      s.dust(e, 8, 110, 28, 16);
+      s.mark(e, "cracks", 60, DARK, 2);
+      break;
+    }
     case "cut":
       s.flash(e, main(COLORS.spark), 80, chest);
       s.sparks(e, spark(COLORS.spark), 6, {
@@ -198,7 +219,113 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       s.sparks(e, spark(COLORS.light), 5, { z: chest, angle: e.angle, half: 0.9, speed: 230 });
       break;
 
+    case "inspire": {
+      const { range } = CLASSES[HeroClass.Cleric].skills[3];
+      s.shape(e, "wave", range, Math.PI, 0, COLORS.gold, 0.6);
+      s.shape(e, "ring", range, Math.PI, 0, COLORS.candle, 0.7);
+      s.shape(e, "rays", 40, Math.PI, 0, COLORS.gold, 0.7);
+      s.flash(e, COLORS.candle, 220, 46, 0.35);
+      s.motes(e, COLORS.gold, 12, range * 0.6, 10);
+      break;
+    }
+    case "newDawn": {
+      // The sun comes up on the floor, and its light stands over everybody in reach.
+      const { range } = CLASSES[HeroClass.Cleric].skills[4];
+      s.shape(e, "window", range, Math.PI, 0, COLORS.gold, 1.4);
+      s.shape(e, "wave", range, Math.PI, 0, COLORS.candle, 0.8);
+      s.shape(e, "rays", 60, Math.PI, 0, COLORS.gold, 1.2);
+      s.flash(e, COLORS.candle, 420, 50, 0.6);
+      s.flash(e, COLORS.white, 160, 50, 0.35);
+      s.beams(e, COLORS.candle, 12, range * 0.8, 170);
+      s.motes(e, COLORS.gold, 18, range * 0.7);
+      break;
+    }
+
     // The Ranger.
+    case "fireArrow":
+      s.flash({ ...e, ...ahead(e, 14) }, COLORS.ember, 120, 44, 0.18);
+      s.sparks(e, COLORS.ember, 7, {
+        z: 44,
+        angle: e.angle,
+        half: 0.5,
+        speed: 210,
+        up: 40,
+        ring: 14,
+      });
+      s.smoke({ ...e, ...ahead(e, 14) }, 2, 16, 48);
+      break;
+    case "emberTrail":
+      s.burst(e, {
+        sprite: "glow",
+        tint: COLORS.ember,
+        cool: COLORS.rust,
+        count: 2,
+        speed: 22,
+        up: 26,
+        gravity: 0,
+        life: 0.4,
+        from: 15,
+        to: 4,
+        z: 45,
+        ring: 3,
+        alpha: 0.9,
+      });
+      s.smoke(e, 1, 9, 48);
+      break;
+    case "ignite":
+      s.flash(e, COLORS.ember, 150, chest, 0.22);
+      s.sparks(e, COLORS.ember, 10, { z: chest, speed: 170, up: 110 });
+      s.debris(e, "chip", COLORS.wood, 2, 5, chest);
+      s.smoke(e, 2, 20, chest);
+      break;
+    case "flames":
+      // Small tongues that climb the body, and a little smoke over them.
+      s.burst(e, {
+        sprite: "glow",
+        tint: COLORS.ember,
+        cool: COLORS.rust,
+        count: e.boss ? 5 : 3,
+        speed: 10,
+        up: 60,
+        gravity: 0,
+        life: 0.5,
+        from: e.boss ? 30 : 20,
+        to: 5,
+        z: chest * 0.5,
+        ring: e.boss ? 22 : 9,
+        alpha: 0.85,
+      });
+      s.sparks(e, COLORS.ember, 1, { z: chest, speed: 40, up: 120, gravity: 60 });
+      s.smoke(e, 1, 12, chest + 22);
+      break;
+    case "arrowRain":
+      // They go up, and come down where the rain is.
+      s.flash({ ...e, ...ahead(e, 10) }, main(COLORS.shade), 150, 60);
+      s.sparks(e, spark(COLORS.silver), 12, {
+        z: 60,
+        speed: 50,
+        up: 420,
+        gravity: 0,
+        life: 0.4,
+        from: 34,
+        to: 16,
+        ring: 8,
+      });
+      break;
+    case "rainBegins": {
+      const radius = e.radius || 110;
+      s.shape(e, "wave", radius, Math.PI, 0, COLORS.feather, 0.45);
+      s.shape(e, "ring", radius, Math.PI, 0, COLORS.silver, 0.5);
+      break;
+    }
+    case "rainFalls": {
+      // One of them strikes the floor, anywhere in the circle.
+      const at = s.within(e, e.radius || 110);
+      s.sparks(at, COLORS.silver, 2, { z: 3, speed: 60, up: 80, life: 0.25 });
+      s.debris(at, "chip", COLORS.wood, 1, 4, 3);
+      s.dust(at, 1, 24, 10);
+      break;
+    }
     case "shot":
     case "volley": {
       const volley = e.kind === "volley";
@@ -265,7 +392,11 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       s.debris(e, "chip", COLORS.wood, 2, 5, chest);
       break;
     case "wall":
-      if (e.type === Missile.Light) {
+      if (e.type === Missile.FireArrow) {
+        s.flash(e, COLORS.ember, 110, 44, 0.18);
+        s.sparks(e, COLORS.ember, 6, { z: 44, angle: e.angle + Math.PI, half: 1.3 });
+        s.mark(e, "scorch", 14, DARK, 0.9, 0.7);
+      } else if (e.type === Missile.Light) {
         s.flash(e, main(COLORS.light), 110, 44, 0.18);
         s.sparks(e, spark(COLORS.light), 6, { z: 44, angle: e.angle + Math.PI, half: 1.3 });
         s.mark(e, "branch", 18, DARK, 0.9, 0.7);

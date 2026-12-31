@@ -13,7 +13,12 @@ const TOUCHES: readonly (readonly [string, string])[] = [
   ],
   ["A window, tapped", "a skill that aims by itself"],
   ["A window, held", "slide to aim and let go; back onto the window, and nothing happens"],
-  ["The boot and the flask", "dodge the way the stick points, and drink the potion"],
+  ["The round window with the bright rim", "your ultimate: strong, but it takes long to come back"],
+  [
+    "The boot",
+    "dodge the way the stick points; it costs 20 of your coloured bar, with less it is only a hop",
+  ],
+  ["The flask", "drink a potion; its number says how many you have, and every camp fills them up"],
   [
     "The button with words",
     "stairs, shrines and doors, when you stand at one; a tap on them works too",
@@ -28,7 +33,7 @@ const TOUCHES: readonly (readonly [string, string])[] = [
   ["A golden bell over somebody", "get under it with them, all together"],
   [
     "A game controller",
-    "left stick or cross: walk. A: attack. B: dodge. X, Y, R1: skills. L1: potion. R2: stairs and doors. Menu: pause",
+    "left stick or cross: walk. A: attack. B: dodge. X, Y, R1, L2: skills. A stick pressed: ultimate. L1: potion. R2: stairs and doors. Menu: pause",
   ],
 ];
 

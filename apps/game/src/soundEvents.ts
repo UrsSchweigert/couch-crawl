@@ -108,7 +108,16 @@ const OWN_ACTIONS: Record<number, CueName> = {
   [Action.Volley]: "volley",
   [Action.Snare]: "snare",
   [Action.Stealth]: "stealth",
+  [Action.Brace]: "brace",
+  [Action.Guardian]: "guardian",
+  [Action.Inspire]: "inspire",
+  [Action.NewDawn]: "newDawn",
+  [Action.FireArrow]: "fireArrow",
+  [Action.ArrowRain]: "arrowRain",
 };
+/** These do something for the friends near: they hear it, a little less loud. */
+const FOR_FRIENDS: readonly number[] = [Action.Guardian, Action.Inspire, Action.NewDawn];
+const FRIENDS_GAIN = 0.7;
 
 export class SoundWatcher {
   private last: SoundFrame | undefined;
@@ -165,8 +174,10 @@ export class SoundWatcher {
       if (hero.action === was.action) continue;
       // The party hears who has called the fiends over.
       if (hero.action === Action.Taunt) cue("taunt", mine ? 1 : near(hero), undefined, hero.slot);
-      const sound = mine ? OWN_ACTIONS[hero.action] : undefined;
-      if (sound) cue(sound);
+      const sound = OWN_ACTIONS[hero.action];
+      if (sound && mine) cue(sound);
+      else if (sound && FOR_FRIENDS.includes(hero.action) && near(hero) > 0)
+        cue(sound, near(hero) * FRIENDS_GAIN);
     }
 
     // An enemy that is merely gone may only have left the view radius of the server, so a

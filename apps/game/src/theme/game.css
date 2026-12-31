@@ -609,13 +609,15 @@ body[data-around="none"] #chat {
 /* The own health, resource and skills. */
 #bar {
   position: fixed;
-  left: calc(var(--x) + var(--w) / 2);
+  /* In the middle, or as far right of it as gold and gear need. */
+  left: max(var(--x) + var(--w) / 2, var(--x) + 468px);
   top: calc(var(--y) + var(--h) + 12px);
   transform: translateX(-50%);
   text-align: center;
   user-select: none;
 }
 body[data-around="none"] #bar {
+  left: calc(var(--x) + var(--w) / 2);
   top: auto;
   bottom: calc(100vh - var(--y) - var(--h) + 6px);
 }
@@ -623,7 +625,7 @@ body[data-around="none"] #bar {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 9px 16px;
-  width: 460px;
+  width: 624px;
 }
 body[data-around="none"] #bar > div {
   zoom: var(--k);
@@ -762,6 +764,28 @@ body[data-around="none"] #bar > div {
   font-size: 15px;
   font-weight: 700;
   line-height: 17px;
+}
+/* The ultimate: brighter glass. */
+#bar .slots .ultimate:not(.cooling, .starved) {
+  background: radial-gradient(circle at 50% 42%, #d79a3e 0, #6a4320 60%, #1a1315 100%);
+}
+/* How many potions are left. */
+#bar .slots .count {
+  left: auto;
+  right: 6px;
+  bottom: 24px;
+  z-index: 1;
+  min-width: 12px;
+  padding: 0 3px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 18px;
+  color: #ffe9b8;
+  background: #17110fe0;
+  border-radius: 9px;
+}
+#bar .slots .none .count {
+  color: #b9c2d4;
 }
 #bar .slots .name::first-letter,
 #bar .resource span::first-letter {
@@ -2089,14 +2113,14 @@ body.low #purse {
 }
 body.low #bar {
   /* In the middle, or as far right of it as gold and gear need. */
-  left: max(var(--x) + var(--w) / 2, var(--x) + 448px);
+  left: max(var(--x) + var(--w) / 2, var(--x) + 526px);
   top: calc(var(--y) + var(--h) + 8px);
 }
 body.low #bar > div {
-  grid-template-columns: 150px 424px;
+  grid-template-columns: 150px 580px;
   align-content: end;
   gap: 10px 14px;
-  width: 588px;
+  width: 744px;
   height: 62px;
 }
 body.low #bar .slots {
@@ -2138,6 +2162,12 @@ body.low #bar .slots .key {
   left: 5px;
   font-size: 13px;
   line-height: 14px;
+}
+body.low #bar .slots .count {
+  bottom: 19px;
+  right: 5px;
+  font-size: 15px;
+  line-height: 16px;
 }
 body.low #bar .slots .name {
   bottom: 2px;

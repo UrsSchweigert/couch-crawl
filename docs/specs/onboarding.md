@@ -1,6 +1,6 @@
 # Onboarding: the first minute and the story
 
-You arrive in the yard, read why you are there in two lines, and a small card asks you to do one thing at a time: walk, hit a barrel, try your three skills, hop, find the stairs. Whoever knows the game does it in ten seconds or presses Skip. After that the story comes in short captions, at camps, at bosses and at the end, and it never stops anybody.
+You arrive in the yard, read why you are there in two lines, and a small card asks you to do one thing at a time: walk, hit a barrel, try your first three skills, dodge, find the stairs. Whoever knows the game does it in ten seconds or presses Skip. After that the story comes in short captions, at camps, at bosses and at the end, and it never stops anybody.
 
 Issue #50, built on 2026-12-22. Extends `run.md`. All text works with sound off; no new sound is needed.
 
@@ -60,10 +60,10 @@ A card above the skill bar, only on the own screen, one step at a time. An actio
 | `skill1` | by class, below | Own input has Skill1 |
 | `skill2` | by class, below | Own input has Skill2 |
 | `skill3` | by class, below | Own input has Skill3 |
-| `dodge` | Hop: press Shift. While you hop, nothing can hurt you. | Own input has Dodge |
+| `dodge` | Dodge: press Shift. In the leap nothing can hurt you, but it takes 20 of your coloured bar. | Own input has Dodge |
 | `stairs` (surface) | The stairs lead down. Walk to them. The party leaves together: click them or press E once everyone is near. | Own hero within 190 of the stairs |
 | `friends` (deeper) | The coloured dots on the map are your team. Stay with them: nobody does this alone. | 8 s |
-| `done` | That is it. Q drinks a potion, H shows all controls. Down you go. | 6 s, then the card closes |
+| `done` | That is it. 4 and 5 are strong skills for hard fights, Q drinks a potion, H shows all controls. Down you go. | 8 s, then the card closes |
 
 | Class | `skill1` | `skill2` | `skill3` |
 | --- | --- | --- | --- |
@@ -72,6 +72,8 @@ A card above the skill bar, only on the own screen, one step at a time. An actio
 | Ranger | Press 1: a fan of arrows. | Press 2: a net that slows fiends. It waits until there is one. | Press 3: fiends cannot see you, until you attack. |
 
 Under `skill1`, small: "A right click uses your last skill."
+
+- **The fourth ability and the ultimate** are only named in the last step: five skills in a row would be too much for the first minute.
 
 - **Judged by the press, not the effect.** Mend, Healing Circle, Taunt and the net do nothing without a target, so no practice dummies are needed. After such a press the card shows "Good." for 1 s.
 - **Buttons on the card:** "Next" (this step) and "Skip practice (X)". Nobody can get stuck.
@@ -86,7 +88,7 @@ One line in the same card, once per browser (`cc.tips`), shown for 6 s even afte
 | Key | Trigger | Text |
 | --- | --- | --- |
 | `revive` | Another hero is down on screen | A friend is down. Stand next to them to help them up. |
-| `potion` | Own health below half | Hurt? Press Q to drink a potion. |
+| `potion` | Own health below half, and a potion left | Hurt? Press Q to drink a potion. |
 
 ## Screen rules
 

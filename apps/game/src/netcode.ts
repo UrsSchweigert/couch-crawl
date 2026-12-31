@@ -351,6 +351,11 @@ export class ClientNet {
     return { type: row?.[2] ?? 0, ebb: row?.[3] ?? 0 };
   }
 
+  /** What the abilities of the party are doing for a hero: `Aid` in packages/sim. */
+  aidOf(slot: number): number {
+    return this.party.find(([s]) => s === slot)?.[4] ?? 0;
+  }
+
   get secrets(): SecretProgress | undefined {
     return this.floor?.secret;
   }
