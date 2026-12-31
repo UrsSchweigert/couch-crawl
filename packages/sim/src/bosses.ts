@@ -192,8 +192,8 @@ export interface Boss {
   scaledFor: number;
   /**
    * `shareOf` as it woke. Whoever leaves in the middle of a fight changes nothing; when more come
-   * than it was made for it is looked at again, and can then only fall. Made for one it changes as
-   * it must, but the damage never gets less than that one hero has faced (`withMore`).
+   * than it was made for it is looked at again, and can then only fall, but for one made for a hero
+   * alone. The damage it stands for never gets less by anybody who comes (`withMore`).
    */
   share: number;
   tough: number;
@@ -281,7 +281,7 @@ export const standing = ({ enemies }: Pick<World, "enemies">): Enemy[] =>
 
 /**
  * Percent of its damage against those it is made for: its own against one alone, whoever else of the
- * run is down or away, and otherwise less for want of Clerics in the run.
+ * run is down, and otherwise less for want of Clerics in the run.
  */
 function shareOf(world: World, type: number, heroes: readonly Hero[]): number {
   const [hero, ...others] = heroes;
@@ -293,9 +293,10 @@ function shareOf(world: World, type: number, heroes: readonly Hero[]): number {
 function withMore(world: World, boss: Boss, type: number, heroes: readonly Hero[]): number {
   const share = shareOf(world, type, heroes);
   if (boss.scaledFor === 0) return share;
-  if (boss.scaledFor > 1) return Math.min(boss.share, share);
-  // Or a friend who only looks in would take the edge off it for good.
-  return Math.max(share, Math.ceil((boss.share * PACK_POWER[0]!) / PACK_POWER[heroes.length - 1]!));
+  // Or friends who only look in, one after the other, would take the edge off it for good.
+  const faced = boss.share * PACK_POWER[boss.scaledFor - 1]!;
+  const least = Math.ceil(faced / PACK_POWER[heroes.length - 1]!);
+  return Math.max(boss.scaledFor > 1 ? Math.min(boss.share, share) : share, least);
 }
 
 /** Of its charge: the same for every party size, and for want of Clerics less, but never more. */
@@ -467,8 +468,9 @@ export function stepBoss(world: World, enemy: Enemy): void {
   if (enemy.state === EnemyState.Asleep) {
     const standing = world.heroes.filter((h) => h && h.health > 0 && !h.away).length;
     if (inside.filter((h) => !h.away).length * 2 <= standing) return;
-    // Whom the computer plays comes after them in a moment: nobody with company is alone.
-    const coming = world.heroes.filter((h): h is Hero => !!h && h.health > 0 && h.bot);
+    // Nobody waits for these, but they come after the others in a moment: a hero whom the computer
+    // plays or leads, or whose player is only just there. Nobody with company is alone.
+    const coming = world.heroes.filter((h): h is Hero => !!h && h.health > 0 && (h.bot || h.away));
     scale(world, boss, enemy, [...new Set([...inside, ...coming])]);
     enter(enemy, EnemyState.Recover, RECOVER);
     // Several have none of their own.

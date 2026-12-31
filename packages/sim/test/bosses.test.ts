@@ -150,6 +150,32 @@ describe("a boss", () => {
       expect(hashWorld(world)).not.toBe(hash);
     });
 
+    it("or more, but never less, however many come to a hero who was alone and go again", () => {
+      for (const level of [3, 6, 9, FINAL_FLOOR]) {
+        for (const first of [Warrior, Cleric, HeroClass.Ranger]) {
+          for (const others of [Warrior, Cleric]) {
+            const world = bossWorld(level, 1);
+            world.heroes[0]!.heroClass = first;
+            do run(world, 1);
+            while (boss(world).state === EnemyState.Asleep);
+            let [thrown, charge] = [0, 0];
+            for (const heroes of [1, 2, 3, 1, 4, 7, 10, 1]) {
+              for (let slot = 1; slot < 10; slot++) {
+                const friend = { ...structuredClone(world.heroes[0]!), slot, heroClass: others };
+                world.heroes[slot] = slot < heroes ? friend : undefined;
+              }
+              run(world, 2);
+              const { scaledFor, share } = world.bosses[0]!;
+              const now = partyPower(world, scaledFor, share);
+              expect(now).toBeGreaterThanOrEqual(thrown);
+              expect(boss(world).power).toBeGreaterThanOrEqual(charge);
+              [thrown, charge] = [now, boss(world).power];
+            }
+          }
+        }
+      }
+    });
+
     it("or more, but never less, once somebody comes to a hero who was alone, and has gone again", () => {
       for (const level of [3, 6, 9, FINAL_FLOOR]) {
         for (const first of [Warrior, Cleric, HeroClass.Ranger]) {
@@ -182,11 +208,17 @@ describe("a boss", () => {
     });
   });
 
-  it("is made for two if the computer plays the other, who is a step behind", () => {
+  it.each([
+    ["played by a bot", true],
+    ["cut off and led after the party", false],
+  ])("is made for two if the other, %s, is a step behind", (_, bot) => {
     const world = bossWorld(3, 2);
-    Object.assign(world.heroes[1]!, { ...world.room.up, away: true, bot: true });
+    Object.assign(world.heroes[1]!, { ...world.room.up, away: true, bot });
     do run(world, 1);
     while (boss(world).state === EnemyState.Asleep);
+    expect(world.bosses[0]).toMatchObject({ scaledFor: 2, share: 100 });
+    Object.assign(world.heroes[1]!, { x: world.heroes[0]!.x, y: world.heroes[0]!.y });
+    run(world, 2);
     expect(world.bosses[0]).toMatchObject({ scaledFor: 2, share: 100 });
   });
 
