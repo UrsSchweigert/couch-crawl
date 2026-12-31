@@ -15,7 +15,6 @@ export const KEEPER_WORDS = {
     secrets: ["1 secret", "{n} secrets"],
     quests: ["1 thing for the quests", "{n} things for the quests"],
     shrines: ["1 shrine", "{n} shrines"],
-    chests: ["1 chest", "{n} chests"],
     loot: ["1 bit of loot", "{n} bits of loot"],
   },
   nothing: "Nothing left on this floor. Mind the step.",
@@ -57,7 +56,7 @@ export interface KeeperPanel {
   back: boolean;
 }
 
-/** "1 secret, 2 chests"; no line ends between a number and its word. */
+/** "1 secret, 2 shrines"; no line ends between a number and its word. */
 export function leftList(left: Left): string {
   const { things } = keeperWords();
   return (Object.keys(things) as (keyof Left)[])

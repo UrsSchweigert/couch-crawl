@@ -9,7 +9,6 @@ export const KEEPER_DE: Words<typeof KEEPER_WORDS> = {
     secrets: ["1 Geheimnis", "{n} Geheimnisse"],
     quests: ["1 Sache für die Quests", "{n} Sachen für die Quests"],
     shrines: ["1 Schrein", "{n} Schreine"],
-    chests: ["1 Truhe", "{n} Truhen"],
     loot: ["1 Stück Beute", "{n} Stück Beute"],
   },
   nothing: "Auf dieser Ebene ist nichts mehr. Vorsicht, Stufe.",

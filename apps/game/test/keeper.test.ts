@@ -8,8 +8,8 @@ import { speak } from "../src/language";
 afterEach(() => speak("en"));
 
 const leftList = (left: Left): string => list(left).replaceAll("\u00a0", " ");
-const NOTHING: Left = { secrets: 0, quests: 0, shrines: 0, chests: 0, loot: 0 };
-const LEFT: Left = { secrets: 1, quests: 3, shrines: 2, chests: 1, loot: 4 };
+const NOTHING: Left = { secrets: 0, quests: 0, shrines: 0, loot: 0 };
+const LEFT: Left = { secrets: 1, quests: 3, shrines: 2, loot: 4 };
 const shop = (more: Partial<ShopState> = {}): ShopState => ({
   ...{ offers: [[Ware.FloorMap, EVERYBODY, 12, -1, 0]], proposals: [] },
   ...{ bought: [], shopped: 0, needed: 2 },
@@ -26,10 +26,8 @@ const asked = (by: number, yes: number): Partial<KeeperSight> => ({
 
 describe("what the floorkeeper says", () => {
   it("lists what is left, each by its number, and nothing that is not there", () => {
-    expect(leftList(LEFT)).toBe(
-      "1 secret, 3 things for the quests, 2 shrines, 1 chest, 4 bits of loot",
-    );
-    expect(leftList({ ...NOTHING, chests: 2 })).toBe("2 chests");
+    expect(leftList(LEFT)).toBe("1 secret, 3 things for the quests, 2 shrines, 4 bits of loot");
+    expect(leftList({ ...NOTHING, shrines: 2 })).toBe("2 shrines");
     speak("de");
     expect(leftList({ ...NOTHING, secrets: 1, loot: 1 })).toBe("1 Geheimnis, 1 Stück Beute");
   });
@@ -77,14 +75,14 @@ describe("what the floorkeeper says", () => {
 });
 
 describe("the marks of his map", () => {
-  it("are one for each thing that lies there, as small spots", () => {
+  it("are one for each coin and potion that lies there, as small spots, and none for gear", () => {
     const drops = [DropKind.Gear, DropKind.Gold, DropKind.Potion].map((kind, i) => ({
       ...{ kind, x: 10 * i, y: 5 },
     }));
     const marks = lootMarks(drops);
-    expect(marks.map(({ x }) => x)).toEqual([0, 10, 20]);
+    expect(marks.map(({ x }) => x)).toEqual([10, 20]);
     expect(marks.every(({ lies }) => lies)).toBe(true);
-    expect(new Set(marks.map(({ color }) => color)).size).toBe(3);
+    expect(new Set(marks.map(({ color }) => color)).size).toBe(2);
     expect(lootMarks([])).toEqual([]);
   });
 });

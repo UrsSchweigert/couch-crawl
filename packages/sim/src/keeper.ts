@@ -112,28 +112,31 @@ export interface FloorSight {
   drops: readonly Pick<Drop, "kind">[];
 }
 
-/** How many of each are still on the floor. Barrels are not counted: there may be nothing in them. */
+/**
+ * How many of each are still on the floor. Barrels are not counted: there may be nothing in them. Nor
+ * is gear: it flies to its owner by itself, at the latest when the party leaves (gear.ts).
+ */
 export interface Left {
   secrets: number;
   /** Things of the quests; two that are used together are one. With the elites that have keys. */
   quests: number;
   shrines: number;
-  chests: number;
   /** Gold and potions on the ground. */
   loot: number;
 }
 
+/** What stays on the ground until somebody takes it. */
+export const staysLying = ({ kind }: Pick<Drop, "kind">): boolean => kind !== DropKind.Gear;
+
 export function whatIsLeft({ room, found, quest, beaten, shrines, drops }: FloorSight): Left {
   const things = markedSpots(room, quest, beaten).map((s) => `${s.quest}.${s.node}`);
-  const chests = drops.filter((d) => d.kind === DropKind.Gear).length;
   let waiting = 0;
   for (let i = 0; i < shrines.count; i++) if ((shrines.used & (1 << i)) === 0) waiting++;
   return {
     secrets: room.secret && (found & (1 << (room.level! - 1))) === 0 ? 1 : 0,
     quests: new Set(things).size + quest.elitesAhead.length,
     shrines: waiting,
-    chests,
-    loot: drops.length - chests,
+    loot: drops.filter(staysLying).length,
   };
 }
 

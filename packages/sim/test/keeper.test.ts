@@ -110,7 +110,7 @@ describe("the floorkeeper", () => {
 
   it("lists what is still on the floor", () => {
     const world = floor(3);
-    expect(left(world)).toEqual({ secrets: 1, quests: 0, shrines: 2, chests: 0, loot: 0 });
+    expect(left(world)).toEqual({ secrets: 1, quests: 0, shrines: 2, loot: 0 });
     const at = { x: 1, y: 1 };
     world.drops.push(
       { ...at, kind: DropKind.Gold },
@@ -118,10 +118,24 @@ describe("the floorkeeper", () => {
       { ...at, kind: DropKind.Gear, owner: 0, slot: 0, rarity: 1, ticks: 0 },
     );
     world.shrineUsed[1] = 0b10;
-    expect(left(world)).toEqual({ secrets: 1, quests: 0, shrines: 1, chests: 1, loot: 2 });
+    expect(left(world)).toEqual({ secrets: 1, quests: 0, shrines: 1, loot: 2 });
     Object.assign(world, { found: 0b1, drops: [] });
     world.shrineUsed[1] = 0b11;
     expect(anyLeft(left(world))).toBe(false);
+  });
+
+  it("does not count gear, which comes to its owner by itself, and sells no map for it", () => {
+    const world = atKeepers(1);
+    Object.assign(world, { found: 0b1 });
+    world.shrineUsed[1] = 0b11111;
+    const gear = { kind: DropKind.Gear, owner: 0, slot: 0, rarity: 1, ticks: 400 };
+    world.drops = [{ ...world.room.spawn, ...gear }];
+    expect(anyLeft(left(world))).toBe(false);
+    expect(offer(world)).toBeUndefined();
+    expect(propose(world, 0, FloorMap, EVERYBODY)).toBe(false);
+    expect(world.gold).toBe(100);
+    world.drops.push({ ...world.room.spawn, kind: DropKind.Gold });
+    expect(offer(world)).toBe(10);
   });
 
   it("counts things of the quests that are used together as one, and the elites with keys", () => {

@@ -326,6 +326,7 @@ export {
   atKeeper,
   hasFloorMap,
   keeperSpot,
+  staysLying,
   mapPrice,
   markedSpots,
   openSpots,
