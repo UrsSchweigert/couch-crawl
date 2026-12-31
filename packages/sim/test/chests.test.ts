@@ -18,6 +18,7 @@ import {
   hashWorld,
   isBoss,
   leaveGear,
+  lineOfSight,
   maxHealth,
   packWorld,
   removeHero,
@@ -70,6 +71,27 @@ describe("chests with a name", () => {
     reward(world, MIDDLE);
     reward(world, MIDDLE);
     expect(names(world)).toEqual([0, 0, 1, 1]);
+  });
+
+  it("never stand behind a wall, wherever on a floor they come", () => {
+    let hidden = 0;
+    for (const level of [2, 5, 8]) {
+      const room = generateFloor(40 + level, level);
+      const world = createWorld(5, room);
+      for (let i = 0; i < 10; i++) addHero(world, i);
+      const { columns, tile, walls } = room;
+      (walls as boolean[]).forEach((wall, i) => {
+        if (wall) return;
+        world.chests = [];
+        const at = {
+          x: ((i % columns) + 0.5) * tile,
+          y: (Math.floor(i / columns) + 0.5) * tile,
+        };
+        reward(world, at);
+        hidden += world.chests.filter((chest) => !lineOfSight(room, at, chest)).length;
+      });
+    }
+    expect(hidden).toBe(0);
   });
 
   it("are not for bots while somebody is at the controls", () => {

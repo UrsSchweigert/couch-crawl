@@ -641,6 +641,8 @@ export class FloorPlan {
   private tick = 0;
   /** By slot, with the ticks left to get it; and what nobody could get. */
   private readonly after = new Map<number, { loot: Loot; ticks: number }>();
+  /** For how long each chest with a name has been wanted. */
+  private readonly triedChests = new Map<Point, number>();
   private readonly given = new Set<string>();
   /** What the first group does for a quest, since when, and what it has given up. */
   private chore: Chore | undefined;
@@ -747,12 +749,18 @@ export class FloorPlan {
     return at && { x: at.p.x, y: at.p.y, gold: false, chalk: true };
   }
 
-  /** A chest with this hero's name that is not far; the others are had on leaving. */
+  /**
+   * A chest with this hero's name that is not far. Not for ever: who stays by a Warrior may never
+   * get there, and what is left shut is had on leaving anyway.
+   */
   private named(hero: Hero): Loot | undefined {
     const chest = this.world.chests.find(
       (c) => c.owner === hero.slot && !c.opened && distance(hero, c) <= NAMED_RANGE,
     );
-    return chest && { x: chest.x, y: chest.y, gold: true };
+    if (!chest) return undefined;
+    const tried = (this.triedChests.get(chest) ?? 0) + 1;
+    this.triedChests.set(chest, tried);
+    return tried <= LOOT_TICKS ? { x: chest.x, y: chest.y, gold: true } : undefined;
   }
 
   /** What this hero is after: the same until it is had, or given up for good after a while. */

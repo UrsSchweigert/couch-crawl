@@ -106,7 +106,7 @@ describe("bots that look for the floor secrets", () => {
   it("give up after a while and go on", () => {
     const world = emptied(1, 1, 6);
     // As if it could not be solved.
-    Object.defineProperty(world, "found", { get: () => 0, set: () => {} });
+    Object.defineProperty(world.secret, "ring", { get: () => false, set: () => {} });
     const bots = plan(world, { hunt: true });
     for (let t = 0; t < 2 * SECRET_TICKS && world.clearedTicks === 0; t++) {
       step(world, bots.inputs());
