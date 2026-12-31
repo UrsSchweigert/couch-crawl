@@ -666,3 +666,24 @@ Casual bots, relaxed, that do all four quests: `runs.ts --quests staff --seek --
 Still within 40 to 60 percent together; four and ten heroes are at 63. The difference to before is within chance, so no number was changed.
 
 In one seed the party met Mother Morel before the soup. A check of 900 boss floors found one where a favour lay behind the arena and always came too late; since then none does. These runs were made just before that repair, and before the light of the lamps.
+
+## The healer and rewards (#166, 2026-12-31)
+
+Casual bots, relaxed, that look for every secret, do all quests, shop and take the most damage: `runs.ts --quests fifty,doors,staff --seek --damage --shop --loot 40 --first 1001 --secrets seek`. The same 40 seeds before and after; ten heroes before: the first 24 of them. Gear and gold are those of the runs that reached floor 10.
+
+| Heroes | 3 | 4 | 6 | 10 |
+| --- | --- | --- | --- | --- |
+| Won, before | 30 of 40 | 29 of 40 | 25 of 40 | 17 of 24 |
+| Won, after | 39 of 40 | 39 of 40 | 35 of 40 | 36 of 40 |
+| Median minutes, before and after | 109, 109 | 105, 104 | 104, 104 | 100, 103 |
+| Heroes with three legendary pieces, before | 49% | 35% | 17% | 11% |
+| The same, after | 100% | 100% | 100% | 100% |
+| Mean rarity of 5, before and after | 4.78, 5.00 | 4.70, 5.00 | 4.57, 5.00 | 4.47, 5.00 |
+| Gold earned, before and after | 3091, 3287 | 3764, 3860 | 5025, 5240 | 7251, 7564 |
+| Gold left over, before and after | 98, 658 | 171, 597 | 499, 1105 | 1382, 1986 |
+
+- A team that looks for the secrets now ends with legendary gear, whatever its size.
+- **Easier than the aim of 40 to 60 percent.** It was above that before as well, at 62 to 75 percent. The numbers of the fiends were left alone: they are raised with the new abilities (#167), when every number changes once more.
+- Gold is left over, because nothing more can be polished. Something to buy late in a run is missing.
+- These bots know where each secret is and how it works. Teams that miss some end with less. That was not measured.
+- In the first runs after the change 4 of 40 parties of three got stuck: a bot went back and forth between its chest and its Warrior. Bots now give up on a chest after ten seconds; the four seeds were then won.
