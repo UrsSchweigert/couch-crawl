@@ -620,6 +620,20 @@ describe("skills, potion and dodge clicked below the game", () => {
     expect(input.stickX).toBeCloseTo(1);
     expect(mouse.rightSkill).toBe(1);
   });
+
+  it("never leave the ultimate to the right button, unless the player chose it for that", () => {
+    const mouse = new MouseControl();
+    const me = hero(100, 100);
+    mouse.input({ ...still, buttons: Button.Skill4 }, me, [], ARENA);
+    expect(mouse.rightSkill).toBe(3);
+    mouse.use(Button.Skill5);
+    expect(mouse.input(still, me, [], ARENA).buttons).toBe(Button.Skill5);
+    expect(mouse.rightSkill).toBe(3);
+    mouse.input({ ...still, buttons: Button.Skill5 }, me, [], ARENA);
+    expect(mouse.rightSkill).toBe(3);
+    mouse.rightChoice = 4;
+    expect(mouse.rightSkill).toBe(4);
+  });
 });
 
 describe("the mouse of a Cleric and a Ranger", () => {

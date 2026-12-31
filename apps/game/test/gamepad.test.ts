@@ -136,7 +136,8 @@ describe("a controller in play", () => {
       ["l1", Button.Potion],
       ["r2", Button.Use],
       ["l2", Button.Skill4],
-      ["l3", Button.Skill5],
+      // The stick one walks with is pressed by accident.
+      ["l3", 0],
       ["r3", Button.Skill5],
     ] as const) {
       thumbs.clear();

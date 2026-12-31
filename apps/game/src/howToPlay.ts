@@ -33,7 +33,7 @@ const TOUCHES: readonly (readonly [string, string])[] = [
   ["A golden bell over somebody", "get under it with them, all together"],
   [
     "A game controller",
-    "left stick or cross: walk. A: attack. B: dodge. X, Y, R1, L2: skills. A stick pressed: ultimate. L1: potion. R2: stairs and doors. Menu: pause",
+    "left stick or cross: walk. A: attack. B: dodge. X, Y, R1, L2: skills. Right stick pressed: ultimate. L1: potion. R2: stairs and doors. Menu: pause",
   ],
 ];
 

@@ -10,7 +10,7 @@ import type { Point } from "./view";
 /** By the numbers of the browsers' "standard" layout, named as on an Xbox controller. */
 export const PAD = {
   ...{ a: 0, b: 1, x: 2, y: 3, l1: 4, r1: 5, l2: 6, r2: 7, select: 8, start: 9 },
-  /** Either stick, pressed. */
+  /** The left and the right stick, pressed. */
   ...{ l3: 10, r3: 11 },
   ...{ up: 12, down: 13, left: 14, right: 15 },
 } as const;
@@ -116,7 +116,7 @@ const TAPS: Partial<Record<PadButton, (thumbs: Thumbs) => void>> = {
   r1: (thumbs) => thumbs.use(2),
   l1: (thumbs) => thumbs.tap(Button.Potion),
   l2: (thumbs) => thumbs.use(3),
-  l3: (thumbs) => thumbs.use(4),
+  // Not the left one too: whoever walks with it presses it unmeant.
   r3: (thumbs) => thumbs.use(4),
   r2: (thumbs) => thumbs.tap(Button.Use),
 };
