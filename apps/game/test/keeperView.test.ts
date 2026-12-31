@@ -155,4 +155,19 @@ describe("the key at the floorkeeper's", () => {
     pressKey();
     expect(acts).toEqual(["propose"]);
   });
+
+  it("does nothing in the first second after walking up while a vote is open", () => {
+    draw({ near: false, shop: vote() });
+    wait(5000);
+    draw({ near: true });
+    wait(500);
+    pressKey();
+    expect(main().textContent).toBe("Yes: 1 of 2 (E)");
+    wait(400);
+    pressKey();
+    expect(acts).toEqual([]);
+    wait(100);
+    pressKey();
+    expect(main().textContent).toBe("Yes: 1 of 2 (press E again)");
+  });
 });

@@ -122,10 +122,12 @@ export class KeeperView {
       this.tag.setText(keeperWords().name).setPosition(x, y - NAME_UP);
     }
     this.panel = panel;
+    const arrived = !!sight?.near && !this.near;
     this.near = !!sight?.near;
     hide(this.box, !panel);
     const meaning = `${panel?.press} ${panel?.back}`;
-    if (meaning !== this.meaning) {
+    // For who walks up while a vote is open the button is there already, but not the key.
+    if (meaning !== this.meaning || arrived) {
       this.meaning = meaning;
       this.changed = performance.now();
       this.armed = undefined;
