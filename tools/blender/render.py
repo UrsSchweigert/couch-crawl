@@ -23,6 +23,7 @@ assert W == style["tileWidth"], f"render with -- {style['tileWidth']}"
 SHARED = ["stage.py", "parts.py", "stonework.py", "study/gen.py"]
 # Scripts that build on others; a change there renders them again.
 BUILDS_ON = {"warrior.py": ["sculpt.py"], "heroes.py": ["sculpt.py"],
+             "battlemage.py": ["heroes.py", "sculpt.py", "trunk.py"], "rogue.py": ["heroes.py", "sculpt.py", "trunk.py"],
              "clapper.py": ["fiends.py", "redress.py", "regalia.py"],
              "mossworks.py": ["surface.py", "fiends.py", "redress.py", "regalia.py"],
              "icehouse.py": ["fiends.py", "redress.py", "regalia.py"],
