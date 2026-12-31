@@ -385,3 +385,6 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 - 2026-12-30: without compressed pages the four bosses are at half size in the Casting Hall only; on their own floors they stay sharp. Limits of the hall: 640 MiB counted in original pages, 330 with the original ones.
 - 2026-12-30: the small faces of the four bosses on a phone came with the bars (#160) instead of #162: one list on the page, shown in two ways. Cut from pictures we have, no cost.
 - 2026-12-30: the King's music plays through the whole fight with all four, and the floor's warnings are shown there even if a player has switched them off.
+- 2026-12-31: quick fixes after the first session (#165). Auto-attack goes on for 3 s with the last fiend, else the nearest in reach; it never walks by itself and never wakes a sleeper. Volley puts at most 3 arrows on one fiend.
+- 2026-12-31: the page on entering comes where a run begins until "Got it" was pressed once in that browser. On a computer it also closes when the party goes down; on a phone and in the app the game waits for "Got it".
+- 2026-12-31: damage and healing numbers go to their owner only (protocol 52). On a phone one quest line stands over the hero, all of them in the pause.
