@@ -49,6 +49,10 @@ export const SHOP_DE: Words<typeof SHOP_WORDS> = {
       name: "Tür\u00adabdruck",
       text: "Zeigt, welche Schlüssel die Tür haben will.",
     },
+    [Ware.FloorMap]: {
+      name: "Karte der Ebene",
+      text: "Zeigt, was auf dieser Ebene noch ist.",
+    },
   },
   short: "Es fehlen noch {more} Gold",
   price: "{price} Gold",

@@ -169,6 +169,8 @@ export interface FloorState {
   stairs: boolean;
   /** And so long that it shows where the quests have something to do. */
   questMarks: boolean;
+  /** The party has bought the floorkeeper's map: it shows everything that is left here. */
+  floorMap: boolean;
   secret: SecretProgress;
   shrines: ShrineState;
   shop: ShopState;
@@ -1007,6 +1009,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       intro,
       stairs,
       questMarks,
+      floorMap,
       holiday,
     } = m;
     const { depart, load } = m;
@@ -1014,7 +1017,8 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     if (!Number.isInteger(level) || (level as number) < 0) return undefined;
     if (!rows(traps, 2) || !rows(drops, 6)) return undefined;
     if (![gold, camp, intro, depart, load].every(Number.isInteger)) return undefined;
-    if (typeof stairs !== "boolean" || typeof questMarks !== "boolean") return undefined;
+    if (![stairs, questMarks, floorMap].every((told) => typeof told === "boolean"))
+      return undefined;
     if (holiday !== "" && !isHoliday(holiday)) return undefined;
     const shop = shopOf(m.shop);
     const quest = questOf(m.quest);
@@ -1034,8 +1038,9 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       intro: intro as number,
       depart: depart as number,
       load: load as number,
-      stairs,
-      questMarks,
+      stairs: stairs as boolean,
+      questMarks: questMarks as boolean,
+      floorMap: floorMap as boolean,
       secret,
       shrines,
       shop,

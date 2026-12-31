@@ -75,7 +75,7 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 
 The secrets are hidden, but players must be led to them: most are not gamers, and a secret nobody finds only makes the bosses harder. What stays secret is how it is solved, not where to go.
 
-- **The minimap "?"** shows the way, after five minutes on the floor. Nothing in the dungeon itself leads there (owner, 2026-12-24).
+- **The minimap "?"** shows the way, after five minutes on the floor, or at once with the floorkeeper's map (`floorkeeper.md`). Nothing in the dungeon itself leads there (owner, 2026-12-24).
 - **The first line** says that there is something: "Something is hidden on this floor."
 - Nobody has to follow: the stairs never wait for a secret.
 

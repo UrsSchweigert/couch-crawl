@@ -23,6 +23,14 @@
     "loaded": 2676416172,
     "played": 1749029009
   },
+  "floor8-4": {
+    "loaded": 2608153884,
+    "played": 2619126862
+  },
+  "hall-4": {
+    "loaded": 674680367,
+    "played": 3354343331
+  },
   "meanings": {
     "units": {
       "TICK_RATE": 60,
@@ -46,7 +54,7 @@
       "RunResult": "0 None, 1 Won, 2 Wiped",
       "Shrine": "0 None, 1 Hare, 2 Lantern, 3 Ember, 4 Tortoise, 5 Knack",
       "TrapPhase": "0 Armed, 1 Warning, 2 Up, 3 Resting",
-      "Ware": "0 Soup, 1 Wick, 2 Polish, 3 ChalkNote, 4 CageKey, 5 DoorRubbing"
+      "Ware": "0 Soup, 1 Wick, 2 Polish, 3 ChalkNote, 4 CageKey, 5 DoorRubbing, 6 FloorMap"
     },
     "questSpots": [
       "0.0.0 at 3370 1450, 0.1.0 at 1130 2730, 0.1.1 at 1250 2730, 1.4.0 at 3370 170, 2.0.0 at 2730 1770, 5.0.0 at 810 810",

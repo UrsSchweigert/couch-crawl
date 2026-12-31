@@ -352,6 +352,10 @@ export class ClientNet {
     return this.floor?.stairs ?? false;
   }
 
+  get floorMapped(): boolean {
+    return this.floor?.floorMap ?? false;
+  }
+
   get questsHinted(): boolean {
     return this.floor?.questMarks ?? false;
   }

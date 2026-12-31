@@ -27,7 +27,7 @@ import { noBoons, startCamp, stepCamp } from "./boons";
 import { barred, type Boss } from "./bosses";
 import type { Conductor } from "./conductor";
 import { noGear, stepGear } from "./gear";
-import { clearShop, leaveShop, type Proposal, type Purchase } from "./merchant";
+import { clearShop, leaveShop, stepShop, type Proposal, type Purchase } from "./merchant";
 import { newSecretState, secretFound, stepSecret, type SecretState } from "./secrets";
 import { countShrines, Shrine, stepShrine, type ShrineValue } from "./shrines";
 import { DOOR_KEYS, FIRST_STAFF, KEY_LIES, STAFF, enterQuests, stepQuests } from "./quests";
@@ -233,6 +233,8 @@ export interface World {
   /** What is up for the vote at the merchant's (merchant.ts), and what was bought for this floor. */
   proposals: Proposal[];
   bought: Purchase[];
+  /** By level, one bit each: the floors whose map the party has from the floorkeeper (keeper.ts). */
+  floorMaps: number;
   /** The merchant's wick is still there: the next who would stay down gets up alone. */
   wick: boolean;
   /** How long the run has taken, and how much of it on each floor, by level (hints.ts). */
@@ -357,6 +359,7 @@ export function createWorld(
     introsSeen: 0,
     proposals: [],
     bought: [],
+    floorMaps: 0,
     wick: false,
     runTicks: 0,
     floorTicks: [],
@@ -576,6 +579,7 @@ export function step(world: World, inputs: Inputs): void {
   stepEnemies(world);
   stepRecovery(world);
   stepExplore(world);
+  stepShop(world);
   // A bot earns nobody an award.
   world.heroes.forEach((hero, slot) => {
     if (hero && deeds[slot]) hero.stats = deeds[slot];
@@ -969,6 +973,7 @@ export function hashWorld(world: World): number {
   for (const { ware, target, price } of world.bought) {
     for (const value of [ware, target, price]) mix(value);
   }
+  if (world.floorMaps) mix(world.floorMaps);
   mix(world.runTicks);
   for (const ticks of world.floorTicks) mix(ticks ?? 0);
   mix(world.fallen);

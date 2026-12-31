@@ -20,6 +20,7 @@ import {
   joinMessage,
   toRuns,
   type AdminCommand,
+  type FloorState,
   type MemoryTransport,
   type ServerMessage,
 } from "@couch-crawl/protocol";
@@ -39,7 +40,9 @@ import {
   addHero,
   createWorld,
   generateFloor,
+  Ware,
   goDeeper,
+  keeperSpot,
 } from "@couch-crawl/sim";
 import {
   AUTOPILOT_TICKS,
@@ -1033,6 +1036,49 @@ describe("a camp in a session", () => {
     }
     expect(s.world.campTicks).toBe(0);
     expect(told().shop).toMatchObject({ offers: [], bought: [[0, -1, 65]] });
+  });
+});
+
+describe("the floorkeeper in a session", () => {
+  it("sells the map of the floor by majority to a party with one player there, once", () => {
+    const network = new MemoryNetwork();
+    const s = new Session("TEST", network.server, 1, makeToken, "key", generateFloor(1, 1));
+    const [a, b, c] = [joined(network), joined(network), joined(network)];
+    s.phase = "running";
+    s.world.spawnPacks = true;
+    s.world.packsSpawned = s.world.packsSpawned.map(() => true);
+    s.world.gold = 95;
+    const run = (ticks: number): void => {
+      for (let t = 0; t < ticks; t++) s.tick();
+      network.advance(1);
+    };
+    const send = (from: typeof a, act: "propose" | "yes"): void => {
+      const message = { type: "shop", act, ware: Ware.FloorMap, target: -1 } as const;
+      from.client.sendReliable(encodeMessage(message));
+      network.advance(1);
+      run(3);
+    };
+    const told = () =>
+      b.messages.filter((m) => m.type === "floor").at(-1) as FloorState & { type: "floor" };
+    run(3);
+    expect(told()).toMatchObject({ floorMap: false, questMarks: false, shop: { offers: [] } });
+    send(a, "propose");
+    expect(s.world.proposals).toEqual([]);
+    Object.assign(s.world.heroes[0]!, keeperSpot(s.world.room));
+    run(3);
+    expect(told().shop).toMatchObject({ offers: [[Ware.FloorMap, -1, 10, -1, 0]], needed: 2 });
+    send(a, "propose");
+    expect(told()).toMatchObject({
+      ...{ gold: 95, floorMap: false },
+      shop: { proposals: [[Ware.FloorMap, 0, -1, 1]] },
+    });
+    send(b, "yes");
+    send(c, "yes");
+    send(a, "propose");
+    expect(told()).toMatchObject({
+      ...{ gold: 85, floorMap: true, questMarks: true, secret: { hint: true } },
+      shop: { offers: [], proposals: [], bought: [[Ware.FloorMap, -1, 10]] },
+    });
   });
 });
 

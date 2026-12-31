@@ -24,7 +24,15 @@ import { DOOR_KEYS, KEY_USED, QUESTS } from "./quests";
 import { Difficulty } from "./recovery";
 import { Rng } from "./rng";
 import { openSecret, type Room } from "./room";
-import { CASTING_HALL, RunResult, beyond, isFloor, kingBeaten, type HeroStats } from "./run";
+import {
+  CASTING_HALL,
+  FINAL_FLOOR,
+  RunResult,
+  beyond,
+  isFloor,
+  kingBeaten,
+  type HeroStats,
+} from "./run";
 import type { SecretState } from "./secrets";
 import { SHRINE_SPOTS, Shrine } from "./shrines";
 import { maxHealth } from "./strength";
@@ -37,8 +45,9 @@ import type { Hero, Movable, World } from "./world";
  * 1. One boss at most, as `boss`.
  * 2. `bosses`, a list.
  * 3. `interventionsTogether`, for several bosses in one arena.
+ * 4. `floorMaps`, the maps bought from the floorkeeper.
  */
-export const WORLD_FORMAT = 3;
+export const WORLD_FORMAT = 4;
 
 /** What `packWorld` makes: nothing but numbers, strings, booleans, null, lists and records. */
 export interface PackedWorld {
@@ -535,6 +544,7 @@ const worldIn = (room: Room): Read<Named> =>
     introsSeen: count,
     proposals: list(proposal, MANY),
     bought: list(purchase, MANY),
+    floorMaps: whole(0, 2 ** FINAL_FLOOR - 1),
     wick: flag,
     runTicks: count,
     floorTicks: byLevel(count),
@@ -658,8 +668,10 @@ function fits(named: Named, room: Room): boolean {
 /** A world of any format that is still read, by the names of this one. */
 function inWordsOfNow(format: unknown, world: Record<string, unknown>): Record<string, unknown> {
   if (format === WORLD_FORMAT) return world;
+  if (Object.hasOwn(world, "floorMaps")) return refuse();
+  if (format === 3) return { ...world, floorMaps: 0 };
   if (Object.hasOwn(world, "interventionsTogether")) return refuse();
-  const now = { ...world, interventionsTogether: 0 };
+  const now = { ...world, floorMaps: 0, interventionsTogether: 0 };
   if (format === 2) return now;
   if (format !== 1 || Object.hasOwn(world, "bosses")) return refuse();
   const { boss, ...rest } = now as Record<string, unknown>;

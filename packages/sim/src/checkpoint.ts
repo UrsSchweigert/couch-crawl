@@ -43,6 +43,7 @@ type KeptWorld = Pick<
   | "keyHolder"
   | "gifts"
   | "rubbed"
+  | "floorMaps"
   | "runTicks"
   | "floorTicks"
   | "shrineUsed"
@@ -95,6 +96,7 @@ const keepWorld = (world: KeptWorld): KeptWorld => ({
   keyHolder: [...world.keyHolder],
   gifts: world.gifts,
   rubbed: world.rubbed,
+  floorMaps: world.floorMaps,
   runTicks: world.runTicks,
   floorTicks: world.floorTicks.slice(),
   shrineUsed: world.shrineUsed.slice(),
@@ -167,9 +169,10 @@ export function resumeRun(
 
 /**
  * Goes up with every change after which an older file would be read wrongly without looking so. A run
- * in format 1, from before several bosses could be weakened together, is still read.
+ * in format 1, from before several bosses could be weakened together, is still read, and one in
+ * format 2, from before the floorkeeper sold maps.
  */
-export const RUN_FORMAT = 2;
+export const RUN_FORMAT = 3;
 
 /** A run as plain JSON. Not its heroes: whoever keeps it knows whose they are. */
 export function packRun({ floor, travel, world }: SavedRun) {
@@ -215,13 +218,14 @@ function sameShape(value: unknown, like: unknown): boolean {
   );
 }
 
-/** A run of format 1 by the names of this one; anything else as it is. */
+/** A run of format 1 or 2 by the names of this one; anything else as it is. */
 function inWordsOfNow(value: unknown): unknown {
   if (typeof value !== "object" || value === null) return value;
   const { format, world } = value as Record<string, unknown>;
-  if (format !== 1 || typeof world !== "object" || world === null) return value;
-  if (Object.hasOwn(world, "interventionsTogether")) return undefined;
-  return { ...value, format: RUN_FORMAT, world: { ...world, interventionsTogether: 0 } };
+  if ((format !== 1 && format !== 2) || typeof world !== "object" || world === null) return value;
+  const added = format === 1 ? { interventionsTogether: 0, floorMaps: 0 } : { floorMaps: 0 };
+  if (Object.keys(added).some((name) => Object.hasOwn(world, name))) return undefined;
+  return { ...value, format: RUN_FORMAT, world: { ...world, ...added } };
 }
 
 /** What `packRun` has made; undefined for anything that does not fit this version of the game. */

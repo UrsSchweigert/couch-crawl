@@ -43,6 +43,7 @@ describe("a client in the last hall", () => {
           load,
           stairs: false,
           questMarks: false,
+          floorMap: false,
           holiday: "",
         },
         secret: { found: 0, beaten: 3, step: 0, lit: [0, 0, 0], hint: false },

@@ -94,6 +94,7 @@ import {
   skipIntro,
   questState,
   stairsHinted,
+  hasFloorMap,
   questsHinted,
   secretProgress,
   vote,
@@ -1934,6 +1935,7 @@ export class Session {
       type: "floor",
       stairs: stairsHinted(this.world),
       questMarks: questsHinted(this.world),
+      floorMap: hasFloorMap(this.world),
       secret: secretProgress(this.world),
       shrines: {
         count: this.world.shrineCount,

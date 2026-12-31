@@ -168,8 +168,8 @@ describe("a run in a file", () => {
 
   it("is still read as it was written before several bosses could be weakened together", () => {
     const now = through(packRun(saveRun(fallen()))) as { world: Record<string, unknown> };
-    const { interventionsTogether, ...before } = now.world;
-    expect(interventionsTogether).toBe(0);
+    const { interventionsTogether, floorMaps, ...before } = now.world;
+    expect([interventionsTogether, floorMaps]).toEqual([0, 0]);
     const old = { ...now, format: 1, world: before };
     expect(unpackRun(old)).toEqual(unpackRun(now));
     expect(unpackRun(old)!.world.interventions).toEqual([1, 0, 0, 0]);
@@ -177,6 +177,20 @@ describe("a run in a file", () => {
     expect(unpackRun({ ...now, format: 1 })).toBeUndefined();
     expect(unpackRun({ ...old, format: RUN_FORMAT })).toBeUndefined();
     expect(unpackRun({ format: 1 })).toBeUndefined();
+  });
+
+  it("is still read as it was written before the floorkeeper sold maps", () => {
+    const world = fallen();
+    world.floorMaps = 0b110;
+    const now = through(packRun(saveRun(world))) as { world: Record<string, unknown> };
+    expect(unpackRun(now)!.world.floorMaps).toBe(0b110);
+    const { floorMaps, ...before } = now.world;
+    expect(floorMaps).toBe(0b110);
+    const old = { ...now, format: 2, world: before };
+    expect(unpackRun(old)!.world.floorMaps).toBe(0);
+    expect(unpackRun({ ...now, format: 2 })).toBeUndefined();
+    expect(unpackRun({ ...old, format: 1 })).toBeUndefined();
+    expect(unpackRun({ ...old, format: RUN_FORMAT })).toBeUndefined();
   });
 
   it("is refused if anything in it has another shape", () => {

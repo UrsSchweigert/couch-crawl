@@ -46,6 +46,8 @@ import hall from "./fixtures/hall.json";
 import hallB from "./fixtures/hall-2.json";
 import floor8c from "./fixtures/floor8-3.json";
 import hallC from "./fixtures/hall-3.json";
+import floor8d from "./fixtures/floor8-4.json";
+import hallD from "./fixtures/hall-4.json";
 import { asEver, meanings, outcome } from "./oldSaves";
 
 const EVERY_QUEST = 0b111111;
@@ -425,6 +427,7 @@ describe("a saved moment as it comes from a file", () => {
       "a floor below the last": (body) => (body.floor.level = 11),
       "a wall that is not there": (body) => (body.floor.opened = true),
       "a generator out of range": (body) => (body.rng = 2 ** 32),
+      "a map of a floor without one": (body) => (body.world["floorMaps"] = 1 << 10),
       "squares outside": (body) => (body.explored = "~zzz"),
       "a square twice": (body) => (body.explored = "~001~001"),
       "no squares": (body) => (body.explored = "\u0001"),
@@ -559,8 +562,10 @@ describe("a world saved by an earlier version", () => {
     ["before the Lantern King", 1, hall, expected.hall],
     ["on floor 8 with quests and shots", 2, floor8b, expected["floor8-2"]],
     ["before the Lantern King", 2, hallB, expected["hall-2"]],
-    ["on floor 8 with quests and shots", WORLD_FORMAT, floor8c, expected["floor8-3"]],
-    ["before the Lantern King", WORLD_FORMAT, hallC, expected["hall-3"]],
+    ["on floor 8 with quests and shots", 3, floor8c, expected["floor8-3"]],
+    ["before the Lantern King", 3, hallC, expected["hall-3"]],
+    ["on floor 8 with quests and shots", WORLD_FORMAT, floor8d, expected["floor8-4"]],
+    ["before the Lantern King", WORLD_FORMAT, hallD, expected["hall-4"]],
   ])("goes on as it did then, %s, format %i", (_, format, saved, then) => {
     expect(saved.format).toBe(format);
     expect(outcome(saved)).toEqual(then);
@@ -585,7 +590,10 @@ describe("a world saved by an earlier version", () => {
     expect(unpackWorld({ ...hall, format: WORLD_FORMAT })).toBeUndefined();
     expect(unpackWorld({ ...hallB, format: 1 })).toBeUndefined();
     expect(unpackWorld({ ...hallB, format: 3 })).toBeUndefined();
-    for (const format of [1, 2]) expect(unpackWorld({ ...hallC, format })).toBeUndefined();
+    for (const format of [1, 2, WORLD_FORMAT]) {
+      expect(unpackWorld({ ...hallC, format })).toBeUndefined();
+    }
+    for (const format of [1, 2, 3]) expect(unpackWorld({ ...hallD, format })).toBeUndefined();
     for (const format of [0, 3, "1", null, undefined]) {
       expect(unpackWorld({ ...hall, format })).toBeUndefined();
     }

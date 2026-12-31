@@ -31,6 +31,8 @@ export const SHOP_WORDS = {
       text: "Fits a cage. Do not ask where she got it.",
     },
     [Ware.DoorRubbing]: { name: "Door Rubbing", text: "Shows which keys the door wants." },
+    // The floorkeeper's (keeperText.ts), never on her barrow: here for the receipt.
+    [Ware.FloorMap]: { name: "Floor Map", text: "Marks what is still on this floor." },
   },
   short: "The pot needs {more} more",
   price: "{price} gold",

@@ -320,6 +320,19 @@ export {
   type QuestSpot,
   type QuestValue,
 } from "./quests";
+export {
+  KEEPER_RADIUS,
+  anyLeft,
+  atKeeper,
+  hasFloorMap,
+  keeperSpot,
+  mapPrice,
+  markedSpots,
+  openSpots,
+  whatIsLeft,
+  type FloorSight,
+  type Left,
+} from "./keeper";
 export { hasSecondWind, windLeft } from "./revive";
 export {
   AWARDS,

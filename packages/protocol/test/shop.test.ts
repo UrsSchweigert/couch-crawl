@@ -57,6 +57,7 @@ describe("messages about the camp merchant", () => {
       load: 0,
       stairs: false,
       questMarks: false,
+      floorMap: false,
       secret: { found: 0, beaten: 0, step: 0, lit: [0, 0, 0], hint: false },
       shrines: { count: 0, used: 0 },
       shop,
@@ -64,6 +65,11 @@ describe("messages about the camp merchant", () => {
       holiday: "",
     };
     expect(decodeServerMessage(encodeMessage(floor))).toEqual(floor);
+    const mapped: ServerMessage = { ...floor, floorMap: true };
+    expect(decodeServerMessage(encodeMessage(mapped))).toEqual(mapped);
+    for (const no of [undefined, 1, "yes"]) {
+      expect(decodeServerMessage(JSON.stringify({ ...floor, floorMap: no }))).toBeUndefined();
+    }
     for (const bad of [
       undefined,
       null,

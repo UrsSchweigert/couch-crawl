@@ -5,6 +5,7 @@
 import type { SecretProgress } from "@couch-crawl/protocol";
 import { TICK_RATE } from "./constants";
 import { floorTicks } from "./hints";
+import { hasFloorMap } from "./keeper";
 import { Rng, shuffled } from "./rng";
 import { FINAL_FLOOR } from "./run";
 import { openSecret, type Point, type SecretKind } from "./room";
@@ -84,7 +85,9 @@ export const foundCount = (found: number): number => {
 
 /** The map shows where to look. */
 export const secretHinted = (world: World): boolean =>
-  !!world.room.secret && !secretFound(world) && floorTicks(world) >= SECRET_HINT_TICKS;
+  !!world.room.secret &&
+  !secretFound(world) &&
+  (floorTicks(world) >= SECRET_HINT_TICKS || hasFloorMap(world));
 
 const near = (hero: Hero, at: Point, range: number): boolean =>
   Math.hypot(hero.x - at.x, hero.y - at.y) <= range;

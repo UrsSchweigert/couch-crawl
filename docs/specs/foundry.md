@@ -157,11 +157,11 @@ Built (step A, first part). Floors 1 to 10 have one boss as before, and are made
 | Divine intervention | `interventionsTogether` in place of the counter of each: all who stand lose a quarter, whoever sleeps too. The target is `ALL_BOSSES` (14) for the lead's controls and the players' line. What was used on the way neither helps nor counts |
 | The lead's controls | All as one, "All four bosses", with what is left of the four together |
 | The hash | Goes over all of them; with one it is the number it was |
-| Checkpoints (`checkpoint.ts`) | They are kept when the last boss of a floor has fallen, and have none in them. `RUN_FORMAT` is 2 for the new counter; format 1 is still read |
+| Checkpoints (`checkpoint.ts`) | They are kept when the last boss of a floor has fallen, and have none in them. `RUN_FORMAT` 2 has the new counter (3 came later, with `floorkeeper.md`); format 1 is still read |
 
 Several bosses on any other floor than 13 would each attack by its own clock and call fiends. No two stand in the same place anywhere: one that walks goes around the other, a rush ends before it.
 
-**Saved runs.** `WORLD_FORMAT` is 3: 2 had `bosses` in place of `boss`, 3 adds `interventionsTogether`. **A run saved in format 1 or 2 is still read and goes on exactly as it would have**, so nobody loses one: one boss becomes a list of one, and the number by which a save knows its floor is made as before for an arena with one boss. Older versions of the game refuse the new format, as they should.
+**Saved runs.** `WORLD_FORMAT` 2 had `bosses` in place of `boss`, 3 adds `interventionsTogether` (4 came later, with `floorkeeper.md`). **A run saved in format 1 or 2 is still read and goes on exactly as it would have**, so nobody loses one: one boss becomes a list of one, and the number by which a save knows its floor is made as before for an arena with one boss. Older versions of the game refuse the new format, as they should.
 
 **How it is proved.** `packages/sim/test/fixtures/expected.json` was written with the code from before the change: the prints of floors 1 to 10 for three runs, a visit to each with four heroes, whole fights with Clapper, Morel, the Hog and the King with each of his five puzzles, and two saved worlds played on. None of these numbers has changed since. `severalBosses.test.ts` has four in one arena.
 

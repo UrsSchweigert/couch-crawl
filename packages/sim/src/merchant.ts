@@ -1,10 +1,12 @@
 /**
  * The camp merchant: what Mrs. Tallow has on her barrow, what it costs and what it does. Anybody
  * proposes, and more than half of those at the controls have to agree; it is paid from the
- * party's gold. The design is in docs/specs/merchant.md, the words are in apps/game.
+ * party's gold. The floorkeeper's map (keeper.ts) is sold the same way, on the floor instead of in
+ * the camp. The design is in docs/specs/merchant.md, the words are in apps/game.
  */
 import type { ShopState } from "@couch-crawl/protocol";
 import { TICK_RATE } from "./constants";
+import { atKeeper, canSellMap, mapPrice, takeFloorMap } from "./keeper";
 import { buyRubbing, canBuyKey, canBuyRubbing } from "./quests";
 import { maxHealth } from "./strength";
 import type { Hero, World } from "./world";
@@ -17,6 +19,8 @@ export const Ware = {
   ChalkNote: 3,
   CageKey: 4,
   DoorRubbing: 5,
+  /** The floorkeeper's, not hers. */
+  FloorMap: 6,
 } as const;
 export type WareValue = (typeof Ware)[keyof typeof Ware];
 
@@ -95,6 +99,11 @@ export const WARES: Record<WareValue, WareKind> = {
     available: (world, target) => target === EVERYBODY && canBuyRubbing(world),
     apply: buyRubbing,
   },
+  [Ware.FloorMap]: {
+    price: (world) => mapPrice(world.gold),
+    available: (world, target) => target === EVERYBODY && canSellMap(world),
+    apply: takeFloorMap,
+  },
 };
 const NUMBERS = Object.values(Ware);
 
@@ -109,10 +118,11 @@ function eat(hero: Hero): void {
 const sold = (world: World, ware: number, target: number): boolean =>
   world.bought.some((b) => b.ware === ware && b.target === target);
 
-/** On the barrow in this camp, whatever is in the pot. */
+/** On the barrow in this camp, or at the floorkeeper's on the floor, whatever is in the pot. */
 function offered(world: World, ware: number, target: number): boolean {
   const kind = WARES[ware as WareValue] as WareKind | undefined;
-  return world.campTicks > 0 && !!kind?.available(world, target) && !sold(world, ware, target);
+  const here = world.campTicks > 0 === (ware !== Ware.FloorMap);
+  return here && !!kind?.available(world, target) && !sold(world, ware, target);
 }
 
 const priceOf = (world: World, ware: number, target: number): number =>
@@ -159,9 +169,19 @@ export function settleShop(world: World): void {
   }
 }
 
+/**
+ * Once per tick on a floor: whoever has left no longer counts, and what is up for the vote at the
+ * floorkeeper's is dropped once nobody is there.
+ */
+export function stepShop(world: World): void {
+  if (world.proposals.length > 0) settleShop(world);
+}
+
 /** Puts a ware up for the vote and says yes to it. There is one proposal for every ware. */
 export function propose(world: World, slot: number, ware: number, target: number): boolean {
   if (!world.heroes[slot] || !buyable(world, ware, target)) return false;
+  // One goes to the floorkeeper for it; the others can agree from where they are.
+  if (ware === Ware.FloorMap && !atKeeper(world, slot)) return false;
   const old = world.proposals.find((p) => p.ware === ware);
   if (old?.target === target) return vote(world, slot, ware, target, true);
   world.proposals = world.proposals.filter((p) => p !== old);

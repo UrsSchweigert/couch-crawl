@@ -69,7 +69,16 @@ describe("the floors after the last hall", () => {
   it("have a floor message also once all four have fallen there after the King", () => {
     const floor = (beaten: number) => ({
       ...{ type: "floor", seed: 14, level: 13, open: [], broken: [], traps: [], drops: [] },
-      ...{ gold: 0, camp: 0, intro: 0, depart: 0, load: 0, stairs: false, questMarks: false },
+      ...{
+        gold: 0,
+        camp: 0,
+        intro: 0,
+        depart: 0,
+        load: 0,
+        stairs: false,
+        questMarks: false,
+        floorMap: false,
+      },
       ...{ holiday: "", shrines: { count: 0, used: 0 }, quest: NO_QUESTS },
       secret: { found: 0, beaten, step: 0, lit: [0, 0, 0], hint: false },
       shop: { offers: [], proposals: [], bought: [], shopped: 0, needed: 1 },
