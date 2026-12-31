@@ -870,7 +870,8 @@ test("the button with words says what is near and does it", async ({ page }) => 
   });
   await expect(use).toHaveText("Go down");
   await use.tap();
-  await expect(page.locator("#camp")).toBeVisible();
+  // The next floor loads first: over a minute on a machine of GitHub's on a bad day.
+  await expect(page.locator("#camp")).toBeVisible({ timeout: 3 * 60_000 });
 });
 
 test("nothing used beside the stairs up on floor 1 ends the run", async ({ page }) => {
