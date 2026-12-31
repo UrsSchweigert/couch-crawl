@@ -780,6 +780,17 @@
       "status": "done"
     },
     {
+      "id": "keeper",
+      "kind": "tile",
+      "milestone": "M4",
+      "script": "keeper.py",
+      "prompt": "the floorkeeper by the stairs down: the old caretaker of the dungeon, breathing where he stands: flat cap, grey hair, a white drooping moustache, a long dust-brown work coat with a wine-red scarf, a ring of old keys at his hip, a rolled-up map with a ribbon under his belt, a straw broom in his hand",
+      "scale": 0.55,
+      "sharp": 2,
+      "samples": 48,
+      "status": "done"
+    },
+    {
       "id": "site-team",
       "kind": "scene",
       "milestone": "M1",

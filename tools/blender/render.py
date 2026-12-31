@@ -40,6 +40,7 @@ BUILDS_ON = {"warrior.py": ["sculpt.py"], "heroes.py": ["sculpt.py"],
                           "mossworks.py", "icehouse.py", "final.py", "fiends.py", "redress.py", "regalia.py"],
              "landmarks.py": ["surface.py", "fiends.py", "redress.py", "regalia.py", "mossworks.py", "icehouse.py"],
              "village.py": ["villagers.py", "surface.py", "fiends.py", "redress.py", "landmarks.py", "sculpt.py", "heroes.py"],
+             "keeper.py": ["villagers.py", "sculpt.py", "heroes.py"],
              "final.py": ["fiends.py", "redress.py", "regalia.py"],
              "quests.py": ["cage.py", "gates.py", "villagers.py", "heroes.py", "sculpt.py", "fiends.py", "redress.py", "regalia.py"]}
 only = re.compile(os.environ["ONLY"]) if os.environ.get("ONLY") else None

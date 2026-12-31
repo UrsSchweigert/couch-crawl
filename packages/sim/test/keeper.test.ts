@@ -1,6 +1,7 @@
 /** The floorkeeper by the stairs down: where they stand, what they know, and the map they sell. */
 import { describe, expect, it } from "vitest";
 import {
+  DOOR_REACH,
   DropKind,
   EVERYBODY,
   FINAL_FLOOR,
@@ -95,6 +96,9 @@ describe("the floorkeeper", () => {
         const things = [...containers, ...traps, ...shrines, ...questSpots(room)];
         for (const thing of [...things, ...(secret?.spots ?? [])]) {
           expect(away(thing), where).toBeGreaterThan(30);
+        }
+        for (const used of [...room.doors, ...shrines]) {
+          expect(away(used), where).toBeGreaterThan(DOOR_REACH + KEEPER_RADIUS - 1);
         }
         const open: Room = { ...room, solid: room.walls as boolean[] };
         expect(collide(open, at!.x, at!.y, HERO_RADIUS), where).toEqual(at);

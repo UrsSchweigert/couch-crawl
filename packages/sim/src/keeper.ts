@@ -4,7 +4,7 @@
  * merchant (merchant.ts). Pure, and shared by server and client: a client knows as much of its floor.
  */
 import type { QuestState } from "@couch-crawl/protocol";
-import { HERO_RADIUS, STAIR_ARRIVAL } from "./constants";
+import { DOOR_REACH, HERO_RADIUS, STAIR_ARRIVAL } from "./constants";
 import { DropKind, type Drop } from "./loot";
 import {
   FIRST_KEY,
@@ -26,8 +26,9 @@ export const KEEPER_RADIUS = 70;
 /** From the middle of the stairs: Use never means both, and nobody stands in the way. */
 const NEAREST = 120;
 const FURTHEST = 170;
-/** No thing of the floor closer to them than this. */
+/** No thing of the floor closer to them than this; doors and shrines, which Use is for too, further. */
 const ELBOW_ROOM = 34;
+const FROM_USE = KEEPER_RADIUS + DOOR_REACH;
 const WIDE = HERO_RADIUS + 10;
 const DIRECTIONS = 16;
 /** Behind the stairs as one looks at them, so that they hide nothing. */
@@ -55,6 +56,10 @@ function place(room: Room): Point | undefined {
     ...[...containers, ...traps, ...shrines, ...questSpots(room), ...(secret?.spots ?? [])],
     { x: exit.x, y: exit.y + STAIR_ARRIVAL },
   ];
+  const used: Point[] = [...room.doors, ...shrines];
+  const near = (all: readonly Point[], at: Point, reach: number): boolean =>
+    all.some((o) => Math.hypot(o.x - at.x, o.y - at.y) < reach);
+
   for (let away = NEAREST; away <= FURTHEST; away += 10) {
     // Straight behind first, then ever further round to either side.
     for (let i = 0; i <= DIRECTIONS; i++) {
@@ -65,7 +70,7 @@ function place(room: Room): Point | undefined {
       };
       const free = collide(walls, at.x, at.y, WIDE);
       if (Math.hypot(free.x - at.x, free.y - at.y) > 0.01) continue;
-      if (things.some((o) => Math.hypot(o.x - at.x, o.y - at.y) < ELBOW_ROOM)) continue;
+      if (near(things, at, ELBOW_ROOM) || near(used, at, FROM_USE)) continue;
       if (lineOfSight(walls, exit, at)) return at;
     }
   }

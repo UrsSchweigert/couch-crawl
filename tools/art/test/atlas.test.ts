@@ -15,6 +15,7 @@ import {
   GEAR_PAGES,
   HOLIDAY_PAGE,
   HOST_PAGE,
+  KEEPER_PAGE,
   PLACE_PAGES,
   PLAIN_PAGES,
   QUEST_PAGE,
@@ -87,6 +88,7 @@ const PAGES = [
   QUEST_PAGE,
   ...STAFF_PAGES,
   HOST_PAGE,
+  KEEPER_PAGE,
   SHRINE_PAGE,
   BELL_PAGE,
   SMALLS_PAGE,
@@ -128,6 +130,7 @@ const sharpOf = (id: string): number => manifest.assets.find((entry) => entry.id
 /** Everything is rendered `sharp` times as fine but what pack.py draws, which is soft anyway. */
 const canvasOf = (name: string): number => {
   if (name in village) return style.canvas * sharpOf("village") * villageSize(name);
+  if (name in read(KEEPER_PAGE)) return style.canvas * sharpOf("keeper");
   if (name.startsWith("ghost_")) return style.canvas * sharpOf("hostghost");
   if (name in read(SMALLS_PAGE)) return style.canvas * sharpOf("smalls");
   if (/^(shade|cast|flame\d)$/.test(name)) return style.canvas;
@@ -177,6 +180,7 @@ describe("the atlas", () => {
         holiday +
         memory(QUEST_PAGE) +
         memory(HOST_PAGE) +
+        memory(KEEPER_PAGE) +
         memory(SHRINE_PAGE) +
         memory(SMALLS_PAGE) +
         (staff ? memory(staff) : 0) +
@@ -206,6 +210,12 @@ describe("the atlas", () => {
     expect((held + holiday) / 2 ** 20).toBeLessThan(most);
     // Only there: nobody else's bosses are less sharp.
     for (const level of LEVELS) expect(halvedPages(level, compressed)).toEqual([]);
+  });
+
+  it("has the floorkeeper's page small, for he is on nearly every floor", () => {
+    expect(Object.keys(read(KEEPER_PAGE))).toEqual(["keeper0", "keeper1", "keeper2", "keeper3"]);
+    expect(memory(KEEPER_PAGE)).toBeLessThan(0.5 * 2 ** 20);
+    expect(download(KEEPER_PAGE)).toBeLessThan(60_000);
   });
 
   it("does not hold the last hall's pages before the party is there", () => {

@@ -8,6 +8,7 @@ import {
   HERO_FIGURES as HEROES,
   HOLIDAY_PAGE,
   HOST_PAGE,
+  KEEPER_PAGE,
   PLAIN_PAGES,
   QUEST_PAGE,
   SECRET_PAGE,
@@ -324,6 +325,12 @@ export function throwsPage(scene: Phaser.Scene, boss: number | undefined): strin
 export const leaveThrows = (scene: Phaser.Scene, pages: readonly string[]): void =>
   only(scene, THROWS_PAGE, pages);
 
+/** That of the floorkeeper, once it is there; it stays, for it is small. */
+export function keeperPage(scene: Phaser.Scene): string | undefined {
+  if (!hasPage(scene, KEEPER_PAGE)) request(scene, [KEEPER_PAGE]);
+  return hasPage(scene, KEEPER_PAGE) ? KEEPER_PAGE : undefined;
+}
+
 /** The page of the host's ghost, once it is there; it stays, for it is small. */
 export function hostPage(scene: Phaser.Scene): string | undefined {
   if (!hasPage(scene, HOST_PAGE)) request(scene, [HOST_PAGE]);
@@ -378,7 +385,7 @@ export function loadFloor(
   for (const old of asked) {
     const stays =
       (kept.includes(old) && half.includes(old) === halved.has(old)) ||
-      [QUEST_PAGE, HOST_PAGE, SHRINE_PAGE, BELL_PAGE, SMALLS_PAGE].includes(old) ||
+      [QUEST_PAGE, HOST_PAGE, SHRINE_PAGE, BELL_PAGE, SMALLS_PAGE, KEEPER_PAGE].includes(old) ||
       // These see to themselves: what shows them lets go of them first.
       old.startsWith(STAFF_PAGE) ||
       old.startsWith(HOLIDAY_PAGE) ||
