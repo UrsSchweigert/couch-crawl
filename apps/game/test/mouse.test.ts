@@ -2,8 +2,12 @@ import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
   ARENA,
   EARLY_PRESS_TICKS,
+  addHero,
+  createWorld,
+  dummyEnemy,
   moveHero,
   parseRoom,
+  step,
   type HeroInput,
   type Movable,
   type Room,
@@ -448,6 +452,56 @@ describe("a skill of its own for each button", () => {
       before = buttons;
     }
     expect(presses).toBe(4);
+  });
+
+  it("keeps the aim on a fiend that walks while the button is held", () => {
+    const mouse = ranger();
+    mouse.auto = true;
+    mouse.leftSkill = 0;
+    const walker = { ...fiend };
+    mouse.leftPress(walker, [walker]);
+    for (let t = 0; t < 5 * EARLY_PRESS_TICKS + 5; t++) {
+      walker.y += 1;
+      const { aimX, aimY } = mouse.input(still, near, [walker], ARENA);
+      expect([aimX, aimY]).toEqual([walker.x - near.x, walker.y - near.y]);
+    }
+    // Fallen, with the skill still waiting: the next one is aimed at, not the place where it was.
+    const next = { ...fiend, id: 2, x: 220 };
+    mouse.leftRelease();
+    mouse.input(still, near, [next], ARENA);
+    expect(mouse.input(still, near, [next], ARENA).aimX).toBe(next.x - near.x);
+  });
+
+  it("does not take the place of another skill the player presses while the button is held", () => {
+    const others: ((mouse: MouseControl) => HeroInput | undefined)[] = [
+      () => ({ ...still, buttons: Button.Skill2 }),
+      (mouse) => void mouse.rightPress(fiend),
+      (mouse) => void mouse.use(Button.Skill2),
+    ];
+    for (const [i, other] of others.entries()) {
+      for (let at = 1; at <= 2 * EARLY_PRESS_TICKS; at++) {
+        const world = createWorld(1, ARENA, "normal");
+        addHero(world, 0, HeroClass.Ranger);
+        const me = world.heroes[0]!;
+        Object.assign(me, near);
+        world.enemies.push(dummyEnemy(fiend.id, fiend.x, fiend.y, 1e6));
+        const mouse = ranger();
+        mouse.auto = true;
+        mouse.leftSkill = 0;
+        mouse.rightChoice = 1;
+        mouse.leftPress(fiend, [fiend]);
+        let used = false;
+        for (let t = 0; t < at + 60; t++) {
+          // The Volley of the left button is not ready.
+          me.skillCooldown[0] = 200;
+          me.resource = 100;
+          const pressed = t === at ? other(mouse) : undefined;
+          step(world, new Map([[0, mouse.input(pressed ?? still, me, [fiend], ARENA)]]));
+          used ||= me.skillCooldown[1]! > 0;
+        }
+        expect(used, `other ${i} in tick ${at}`).toBe(true);
+      }
+    }
   });
 
   it("brings the hero near enough for it first", () => {

@@ -72,6 +72,8 @@ export const POINTER_FRESH_TICKS = 180;
 const STUCK_TICKS = 30;
 /** So long the auto-attack waits for a fiend in reach, after a walk, a dodge or a fall of the last. */
 export const GO_ON_TICKS = 3 * TICK_RATE;
+/** Another skill just pressed is left alone by the skill of the left button for as long as it can wait. */
+const OTHER_TICKS = EARLY_PRESS_TICKS + CAST_TICKS;
 /** A hero moved this far in one tick was put there: a restart, not a walk. */
 const JUMP = 120;
 const SKILLS = [Button.Skill1, Button.Skill2, Button.Skill3] as const;
@@ -134,6 +136,12 @@ export class MouseControl {
   private owed = false;
   /** With the button held on a fiend: ticks until that skill is pressed once more. */
   private again = 0;
+  /** Ticks for which another skill the player has pressed may still be waiting in the simulation. */
+  private other = 0;
+  /** The skill keys of the last tick. */
+  private keysDown = 0;
+  /** The fiend the skill of the left button is on its way to; undefined: any other skill. */
+  private castOn: number | undefined;
 
   private goesOn = false;
 
@@ -275,7 +283,10 @@ export class MouseControl {
    * is not on the floor then, so a skill finds its own aim; the right button has it from now on.
    */
   use(button: number): void {
-    if (SKILLS.some((skill) => skill === button)) this.skill = button;
+    if (SKILLS.some((skill) => skill === button)) {
+      this.skill = button;
+      this.givesWay();
+    }
     this.pressed = button;
     this.pressing = CAST_TICKS;
   }
@@ -286,6 +297,19 @@ export class MouseControl {
   }
 
   private cast(skill: number, at: Point, friend: number | undefined): void {
+    this.givesWay();
+    this.aimCast(skill, at, friend);
+  }
+
+  /** The player has pressed another skill: the one of the left button must not take its place. */
+  private givesWay(): void {
+    this.other = OTHER_TICKS;
+    if (this.castOn === undefined) return;
+    this.castOn = undefined;
+    this.casting = this.castAim = 0;
+  }
+
+  private aimCast(skill: number, at: Point, friend: number | undefined): void {
     this.castSkill = skill;
     this.casting = CAST_TICKS;
     // What goes all round, like a Taunt, leaves an attack under way its aim.
@@ -327,6 +351,7 @@ export class MouseControl {
     this.door = undefined;
     this.using = 0;
     this.casting = 0;
+    this.castOn = undefined;
     this.pressing = 0;
     this.castAim = 0;
     this.strike = this.strikeAim = 0;
@@ -348,8 +373,9 @@ export class MouseControl {
 
   /**
    * The skill of the left button, for the fiend that was clicked: once it is near enough, and with the
-   * button held over and over, so that it comes as soon as it is ready. True while the hero has to go
-   * nearer for it than for an attack.
+   * button held over and over, so that it comes as soon as it is ready. A press waits in the simulation
+   * and the newest takes the place of the one before, so it lets another skill go first. True while the
+   * hero has to go nearer for it than for an attack.
    */
   private useLeft(hero: Point, enemy: Target, room: Room): boolean {
     if (this.again > 0) this.again--;
@@ -359,7 +385,9 @@ export class MouseControl {
     const away = Math.hypot(enemy.x - hero.x, enemy.y - hero.y) - enemy.radius;
     const near = range > 0 ? away <= range : this.inReach(hero, enemy, room);
     if (!near || !lineOfSight(room, hero, enemy)) return this.owed;
-    this.cast(SKILLS[this.leftSkill]!, { x: enemy.x, y: enemy.y }, undefined);
+    if (this.other > 0) return false;
+    this.aimCast(SKILLS[this.leftSkill]!, { x: enemy.x, y: enemy.y }, undefined);
+    this.castOn = enemy.id;
     this.owed = false;
     this.again = EARLY_PRESS_TICKS;
     return false;
@@ -400,7 +428,13 @@ export class MouseControl {
     this.turn(turned, hero);
     const input: HeroInput = { ...keys };
     if (this.fresh > 0) this.fresh--;
-    for (const skill of SKILLS) if (keys.buttons & skill) this.skill = skill;
+    if (this.other > 0) this.other--;
+    for (const skill of SKILLS) {
+      if (!(keys.buttons & skill)) continue;
+      this.skill = skill;
+      if (!(this.keysDown & skill)) this.givesWay();
+    }
+    this.keysDown = keys.buttons;
     // Keys that move take over from the mouse.
     const walking = keys.stickX !== 0 || keys.stickY !== 0;
     if (walking) {
@@ -514,6 +548,12 @@ export class MouseControl {
     if (this.strikeAim > 0) {
       this.strikeAim--;
       aimAt ??= this.strikeAt;
+    }
+    if (this.castOn !== undefined) {
+      // A fiend walks on while the skill waits, and the attacks meanwhile have the same aim.
+      const on = enemies.find((e) => e.id === this.castOn);
+      if (on) this.castAt = { x: on.x, y: on.y };
+      else this.castAim = 0;
     }
     if (this.castAim > 0) {
       this.castAim--;
