@@ -43,8 +43,8 @@ export const HEALTH_CAP = 252;
 export const SHRINE_PERCENT = 20;
 /** However much protects, a quarter of a hit goes through. */
 const ARMOUR_CAP = 75;
-/** Percent of health from the merchant's soup. */
-export const SOUP_PERCENT = 15;
+/** Percent of health, and of damage and healing, from the merchant's soup. */
+export const SOUP_PERCENT = 20;
 
 const held = (hero: Build, boon: BoonValue): number => hero.boons?.[boon] ?? 0;
 
@@ -64,6 +64,7 @@ export const might = (hero: Build): number =>
   8 * held(hero, Boon.Sharp) +
   5 * held(hero, Boon.WideSwing) +
   worn(hero, 0) +
+  (hero.soup ? SOUP_PERCENT : 0) +
   (hero.shrine === Shrine.Ember ? SHRINE_PERCENT : 0);
 
 export const mighty = (hero: Build, amount: number): number =>

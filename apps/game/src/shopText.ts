@@ -15,7 +15,7 @@ export const SHOP_WORDS = {
   wares: {
     [Ware.Soup]: {
       name: "Barrow Soup",
-      text: "Hot soup all round. 15% more health until the next stairs.",
+      text: "Hot soup all round. 20% more health, damage and healing until the next stairs.",
     },
     [Ware.Wick]: { name: "Spare Wick", text: "One of you gets up again without help. Once." },
     [Ware.Polish]: {

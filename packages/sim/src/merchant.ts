@@ -6,7 +6,7 @@
  */
 import type { ShopState } from "@couch-crawl/protocol";
 import { TICK_RATE } from "./constants";
-import { lowestSlot } from "./gear";
+import { MOST_RARITY, lowestSlot } from "./gear";
 import { atKeeper, canSellMap, mapPrice, takeFloorMap } from "./keeper";
 import { buyRubbing, canBuyKey, canBuyRubbing } from "./quests";
 import { maxHealth } from "./strength";
@@ -30,7 +30,7 @@ export const EVERYBODY = -1;
 /** A camp in which something can be bought may take longer than one with boons only. */
 export const SHOP_TICKS = 45 * TICK_RATE;
 /** By the rarity the piece gets, from common to legendary. */
-export const POLISH_PRICE = [0, 30, 50, 100, 180, 300] as const;
+export const POLISH_PRICE = [0, 20, 40, 80, 140, 220] as const;
 
 export interface Proposal {
   ware: number;
@@ -57,7 +57,11 @@ interface WareKind {
 
 const heroesOf = (world: World): Hero[] => world.heroes.filter((h): h is Hero => h !== undefined);
 
-const polished = (hero: Hero): number => Math.min(...hero.gear) + 1;
+/** Two better at once, but legendary only from epic; nothing is better than that. */
+function polished({ gear }: Hero): number {
+  const least = Math.min(...gear);
+  return Math.max(Math.min(least + 2, MOST_RARITY - 1), least + 1);
+}
 
 const forParty = (each: number, base: number) => (world: World) =>
   base + each * heroesOf(world).length;
@@ -77,12 +81,12 @@ export const WARES: Record<WareValue, WareKind> = {
     price: (world, target) => POLISH_PRICE[polished(world.heroes[target]!)]!,
     available: (world, target) => {
       const hero = world.heroes[target];
-      return hero !== undefined && polished(hero) < POLISH_PRICE.length;
+      return hero !== undefined && polished(hero) <= MOST_RARITY;
     },
     apply: (world, target) => {
       const hero = world.heroes[target]!;
       const before = maxHealth(hero);
-      hero.gear[lowestSlot(hero.gear)]!++;
+      hero.gear[lowestSlot(hero.gear)] = polished(hero);
       if (hero.health > 0) hero.health += maxHealth(hero) - before;
     },
   },
@@ -250,9 +254,9 @@ export function shopState(world: World): ShopState {
   const all = voters(world);
   return {
     offers: offers(world).map(({ ware, target }) => {
-      const gear = ware === Ware.Polish ? world.heroes[target]!.gear : undefined;
-      const slot = gear ? lowestSlot(gear) : -1;
-      return [ware, target, priceOf(world, ware, target), slot, gear ? gear[slot]! + 1 : 0];
+      const hero = ware === Ware.Polish ? world.heroes[target]! : undefined;
+      const slot = hero ? lowestSlot(hero.gear) : -1;
+      return [ware, target, priceOf(world, ware, target), slot, hero ? polished(hero) : 0];
     }),
     proposals: world.proposals.map((p) => [p.ware, p.by, p.target, p.yes & all]),
     bought: world.bought.map((b) => [b.ware, b.target, b.price]),

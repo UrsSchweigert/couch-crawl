@@ -17,10 +17,11 @@ import { openDoor } from "./doors";
 import { EnemyState, EnemyType, type Enemy, type Shot } from "./enemies";
 import { EXPLORE_CELL, exploreColumns } from "./explore";
 import { generateFloor } from "./floor";
+import { MOST_RARITY } from "./gear";
 import type { Ghost } from "./ghost";
 import { PLATES, PUZZLES, PlateLook, type Ember, type Hall, type Plate } from "./king";
 import { DropKind, TrapPhase, type Drop, type TrapState } from "./loot";
-import { POLISH_PRICE, Ware, type Proposal, type Purchase } from "./merchant";
+import { Ware, type Proposal, type Purchase } from "./merchant";
 import { DOOR_KEYS, KEY_USED, QUESTS } from "./quests";
 import { Difficulty } from "./recovery";
 import { Rng } from "./rng";
@@ -341,7 +342,7 @@ const heroIn = (room: Room): Read<Hero> =>
     secondWindUsed: flag,
     stats,
     boons: exactly(BOON_COUNT, whole(0, BOON_STACKS)),
-    gear: exactly(3, whole(0, POLISH_PRICE.length - 1)),
+    gear: exactly(3, whole(0, MOST_RARITY)),
     offer: list(whole(0, BOON_COUNT - 1), OFFER_SIZE),
     picked: whole(-1, OFFER_SIZE - 1),
     shopped: flag,
@@ -454,7 +455,7 @@ const anyDrop = record<Drop>({
   kind: oneOf(DropKind),
   owner: maybe(slot),
   slot: maybe(whole(0, 2)),
-  rarity: maybe(whole(1, POLISH_PRICE.length - 1)),
+  rarity: maybe(whole(1, MOST_RARITY)),
   ticks: maybe(integer),
 });
 const drop: Read<Drop> = (value) => {

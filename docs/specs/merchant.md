@@ -46,16 +46,18 @@ npx tsx tools/playtest/runs.ts --runs 10 --sizes 1,3,6,10 --safe --loot 50 [--sh
 
 | No. | Name | Price | N = 1 / 3 / 6 / 10 | Effect | Card text |
 | --- | --- | --- | --- | --- | --- |
-| 0 | Barrow Soup | 20 + 15 N | 35 / 65 / 110 / 170 | Everybody: +15% maximum health on this floor (cap 252 holds) | "Hot soup all round. 15% more health until the next stairs." |
+| 0 | Barrow Soup | 20 + 15 N | 35 / 65 / 110 / 170 | Everybody: +20% maximum health (cap 252 holds), damage and healing on this floor | "Hot soup all round. 20% more health, damage and healing until the next stairs." |
 | 1 | Spare Wick | 50 + 25 N | 75 / 125 / 200 / 300 | One extra revive for the floor: the first who would stay down gets up after 4 s with 40% | "One of you gets up again without help. Once." |
-| 2 | Mend and Polish | by new rarity | | A **chosen hero's** lowest gear slot rises one rarity, for good (ties: weapon, armour, charm) | "{name}'s {slot} becomes {rarity}." |
+| 2 | Mend and Polish | by new rarity | | A **chosen hero's** lowest gear slot rises two rarities, for good; to legendary only from epic (ties: weapon, armour, charm) | "{name}'s {slot} becomes {rarity}." |
 | 3 | Chalk Note | 40 | | Secret hint (#43): the secret's line and minimap "?" for everybody | "Somebody scribbled where the secret is." |
 | 4 | Spare Cage Key | 60 | | Quest clue or ingredient (#49), Free the Fifty: one key | "Fits a cage. Do not ask where she got it." |
 | 5 | Door Rubbing | 40 | | #49, Sealed Doors: marks this place's two right keys on the minimap (from the tenth minute on a floor) | "Shows which keys the door wants." |
 
 | Polish to | Common | Fine | Rare | Epic | Legendary |
 | --- | --- | --- | --- | --- | --- |
-| Price | 30 | 50 | 100 | 180 | 300 |
+| Price | 20 | 40 | 80 | 140 | 220 |
+
+Until 2026-12-31 the soup gave 15% health only, polish one rarity at 30, 50, 100, 180 and 300 gold. After the first session the owner wanted much more power for gold (#166).
 
 - A typical camp affords about two of soup, wick and one polish.
 - Wares 0, 1, 3, 4, 5: once per camp. Polish: once per hero per camp.
@@ -116,7 +118,7 @@ No new randomness. Snapshot unchanged.
 
 1. With 1, 2, 3 and 10 heroes a purchase happens at 1, 2, 2 and 6 yes votes, never earlier; away heroes do not count.
 2. It takes exactly the price; it is refused outside a camp, when the pot is short, twice for one card (polish: per hero) or for an unavailable ware. The pot never goes below 0.
-3. Soup raises maximum and current health (never above 252) and ends at the next floor. Polish raises the chosen hero's lowest slot by one and stays.
+3. Soup raises maximum and current health (never above 252) and ends at the next floor. Polish raises the chosen hero's lowest slot by two and stays.
 4. The wick raises one hero once, among 6, and prevents a wipe until used. With 1 hero, second wind goes first.
 5. With an empty pot a camp behaves as today. Otherwise it ends when all are done, and always by 2700 ticks.
 6. Messages round-trip and refuse bad values; same seed and inputs give the same `hashWorld`.

@@ -19,6 +19,7 @@ import {
   generateFloor,
   hashWorld,
   maxHealth,
+  might,
   pickBoon,
   propose,
   removeHero,
@@ -194,7 +195,8 @@ describe("the wares", () => {
     const before = maxHealth(cleric);
     buy(world, Soup);
     expect(cleric.health).toBe(maxHealth(cleric));
-    expect(cleric.health / before).toBeCloseTo(1.15, 1);
+    expect(cleric.health / before).toBeCloseTo(1.2, 2);
+    expect(heroes(world).map(might)).toEqual([120, 120]);
     expect([warrior.health, maxHealth(warrior)]).toEqual([HEALTH_CAP, HEALTH_CAP]);
     addHero(world, 2, HeroClass.Ranger);
     const late = world.heroes[2]!;
@@ -208,21 +210,22 @@ describe("the wares", () => {
     descend(world);
     expect(world.room.level).toBe(3);
     expect(heroes(world).map((h) => h.soup)).toEqual([false, false, false]);
+    expect(might(cleric)).toBe(100);
     expect(cleric.health).toBe(maxHealth(cleric));
     expect(world.bought).toEqual([]);
   });
 
-  it("polish: the lowest slot one better, for good, once for each hero and by its price", () => {
+  it("polish: the lowest slot two better, for good, once for each hero and by its price", () => {
     const world = camp(2, 1000);
     const [a, b] = heroes(world) as [Hero, Hero];
     a.gear = [2, 1, 1];
     b.gear = [5, 5, 5];
     expect(shopState(world).offers.filter(([ware]) => ware === Polish)).toEqual([
-      [Polish, 0, POLISH_PRICE[2], 1, 2],
+      [Polish, 0, POLISH_PRICE[3], 1, 3],
     ]);
     const { health } = a;
     buy(world, Polish, 0);
-    expect([a.gear, world.gold]).toEqual([[2, 2, 1], 1000 - POLISH_PRICE[2]]);
+    expect([a.gear, world.gold]).toEqual([[2, 3, 1], 1000 - POLISH_PRICE[3]]);
     expect(a.health).toBeGreaterThan(health);
     expect(propose(world, 0, Polish, 0)).toBe(false);
     expect(propose(world, 0, Polish, 1)).toBe(false);
@@ -230,7 +233,26 @@ describe("the wares", () => {
     allDone(world);
     run(world, 1);
     descend(world);
-    expect(a.gear).toEqual([2, 2, 1]);
+    expect(a.gear).toEqual([2, 3, 1]);
+  });
+
+  it("polish: from nothing to fine, and to legendary only from epic", () => {
+    for (const [least, better] of [
+      [0, 2],
+      [1, 3],
+      [2, 4],
+      [3, 4],
+      [4, 5],
+    ] as const) {
+      const world = camp(1, 1000);
+      const [hero] = heroes(world) as [Hero];
+      hero.gear = [5, 5, least];
+      expect(shopState(world).offers.find(([ware]) => ware === Polish)).toEqual([
+        ...[Polish, 0, POLISH_PRICE[better], 2, better],
+      ]);
+      buy(world, Polish, 0);
+      expect([hero.gear, world.gold]).toEqual([[5, 5, better], 1000 - POLISH_PRICE[better]]);
+    }
   });
 
   /** Out of the camp, with the wick, and no fiends. */

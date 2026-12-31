@@ -27,7 +27,7 @@ export const SHOP_DE: Words<typeof SHOP_WORDS> = {
   wares: {
     [Ware.Soup]: {
       name: "Karren\u00adsuppe",
-      text: "Heiß, für alle. 15\u00a0% mehr Gesundheit bis zur nächsten Treppe.",
+      text: "Heiß, für alle. 20\u00a0% mehr Gesundheit, Schaden und Heilung bis zur nächsten Treppe.",
     },
     [Ware.Wick]: {
       name: "Ersatz\u00addocht",
