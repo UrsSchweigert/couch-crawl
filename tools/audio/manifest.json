@@ -29,12 +29,15 @@
       "use": "a Warrior taunts, own or near, until the clips are loaded",
       "maxSeconds": 0.6
     },
-    "brace": { "use": "own Brace", "maxSeconds": 0.5 },
-    "guardian": { "use": "a Guardian begins, own or near", "maxSeconds": 1.2 },
-    "inspire": { "use": "an Inspire, own or near", "maxSeconds": 0.8 },
-    "newDawn": { "use": "a New Dawn, own or near", "maxSeconds": 1.4 },
-    "fireArrow": { "use": "own burning arrow", "maxSeconds": 0.6 },
-    "arrowRain": { "use": "own rain of arrows", "maxSeconds": 1.2 },
+    "brace": { "use": "own Brace, until the clip is loaded", "maxSeconds": 0.5 },
+    "guardian": {
+      "use": "a Guardian begins, own or near, until the clip is loaded",
+      "maxSeconds": 1.2
+    },
+    "inspire": { "use": "an Inspire, own or near, until the clip is loaded", "maxSeconds": 0.8 },
+    "newDawn": { "use": "a New Dawn, own or near, until the clip is loaded", "maxSeconds": 1.4 },
+    "fireArrow": { "use": "own burning arrow, until the clip is loaded", "maxSeconds": 0.6 },
+    "arrowRain": { "use": "own rain of arrows, until the clip is loaded", "maxSeconds": 1.2 },
     "bolt": { "use": "own bolt of light", "maxSeconds": 0.3 },
     "mend": { "use": "own Mend", "maxSeconds": 0.5 },
     "circle": { "use": "own healing circle", "maxSeconds": 0.8 },

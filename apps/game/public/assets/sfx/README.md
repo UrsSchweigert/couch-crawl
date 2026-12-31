@@ -3,7 +3,7 @@
 Two sources: the clips of the fiends (`mudling-`, `puffcap-`, `boulderback-`, `bramblet-`,
 `bogbelly-`, `stumphorn-`, `frostling-`, `rimespitter-`, `snowroller-`) and bosses (`clapper-`,
 `morel-`, `hog-`, `finalboss-`) and the `taunt-` screams,
-`burr-shake`, `burrs`, `snuffed`, `relief`, `poisoned`, `confused`, `bell-warning` and `bell-fall`, generated for this game, and the rest, from another project of the owner.
+`burr-shake`, `burrs`, `snuffed`, `relief`, `poisoned`, `confused`, `bell-warning`, `bell-fall`, `brace`, `guardian`, `inspire`, `new-dawn`, `fire-arrow` and `arrow-rain`, generated for this game, and the rest, from another project of the owner.
 
 ## Fiend and boss clips
 
@@ -22,6 +22,15 @@ Two sources: the clips of the fiends (`mudling-`, `puffcap-`, `boulderback-`, `b
 - `poisoned-1`, `confused-1`: one clip each (#102)
 - Generator, settings and processing as for the fiend clips; prompts in `tools/fal/prompts.json`
 - Generated: 2026-12-24. Measured only: the agent cannot hear them, and the owner has not judged them yet.
+- Licence: confirmed by the owner, see below
+
+## The fourth abilities and the ultimates
+
+- `brace-1`, `guardian-1`, `inspire-1`, `new-dawn-1`, `fire-arrow-1`, `arrow-rain-1`: one clip each (#167)
+- Generator, settings and processing as for the fiend clips; prompts in `tools/fal/prompts.json`
+- Generated: 2026-12-31, two of each to choose from, the burning arrow four times. Chosen by their
+  length, loudness and spectrum only: the agent cannot hear them, and the owner has not judged them yet.
+- Until a clip is loaded, and where it fails, the sound of the same name in `soundSynth.ts` plays.
 - Licence: confirmed by the owner, see below
 
 ## Taunt screams
@@ -53,7 +62,7 @@ non-commercial only. On 2026-12-29 the owner stated: "sound and music is mine to
 ## Use in the game
 
 `apps/game/src/soundClips.ts` maps sounds to families: `sword-slash` own attack, `hero-hurt`
-own hero hurt, `heal-bloom` own hero healed, `taunt` a Warrior taunting (own or near), `win-pop` floor cleared, `game-over` party down,
+own hero hurt, `heal-bloom` own hero healed, `taunt` a Warrior taunting (own or near), `brace`, `fire-arrow` and `arrow-rain` own, `guardian`, `inspire` and `new-dawn` own or near, `win-pop` floor cleared, `game-over` party down,
 and per fiend `-notice`, `-windup`, `-attack`, `-hit`, `-death`, plus `-charge` for the three that
 charge. Bosses have the same (`-notice`: it wakes), `morel` and `hog` also `-charge`, `finalboss` also
 `-shield` (his shield goes up again), and are louder. A blow on a boss is too small a share of its

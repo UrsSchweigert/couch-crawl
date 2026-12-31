@@ -55,6 +55,13 @@ const OWN_FAMILIES = {
   "heal-bloom": { variants: 3, gain: 0.7 },
   /** Louder files than the others. */
   taunt: { variants: 3, gain: 0.5 },
+  // The fourth abilities and the ultimates.
+  brace: { variants: 1, gain: 0.6 },
+  guardian: { variants: 1, gain: 0.8 },
+  inspire: { variants: 1, gain: 0.7 },
+  "new-dawn": { variants: 1, gain: 0.8 },
+  "fire-arrow": { variants: 1, gain: 0.55 },
+  "arrow-rain": { variants: 1, gain: 0.7 },
   "win-pop": { variants: 1, gain: 0.8 },
   "game-over": { variants: 1, gain: 0.9 },
   // The dungeon itself. The files differ in loudness, so the gains even them out.
@@ -159,6 +166,12 @@ const SOUNDS: Partial<Record<CueName, ClipFamily>> = {
   heal: "heal-bloom",
   roar: "boulderback-charge",
   taunt: "taunt",
+  brace: "brace",
+  guardian: "guardian",
+  inspire: "inspire",
+  newDawn: "new-dawn",
+  fireArrow: "fire-arrow",
+  arrowRain: "arrow-rain",
   cleared: "win-pop",
   over: "game-over",
 };

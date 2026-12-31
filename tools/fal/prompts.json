@@ -484,6 +484,48 @@
         "style": "Realistic, weighty. One single sound, starts at once, dry close-up, no music, no words, no voices."
       },
       {
+        "name": "brace",
+        "seconds": 0.8,
+        "variants": 2,
+        "prompt": "A warrior plants their feet and raises a heavy iron shield: a short solid metal clank with a low thud and a brief ring.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "guardian",
+        "seconds": 1.5,
+        "variants": 2,
+        "prompt": "A great protective golden shield of light springs up around a group: a deep resonant metal gong strike that swells into a warm steady shimmer.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "inspire",
+        "seconds": 1.2,
+        "variants": 2,
+        "prompt": "A short bright blessing for friends: three quick rising golden bell chimes with a soft warm breath of light.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "new-dawn",
+        "seconds": 2.0,
+        "variants": 2,
+        "prompt": "The sun rises in an instant and brings the fallen back: a swelling warm choir-like glow of light, bells opening upwards, then a soft bright release.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "fire-arrow",
+        "seconds": 1.0,
+        "variants": 2,
+        "prompt": "A whoosh of roaring flame as a fire arrow flies past: a quick bow twang at the start, then half a second of rushing, crackling fire that fades away.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "arrow-rain",
+        "seconds": 1.8,
+        "variants": 2,
+        "prompt": "A dense volley of many arrows rains down from the sky: a quick rising swish of many shafts, then rapid thuds into earth and wood.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
         "name": "bed-crypt",
         "seconds": 12,
         "variants": 1,
