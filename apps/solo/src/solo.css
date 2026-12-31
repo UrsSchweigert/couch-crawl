@@ -408,13 +408,16 @@ body[data-around="none"] :is(#plight, #deed),
 }
 #phone-start .class i {
   display: flex;
-  gap: 7px;
+  gap: 4px;
   margin-top: auto;
 }
 #phone-start .class i img {
-  width: calc(24px * var(--device));
-  height: calc(24px * var(--device));
-  padding: 4px;
+  /* Five of them: smaller where the card is narrow. */
+  box-sizing: border-box;
+  flex: 0 1 calc(33px * var(--device));
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 3px;
   background: #0c0a0dc0;
   border: 1.5px solid #d9ab55;
   border-radius: 50% 50% 3px 3px;

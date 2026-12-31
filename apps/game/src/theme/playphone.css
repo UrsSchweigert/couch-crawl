@@ -283,7 +283,7 @@ body[data-around="none"] #bar > div {
   --dy: 98;
 }
 #bar .slots .ultimate {
-  --dx: 72;
+  --dx: 54;
   --dy: 160;
   --scale: calc(var(--c) * 56 / 84);
 }
@@ -292,7 +292,7 @@ body[data-around="none"] #bar > div {
   background: none;
 }
 #bar .slots .supply {
-  --dx: 6;
+  --dx: -6;
   --dy: 163;
   --scale: calc(var(--c) * 48 / 84);
 }
