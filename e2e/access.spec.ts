@@ -27,11 +27,22 @@ interface Swinging {
 const keyOf = (page: Page, what: string) =>
   page.locator("#keys .list div", { hasText: what }).getByRole("button");
 
+/** The page that says what to do comes before the practice card; with the keyboard alone. */
+async function gotIt(page: Page): Promise<void> {
+  const button = page.locator("#welcome").getByRole("button", { name: "Got it" });
+  await expect(button).toBeVisible();
+  for (let i = 0; i < 80 && !(await button.evaluate((e) => e === document.activeElement)); i++)
+    await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#welcome")).toBeHidden();
+}
+
 test("a key of one's own is taken, kept and named, and one used twice is refused", async ({
   page,
 }) => {
   await page.goto(`${GAME}/?lights=off`);
   const card = page.locator("#practice");
+  await gotIt(page);
   await expect(card).toContainText("or use W A S D or the arrow keys");
   // With the keyboard alone: the help, the list, a key, another for it.
   await page.keyboard.press("h");
@@ -94,6 +105,7 @@ test("after a click the keys are the game's again, and Esc brings them back from
 }) => {
   await page.goto(`${GAME}/?lights=off`);
   const card = page.locator("#practice");
+  await gotIt(page);
   await expect(card).toContainText("Walk: click the ground");
   await page.keyboard.down("d");
   await expect(card).toContainText("Attack: click a barrel");
@@ -165,6 +177,9 @@ test("the game's pages can be read out, seen and reached", async ({ page }) => {
   await page.locator("#join input[name=name]").focus();
   await page.keyboard.type("Ada");
   await page.keyboard.press("Enter");
+  await expect(page.locator("#welcome")).toBeVisible();
+  await accessible(page, "what to do");
+  await gotIt(page);
   await expect(page.locator("#practice")).toBeVisible();
   await accessible(page, "game");
   await page.keyboard.press("h");

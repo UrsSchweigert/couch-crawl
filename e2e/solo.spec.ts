@@ -150,6 +150,13 @@ async function begin(page: Page, name: string): Promise<void> {
   await label.tap();
   await expect(label.locator("input")).toBeChecked();
   await page.getByRole("button", { name: "Start" }).tap();
+  // What to do, before the first run on this phone; the game waits for the answer.
+  if (await page.evaluate(() => localStorage.getItem("cc.welcome") !== null)) return;
+  const welcome = page.locator("#welcome");
+  await expect(welcome).toContainText("Bring the lights back.");
+  await expect(welcome).not.toHaveAttribute("data-fresh");
+  await welcome.getByRole("button", { name: "Got it" }).tap();
+  await expect(welcome).toBeHidden();
 }
 
 /** The dodge cools down, so the game runs and hears the finger. */
@@ -900,6 +907,11 @@ test("a game controller goes through the menus and plays", async ({ page }) => {
   await page.locator("#phone-start [type=submit]").focus();
   await press(page, "a");
   await expect(page.locator("#loading")).toBeHidden();
+  await ready(page, "#welcome");
+  await press(page, "a");
+  await expect(page.locator("#welcome button")).toBeFocused();
+  await press(page, "a");
+  await expect(page.locator("#welcome")).toBeHidden();
 
   const dodge = page.locator("#bar .slots button").last();
   await expect(dodge).toBeVisible();
