@@ -3,6 +3,7 @@ import { HeroClass } from "@couch-crawl/protocol";
 import {
   hallOf,
   BOSSES,
+  BOSS_ALONE,
   BOSS_FLOOR_ELITES,
   BOSS_FLOOR_PACKS,
   DropKind,
@@ -144,14 +145,28 @@ describe("a boss", () => {
       expect(world.bosses[0]!.share).toBe(share);
       // One hero alone has a share of their own; it does not stay for the party that comes.
       const alone = awake(0, 1);
-      expect(alone.bosses[0]!.share).toBe(100);
+      expect(alone.bosses[0]!.share).toBe(BOSS_ALONE[Warrior]![0]);
       alone.heroes[1] = { ...structuredClone(alone.heroes[0]!), slot: 1 };
       run(alone, 2);
-      expect(alone.bosses[0]!.share).toBe(44);
+      expect(alone.bosses[0]!.share).toBe(20);
       const hash = hashWorld(alone);
       alone.bosses[0]!.share = 100;
       expect(hashWorld(alone)).not.toBe(hash);
     });
+  });
+
+  it("goes by the class of a hero who is all alone, but its charge never does more than usual", () => {
+    for (const level of [3, 6, 9, FINAL_FLOOR]) {
+      for (const heroClass of [HeroClass.Warrior, HeroClass.Cleric, HeroClass.Ranger]) {
+        const world = bossWorld(level, 1);
+        world.heroes[0]!.heroClass = heroClass;
+        for (let t = 0; t < 600 && (t < 1 || boss(world).state === EnemyState.Asleep); t++)
+          run(world, 1);
+        const own = BOSS_ALONE[heroClass]![level === FINAL_FLOOR ? 3 : level / 3 - 1]!;
+        expect(world.bosses[0]!.share).toBe(own);
+        expect(boss(world).power).toBe(Math.min(own, 100));
+      }
+    }
   });
 
   it("does the same attacks in the same order", () => {

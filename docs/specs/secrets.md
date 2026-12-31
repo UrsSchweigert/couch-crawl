@@ -28,7 +28,7 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 
 "Tough" is health only (owner's default). Each secret missing adds a quarter of the base health. Until 2026-12-23 it added all of it (4x with none found, the King 10x), then half (2.5x and 5.5x); the owner had it halved both times, first because runs took two hours, then after the first session (2026-12-30, #166). Damage, attacks, speed and called fiends stay as in `run.md`.
 
-`health = base x (1 + 0.7 x (N - 1)) x tough`, bases 2600 / 4000 / 6200 / 5200.
+`health = base x (1 + 0.7 x (N - 1)) x tough`, bases 3000 / 4600 / 6750 / 5200.
 
 | Secrets found in the boss's place | 0 | 1 | 2 | 3 |
 | --- | --- | --- | --- | --- |

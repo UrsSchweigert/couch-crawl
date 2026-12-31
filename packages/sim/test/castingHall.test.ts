@@ -37,6 +37,7 @@ import {
   type World,
 } from "../src/index";
 import { guard } from "../../../tools/playtest/bots";
+import { HallWatch } from "../../../tools/playtest/hallRules";
 import { bossWorld, think } from "./bossBots";
 
 const { Clapper, Morel, Hog, King } = EnemyType;
@@ -356,13 +357,15 @@ describe("the conductor", () => {
 });
 
 describe("the four in the Casting Hall", () => {
-  it("have six tenths of their health, for the party, and no secret counts", () => {
+  it("have their part of their health, for the party, and no secret counts", () => {
     for (const found of [0, 0b111111111]) {
       const world = bossWorld(CASTING_HALL, 6);
       world.found = found;
       watch(world, 2);
       for (const { type, maxHealth } of up(world)) {
-        expect(maxHealth).toBe(Math.round(BOSSES[type]!.health * 0.6 * bossFactor(6)));
+        expect(maxHealth).toBe(
+          Math.round(BOSSES[type]!.health * (type === King ? 1 : 0.88) * bossFactor(6)),
+        );
       }
     }
   });
@@ -446,16 +449,19 @@ describe("the four in the Casting Hall", () => {
 
   it("keep every rule through whole fights", () => {
     const alone = new Set<number>();
+    let [asked, safe] = [0, 0];
     for (let seed = 1; seed <= 25; seed++) {
       const heroes = [2, 3, 4, 6, 10][seed % 5]!;
       const world = bossWorld(CASTING_HALL, heroes, seed, 1 + (seed % 5));
       let called = 0;
+      const rules = new HallWatch(world);
       watch(world, 2);
       // Every other one nearly over, to see the end of it too.
       if (seed % 2) for (const e of up(world)) e.health = Math.round(e.maxHealth / 8);
       for (let t = 0; t < 7200 && world.result === RunResult.None; t++) {
         guard(world);
         step(world, new Map(world.heroes.flatMap((h) => (h ? [[h.slot, think(world, h)]] : []))));
+        rules.look();
         const { shots, enemies } = world;
         const standing = up(world);
         const says = `run ${seed}, tick ${t}`;
@@ -478,7 +484,16 @@ describe("the four in the Casting Hall", () => {
         if (standing.length === 1 && standing[0]!.state === Cast) alone.add(seed);
       }
       expect(called).toBeGreaterThan(0);
+      // The same as the bots' measurements say, and room to stand.
+      expect(rules.count.broken).toEqual([]);
+      expect(rules.count.leastFree).toBeGreaterThan(45);
+      asked += rules.count.asked;
+      safe += rules.count.safe;
     }
+    // The aim is 99.5 percent (#161). Most of whoever is missing presses against a boss as his ring
+    // begins, with nothing left to pay for a dodge.
+    expect(asked).toBeGreaterThan(500);
+    expect(safe / asked).toBeGreaterThan(0.97);
     // Some of them get as far as the last one's own clock.
     expect(alone.size).toBeGreaterThan(2);
   }, 120_000);

@@ -5,7 +5,7 @@
  *   npx tsx tools/playtest/runs.ts [--runs 20] [--sizes 6] [--party wcr] [--profiles casual]
  *       [--route full|rush] [--difficulty relaxed|normal] [--jobs 6] [--safe] [--shop] [--loot 40]
  *       [--quests fifty,doors,staff] [--seek] [--secrets all|some|none|seek] [--shrines on|off]
- *       [--hazards all|none|burrs,snuffed,bell,poison,confuse] [--damage] [--lead]
+ *       [--hazards all|none|burrs,snuffed,bell,poison,confuse] [--damage] [--lead] [--healers]
  *       [--floors 10] [--first 1] [--brief] [--set '{"ELITE_POWER":[...]}']
  *
  * `--safe`: the last one standing takes no damage, so that every run gets to the end.
@@ -24,9 +24,10 @@
  *
  * `--damage`: they take the most damage at every choice (use it with `--shop --loot 40`). `--lead`:
  * the team lead's divine intervention when half of the party is down at a boss. `--floors`: stop
- * after so many. `--first`: the first seed. `--brief`: no table by floor. `--set`: other numbers in memory, never in the game:
- * PACK_POWER, NO_CLERIC_POWER, NO_CLERIC_BOSS, ELITE_POWER, ELITE_PACK_POWER, ELITE_PARTY_POWER, ELITE_HEALTH,
- * FLOOR_DAMAGE, FLOOR_HEALTH, and BOSS_DAMAGE and BOSS_HEALTH as percent for the four bosses.
+ * after so many. `--first`: the first seed. `--brief`: no table by floor. `--set`: other numbers in memory, never in the game;
+ * which there are is in numbers.ts.
+ *
+ * `--healers`: only the first hero is a player's, all others are played by the computer, as in the app.
  *
  * `--shard 2/16`: only every 16th run, from the second on, for the workflow balance.yml. `--out`:
  * write the runs to a file, each as soon as it is finished, and print no table. `--minutes`: stop after so long by the clock and
@@ -38,26 +39,10 @@ import { fork, type ChildProcess } from "node:child_process";
 import { readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HeroClassValue } from "@couch-crawl/protocol";
-import {
-  ALL_HAZARDS,
-  BOSSES,
-  ELITE_HEALTH,
-  ELITE_PACK_POWER,
-  ELITE_PARTY_POWER,
-  ELITE_POWER,
-  FLOOR_DAMAGE,
-  FLOOR_HEALTH,
-  Hazard,
-  NO_CLERIC_POWER,
-  NO_CLERIC_BOSS,
-  PACK_SIGHT,
-  PACK_POWER,
-  PRISONERS,
-  questMask,
-  type DifficultyValue,
-} from "@couch-crawl/sim";
+import { ALL_HAZARDS, Hazard, PRISONERS, questMask, type DifficultyValue } from "@couch-crawl/sim";
 import { median, playRun, sum, type Run } from "./balance";
 import { PROFILES } from "./bots";
+import { setNumbers } from "./numbers";
 import { measured, mergeShards, shardOf, type ShardFile } from "./shards";
 
 interface Job {
@@ -78,33 +63,8 @@ interface Job {
   hazards: number;
   damage: boolean;
   lead: boolean;
+  healers: boolean;
   floors: number;
-}
-
-/** What `--set` changes. Every worker does it for itself. */
-function setNumbers(json: string): void {
-  const tables: Record<string, readonly number[]> = {
-    PACK_SIGHT,
-    PACK_POWER,
-    NO_CLERIC_POWER,
-    NO_CLERIC_BOSS,
-    ELITE_POWER,
-    ELITE_PACK_POWER,
-    ELITE_PARTY_POWER,
-    ELITE_HEALTH,
-    FLOOR_DAMAGE,
-    FLOOR_HEALTH,
-  };
-  for (const [name, values] of Object.entries(JSON.parse(json) as Record<string, number[]>)) {
-    if (name === "BOSS_DAMAGE" || name === "BOSS_HEALTH") {
-      values.forEach((percent, i) => {
-        const kind = BOSSES[10 + i]!;
-        if (name === "BOSS_HEALTH") kind.health = Math.round((kind.health * percent) / 100);
-        else for (const move of kind.cycle) move.damage = (move.damage * percent) / 100;
-      });
-    } else if (tables[name]) Object.assign(tables[name], values);
-    else throw new Error(`--set does not know ${name}`);
-  }
 }
 
 const simulate = (job: Job): Run[] =>
@@ -126,6 +86,7 @@ const simulate = (job: Job): Run[] =>
     hazards: job.hazards,
     damage: job.damage,
     lead: job.lead,
+    healers: job.healers,
     floors: job.floors,
   });
 
@@ -363,6 +324,7 @@ function plan(args: string[]): Job[][] {
             hazards,
             damage: args.includes("--damage"),
             lead: args.includes("--lead"),
+            healers: args.includes("--healers"),
             floors,
           })),
         );

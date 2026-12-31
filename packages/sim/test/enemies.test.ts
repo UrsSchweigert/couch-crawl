@@ -347,7 +347,7 @@ describe("packs", () => {
     expect(partyPower(world, 3)).toBe(healed);
   });
 
-  it("do their full damage from one Cleric for every three heroes, and less with every one missing", () => {
+  it("do their full damage from one Cleric for every three heroes, and less with every one missing, more with more", () => {
     const share = (heroes: number, clerics: number): number =>
       clericShare(
         pack(
@@ -355,9 +355,11 @@ describe("packs", () => {
           3,
         ),
       );
-    expect([0, 1, 2, 3].map((n) => share(6, n))).toEqual([55, 92, 100, 100]);
-    expect([0, 1, 2, 3, 4].map((n) => share(10, n))).toEqual([55, 87, 95, 100, 100]);
-    expect([share(2, 1), share(4, 1), share(1, 0)]).toEqual([100, 100, 100]);
+    expect([0, 1, 2, 3].map((n) => share(6, n))).toEqual([38, 88, 100, 155]);
+    expect([0, 1, 2, 3, 4].map((n) => share(10, n))).toEqual([40, 83, 93, 100, 137]);
+    expect([share(2, 1), share(4, 1), share(1, 0), share(1, 1)]).toEqual([100, 100, 100, 100]);
+    // One player with two healers of the computer; from twice as many as needed on it stays.
+    expect([share(3, 1), share(3, 2), share(3, 3)]).toEqual([100, 210, 210]);
   });
 
   it("spare a party without Clerics more at a boss, and one with all of them not at all", () => {
@@ -367,8 +369,8 @@ describe("packs", () => {
       return [clericShare(world), clericShare(world, NO_CLERIC_BOSS)];
     };
     expect([0, 1, 2].map(shares)).toEqual([
-      [55, 44],
-      [92, 89],
+      [38, 25],
+      [88, 86],
       [100, 100],
     ]);
   });

@@ -321,25 +321,31 @@ export function packOf(
 }
 
 /** Per pack size: percent of an enemy's damage. A party has healers; one or two heroes do not. */
-export const PACK_POWER = [36, 110, 170, 185, 226, 245, 253, 275, 270, 280];
+export const PACK_POWER = [36, 110, 172, 185, 234, 250, 253, 275, 284, 288];
 /** And per party size what is left of that when nobody in the run is a Cleric (`clericShare`). */
-export const NO_CLERIC_POWER = [100, 55, 55, 55, 55, 55, 55, 55, 55, 55];
+export const NO_CLERIC_POWER = [100, 45, 30, 33, 36, 38, 40, 40, 40, 40];
 /** The same for a boss and whom it calls: nobody gets away from a boss to drink and rest. */
-export const NO_CLERIC_BOSS = [100, 44, 44, 44, 44, 44, 44, 44, 44, 44];
+export const NO_CLERIC_BOSS = [100, 20, 15, 20, 24, 25, 27, 30, 32, 35];
+/**
+ * Percent more, from packs and from bosses, with twice as many Clerics as that or more: healers who
+ * keep each other up, above all one player with two of the computer's, would never lose anybody.
+ */
+export const MORE_CLERICS = [110, 110];
 /** Per floor 1 to 10: percent of its pack's damage that the elite itself does. */
 export const ELITE_POWER = [100, 130, 200, 350, 300, 350, 350, 290, 350, 100];
 
 /** And that everybody else in its pack does: they fight harder with it at their head. */
 export const ELITE_PACK_POWER = [100, 100, 125, 170, 155, 170, 170, 150, 170, 100];
 /** On top of both, per pack size: large parties have more healers, and somebody left to help. */
-export const ELITE_PARTY_POWER = [60, 60, 80, 100, 100, 100, 108, 113, 115, 122];
+export const ELITE_PARTY_POWER = [60, 60, 94, 104, 102, 100, 108, 114, 118, 124];
 
 /** 1 would be a straight line, and one Cleric for six then an easier run than two. */
 const CLERIC_CURVE = 0.3;
 
 /**
  * Percent of the damage that is left for want of Clerics, by those in the run, down or away or
- * not: all of it with one for every three heroes, the number of `table` with none. The first
+ * not: all of it with one for every three heroes, the number of `table` with none, and more than all
+ * of it with more of them (`MORE_CLERICS`). The first
  * Cleric counts for much more than the next (`CLERIC_CURVE`): healing one hero saves a fight. Whole
  * percent, so a rounding error of the power cannot show.
  */
@@ -347,6 +353,10 @@ export function clericShare(world: World, table = NO_CLERIC_POWER): number {
   const run = world.heroes.filter((h): h is Hero => h !== undefined);
   const clerics = run.filter((h) => h.heroClass === HeroClass.Cleric).length;
   const wanted = Math.max(Math.round(run.length / 3), 1);
+  if (clerics > wanted) {
+    const more = MORE_CLERICS[table === NO_CLERIC_BOSS ? 1 : 0]!;
+    return Math.round(100 + more * Math.min((clerics - wanted) / wanted, 1));
+  }
   const least = table[Math.max(run.length, 1) - 1]!;
   return Math.round(least + (100 - least) * Math.min(clerics / wanted, 1) ** CLERIC_CURVE);
 }

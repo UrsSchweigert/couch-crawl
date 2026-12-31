@@ -24,6 +24,7 @@ import {
   ENEMY_KINDS,
   EnemyState,
   HEAVY_PACK,
+  HeroWays,
   RunResult,
   SWARM_PACK,
   TICK_RATE,
@@ -40,6 +41,7 @@ import {
   intervene,
   isBoss,
   pickBoon,
+  standIn,
   step,
   type DifficultyValue,
   type Enemy,
@@ -272,6 +274,8 @@ export interface Options extends PlanOptions {
    * that if it is so then.
    */
   lead?: boolean;
+  /** Only the first hero is a player's; the computer plays the others, as in the app. */
+  healers?: boolean;
   /** Stop after this floor (whole runs only). */
   floors?: number;
   /** One bit for each quest (whole runs only); the bots do them with `seek`. */
@@ -396,6 +400,7 @@ export function playRun(options: RunOptions): Run[] {
 function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
   const { players, limit = 3600 } = options;
   const plan = new FloorPlan(world, bots, options);
+  const ways = new HeroWays();
   let fight = 0;
   const { seconds } = run;
   const had = foundCount(world.found);
@@ -407,6 +412,11 @@ function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
   for (let tick = 0; tick < limit * TICK_RATE; tick++) {
     if (options.safe) guard(world);
     const inputs = plan.inputs();
+    for (const hero of options.healers ? world.heroes.slice(1) : []) {
+      if (!hero) continue;
+      hero.away = hero.bot = true;
+      inputs.set(hero.slot, standIn(world, hero, ways));
+    }
     for (const hero of world.heroes) if (hero) before[hero.slot] = hero.potionCooldown;
     step(world, inputs);
     // On the stairs the packs are already the next floor's.

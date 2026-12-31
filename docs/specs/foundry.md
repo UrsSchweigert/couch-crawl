@@ -107,11 +107,11 @@ After a fall or a win in the hall nobody is asked again.
 | The win | `kingBeaten`: four bosses beaten. `summarise` says "won" from then on, also when the party falls in the Casting Hall. All four beaten counts as a fifth |
 | Floors 11 and 12 | `isFloor` refuses them until they are built, in a save and in an address too |
 
-**Numbers to begin with,** to be measured with bots:
+**Numbers,** set with bots (#161, 2026-12-31; `../playtests/m1-balance.md`):
 
-- Health 60% of each boss's base, times the usual factor for the party. Secrets do not count here: nobody is tougher.
+- Health 88% of each boss's base, the King all of his, times the usual factor for the party. Secrets do not count here: nobody is tougher.
 - What they get back stays (10, 15, 20 and 3 a second), so that it pays to go for one at a time. For one to three heroes less: 25, 50 and 75%.
-- Damage as on each one's own floor, times the party's factor as always. Only the Clapper hits twice as hard as on floor 3, or nobody would mind him. Called Bramblets are as strong as the last hall's fiends.
+- Damage (`HALL_DAMAGE`) 200, 143, 218 and 368 percent for Clapper, Morel, Hog and King, times the party's factor as always: near each one's own floor, but the Clapper hits twice as hard, or nobody would mind him. Called Bramblets are as strong as the last hall's fiends.
 - Favours done in this run still make each of them kinder.
 - Divine intervention weakens all four by a quarter, twice at most, and is counted apart from those on the way.
 - No introduction for each; one for the four may come later.
@@ -123,7 +123,7 @@ After a fall or a win in the hall nobody is asked again.
 | 200 seeded fights | Every rule above holds; in 99.5% of the warnings each standing hero has safe ground within reach as it begins; at least 45% of the hall is free of red at any tick |
 | One player with two healers | Set together with S1-12 |
 
-First look after #158, 12 fights each with the bots of `tools/playtest`, without tuning: practised bots win all of them (3, 4, 6 and 10 heroes, in 6 to 18 minutes, mostly 7 to 13), casual ones 4 of 48. So the length is right, and for practised players it is still too easy: #161.
+Reached with 34 fights each (`../playtests/m1-balance.md`, "The Casting Hall"): the length, the rules, the free ground, and 10 to 25 percent for casual parties, all sizes together (4 heroes 32, 6 heroes 9, 10 heroes 12). **Not reached:** practised bots win every fight, and safe ground is in reach in 98.95 percent of the warnings. Numbers that beat practised bots leave casual ones no chance.
 
 Bots are not people. Before a release at least one session with people.
 
@@ -180,7 +180,7 @@ Several bosses on any other floor than 13 would each attack by its own clock and
 | M4-13 (#158) | The Casting Hall and the conductor (simulation). **Built** |
 | M4-14 (#159) | The offer, the vote, the second summary, the restart (server, protocol, lead's controls, end screen, and the app's offer, saved run and gate). **Built** |
 | M4-15 (#160) | The page: four bars, warnings, sounds, loading, graphics memory |
-| M4-16 (#161) | Bots, readability tests and numbers for 4, 6 and 10 |
+| M4-16 (#161) | Bots, readability tests and numbers for 4, 6 and 10. **Built**; two aims with practised bots and safe ground open, see above |
 | M4-17 (#162) | The app: healers (the faces came with #160), numbers for one player (with S1-12) |
 | M4-18 (#163) | The owner plays it with people; tuning |
 | M4-19 (#164) | Step B: the two lava floors |

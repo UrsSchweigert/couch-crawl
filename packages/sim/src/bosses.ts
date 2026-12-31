@@ -77,27 +77,27 @@ export interface BossKind {
 }
 
 // By number and not by `EnemyType`: this file and enemies.ts need each other.
-const LITTLE_BELLS: Move = { do: "circles", damage: 12, radius: 40, count: 3 };
+const LITTLE_BELLS: Move = { do: "circles", damage: 14, radius: 40, count: 3 };
 /** The next attack begins as it falls, so that nobody has to gather inside a red ring. */
 const SUPPER_BELL: Move = { do: "bell", damage: 0, radius: BELL_RADIUS, then: BELL_TICKS };
 export const BOSSES: Record<number, BossKind> = {
   10: {
     name: "Old Clapper",
-    health: 2600,
+    health: 3000,
     radius: 34,
     speed: 0.6,
     every: 150,
     angry: 120,
     heals: 10,
     cycle: [
-      { do: "ring", damage: 18, radius: 140, kinder: { radius: 110 } },
+      { do: "ring", damage: 21, radius: 140, kinder: { radius: 110 } },
       LITTLE_BELLS,
       SUPPER_BELL,
     ],
   },
   11: {
     name: "Mother Morel",
-    health: 4000,
+    health: 4600,
     radius: 34,
     speed: 0.5,
     every: 150,
@@ -105,28 +105,28 @@ export const BOSSES: Record<number, BossKind> = {
     heals: 15,
     cycle: [
       {
-        ...{ do: "circles", damage: 24, radius: 50, count: 5, fill: true, patch: true },
+        ...{ do: "circles", damage: 26, radius: 50, count: 5, fill: true, patch: true },
         kinder: { patch: false },
       },
-      { do: "rush", damage: 33, radius: 0 },
-      { do: "ring", damage: 33, radius: 120 },
+      { do: "rush", damage: 36, radius: 0 },
+      { do: "ring", damage: 36, radius: 120 },
     ],
   },
   12: {
     name: "The Hoarfrost Hog",
-    health: 6200,
+    health: 6750,
     radius: 36,
     speed: 0.75,
     every: 120,
     angry: 100,
     heals: 20,
     cycle: [
-      { do: "rush", damage: 31, radius: 0 },
-      { do: "rush", damage: 31, radius: 0 },
+      { do: "rush", damage: 34, radius: 0 },
+      { do: "rush", damage: 34, radius: 0 },
       // Then he looks at his ribbon: the rush takes 150 to 200 ticks of it.
-      { do: "rush", damage: 31, radius: 0, kinder: { then: 300 } },
-      { do: "circles", damage: 17, radius: 40, count: 8 },
-      { do: "ring", damage: 29, radius: 160 },
+      { do: "rush", damage: 34, radius: 0, kinder: { then: 300 } },
+      { do: "circles", damage: 19, radius: 40, count: 8 },
+      { do: "ring", damage: 32, radius: 160 },
     ],
   },
   13: {
@@ -150,16 +150,26 @@ const HAMMER: Move = { do: "hammer", damage: 9, radius: 60, then: 150 };
 const KING = 13;
 
 /**
+ * Percent of its damage against a hero who is all alone in the run, by class (Warrior, Cleric,
+ * Ranger) and boss. One number for all would let one class win asleep and another never.
+ */
+export const BOSS_ALONE = [
+  [1000, 90, 75, 100],
+  [1200, 1000, 750, 1000],
+  [140, 210, 170, 600],
+];
+
+/**
  * All four at once. Percent of the health each has alone; damage as on its own floor, but the first
  * would be too soft for a party that has come this far.
  */
-const HALL_HEALTH = 60;
-const HALL_DAMAGE: Readonly<Record<number, number>> = { 10: 200, 11: 140, 12: 220, 13: 370 };
+export const HALL_HEALTH = [88, 88, 88, 100];
+export const HALL_DAMAGE = [200, 143, 218, 368];
 /** Percent of what they get back, by the number of heroes: a few cannot outdo all of it. */
 const HALL_HEALS = [25, 25, 50, 75];
 
 const baseHealth = (world: World, type: number): number =>
-  (BOSSES[type]!.health * (inCastingHall(world) ? HALL_HEALTH : 100)) / 100;
+  (BOSSES[type]!.health * (inCastingHall(world) ? HALL_HEALTH[type - 10]! : 100)) / 100;
 /** How much tougher the secrets still missing make it: nobody where all four fight. */
 export const toughnessHere = (world: World, type: number): number =>
   inCastingHall(world) ? 1 : toughness(world.found, type);
@@ -179,8 +189,8 @@ export interface Boss {
   /** The number of heroes its health is made for, and the factor of the secrets still missing. */
   scaledFor: number;
   /**
-   * `clericShare` with `NO_CLERIC_BOSS` as it woke. Whoever leaves in the middle of a fight
-   * changes nothing; when more come than it was made for it is looked at again, and can only fall.
+   * `shareOf` as it woke. Whoever leaves in the middle of a fight changes nothing; when more come
+   * than it was made for it is looked at again, and can then only fall, but for a hero's who was alone.
    */
   share: number;
   tough: number;
@@ -266,6 +276,17 @@ export function interventionTarget(world: World): InterventionTarget | undefined
 export const standing = ({ enemies }: Pick<World, "enemies">): Enemy[] =>
   enemies.filter((e) => isBoss(e.type) && e.health > 0);
 
+/** Percent of its damage by who is in the run: less for want of Clerics, its own for one alone. */
+function shareOf(world: World, type: number): number {
+  const [hero, ...others] = world.heroes.filter((h): h is Hero => h !== undefined);
+  const alone = hero && others.length === 0 && !inCastingHall(world);
+  return alone ? BOSS_ALONE[hero.heroClass]![type - 10]! : clericShare(world, NO_CLERIC_BOSS);
+}
+
+/** Of its charge: the same for every party size, and for want of Clerics less, but never more. */
+const rushPower = (strength: number, share: number): number =>
+  Math.round(strength * Math.min(share, 100));
+
 /**
  * Weakens that boss, or all that fight together, by a quarter of the full health and damage. Each
  * keeps the share of health it has, so this cannot beat it, and the thirds of the King's shield stay
@@ -287,7 +308,8 @@ export function intervene(world: World): InterventionTarget | undefined {
     enemy.health = Math.max(1, Math.round(enemy.health * share));
     // Rounding alone must not end a window of the King's.
     if (held) enemy.health = Math.max(enemy.health, enemy.least + 1);
-    enemy.power = Math.round(100 * after);
+    const own = world.bosses.find(({ id }) => id === enemy.id);
+    enemy.power = rushPower(after, own?.share ?? 100);
   }
   return { ...target, left: target.left - 1 };
 }
@@ -333,7 +355,7 @@ function placeBoss(world: World, type: number, { x, y }: Point): Boss {
   world.enemies.push({
     ...dummyEnemy(id, x, y, health, kind.radius),
     // Of its charge; what it throws takes the strength when it is thrown.
-    power: Math.round(100 * strength),
+    power: rushPower(strength, 100),
     type: type as Enemy["type"],
     state: EnemyState.Asleep,
     immune: true,
@@ -359,11 +381,13 @@ function scale(world: World, boss: Boss, enemy: Enemy, heroes: number): void {
   const tough = toughnessHere(world, enemy.type);
   if (heroes <= boss.scaledFor && tough === boss.tough) return;
   if (heroes > boss.scaledFor) {
-    boss.share = Math.min(boss.share, clericShare(world, NO_CLERIC_BOSS));
+    const share = shareOf(world, enemy.type);
+    boss.share = boss.scaledFor < 2 ? share : Math.min(boss.share, share);
   }
   boss.scaledFor = Math.max(heroes, boss.scaledFor);
   boss.tough = tough;
   const strength = strengthOf(world, enemy.type - 9);
+  enemy.power = rushPower(strength, boss.share);
   const full = baseHealth(world, enemy.type) * bossFactor(boss.scaledFor);
   const most = Math.round(full * strength * tough);
   const grown = most / enemy.maxHealth;
@@ -561,7 +585,7 @@ function bellFor(world: World, boss: Boss, inside: Hero[]): Hero[] {
 }
 
 function attack(world: World, enemy: Enemy, boss: Boss, next: Move, inside: Hero[]): void {
-  const percent = inCastingHall(world) ? HALL_DAMAGE[enemy.type] : undefined;
+  const percent = inCastingHall(world) ? HALL_DAMAGE[enemy.type - 10] : undefined;
   const party = partyPower(world, boss.scaledFor, boss.share, percent);
   const power = Math.round(party * strengthOf(world, enemy.type - 9));
   const { damage, patch, radius } = next;
