@@ -10,7 +10,7 @@ import { TOUCH } from "./touch";
 export interface OwnState extends SlotState {
   health: number;
   most: number;
-  /** The skill on the right mouse button, 0 to 2. */
+  /** The skill on the right mouse button, 0 to 4. */
   right: number;
 }
 
@@ -21,10 +21,20 @@ interface SlotView {
   time: HTMLElement;
   key: HTMLElement;
   name: HTMLElement;
+  /** How many potions are left. */
+  count?: HTMLElement;
 }
 
-/** What each window does: the three skills, the potion and the dodge. */
-const BUTTONS = [Button.Skill1, Button.Skill2, Button.Skill3, Button.Potion, Button.Dodge];
+/** What each window does: the four skills, the ultimate, the potion and the dodge. */
+const BUTTONS = [
+  ...[Button.Skill1, Button.Skill2, Button.Skill3, Button.Skill4, Button.Skill5],
+  ...[Button.Potion, Button.Dodge],
+];
+/** What the style of a window goes by. */
+const KINDS: Partial<Record<number, string>> = {
+  [Button.Skill5]: "ultimate",
+  [Button.Potion]: "supply",
+};
 
 /** How high the light in a window rises, in CSS pixels (`.shade` in game.css). */
 const WINDOW = 75;
@@ -43,6 +53,7 @@ export class Hud {
     this.slots = BUTTONS.map((button) => {
       const slot = document.createElement("button");
       slot.type = "button";
+      slot.className = KINDS[button] ?? "";
       // The keyboard has a key for each.
       slot.tabIndex = -1;
       const press = (): void => {
@@ -63,6 +74,7 @@ export class Hud {
         time: part("time"),
         key: part("key"),
         name: part("name"),
+        ...(button === Button.Potion ? { count: part("count") } : {}),
       };
     });
     this.panel.querySelector(".slots")!.replaceChildren(...this.slots.map((s) => s.slot));
@@ -98,10 +110,13 @@ export class Hud {
       style(view.slot, "--fill", String(inPixels(lit, WINDOW, devicePixelRatio)));
       write(view.time, slot.seconds > 0 ? String(slot.seconds) : "");
       write(view.key, slot.key);
+      if (view.count) write(view.count, String(slot.count));
+      view.slot.classList.toggle("none", slot.count === 0);
       view.key.classList.toggle("right", i === right);
       if (TOUCH) {
         // The windows of a phone show no words.
-        if (view.slot.ariaLabel !== slot.name) view.slot.ariaLabel = slot.name;
+        const label = slot.count === undefined ? slot.name : `${slot.name}, ${slot.count} left`;
+        if (view.slot.ariaLabel !== label) view.slot.ariaLabel = label;
         return;
       }
       const title = `Click to use it${i === right ? ". Also on the right mouse button" : ""}`;

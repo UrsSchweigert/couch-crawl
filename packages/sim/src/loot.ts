@@ -12,9 +12,8 @@ import {
   TRAP_UP_TICKS,
   TRAP_WARN_TICKS,
 } from "./constants";
-import { POTION_HEAL, damageHero, heal } from "./abilities";
+import { POTIONS_MOST, damageHero } from "./abilities";
 import { leaveGear, stepGear } from "./gear";
-import { maxHealth } from "./strength";
 import type { Point } from "./room";
 import { placeOf } from "./run";
 import type { Hero, World } from "./world";
@@ -53,7 +52,7 @@ export function breakContainer(world: World, index: number, breaker?: Hero): voi
   else if (roll < 0.6 && breaker) leaveGear(world, breaker, container);
 }
 
-/** Heroes pick up what they walk over; a potion waits for somebody who is hurt. */
+/** Heroes pick up what they walk over; a potion waits for somebody who can carry one more. */
 export function stepLoot(world: World): void {
   const living = world.heroes.filter((h): h is Hero => h !== undefined && h.health > 0);
   world.drops = world.drops.filter((drop) => {
@@ -61,10 +60,10 @@ export function stepLoot(world: World): void {
     const taker = living.find(
       (h) =>
         Math.hypot(h.x - drop.x, h.y - drop.y) <= PICKUP_RANGE &&
-        (drop.kind !== DropKind.Potion || h.health < maxHealth(h)),
+        (drop.kind !== DropKind.Potion || h.potions < POTIONS_MOST),
     );
     if (!taker) return true;
-    if (drop.kind === DropKind.Potion) heal(world, taker, POTION_HEAL);
+    if (drop.kind === DropKind.Potion) taker.potions++;
     else world.gold += world.rng.int(GOLD_MIN, GOLD_MAX);
     return false;
   });

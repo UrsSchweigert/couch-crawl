@@ -12,7 +12,8 @@ import { Missile, type Bolt, type Zone } from "./bolts";
 import { BOON_COUNT, BOON_STACKS, OFFER_SIZE } from "./boons";
 import { MAX_INTERVENTIONS, isBoss, type Boss } from "./bosses";
 import type { Chest } from "./chests";
-import { Action, MEND_TICKS, RESOURCE_MAX } from "./classes";
+import { POTIONS_AT_START, POTIONS_MOST } from "./abilities";
+import { Action, BURN_TICKS, MEND_TICKS, RESOURCE_MAX } from "./classes";
 import { openDoor } from "./doors";
 import { EnemyState, EnemyType, type Enemy, type Shot } from "./enemies";
 import { EXPLORE_CELL, exploreColumns } from "./explore";
@@ -49,8 +50,10 @@ import type { Hero, Movable, World } from "./world";
  * 3. `interventionsTogether`, for several bosses in one arena.
  * 4. `floorMaps`, the maps bought from the floorkeeper.
  * 5. What a Mend still gives, by hero; the ring of a solved secret; the chests with names.
+ * 6. Five skills instead of three, the potions a hero carries, and what the new skills leave on heroes
+ *    and fiends.
  */
-export const WORLD_FORMAT = 5;
+export const WORLD_FORMAT = 6;
 
 /** What `packWorld` makes: nothing but numbers, strings, booleans, null, lists and records. */
 export interface PackedWorld {
@@ -323,15 +326,17 @@ const heroIn = (room: Room): Read<Hero> =>
     aimX: part,
     aimY: part,
     health: count,
+    hopTicks: count,
     stealthTicks: count,
     strikesHeld: count,
     resource: count,
     resourceTicks: count,
     prevButtons: count,
     attackCooldown: count,
-    skillCooldown: exactly(3, count),
+    skillCooldown: exactly(5, count),
     potionCooldown: count,
-    queuedSkill: whole(0, 3),
+    potions: whole(0, POTIONS_MOST),
+    queuedSkill: whole(0, 5),
     queuedTicks: count,
     queuedTarget: integer,
     actionTicks: count,
@@ -350,6 +355,10 @@ const heroIn = (room: Room): Read<Hero> =>
     mendTicks: whole(0, MEND_TICKS),
     mendTotal: count,
     mendBy: anySlot,
+    braceTicks: count,
+    inspireTicks: count,
+    guardianTicks: count,
+    guarded: flag,
     shrine: oneOf(Shrine),
     shrineTicks: count,
     speed: whole(1, 1000),
@@ -404,6 +413,9 @@ const enemyIn = (room: Room): Read<Enemy> =>
     immune: flag,
     least: count,
     strikes: count,
+    burnTicks: whole(0, BURN_TICKS),
+    burnDamage: count,
+    burnBy: anySlot,
   });
 
 const shot = record<Shot>({
@@ -425,7 +437,7 @@ const shot = record<Shot>({
 
 const bolt = record<Bolt>({
   id: count,
-  kind: one(Missile.Light, Missile.Arrow),
+  kind: one(Missile.Light, Missile.Arrow, Missile.FireArrow),
   x: anywhere,
   y: anywhere,
   dx: part,
@@ -433,11 +445,12 @@ const bolt = record<Bolt>({
   ticks: count,
   damage: count,
   owner: slot,
+  burn: maybe(count),
 });
 
 const zone = record<Zone>({
   id: count,
-  kind: one(Missile.Circle, Missile.Net, Missile.Patch),
+  kind: one(Missile.Circle, Missile.Net, Missile.Patch, Missile.Rain),
   x: anywhere,
   y: anywhere,
   ticks: count,
@@ -679,23 +692,41 @@ function fits(named: Named, room: Room): boolean {
 /** A world of any format that is still read, by the names of this one. */
 function inWordsOfNow(format: unknown, world: Record<string, unknown>): Record<string, unknown> {
   if (format === WORLD_FORMAT) return world;
-  return beforeMend(inWordsOf4(format, world));
+  return beforeUltimates(format === 5 ? world : beforeMend(inWordsOf4(format, world)));
+}
+
+/** Every record of a list with more fields, none of which it may have yet; a gap stays one. */
+const eachWith = (all: unknown, added: object): unknown[] =>
+  (Array.isArray(all) ? (all as unknown[]) : refuse()).map((each) => {
+    if (typeof each !== "object" || each === null) return each;
+    return Object.keys(added).some((name) => Object.hasOwn(each, name))
+      ? refuse()
+      : { ...each, ...added };
+  });
+
+/** Format 6 knows two more skills, which are ready, and counts potions: as many as at the start. */
+function beforeUltimates(world: Record<string, unknown>): Record<string, unknown> {
+  const heroes = eachWith(world["heroes"], {
+    ...{ hopTicks: 0, potions: POTIONS_AT_START },
+    ...{ braceTicks: 0, inspireTicks: 0, guardianTicks: 0, guarded: false },
+  }).map((hero) => {
+    if (typeof hero !== "object" || hero === null) return hero;
+    const { skillCooldown } = hero as { skillCooldown?: unknown };
+    return { ...hero, skillCooldown: [...exactly(3, count)(skillCooldown), 0, 0] };
+  });
+  const enemies = eachWith(world["enemies"], { burnTicks: 0, burnDamage: 0, burnBy: -1 });
+  return { ...world, heroes, enemies };
 }
 
 /** Format 5 has more to say of a hero and of the secret. */
 function beforeMend(world: Record<string, unknown>): Record<string, unknown> {
-  const heroes = Array.isArray(world["heroes"]) ? (world["heroes"] as unknown[]) : refuse();
-  const now = { mendTicks: 0, mendTotal: 0, mendBy: -1 };
   const { secret } = world as { secret?: object };
   if (!secret || Object.hasOwn(secret, "ring") || Object.hasOwn(world, "chests")) return refuse();
   return {
     ...world,
     chests: [],
     secret: { ...secret, ring: false, gather: 0 },
-    heroes: heroes.map((hero) => {
-      if (typeof hero !== "object" || hero === null) return hero;
-      return Object.hasOwn(hero, "mendTicks") ? refuse() : { ...hero, ...now };
-    }),
+    heroes: eachWith(world["heroes"], { mendTicks: 0, mendTotal: 0, mendBy: -1 }),
   };
 }
 

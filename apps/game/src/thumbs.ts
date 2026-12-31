@@ -181,7 +181,13 @@ export function useOf(
   return kind === "friend" && friends === 0 ? "round" : kind;
 }
 
-export const SKILL_BUTTONS = [Button.Skill1, Button.Skill2, Button.Skill3] as const;
+export const SKILL_BUTTONS = [
+  Button.Skill1,
+  Button.Skill2,
+  Button.Skill3,
+  Button.Skill4,
+  Button.Skill5,
+] as const;
 
 /** The input of the thumbs, once per simulation tick. */
 export class Thumbs {

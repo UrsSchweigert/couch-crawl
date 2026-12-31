@@ -135,6 +135,9 @@ describe("a controller in play", () => {
       ["r1", Button.Skill3],
       ["l1", Button.Potion],
       ["r2", Button.Use],
+      ["l2", Button.Skill4],
+      ["l3", Button.Skill5],
+      ["r3", Button.Skill5],
     ] as const) {
       thumbs.clear();
       playWith(thumbs, reader.read(pad([name]), 2000));

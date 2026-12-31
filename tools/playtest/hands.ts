@@ -97,6 +97,8 @@ const KEYS: readonly (readonly [number, string])[] = [
   [Button.Skill1, "Digit1"],
   [Button.Skill2, "Digit2"],
   [Button.Skill3, "Digit3"],
+  [Button.Skill4, "Digit4"],
+  [Button.Skill5, "Digit5"],
   [Button.Dodge, "ShiftLeft"],
   [Button.Potion, "KeyQ"],
   [Button.Use, "KeyE"],
@@ -156,7 +158,10 @@ class Keyboard {
   }
 }
 
-const SLOTS = [Button.Skill1, Button.Skill2, Button.Skill3, Button.Potion, Button.Dodge];
+const SLOTS = [
+  ...[Button.Skill1, Button.Skill2, Button.Skill3, Button.Skill4, Button.Skill5],
+  ...[Button.Potion, Button.Dodge],
+];
 
 /** Only the mouse: the button held to steer, clicks on fiends, stairs and the skills below. */
 class Mouse {

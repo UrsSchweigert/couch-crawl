@@ -4,16 +4,30 @@
  */
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
+  BRACE_PERCENT,
+  BRACE_TICKS,
+  BURN_TICKS,
   CIRCLE_EVERY,
   CIRCLE_HEAL,
   CIRCLE_TICKS,
   CLASSES,
+  DAWN_HEAL,
+  DAWN_PERCENT,
   DODGE_COOLDOWN,
+  DODGE_COST,
+  GUARDIAN_PERCENT,
+  GUARDIAN_TICKS,
+  INSPIRE_ARMOUR,
+  INSPIRE_MIGHT,
+  INSPIRE_TICKS,
   MEND_AFTER,
   MEND_HEAL,
   MEND_TICKS,
+  POTIONS_MOST,
   POTION_COOLDOWN,
   POTION_HEAL,
+  RAIN_EVERY,
+  RAIN_TICKS,
   SHIELD_PERCENT,
   SNARE_SLOW,
   SNARE_TICKS,
@@ -50,6 +64,9 @@ const SKILL_TEXTS: Record<HeroClassValue, readonly ((damage: number) => string)[
     (d) => `Shove the fiends in front of you away and hit them for ${d}.`,
     () =>
       `Shout, so that the fiends near you attack you and not your friends for ${seconds(TAUNT_TICKS)}.`,
+    () => `Take ${BRACE_PERCENT}% less damage for ${seconds(BRACE_TICKS)}.`,
+    () =>
+      `Your ultimate: you and all friends near you take ${GUARDIAN_PERCENT}% less damage for ${seconds(GUARDIAN_TICKS)}, and the fiends near you come for you.`,
   ],
   [HeroClass.Cleric]: [
     () =>
@@ -57,6 +74,10 @@ const SKILL_TEXTS: Record<HeroClassValue, readonly ((damage: number) => string)[
     () =>
       `A circle on the floor heals everybody in it, ${Math.floor(CIRCLE_TICKS / CIRCLE_EVERY) * CIRCLE_HEAL} health over ${seconds(CIRCLE_TICKS)}.`,
     (d) => `A burst of light pushes the fiends around you away and hits them for ${d}.`,
+    () =>
+      `You and the friends near you do ${INSPIRE_MIGHT}% more damage and healing and take ${INSPIRE_ARMOUR}% less damage for ${seconds(INSPIRE_TICKS)}.`,
+    () =>
+      `Your ultimate: every fallen friend near you gets up with ${DAWN_PERCENT}% health, and everybody else gets ${DAWN_HEAL} health.`,
   ],
   [HeroClass.Ranger]: [
     (d) =>
@@ -64,6 +85,10 @@ const SKILL_TEXTS: Record<HeroClassValue, readonly ((damage: number) => string)[
     () =>
       `Throw a net: fiends in it walk at ${SNARE_SLOW * 100}% of their speed for ${seconds(SNARE_TICKS)}.`,
     () => `Fiends do not see you for ${seconds(STEALTH_TICKS)}. Attacking ends it.`,
+    (d) =>
+      `A burning arrow: the fiend it hits takes ${d} damage every second for ${seconds(BURN_TICKS)}.`,
+    (d) =>
+      `Your ultimate: arrows rain where most fiends stand, ${(RAIN_TICKS / RAIN_EVERY) * d} damage to each over ${seconds(RAIN_TICKS)}.`,
   ],
 };
 
@@ -91,13 +116,13 @@ export function classGuide(heroClass: HeroClassValue): GuideRow[] {
       icon: "potion",
       key: keyMap.name("potion"),
       name: "potion",
-      text: `Drink to get ${POTION_HEAL} health back. Ready again after ${seconds(POTION_COOLDOWN)}.`,
+      text: `Drink to get ${POTION_HEAL} health back. You carry up to ${POTIONS_MOST}; every camp fills them up, and barrels sometimes hold one. ${seconds(POTION_COOLDOWN)} between two.`,
     },
     {
       icon: "dodge",
       key: keyMap.name("dodge"),
       name: "dodge",
-      text: `A quick hop, during which nothing can hurt you. Ready again after ${seconds(DODGE_COOLDOWN)}.`,
+      text: `A quick leap, during which nothing can hurt you. Costs ${DODGE_COST} ${look.resource}; with less it is only a small hop that does not protect you. Ready again after ${seconds(DODGE_COOLDOWN)}.`,
     },
   ];
 }

@@ -16,6 +16,16 @@ export const DODGE_TICKS = 12;
 export const DODGE_STEP = 8;
 export const DODGE_COOLDOWN = 60;
 export const DODGE_INVULNERABLE_TICKS = 18;
+/** What a dodge that protects takes of the class resource. */
+export const DODGE_COST = 20;
+/**
+ * With less than that there is only a hop, which protects from nothing: first so many ticks at so many
+ * times the walking pace, then landing on the spot. In all it covers just the ground that walking
+ * would, so that it makes nobody quicker.
+ */
+export const HOP_TICKS = 18;
+export const HOP_LEAP_TICKS = 6;
+export const HOP_PACE = HOP_TICKS / HOP_LEAP_TICKS;
 
 /** How close to the exit's centre a hero clears the room. */
 export const EXIT_RADIUS = 32;

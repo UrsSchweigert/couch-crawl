@@ -642,7 +642,9 @@ describe("own state and actions", () => {
       {
         type: "self",
         resource: 100,
-        ready: [0, 0, 0, 0, 0],
+        ready: [0, 0, 0, 0, 0, 0, 0],
+        potions: 2,
+        running: [0, 0],
         stealthUntil: 0,
         windUntil: 0,
         boons: Array(13).fill(0),
@@ -810,13 +812,21 @@ describe("ailments and the bell", () => {
 });
 
 describe("decoding own state", () => {
-  it("rejects anything but five ready ticks", () => {
+  it("rejects anything but seven ready ticks, two that run and a few potions", () => {
     const rest =
-      '"stealthUntil":0,"windUntil":0,"boons":[0,1],"offer":[],"picked":-1,"gear":[0,3,1],"speed":105,"shrine":0,"shrineUntil":0,"ailmentUntil":7';
-    const good = `{"type":"self","resource":3,"ready":[1,2,3,4,5],${rest}}`;
+      '"stealthUntil":0,"windUntil":0,"boons":[0,1],"offer":[],"picked":-1,"gear":[0,3,1],"speed":105,"shrine":0,"shrineUntil":0,"ailmentUntil":7,"potions":3,"running":[0,9]';
+    const good = `{"type":"self","resource":3,"ready":[1,2,3,4,5,6,7],${rest}}`;
     expect(decodeServerMessage(good)).toEqual(JSON.parse(good));
-    for (const bad of ['"ready":[1]', '"ready":[1,2,3,4,"5"]', '"ready":7']) {
+    for (const bad of [
+      '"ready":[1]',
+      '"ready":[1,2,3,4,5]',
+      '"ready":[1,2,3,4,5,6,"7"]',
+      '"ready":7',
+    ]) {
       expect(decodeServerMessage(`{"type":"self","resource":3,${rest},${bad}}`)).toBeUndefined();
+    }
+    for (const bad of ['"potions":-1', '"potions":10', '"running":[1]', '"running":[1,"2"]']) {
+      expect(decodeServerMessage(good.replace("}", `,${bad}}`))).toBeUndefined();
     }
   });
 });

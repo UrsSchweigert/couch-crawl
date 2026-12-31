@@ -42,6 +42,7 @@ import {
 } from "@couch-crawl/protocol";
 import {
   ARENA,
+  DODGE_COST,
   generateFloor,
   openSecret,
   setDoor,
@@ -74,11 +75,12 @@ export type Predicted = Omit<Movable, "health">;
 /** The part of the prediction that the snapshot does not carry. */
 type DodgeState = Pick<
   Predicted,
-  "dodgeTicks" | "dodgeCooldown" | "dodgeHeld" | "invulnTicks" | "strikesHeld"
+  "dodgeTicks" | "hopTicks" | "dodgeCooldown" | "dodgeHeld" | "invulnTicks" | "strikesHeld"
 >;
 
 const NO_DODGE: DodgeState = {
   dodgeTicks: 0,
+  hopTicks: 0,
   dodgeCooldown: 0,
   dodgeHeld: false,
   invulnTicks: 0,
@@ -86,8 +88,13 @@ const NO_DODGE: DodgeState = {
 };
 
 function dodgeState(own: Predicted): DodgeState {
-  const { dodgeTicks, dodgeCooldown, dodgeHeld, invulnTicks, strikesHeld } = own;
-  return { dodgeTicks, dodgeCooldown, dodgeHeld, invulnTicks, strikesHeld };
+  const { dodgeTicks, hopTicks = 0, dodgeCooldown, dodgeHeld, invulnTicks, strikesHeld } = own;
+  return { dodgeTicks, hopTicks, dodgeCooldown, dodgeHeld, invulnTicks, strikesHeld };
+}
+
+/** An input on its way, and whether the hero could pay for a dodge as it was given. */
+interface Sent extends InputPacket {
+  pays: boolean;
 }
 
 export class ClientNet {
@@ -141,7 +148,7 @@ export class ClientNet {
   serverAim: number | undefined;
   /** Aim sent with the last input; zero when the simulation aims. */
   private aim = { x: 0, y: 0 };
-  private pending: InputPacket[] = [];
+  private pending: Sent[] = [];
   /** Dodge state after each sent input, by `seq`; the server only confirms positions. */
   private dodges = new Map<number, DodgeState>();
   /** From the newest snapshot. */
@@ -433,8 +440,9 @@ export class ClientNet {
 
   /** As on the server when everything stops: a dodge in progress ends there. */
   private endDodge(): void {
-    for (const dodge of this.dodges.values()) dodge.dodgeTicks = 0;
-    if (this.own) this.own.dodgeTicks = 0;
+    for (const dodge of [...this.dodges.values(), ...(this.own ? [this.own] : [])]) {
+      Object.assign(dodge, { dodgeTicks: 0, hopTicks: 0 });
+    }
   }
 
   /** Seconds until the session ends, once it has started. */
@@ -561,7 +569,8 @@ export class ClientNet {
     const applied = this.still || this.bot ? { stickX: 0, stickY: 0, buttons: 0 } : input;
     const packet: InputPacket = { ...applied, seq: ++this.seq };
     this.transport.sendUnreliable(new Uint8Array(encodeInput(packet)));
-    this.pending.push(packet);
+    const sent = { ...packet, pays: (this.self?.resource ?? DODGE_COST) >= DODGE_COST };
+    this.pending.push(sent);
     if (this.pending.length > MAX_PENDING) {
       this.dodges.delete(this.pending.shift()!.seq);
     }
@@ -569,17 +578,19 @@ export class ClientNet {
     this.offset.x *= CORRECTION_DECAY;
     this.offset.y *= CORRECTION_DECAY;
     if (this.own) {
-      this.predict(this.own, packet);
+      this.predict(this.own, sent);
       this.dodges.set(packet.seq, dodgeState(this.own));
     }
   }
 
-  private predict(own: Predicted, packet: InputPacket): void {
+  private predict(own: Predicted, packet: Sent): void {
     // While paused nothing moves, a started dodge included.
     if (this.still) return;
     if (this.isHost) moveGhost(own, packet, this.room);
     else {
-      moveHero(Object.assign(own, { health: this.health }), packet, this.room);
+      // Decided once: played again, a dodge that the server has been paid for by now stays one.
+      const resource = packet.pays ? DODGE_COST : 0;
+      moveHero(Object.assign(own, { health: this.health, resource }), packet, this.room);
       if (own.ailmentTicks) own.ailmentTicks--;
     }
   }

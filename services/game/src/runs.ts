@@ -10,7 +10,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { open, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { PLAYER_COLORS, isHeroClass, type HeroClassValue } from "@couch-crawl/protocol";
-import { isKeptHero, packRun, unpackRun, type KeptHero, type SavedRun } from "@couch-crawl/sim";
+import { packRun, readKeptHero, unpackRun, type KeptHero, type SavedRun } from "@couch-crawl/sim";
 import { CODE_PATTERN } from "./limits";
 import { savedTally, type SavedTally } from "./tally";
 
@@ -89,8 +89,9 @@ function unpackPoint(value: unknown): Checkpoint | undefined {
     run,
     heroes: new Map(
       heroes.map(([id, hero]) => {
-        if (!isKeptHero(hero)) throw new Error("not a hero");
-        return [id, hero];
+        const kept = readKeptHero(hero);
+        if (!kept) throw new Error("not a hero");
+        return [id, kept];
       }),
     ),
     taken: value.taken as number,

@@ -4,6 +4,7 @@
  * keeps it, also in a file (`packRun`). The design is in docs/specs/run.md, "Down, win, lose, again".
  */
 import { fromRuns, isHeroClass, toRuns, type HeroClassValue } from "@couch-crawl/protocol";
+import { POTIONS_AT_START, POTIONS_MOST } from "./abilities";
 import { catchUp, noBoons } from "./boons";
 import { takeChests } from "./chests";
 import { generateFloor } from "./floor";
@@ -18,7 +19,7 @@ import { addHero, createWorld, resetRoom, type Hero, type World } from "./world"
 /** What a hero keeps: everything else is as fresh as after any staircase. */
 export type KeptHero = Pick<
   Hero,
-  "heroClass" | "boons" | "gear" | "stats" | "shrine" | "shrineTicks"
+  "heroClass" | "boons" | "gear" | "stats" | "potions" | "shrine" | "shrineTicks"
 >;
 
 /** What the party keeps. Plain values, or lists and maps that are copied both ways. */
@@ -71,6 +72,7 @@ export const keepHero = (hero: KeptHero): KeptHero => ({
   boons: [...hero.boons],
   gear: [...hero.gear],
   stats: { ...hero.stats },
+  potions: hero.potions,
   shrine: hero.shrine,
   shrineTicks: hero.shrineTicks,
 });
@@ -258,11 +260,21 @@ export function unpackRun(file: unknown): SavedRun | undefined {
   };
 }
 
-/** Whether this can be a hero's belongings, from a file. */
-export function isKeptHero(value: unknown): value is KeptHero {
+/**
+ * A hero's belongings from a file, or undefined if it cannot be that. From before potions were counted
+ * they have as many as at the start.
+ */
+export function readKeptHero(value: unknown): KeptHero | undefined {
   const like: KeptHero = {
     ...{ heroClass: 0, boons: noBoons(), gear: noGear(), stats: newStats() },
-    ...{ shrine: Shrine.None, shrineTicks: 0 },
+    ...{ potions: 0, shrine: Shrine.None, shrineTicks: 0 },
   };
-  return sameShape(value, like) && isHeroClass((value as KeptHero).heroClass);
+  const now =
+    typeof value === "object" && value !== null && !Object.hasOwn(value, "potions")
+      ? { ...value, potions: POTIONS_AT_START }
+      : value;
+  if (!sameShape(now, like)) return undefined;
+  const { heroClass, potions } = now as KeptHero;
+  const carries = Number.isInteger(potions) && potions >= 0 && potions <= POTIONS_MOST;
+  return isHeroClass(heroClass) && carries ? (now as KeptHero) : undefined;
 }

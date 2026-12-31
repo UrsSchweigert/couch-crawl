@@ -15,6 +15,7 @@ import {
   CHARGE_STEP,
   CLASSES,
   DropKind,
+  DODGE_COST,
   ENEMY_KINDS,
   EnemyState,
   GearSlot,
@@ -22,6 +23,7 @@ import {
   HeroWays,
   PlateLook,
   Puzzle,
+  RAIN_RADIUS,
   Rng,
   SHOT_RADIUS,
   SHRINE_RADIUS,
@@ -59,7 +61,7 @@ export interface Profile {
   /** Chance per second of standing about for that second. */
   idle: number;
   /** Skill keys the bot knows. */
-  skills: readonly (1 | 2 | 3)[];
+  skills: readonly (1 | 2 | 3 | 4 | 5)[];
   dodge: boolean;
   /** Potion at or below this percent of health; 0: never. */
   potionAt: number;
@@ -107,7 +109,7 @@ export const PROFILES: Record<string, Profile> = {
     notice: 0.9,
     reaction: 15,
     idle: 0,
-    skills: [1, 2, 3],
+    skills: [1, 2, 3, 4, 5],
     dodge: true,
     potionAt: 50,
     healAt: 75,
@@ -446,7 +448,8 @@ export function decide(
   bot.helps = fallen?.slot ?? -1;
   if (flee) {
     walkTo = flee;
-    if (profile.dodge) buttons |= Button.Dodge;
+    // Without the means for it that is only a hop, which protects from nothing.
+    if (profile.dodge && hero.resource >= DODGE_COST) buttons |= Button.Dodge;
   } else if (errand) {
     walkTo = errand;
   } else if (beside && (!fallen || world.shots.some((s) => s.bell))) {
@@ -505,7 +508,7 @@ export function decide(
     aimY = (loot.y - hero.y) / d;
   }
 
-  const ready = (key: 1 | 2 | 3): boolean =>
+  const ready = (key: 1 | 2 | 3 | 4 | 5): boolean =>
     profile.skills.includes(key) &&
     hero.skillCooldown[key - 1] === 0 &&
     hero.resource >= kit.skills[key - 1]!.cost;
@@ -515,12 +518,13 @@ export function decide(
   else buttons |= ranger();
   // Poison goes with a potion; those who never drink one wait for its end.
   const poisoned = hero.ailment === Ailment.Poisoned && profile.potionAt > 0 && sees(hero);
-  if ((poisoned || hero.health <= (full * profile.potionAt) / 100) && hero.potionCooldown === 0) {
+  const drinks = hero.potions > 0 && hero.potionCooldown === 0;
+  if (drinks && (poisoned || hero.health <= (full * profile.potionAt) / 100)) {
     buttons |= Button.Potion;
   }
   // Hidden to get away: no shot until the wounds have closed, which takes a while.
   if (hero.stealthTicks > 0 && hero.health < full * 0.7) {
-    buttons &= ~(Button.Attack | Button.Skill1 | Button.Skill2);
+    buttons &= Button.Skill3 | Button.Potion | Button.Dodge;
   }
 
   function sees(ill: Hero): boolean {
@@ -537,12 +541,31 @@ export function decide(
       );
     });
     if (ready(3) && rescue && hero.health > full / 3) return Button.Skill3;
+    // Not with the Lantern King: his hammer would follow it instead of who lures it.
+    const guards = !hallOf(world) && hard(120, 3) && friends(160).some(weak);
+    if (ready(5) && guards) return Button.Skill5;
+    if (ready(4) && hard(100, 3)) return Button.Skill4;
     if (ready(1) && within(80) >= 2) return Button.Skill1;
     if (ready(2) && within(90) >= 3) return Button.Skill2;
     return 0;
   }
 
+  /** Worth an ability that takes long to come back: a boss, or so many at once. */
+  function hard(range: number, many: number): boolean {
+    return within(range) >= many || foes.some((f) => isBoss(f.type) && distance(hero, f) <= range);
+  }
+  function friends(range: number): Hero[] {
+    return world.heroes.filter((h): h is Hero => !!h && distance(h, hero) <= range);
+  }
+  function weak(h: Hero): boolean {
+    return h.health > 0 && h.health * 2 <= maxHealth(h);
+  }
+
   function cleric(): number {
+    const dawn = friends(200);
+    if (ready(5) && (dawn.some((h) => h.health <= 0) || dawn.filter(weak).length >= 2)) {
+      return Button.Skill5;
+    }
     const hurt = world.heroes.filter(
       (h): h is Hero =>
         !!h &&
@@ -562,17 +585,28 @@ export function decide(
       bot.hurt = 0;
       return Button.Skill1;
     }
+    // Enough is kept for a Mend, and most of the others are in reach.
+    const up = world.heroes.filter((h) => h && h.health > 0).length;
+    const beside = friends(140).filter((h) => h.health > 0).length;
+    const spare = hero.resource >= kit.skills[3].cost + kit.skills[0].cost;
+    if (ready(4) && spare && hard(300, 3) && beside * 2 > up) return Button.Skill4;
     return ready(3) && within(70) >= 2 ? Button.Skill3 : 0;
   }
 
   function ranger(): number {
     if (ready(3) && hero.health < full * 0.3 && within(200) > 0) return Button.Skill3;
+    if (near && nearest <= 260) {
+      const { x, y } = near;
+      const crowd = foes.filter((f) => distance(f, { x, y }) <= RAIN_RADIUS).length;
+      if (ready(5) && (isBoss(near.type) || crowd >= 4)) return Button.Skill5;
+      if (ready(4) && near.burnTicks === 0 && near.health >= 40) return Button.Skill4;
+    }
     if (ready(1) && near && within(240) >= 2) return Button.Skill1;
     return ready(2) && within(200) >= 3 ? Button.Skill2 : 0;
   }
 
   // Skills, potion and dodge act on the press: let go for a tick in between.
-  const edge = Button.Skill1 | Button.Skill2 | Button.Skill3 | Button.Potion | Button.Dodge;
+  const edge = ~(Button.Attack | Button.Use);
   buttons &= ~(bot.pressed & edge);
   bot.pressed = buttons;
 

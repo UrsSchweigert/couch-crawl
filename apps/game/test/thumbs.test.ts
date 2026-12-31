@@ -233,13 +233,13 @@ describe("the attack button", () => {
 describe("the skills", () => {
   it("are of three kinds, for every class", () => {
     const kinds = (heroClass: HeroClassValue): string[] =>
-      [0, 1, 2].map((skill) => kindOf(heroClass, skill));
-    expect(kinds(Warrior)).toEqual(["round", "way", "round"]);
-    expect(kinds(Cleric)).toEqual(["friend", "friend", "round"]);
-    expect(kinds(Ranger)).toEqual(["way", "way", "round"]);
+      [0, 1, 2, 3, 4].map((skill) => kindOf(heroClass, skill));
+    expect(kinds(Warrior)).toEqual(["round", "way", "round", "round", "round"]);
+    expect(kinds(Cleric)).toEqual(["friend", "friend", "round", "round", "round"]);
+    expect(kinds(Ranger)).toEqual(["way", "way", "round", "way", "way"]);
     // One for whoever comes later too.
     for (const heroClass of Object.keys(CLASSES))
-      expect(kinds(Number(heroClass) as HeroClassValue)).toHaveLength(3);
+      expect(kinds(Number(heroClass) as HeroClassValue)).toHaveLength(5);
   });
 
   it("for a friend are for oneself where there is none", () => {

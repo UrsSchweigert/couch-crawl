@@ -14,6 +14,7 @@ import { colorOf, cssColor } from "./playerColors";
 import { browser, read, write as store } from "./profile";
 import {
   Drag,
+  SKILL_BUTTONS,
   Thumbs,
   USE_WORDS,
   fanPick,
@@ -34,6 +35,8 @@ const ATTACK_SIZE = 84;
 /** The ring of the stick, and the part of a window's middle that is the window. */
 const RING = 54;
 const WINDOW = 31;
+/** The windows before the potion's are the four skills and the ultimate, the last is the dodge. */
+const POTION = SKILL_BUTTONS.length;
 /** How far the knob goes, in percent of its own size. */
 const KNOB = 70;
 /** From the middle of the window to the faces that fan out of it. */
@@ -160,9 +163,9 @@ export class ThumbView {
     });
     this.pressable(this.use, () => this.tapped(Button.Use));
     this.windows.forEach((window, i) => {
-      if (i < 3) this.pressable(window, (at) => this.press(i, window, at));
+      if (i < POTION) this.pressable(window, (at) => this.press(i, window, at));
       else {
-        const button = i === 3 ? Button.Potion : Button.Dodge;
+        const button = i === POTION ? Button.Potion : Button.Dodge;
         this.pressable(window, () => this.tapped(button));
       }
     });
@@ -375,7 +378,7 @@ export class ThumbView {
     }
     hide(this.use, use === undefined);
     this.faces.classList.toggle("mends", heroClass === HeroClass.Cleric);
-    this.windows[3]!.classList.toggle("useless", !potion);
+    this.windows[POTION]!.classList.toggle("useless", !potion);
     this.drawStick();
     this.drawAim(heroClass);
   }

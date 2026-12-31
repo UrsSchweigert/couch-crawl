@@ -3,12 +3,16 @@ import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
   hallOf,
   FINAL_FLOOR,
+  HeroWays,
+  POTIONS_MOST,
   addHero,
   catchUp,
   createWorld,
   generateFloor,
   isBoss,
   maxHealth,
+  setClass,
+  standIn,
   step,
   type Hero,
   type HeroInput,
@@ -32,6 +36,8 @@ export function bossWorld(level: number, players: number, seed = 1, puzzle = 0):
     addHero(world, i, PARTY[i % 3]);
     const hero = world.heroes[i]!;
     catchUp(world, hero);
+    // The camp of this floor has filled them up.
+    hero.potions = POTIONS_MOST;
     const { x, y } = world.room.arena!;
     Object.assign(hero, { x: x - 120 + i * 24, y: y + 200 });
   }
@@ -84,8 +90,10 @@ export function think(world: World, hero: Hero): HeroInput {
   const far = distance(to, hero);
   const go = far > stop;
   const aim = prey ?? hero;
-  // Skills on and off: only a new press counts.
-  const skills = world.tick % 30 < 15 ? Button.Skill1 | Button.Skill2 : 0;
+  // Skills and the potion on and off: only a new press counts.
+  const presses = world.tick % 30 < 15;
+  const all = Button.Skill1 | Button.Skill2 | Button.Skill4 | Button.Skill5;
+  const skills = presses ? all : 0;
   // A Cleric has something to do also when there is nothing to hit.
   const busy = prey ? Button.Attack | skills : hero.heroClass === HeroClass.Cleric ? skills : 0;
   return {
@@ -93,16 +101,30 @@ export function think(world: World, hero: Hero): HeroInput {
     stickY: go ? (to.y - hero.y) / far : 0,
     aimX: aim.x - hero.x,
     aimY: aim.y - hero.y,
-    buttons: busy | (hero.health * 2 < maxHealth(hero) ? Button.Potion : 0),
+    buttons: busy | (presses && hero.health * 2 < maxHealth(hero) ? Button.Potion : 0),
   } as HeroInput;
+}
+
+/** One player of that class in slot 0; the computer plays all others, as healers. */
+export function withHealers(world: World, heroClass: HeroClassValue): World {
+  for (const hero of world.heroes) {
+    if (!hero) continue;
+    setClass(hero, hero.slot === 0 ? heroClass : HeroClass.Cleric);
+    hero.potions = POTIONS_MOST;
+    hero.away = hero.bot = hero.slot > 0;
+  }
+  return world;
 }
 
 /** Plays until the run is decided or the boss is beaten; returns the ticks it took. */
 export function fight(world: World, most: number): number {
   const beaten = world.bossesBeaten;
+  const ways = new HeroWays();
+  const next = (hero: Hero): HeroInput =>
+    hero.bot ? standIn(world, hero, ways) : think(world, hero);
   let t = 0;
   while (t < most && world.result === 0 && world.bossesBeaten === beaten) {
-    step(world, new Map(world.heroes.flatMap((h) => (h ? [[h.slot, think(world, h)]] : []))));
+    step(world, new Map(world.heroes.flatMap((h) => (h ? [[h.slot, next(h)]] : []))));
     t++;
   }
   return t;

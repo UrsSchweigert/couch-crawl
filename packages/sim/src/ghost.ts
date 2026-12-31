@@ -7,7 +7,10 @@ import { HERO_RADIUS, STAIR_ARRIVAL } from "./constants";
 import { collide, type Point, type Room } from "./room";
 import { moveHero, type HeroInput, type Movable, type World } from "./world";
 
-export type Ghost = Omit<Movable, "health" | "stealthTicks" | "strikesHeld" | "speed">;
+export type Ghost = Omit<
+  Movable,
+  "health" | "resource" | "hopTicks" | "stealthTicks" | "strikesHeld" | "speed"
+>;
 
 /** Beside where the party arrives, always at the same side: the world's chance is not touched. */
 const BESIDE = 30;

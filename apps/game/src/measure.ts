@@ -268,7 +268,7 @@ export function measuredWorld(level: number): World {
 
 /** Ticks between two skills of a hero. */
 const SKILL_EVERY = TICK_RATE;
-const SKILLS = [Button.Skill1, Button.Skill2, Button.Skill3];
+const SKILLS = [Button.Skill1, Button.Skill2, Button.Skill3, Button.Skill4, Button.Skill5];
 
 /** All walk in circles, strike all the time and use their skills in turn. */
 export function measuredInputs({ tick, heroes }: World): Map<number, HeroInput> {

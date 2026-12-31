@@ -51,7 +51,7 @@ export interface Friend extends Target {
 const AIMED: Record<HeroClassValue, number> = {
   [HeroClass.Warrior]: Button.Skill1 | Button.Skill2,
   [HeroClass.Cleric]: 0,
-  [HeroClass.Ranger]: Button.Skill1 | Button.Skill2,
+  [HeroClass.Ranger]: Button.Skill1 | Button.Skill2 | Button.Skill4 | Button.Skill5,
 };
 /** How much nearer than its range a clicked enemy is shot at: it may step back. */
 export const SHOT_SLACK = 20;
@@ -84,7 +84,7 @@ export const QUIET_TICKS = 25 * TICK_RATE;
 const OTHER_TICKS = EARLY_PRESS_TICKS + CAST_TICKS;
 /** A hero moved this far in one tick was put there: a restart, not a walk. */
 const JUMP = 120;
-const SKILLS = [Button.Skill1, Button.Skill2, Button.Skill3] as const;
+const SKILLS = [Button.Skill1, Button.Skill2, Button.Skill3, Button.Skill4, Button.Skill5] as const;
 
 export class MouseControl {
   /** Where the hero is walking to. */
@@ -167,7 +167,7 @@ export class MouseControl {
     if (!this.leftDown) this.target = undefined;
   }
 
-  /** Which skill the right button uses, 0 to 2. */
+  /** Which skill the right button uses, 0 to 4. */
   get rightSkill(): number {
     return this.rightChoice ?? SKILLS.indexOf(this.skill as (typeof SKILLS)[number]);
   }

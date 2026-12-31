@@ -3,6 +3,7 @@
  * cards. What a boon does is in strength.ts; the design is in docs/specs/run.md.
  */
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
+import { POTIONS_MOST } from "./abilities";
 import { TICK_RATE } from "./constants";
 import { outfit } from "./gear";
 import { SHOP_TICKS, canShop, settleShop, shareSoup } from "./merchant";
@@ -95,6 +96,7 @@ export function startCamp(world: World): void {
     hero.offer = rollOffer(hero, world.rng);
     hero.picked = -1;
     hero.shopped = !shopping;
+    hero.potions = POTIONS_MOST;
   }
 }
 

@@ -32,7 +32,7 @@ import {
   step,
   type World,
 } from "../src/index";
-import { bossWorld, fight, finalWorld, think } from "./bossBots";
+import { bossWorld, fight, finalWorld, think, withHealers } from "./bossBots";
 
 const run = (world: World, ticks: number): void => {
   for (let t = 0; t < ticks; t++) step(world, new Map());
@@ -505,23 +505,38 @@ describe("the Lantern King", () => {
   });
 
   for (let puzzle = 1; puzzle <= PUZZLES; puzzle++) {
-    it.each([1, 6, 10])(
-      `can be beaten with puzzle ${puzzle} by %i`,
-      { timeout: 60000 },
-      (players) => {
-        const won = [1, 2, 3].map((seed) => {
-          const world = finalWorld(players, puzzle, seed);
-          const ticks = fight(world, 60 * 60 * 15);
-          console.info(
-            `puzzle ${puzzle}, ${players}: ${world.result} after ${Math.round(ticks / 60)} s,` +
-              ` round ${hallOf(world)?.round}, ${world.enemies.length} fiends`,
-          );
-          return world.result === RunResult.Won;
-        });
-        // Embers alone is the hardest for these simple players: they lose two of three.
-        const least = puzzle === 4 && players === 1 ? 1 : 3;
-        expect(won.filter(Boolean).length).toBeGreaterThanOrEqual(least);
-      },
-    );
+    it.each([6, 10])(`can be beaten with puzzle ${puzzle} by %i`, { timeout: 60000 }, (players) => {
+      const won = [1, 2, 3].map((seed) => {
+        const world = finalWorld(players, puzzle, seed);
+        const ticks = fight(world, 60 * 60 * 15);
+        console.info(
+          `puzzle ${puzzle}, ${players}: ${world.result} after ${Math.round(ticks / 60)} s,` +
+            ` round ${hallOf(world)?.round}, ${world.enemies.length} fiends`,
+        );
+        return world.result === RunResult.Won;
+      });
+      expect(won).toEqual([true, true, true]);
+    });
+
+    // Alone it is really hard, but it can be done (owner, 2026-12-31).
+    it(`can be beaten with puzzle ${puzzle} by 1, now and then`, { timeout: 60000 }, () => {
+      const won = Array.from({ length: 10 }, (_, i) => i + 1).some((seed) => {
+        const world = finalWorld(1, puzzle, seed);
+        fight(world, 60 * 60 * 15);
+        return world.result === RunResult.Won;
+      });
+      expect(won).toBe(true);
+    });
+
+    it(`can be beaten with puzzle ${puzzle} by one with two healers`, { timeout: 60000 }, () => {
+      // As in the app and on the phone page, where nobody else plays.
+      const classes = [HeroClass.Warrior, HeroClass.Cleric, HeroClass.Ranger];
+      const won = classes.map((heroClass, i) => {
+        const world = withHealers(finalWorld(3, puzzle, i + 1), heroClass);
+        fight(world, 60 * 60 * 15);
+        return world.result === RunResult.Won;
+      });
+      expect(won).toEqual([true, true, true]);
+    });
   }
 });

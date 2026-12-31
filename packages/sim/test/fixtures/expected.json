@@ -1,43 +1,51 @@
 {
   "floor8": {
-    "loaded": 255160906,
-    "played": 2322502596
+    "loaded": 1882095108,
+    "played": 3373652682
   },
   "hall": {
-    "loaded": 2500951056,
-    "played": 3488628102
+    "loaded": 2748465028,
+    "played": 1810039112
   },
   "floor8-2": {
-    "loaded": 255160906,
-    "played": 2322502596
+    "loaded": 1882095108,
+    "played": 3373652682
   },
   "hall-2": {
-    "loaded": 2500951056,
-    "played": 3488628102
+    "loaded": 2748465028,
+    "played": 1810039112
   },
   "floor8-3": {
-    "loaded": 255160906,
-    "played": 2322502596
+    "loaded": 1882095108,
+    "played": 3373652682
   },
   "hall-3": {
-    "loaded": 2500951056,
-    "played": 3488628102
+    "loaded": 2748465028,
+    "played": 1810039112
   },
   "floor8-4": {
-    "loaded": 2068677136,
-    "played": 2369162179
+    "loaded": 3374304181,
+    "played": 4253941381
   },
   "hall-4": {
-    "loaded": 3291628239,
-    "played": 2124455298
+    "loaded": 3033787913,
+    "played": 3543309096
   },
   "floor8-5": {
-    "loaded": 1589843402,
-    "played": 3691362263
+    "loaded": 380645042,
+    "played": 2943787960
   },
   "hall-5": {
-    "loaded": 27535294,
-    "played": 1149552975
+    "loaded": 3585950993,
+    "played": 3197659370
+  },
+  "floor8-6": {
+    "loaded": 3540624925,
+    "played": 2878666411
+  },
+  "hall-6": {
+    "loaded": 2089342789,
+    "played": 1011617874
   },
   "meanings": {
     "units": {
@@ -45,17 +53,17 @@
       "TILE_SIZE": 40
     },
     "names": {
-      "Action": "0 None, 1 Swing, 2 BigSweep, 3 BackOff, 4 Taunt, 5 Dodge, 6 Bolt, 7 Mend, 8 HealingCircle, 9 Flash, 10 Shot, 11 Volley, 12 Snare, 13 Stealth",
+      "Action": "0 None, 1 Swing, 2 BigSweep, 3 BackOff, 4 Taunt, 5 Dodge, 6 Bolt, 7 Mend, 8 HealingCircle, 9 Flash, 10 Shot, 11 Volley, 12 Snare, 13 Stealth, 14 Brace, 15 Inspire, 16 FireArrow, 17 Guardian, 18 NewDawn, 19 ArrowRain",
       "Ailment": "0 None, 1 Burrs, 2 Snuffed, 3 Confused, 4 Poisoned",
       "Boon": "0 Hearty, 1 Sharp, 2 Fleet, 3 HelpingHands, 4 WideSwing, 5 IronShout, 6 ThickSkin, 7 WarmLight, 8 BroadCircle, 9 BrightBolt, 10 FullQuiver, 11 StrongNet, 12 KeenArrows",
-      "Button": "1 Attack, 2 Skill1, 4 Skill2, 8 Skill3, 16 Dodge, 32 Potion, 64 Talk, 128 Use",
+      "Button": "1 Attack, 2 Skill1, 4 Skill2, 8 Skill3, 16 Dodge, 32 Potion, 64 Talk, 128 Use, 256 Skill4, 512 Skill5",
       "DropKind": "0 Potion, 1 Gold, 2 Gear",
       "EnemyState": "0 Walk, 1 Spawning, 2 Windup, 3 Charge, 4 Recover, 5 Dying, 6 Asleep, 7 Dazed, 8 Cast",
       "EnemyType": "0 Dummy, 1 Mudling, 2 Puffcap, 3 Boulderback, 4 Bramblet, 5 Bogbelly, 6 Stumphorn, 7 Frostling, 8 RimeSpitter, 9 Snowroller, 10 Clapper, 11 Morel, 12 Hog, 13 King",
       "GearSlot": "0 Weapon, 1 Armour, 2 Charm",
       "Hazard": "1 Burrs, 2 Snuffed, 4 Bell, 8 Poison, 16 Confuse",
       "HeroClass": "0 Warrior, 1 Cleric, 2 Ranger",
-      "Missile": "0 Spore, 1 Light, 2 Arrow, 3 Circle, 4 Net, 5 Patch",
+      "Missile": "0 Spore, 1 Light, 2 Arrow, 3 Circle, 4 Net, 5 Patch, 11 FireArrow, 12 Rain",
       "PlateLook": "0 Dark, 1 Glowing, 2 Done",
       "Puzzle": "1 Echo, 2 Together, 3 Callings, 4 Embers, 5 Hammer",
       "Quest": "0 Fifty, 1 Doors, 2 Afternoons, 3 Table, 4 Race, 5 Card",
@@ -130,49 +138,49 @@
       ]
     ],
     "visits": [
-      3928413407,
-      2384982184,
-      1418069066,
-      1276474486,
-      2551113651,
-      4231726944,
-      2458186111,
-      2844235199,
-      1535261215,
-      1477305942
+      4133996117,
+      1162474468,
+      2897847357,
+      2687886954,
+      3572686985,
+      3022486041,
+      2414543859,
+      1555788425,
+      2646711364,
+      3547653683
     ],
     "fights": {
       "floor 3": {
         "ticks": 3066,
-        "hash": 2932143558
+        "hash": 2714310892
       },
       "floor 6": {
         "ticks": 3089,
-        "hash": 2986212075
+        "hash": 3085251393
       },
       "floor 9": {
         "ticks": 3048,
-        "hash": 1443659169
+        "hash": 2525162423
       },
       "puzzle 1": {
         "ticks": 5181,
-        "hash": 1644954413
+        "hash": 1910227988
       },
       "puzzle 2": {
-        "ticks": 3590,
-        "hash": 1288408766
+        "ticks": 3958,
+        "hash": 3159515766
       },
       "puzzle 3": {
-        "ticks": 3971,
-        "hash": 3686339142
+        "ticks": 4311,
+        "hash": 2428159460
       },
       "puzzle 4": {
         "ticks": 3424,
-        "hash": 3878179125
+        "hash": 1224593625
       },
       "puzzle 5": {
         "ticks": 4081,
-        "hash": 1213209530
+        "hash": 1611486659
       }
     }
   }

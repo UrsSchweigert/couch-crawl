@@ -112,6 +112,10 @@ export interface Enemy {
   least: number;
   /** Attacks begun: some of them leave something on a hero (`shake`, `laced`). */
   strikes: number;
+  /** On fire (`stepBurns`): for how long, what it does each second, and whose arrow it was, or -1. */
+  burnTicks: number;
+  burnDamage: number;
+  burnBy: number;
 }
 
 export interface Shot {
@@ -383,6 +387,9 @@ export function dummyEnemy(id: number, x: number, y: number, health = 36, radius
     immune: false,
     least: 0,
     strikes: 0,
+    burnTicks: 0,
+    burnDamage: 0,
+    burnBy: -1,
   };
 }
 

@@ -1,5 +1,5 @@
 import { HOST_SLOT, HeroClass } from "@couch-crawl/protocol";
-import { CLASSES, POTION_HEAL } from "@couch-crawl/sim";
+import { CLASSES, DODGE_COST, POTION_HEAL } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import { classGuide } from "../src/classGuide";
 import { KeyTaps, TAP_TICKS } from "../src/input";
@@ -104,12 +104,14 @@ describe("the class guide", () => {
     for (const heroClass of Object.values(HeroClass)) {
       const rows = classGuide(heroClass);
       const { attack, skills } = CLASSES[heroClass];
-      expect(rows).toHaveLength(6);
+      expect(rows).toHaveLength(8);
       expect(rows[0]!.text).toContain(`for ${attack.damage}.`);
       skills.forEach((skill, i) => {
         expect(rows[i + 1]!.text).toContain(skill.cost > 0 ? `Costs ${skill.cost} ` : "Free");
       });
-      expect(rows[4]!.text).toContain(String(POTION_HEAL));
+      expect(rows[6]!.text).toContain(String(POTION_HEAL));
+      expect(rows[7]!.text).toContain(`Costs ${DODGE_COST} `);
+      expect(rows[5]!.text).toContain("Your ultimate");
       expect(rows.every((r) => !/NaN|undefined/.test(r.text))).toBe(true);
     }
   });

@@ -1,14 +1,13 @@
 /**
  * What the two buttons of the mouse do (docs/specs/access.md): on a computer each can be given one of
- * the three skills. Kept in the browser; no DOM, so it is tested.
+ * the four skills or the ultimate. Kept in the browser; no DOM, so it is tested.
  */
 import type { HeroClassValue } from "@couch-crawl/protocol";
-import { LOOKS } from "./hudState";
-import type { KeyAction } from "./keymap";
+import { LOOKS, SKILL_KEYS as KEYS } from "./hudState";
 
 export type MouseButton = "left" | "right";
-/** One of the three skills, 0 to 2, or what the button does if none has been chosen. */
-export type ButtonSkill = 0 | 1 | 2 | undefined;
+/** One of the four skills, 0 to 3, the ultimate, 4, or what the button does if none has been chosen. */
+export type ButtonSkill = 0 | 1 | 2 | 3 | 4 | undefined;
 
 export const BUTTON_STORE: Record<MouseButton, string> = { left: "cc.left", right: "cc.right" };
 export const BUTTON_NAME: Record<MouseButton, string> = {
@@ -16,7 +15,6 @@ export const BUTTON_NAME: Record<MouseButton, string> = {
   right: "Right mouse button",
 };
 const USUAL: Record<MouseButton, string> = { left: "attack", right: "the skill you used last" };
-const KEYS = ["skill1", "skill2", "skill3"] as const satisfies readonly KeyAction[];
 
 /** What is kept, as far as it still means something. */
 export function buttonSkill(kept: string | undefined): ButtonSkill {
@@ -26,9 +24,9 @@ export function buttonSkill(kept: string | undefined): ButtonSkill {
 /** What to keep for it. */
 export const keptAs = (skill: ButtonSkill): string => (skill === undefined ? "" : KEYS[skill]);
 
-/** The next in turn: as usual, then the three skills. */
+/** The next in turn: as usual, then the four skills and the ultimate. */
 export const nextSkill = (skill: ButtonSkill): ButtonSkill =>
-  skill === undefined ? 0 : skill === 2 ? undefined : ((skill + 1) as ButtonSkill);
+  skill === undefined ? 0 : skill === 4 ? undefined : ((skill + 1) as ButtonSkill);
 
 /** In words, with the name the skill has for this class: the setting stays when the class changes. */
 export function buttonWords(
@@ -37,6 +35,7 @@ export function buttonWords(
   heroClass: HeroClassValue,
 ): string {
   if (skill === undefined) return USUAL[button];
-  const name = `skill ${skill + 1}, ${LOOKS[heroClass].skills[skill]![1]}`;
+  const which = skill === 4 ? "ultimate" : `skill ${skill + 1}`;
+  const name = `${which}, ${LOOKS[heroClass].skills[skill]![1]}`;
   return button === "left" ? `${name}, then attack` : name;
 }

@@ -7,8 +7,8 @@ import {
   FINAL_FLOOR,
   RunResult,
   goDeeper,
-  isKeptHero,
   packRun,
+  readKeptHero,
   resumeRun,
   saveRun,
   unpackRun,
@@ -68,8 +68,8 @@ export class Below {
     const { run, heroes } = (value ?? {}) as { run?: unknown; heroes?: unknown };
     const point = unpackRun(run);
     if (!point || !Array.isArray(heroes)) return new Below();
-    const kept = heroes.map((hero: unknown) => hero ?? undefined);
-    if (!kept.every((hero) => hero === undefined || isKeptHero(hero))) return new Below();
-    return new Below({ ...point, heroes: kept as SavedRun["heroes"] });
+    const kept = heroes.map((hero: unknown) => (hero ? readKeptHero(hero) : undefined));
+    if (heroes.some((hero: unknown, i) => hero && !kept[i])) return new Below();
+    return new Below({ ...point, heroes: kept });
   }
 }

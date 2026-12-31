@@ -168,8 +168,9 @@ describe("where the steps are", () => {
       }
       return hashWorld(world);
     });
-    // As before there were steps.
-    expect(hashes).toEqual([1563859838, 2234042166, 2854804574, 4233074994]);
+    // As before there were steps. Anew with #167, where the hash takes in more: without the new fields it
+    // was still 1563859838, 2234042166, 2854804574, 4233074994.
+    expect(hashes).toEqual([2462070431, 88839519, 1585856757, 4112768115]);
   });
 
   it("has a hash that knows them when they are on", () => {

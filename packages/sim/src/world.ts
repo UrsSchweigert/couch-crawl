@@ -56,11 +56,15 @@ import {
   DEPART_TICKS,
   EXIT_RADIUS,
   DODGE_COOLDOWN,
+  DODGE_COST,
   DODGE_INVULNERABLE_TICKS,
   DODGE_STEP,
   DODGE_TICKS,
   HERO_RADIUS,
   HERO_SPEED,
+  HOP_LEAP_TICKS,
+  HOP_PACE,
+  HOP_TICKS,
   LOAD_LEAST_TICKS,
   LOAD_TICKS,
   STAIR_ARRIVAL,
@@ -70,8 +74,8 @@ import {
   TICK_SECONDS,
 } from "./constants";
 import { stepEnemies, type Enemy, type Shot } from "./enemies";
-import { act, tickTimers } from "./abilities";
-import { stepBolts, stepZones, type Bolt, type Zone } from "./bolts";
+import { POTIONS_AT_START, act, stepGuard, tickTimers } from "./abilities";
+import { stepBolts, stepBurns, stepZones, type Bolt, type Zone } from "./bolts";
 import {
   Action,
   CLASSES,
@@ -94,6 +98,8 @@ export interface Hero {
   aimY: number;
   health: number;
   dodgeTicks: number;
+  /** Left of a hop, the dodge of whoever cannot pay for a real one. */
+  hopTicks: number;
   dodgeCooldown: number;
   dodgeHeld: boolean;
   invulnTicks: number;
@@ -106,10 +112,12 @@ export interface Hero {
   resourceTicks: number;
   prevButtons: number;
   attackCooldown: number;
-  /** Skills 1 to 3. */
+  /** Skills 1 to 4 and the ultimate. */
   skillCooldown: number[];
   potionCooldown: number;
-  /** A skill pressed early: 1 to 3, or 0. */
+  /** How many are left: `POTIONS_MOST` at most, and a camp fills them up. */
+  potions: number;
+  /** A skill pressed early: 1 to 5, or 0. */
   queuedSkill: number;
   queuedTicks: number;
   /** The slot the player pointed at with that press, or -1. */
@@ -135,6 +143,14 @@ export interface Hero {
   mendTicks: number;
   mendTotal: number;
   mendBy: number;
+  /**
+   * Left of the own Brace, of a Cleric's Inspire and of the own Guardian; and whether anybody's Guardian
+   * covers this hero right now.
+   */
+  braceTicks: number;
+  inspireTicks: number;
+  guardianTicks: number;
+  guarded: boolean;
   /** The shrine whose boon is running, and how long it still does (shrines.ts). */
   shrine: ShrineValue;
   shrineTicks: number;
@@ -182,7 +198,15 @@ export type Movable = Pick<
   Partial<
     Pick<
       Hero,
-      "health" | "stealthTicks" | "strikesHeld" | "speed" | "slowTicks" | "ailment" | "ailmentTicks"
+      | "health"
+      | "resource"
+      | "hopTicks"
+      | "stealthTicks"
+      | "strikesHeld"
+      | "speed"
+      | "slowTicks"
+      | "ailment"
+      | "ailmentTicks"
     >
   >;
 
@@ -397,6 +421,13 @@ export function createWorld(
   };
 }
 
+const noCooldowns = (): number[] => [0, 0, 0, 0, 0];
+
+/** As for a hero for whom no ability is doing anything. */
+const noAid = (): Pick<Hero, "braceTicks" | "inspireTicks" | "guardianTicks" | "guarded"> => ({
+  ...{ braceTicks: 0, inspireTicks: 0, guardianTicks: 0, guarded: false },
+});
+
 /** Adds a hero in the first free slot, or the requested one. Returns the slot, or -1 when full. */
 export function addHero(
   world: World,
@@ -424,6 +455,7 @@ export function addHero(
     aimY: 1,
     health: CLASSES[heroClass].maxHealth,
     dodgeTicks: 0,
+    hopTicks: 0,
     dodgeCooldown: 0,
     dodgeHeld: false,
     invulnTicks: 0,
@@ -433,8 +465,9 @@ export function addHero(
     resourceTicks: 0,
     prevButtons: 0,
     attackCooldown: 0,
-    skillCooldown: [0, 0, 0],
+    skillCooldown: noCooldowns(),
     potionCooldown: 0,
+    potions: POTIONS_AT_START,
     queuedSkill: 0,
     queuedTicks: 0,
     queuedTarget: -1,
@@ -453,6 +486,7 @@ export function addHero(
     mendTicks: 0,
     mendTotal: 0,
     mendBy: -1,
+    ...noAid(),
     shrine: Shrine.None,
     shrineTicks: 0,
     speed: CLASSES[heroClass].speed,
@@ -480,10 +514,11 @@ export function setClass(hero: Hero, heroClass: HeroClassValue): void {
   hero.resource = RESOURCE_MAX;
   hero.resourceTicks = 0;
   hero.attackCooldown = 0;
-  hero.skillCooldown = [0, 0, 0];
+  hero.skillCooldown = noCooldowns();
   hero.queuedSkill = 0;
   hero.actionTicks = 0;
   hero.action = Action.None;
+  Object.assign(hero, noAid());
 }
 
 /** The player's own wish, which is granted only on the surface. */
@@ -517,6 +552,7 @@ export function removeHero(world: World, slot: number): boolean {
   world.heroes[slot] = undefined;
   // Whoever gets the slot next has not made what still lies there.
   for (const zone of world.zones) if (zone.owner === slot) zone.owner = -1;
+  for (const enemy of world.enemies) if (enemy.burnBy === slot) enemy.burnBy = -1;
   for (const hero of world.heroes) if (hero?.mendBy === slot) hero.mendBy = -1;
   leaveShop(world, slot);
   return true;
@@ -576,8 +612,10 @@ export function step(world: World, inputs: Inputs): void {
     stepShrine(world, hero, input.buttons);
     act(world, hero, input);
   }
+  stepGuard(world);
   stepBolts(world);
   stepZones(world);
+  stepBurns(world);
   stepDoors(world, (hero, to) => {
     // Where a confused hero goes, not where the keys point.
     const given = inputs.get(world.heroes.indexOf(hero));
@@ -752,11 +790,13 @@ export function resetRoom(world: World): void {
     Object.assign(hero, spawnPoint(world), {
       health: maxHealth(hero),
       dodgeTicks: 0,
+      hopTicks: 0,
       stealthTicks: 0,
       windTicks: 0,
       attackQueued: false,
       slowTicks: 0,
       mendTicks: 0,
+      ...noAid(),
       ...noAilment(),
       reviveTicks: 0,
       ready: false,
@@ -771,7 +811,7 @@ export const paceOf = (hero: Pick<Movable, "speed" | "slowTicks">): number =>
   Math.round((hero.speed ?? 100) * (hero.slowTicks ? 0.5 : 1));
 
 /** What ends Stealth: the third skill is Stealth itself. */
-const STRIKES = Button.Attack | Button.Skill1 | Button.Skill2;
+const STRIKES = Button.Attack | Button.Skill1 | Button.Skill2 | Button.Skill4 | Button.Skill5;
 
 /** Counts Stealth down, and ends it with a new press of an attack or a fall. */
 function stepStealth(hero: Movable, buttons: number, room: Room): void {
@@ -816,16 +856,20 @@ export function moveHero(
   if (turned(hero)) [stick.x, stick.y] = [-stick.x, -stick.y];
   const length = Math.hypot(stick.x, stick.y);
   if (hero.dodgeCooldown > 0) hero.dodgeCooldown--;
-  // No steering during a dodge.
-  if (hero.dodgeTicks === 0 && length > 0) {
+  // No steering during a dodge or a hop.
+  if (hero.dodgeTicks === 0 && !hero.hopTicks && length > 0) {
     hero.facingX = stick.x / length;
     hero.facingY = stick.y / length;
   }
   const held = ((input.buttons ?? 0) & Button.Dodge) !== 0;
   if (held && !hero.dodgeHeld && hero.dodgeCooldown === 0 && hero.health !== 0) {
-    hero.dodgeTicks = DODGE_TICKS;
     hero.dodgeCooldown = DODGE_COOLDOWN;
-    hero.invulnTicks = Math.max(hero.invulnTicks, DODGE_INVULNERABLE_TICKS);
+    const { resource = 0 } = hero;
+    if (resource >= DODGE_COST) {
+      hero.resource = resource - DODGE_COST;
+      hero.dodgeTicks = DODGE_TICKS;
+      hero.invulnTicks = Math.max(hero.invulnTicks, DODGE_INVULNERABLE_TICKS);
+    } else hero.hopTicks = HOP_TICKS;
   }
   hero.dodgeHeld = held;
   const speed = (HERO_SPEED * paceOf(hero)) / 100;
@@ -835,6 +879,11 @@ export function moveHero(
     dx = hero.facingX * DODGE_STEP;
     dy = hero.facingY * DODGE_STEP;
     hero.dodgeTicks--;
+  } else if (hero.hopTicks) {
+    const pace = hero.hopTicks > HOP_TICKS - HOP_LEAP_TICKS ? HOP_PACE * speed * TICK_SECONDS : 0;
+    dx = hero.facingX * pace;
+    dy = hero.facingY * pace;
+    hero.hopTicks--;
   }
   // Unseen, only walls stop a hero, not closed doors.
   const way = hero.stealthTicks ? { ...room, solid: room.walls as boolean[] } : room;
@@ -870,6 +919,7 @@ export function hashWorld(world: World): number {
     mix(Math.round(hero.aimY * 1000));
     mix(hero.health);
     mix(hero.dodgeTicks);
+    mix(hero.hopTicks);
     mix(hero.slowTicks);
     mix(hero.ailment);
     mix(hero.ailmentTicks);
@@ -889,6 +939,7 @@ export function hashWorld(world: World): number {
     mix(hero.attackCooldown);
     for (const cooldown of hero.skillCooldown) mix(cooldown);
     mix(hero.potionCooldown);
+    mix(hero.potions);
     mix(hero.queuedSkill);
     mix(hero.queuedTicks);
     mix(hero.queuedTarget);
@@ -904,6 +955,10 @@ export function hashWorld(world: World): number {
     mix(hero.mendTicks);
     mix(hero.mendTotal);
     mix(hero.mendBy);
+    mix(hero.braceTicks);
+    mix(hero.inspireTicks);
+    mix(hero.guardianTicks);
+    mix(hero.guarded ? 1 : 0);
     mix(hero.shrine);
     mix(hero.shrineTicks);
     mix(hero.shoutTicks);
@@ -935,6 +990,9 @@ export function hashWorld(world: World): number {
     mix(enemy.immune ? 1 : 0);
     mix(enemy.least);
     mix(enemy.strikes);
+    mix(enemy.burnTicks);
+    mix(enemy.burnDamage);
+    mix(enemy.burnBy);
   }
   for (const shot of world.shots) {
     mix(shot.id);
@@ -960,6 +1018,7 @@ export function hashWorld(world: World): number {
     mix(bolt.ticks);
     mix(bolt.damage);
     mix(bolt.owner);
+    mix(bolt.burn ?? 0);
   }
   for (const zone of world.zones) {
     mix(zone.id);

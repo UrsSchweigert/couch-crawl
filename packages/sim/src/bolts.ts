@@ -2,7 +2,14 @@
  * What heroes send out: light and arrows in flight, and what lies on the floor for a while, the
  * healing circle, the snare's net and a boss's patch.
  */
-import { CIRCLE_EVERY, CIRCLE_HEAL } from "./classes";
+import {
+  BURN_EVERY,
+  BURN_TICKS,
+  CIRCLE_EVERY,
+  CIRCLE_HEAL,
+  RAIN_DAMAGE,
+  RAIN_EVERY,
+} from "./classes";
 import { CONTAINER_RADIUS } from "./constants";
 import { damageTarget, heal } from "./abilities";
 import { breakContainer } from "./loot";
@@ -10,14 +17,18 @@ import { isSolidAt, type Point } from "./room";
 import type { World } from "./world";
 
 /** What a projectile of the snapshot is; 0 is a Puffcap's spore. */
-export const Missile = { Spore: 0, Light: 1, Arrow: 2, Circle: 3, Net: 4, Patch: 5 } as const;
+export const Missile = {
+  ...{ Spore: 0, Light: 1, Arrow: 2, Circle: 3, Net: 4, Patch: 5 },
+  /** 6 to 10 are `Marked`. */
+  ...{ FireArrow: 11, Rain: 12 },
+} as const;
 export type MissileValue = (typeof Missile)[keyof typeof Missile];
 /** Shots of the fiends that leave something on a hero, told apart from spores in the snapshot. */
 export const Marked = { Burrs: 6, Smoke: 7, Bell: 8, Poison: 9, Swirl: 10 } as const;
 
 export interface Bolt {
   id: number;
-  kind: typeof Missile.Light | typeof Missile.Arrow;
+  kind: typeof Missile.Light | typeof Missile.Arrow | typeof Missile.FireArrow;
   x: number;
   y: number;
   /** Unit vector. */
@@ -28,18 +39,20 @@ export interface Bolt {
   damage: number;
   /** The slot of the hero who sent it. */
   owner: number;
+  /** Sets whom it hits on fire, with so much damage a second. */
+  burn?: number | undefined;
 }
 
 export interface Zone {
   id: number;
-  kind: typeof Missile.Circle | typeof Missile.Net | typeof Missile.Patch;
+  kind: typeof Missile.Circle | typeof Missile.Net | typeof Missile.Patch | typeof Missile.Rain;
   x: number;
   y: number;
   /** Left, and at the start. */
   ticks: number;
   total: number;
   radius: number;
-  /** Percent of its healing. */
+  /** Percent of its healing or damage. */
   might: number;
   /** The slot of the hero who made it; -1: a boss, or a hero who has left. */
   owner: number;
@@ -91,20 +104,48 @@ function strike(world: World, bolt: Bolt): boolean {
   );
   if (!target) return false;
   damageTarget(world, target, bolt.damage, bolt.owner);
+  // It does not add up: a new fire takes the place of what is left of the last.
+  if (bolt.burn) {
+    Object.assign(target, { burnTicks: BURN_TICKS, burnDamage: bolt.burn, burnBy: bolt.owner });
+  }
   return true;
+}
+
+/** Fiends on fire: the arrow itself has done the damage of the first second. */
+export function stepBurns(world: World): void {
+  for (const enemy of world.enemies) {
+    if (enemy.burnTicks === 0) continue;
+    if (enemy.health <= 0) enemy.burnTicks = 0;
+    else if (--enemy.burnTicks > 0 && enemy.burnTicks % BURN_EVERY === 0) {
+      damageTarget(world, enemy, enemy.burnDamage, enemy.burnBy);
+    }
+  }
+}
+
+/** What each pulse of a zone does, in whole points: what is left over is carried on to the next. */
+function pulseOf({ total, ticks, might }: Zone, every: number, each: number): number {
+  const upTo = (pulse: number): number => Math.floor((pulse * each * might) / 100);
+  const pulse = Math.round((total - ticks) / every);
+  return upTo(pulse + 1) - upTo(pulse);
 }
 
 export function stepZones(world: World): void {
   world.zones = world.zones.filter((zone) => {
     if (zone.kind === Missile.Circle && zone.ticks % CIRCLE_EVERY === 0) {
-      // Whole points only: what is left over is carried on to the next time.
-      const upTo = (pulse: number): number => Math.floor((pulse * CIRCLE_HEAL * zone.might) / 100);
-      const pulse = Math.round((zone.total - zone.ticks) / CIRCLE_EVERY);
-      const amount = upTo(pulse + 1) - upTo(pulse);
+      const amount = pulseOf(zone, CIRCLE_EVERY, CIRCLE_HEAL);
       for (const hero of world.heroes) {
         if (!hero || hero.health <= 0) continue;
         if (Math.hypot(hero.x - zone.x, hero.y - zone.y) > zone.radius) continue;
         heal(world, hero, amount, world.heroes[zone.owner] ?? null);
+      }
+    }
+    if (zone.kind === Missile.Rain && zone.ticks % RAIN_EVERY === 0) {
+      const amount = pulseOf(zone, RAIN_EVERY, RAIN_DAMAGE);
+      for (const enemy of world.enemies) {
+        if (enemy.health <= 0 || Math.hypot(enemy.x - zone.x, enemy.y - zone.y) > zone.radius) {
+          continue;
+        }
+        damageTarget(world, enemy, amount, zone.owner);
       }
     }
     if (zone.kind === Missile.Patch) {

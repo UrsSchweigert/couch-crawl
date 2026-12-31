@@ -32,6 +32,8 @@ export const ACTIONS = {
   skill1: row("First skill", ["Digit1"]),
   skill2: row("Second skill", ["Digit2"]),
   skill3: row("Third skill", ["Digit3"]),
+  skill4: row("Fourth skill", ["Digit4"]),
+  skill5: row("Ultimate", ["Digit5"]),
   dodge: row("Dodge", ["ShiftLeft", "ShiftRight"]),
   potion: row("Drink the potion", ["KeyQ"]),
   use: row("Use a door or the stairs", ["KeyE"]),

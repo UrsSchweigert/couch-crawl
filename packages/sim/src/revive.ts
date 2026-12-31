@@ -42,7 +42,7 @@ function helpingTogether(helpers: Hero[]): number {
   return speeds.slice(0, 3).reduce((sum, speed) => sum + speed, 0);
 }
 
-function stand(hero: Hero, health: number): void {
+export function stand(hero: Hero, health: number): void {
   hero.reviveTicks = 0;
   hero.windTicks = 0;
   hero.health = health;

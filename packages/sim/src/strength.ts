@@ -2,8 +2,12 @@
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { Boon, type BoonValue } from "./boons";
 import {
+  BRACE_PERCENT,
   CIRCLE_RADIUS,
   CIRCLE_TICKS,
+  GUARDIAN_PERCENT,
+  INSPIRE_ARMOUR,
+  INSPIRE_MIGHT,
   MEND_AFTER,
   MEND_HEAL,
   SHIELD_KEEPS,
@@ -35,6 +39,10 @@ export interface Build {
   soup?: boolean;
   /** The shrine whose boon is running; 0 or left out: none. */
   shrine?: number;
+  /** Left of the own Brace and of a Cleric's Inspire, and whether a Warrior stands guard close by. */
+  braceTicks?: number;
+  inspireTicks?: number;
+  guarded?: boolean;
 }
 
 /** What fits in the snapshot's byte, with a little to spare. */
@@ -65,7 +73,8 @@ export const might = (hero: Build): number =>
   5 * held(hero, Boon.WideSwing) +
   worn(hero, 0) +
   (hero.soup ? SOUP_PERCENT : 0) +
-  (hero.shrine === Shrine.Ember ? SHRINE_PERCENT : 0);
+  (hero.shrine === Shrine.Ember ? SHRINE_PERCENT : 0) +
+  (hero.inspireTicks ? INSPIRE_MIGHT : 0);
 
 export const mighty = (hero: Build, amount: number): number =>
   Math.round((amount * might(hero)) / 100);
@@ -87,7 +96,10 @@ export const armour = (hero: Build, shouting: boolean): number =>
   Math.min(
     6 * held(hero, Boon.ThickSkin) +
       (shouting ? 15 * held(hero, Boon.IronShout) : 0) +
-      (hero.shrine === Shrine.Tortoise ? SHRINE_PERCENT : 0),
+      (hero.shrine === Shrine.Tortoise ? SHRINE_PERCENT : 0) +
+      (hero.braceTicks ? BRACE_PERCENT : 0) +
+      (hero.inspireTicks ? INSPIRE_ARMOUR : 0) +
+      (hero.guarded ? GUARDIAN_PERCENT : 0),
     ARMOUR_CAP,
   );
 

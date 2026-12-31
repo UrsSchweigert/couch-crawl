@@ -2,6 +2,7 @@ import { Button } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import {
   DropKind,
+  POTIONS_MOST,
   TRAP_WARN_TICKS,
   TrapPhase,
   addHero,
@@ -9,7 +10,6 @@ import {
   createWorld,
   generateFloor,
   isSolidAt,
-  maxHealth,
   step,
   type World,
 } from "../src/index";
@@ -54,11 +54,11 @@ describe("barrels, crates and drops", () => {
     expect(world.drops).toHaveLength(left);
   });
 
-  it("gives gold to the party and keeps a potion for the hurt", () => {
+  it("gives gold to the party, and a potion to whoever can carry one more", () => {
     const world = setup();
     const hero = world.heroes[0]!;
     const { x, y } = hero;
-    hero.health = maxHealth(hero);
+    hero.potions = POTIONS_MOST;
     world.drops = [
       { x, y, kind: DropKind.Gold },
       { x, y, kind: DropKind.Potion },
@@ -66,9 +66,11 @@ describe("barrels, crates and drops", () => {
     run(world, 1);
     expect(world.gold).toBeGreaterThan(0);
     expect(world.drops.map((d) => d.kind)).toEqual([DropKind.Potion]);
+    hero.potions = 1;
     hero.health = 50;
     run(world, 1);
-    expect(hero.health).toBeGreaterThan(50);
+    // It is kept for later: nothing is healed yet.
+    expect([hero.potions, hero.health]).toEqual([2, 50]);
     expect(world.drops).toEqual([]);
   });
 });

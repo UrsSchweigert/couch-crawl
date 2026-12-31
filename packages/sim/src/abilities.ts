@@ -3,15 +3,23 @@
  * in classes.ts, the rules in docs/specs/warrior.md, cleric.md and ranger.md. The dodge and the
  * course of Stealth move the hero and so live in `moveHero`.
  */
-import { Button, type ButtonMask } from "@couch-crawl/protocol";
+import { Button, HeroClass, type ButtonMask } from "@couch-crawl/protocol";
 import { cure, dealt, treatable } from "./ailments";
 import { BOLT_SPEED, MAX_BOLTS, Missile, type Zone } from "./bolts";
 import {
   Action,
+  BRACE_TICKS,
+  DAWN_HEAL,
+  DAWN_PERCENT,
   GRIT_PER_SWING,
+  GUARDIAN_TICKS,
+  INSPIRE_TICKS,
   MEND_EVERY,
   MEND_TICKS,
+  RAIN_RADIUS,
+  RAIN_TICKS,
   RESOURCE_MAX,
+  SKILLS,
   STEALTH_TICKS,
   VOLLEY_ON_ONE,
   VOLLEY_PAIR,
@@ -45,6 +53,8 @@ import { breakContainer } from "./loot";
 import { interrupt, nextId, taunt, type Enemy } from "./enemies";
 import { feltBlow, feltHeal } from "./felt";
 import { HERO_RADIUS, CONTAINER_RADIUS } from "./constants";
+import { outOfCombat } from "./recovery";
+import { stand } from "./revive";
 import { collide, lineOfSight, type Point, type Room } from "./room";
 import type { Hero, World } from "./world";
 
@@ -52,7 +62,10 @@ export const ACTION_TICKS = 12;
 export const EARLY_PRESS_TICKS = 20;
 export const PUSH_DISTANCE = 96;
 export const POTION_HEAL = 40;
-export const POTION_COOLDOWN = 1200;
+/** Between two potions, and how many a hero has at the start and can carry. */
+export const POTION_COOLDOWN = 300;
+export const POTIONS_AT_START = 2;
+export const POTIONS_MOST = 3;
 
 /** Counts the timers down that `moveHero` does not own, and regenerates the class resource. */
 export function tickTimers(hero: Hero): void {
@@ -61,6 +74,9 @@ export function tickTimers(hero: Hero): void {
   hero.potionCooldown = down(hero.potionCooldown);
   hero.slowTicks = down(hero.slowTicks);
   hero.shoutTicks = down(hero.shoutTicks);
+  hero.braceTicks = down(hero.braceTicks);
+  hero.inspireTicks = down(hero.inspireTicks);
+  hero.guardianTicks = down(hero.guardianTicks);
   hero.actionTicks = down(hero.actionTicks);
   if (hero.actionTicks === 0) hero.action = Action.None;
   hero.invulnTicks = down(hero.invulnTicks);
@@ -96,7 +112,7 @@ export function act(
   if (pressed & Button.Potion) drinkPotion(world, hero);
 
   // The newest press wins; of two at once, the lower key.
-  const bits = [Button.Skill1, Button.Skill2, Button.Skill3];
+  const bits = [Button.Skill1, Button.Skill2, Button.Skill3, Button.Skill4, Button.Skill5];
   const skill = bits.findIndex((bit) => pressed & bit) + 1;
   if (skill > 0) {
     hero.queuedSkill = skill;
@@ -143,6 +159,13 @@ function hasPurpose(world: World, hero: Hero, skill: Skill): boolean {
       return patient(world, hero, skill.range) !== undefined;
     case Action.Snare:
       return prey(world, hero, skill) !== undefined;
+    // Nobody should waste an ultimate, for which one waits so long.
+    case Action.ArrowRain:
+      return crowd(world, hero, skill) !== undefined;
+    case Action.Guardian:
+      return !outOfCombat(world, hero);
+    case Action.NewDawn:
+      return friendsIn(world, hero, skill.range).some((h) => h.health < maxHealth(h));
     default:
       return true;
   }
@@ -185,11 +208,13 @@ export function stepMend(world: World, hero: Hero): void {
 }
 
 /**
- * Nothing happens, and nothing is used up, on cooldown or at full health with nothing to be rid of.
+ * Nothing happens, and nothing is used up, without one, on cooldown, or at full health with nothing to
+ * be rid of.
  */
 export function drinkPotion(world: World, hero: Hero): void {
   const well = hero.health >= maxHealth(hero) && !treatable(hero);
-  if (hero.potionCooldown > 0 || well) return;
+  if (hero.potions === 0 || hero.potionCooldown > 0 || well) return;
+  hero.potions--;
   cure(hero);
   heal(world, hero, POTION_HEAL);
   hero.potionCooldown = POTION_COOLDOWN;
@@ -226,24 +251,83 @@ function prey(world: World, hero: Hero, skill: Skill): Enemy | undefined {
   return best;
 }
 
+/** Where the arrows rain: on the fiend ahead with the most others around it, the nearest of several. */
+function crowd(world: World, hero: Hero, skill: Skill): Enemy | undefined {
+  let best: Enemy | undefined;
+  let [most, nearest] = [0, Infinity];
+  for (const enemy of targetsHit(world, hero, skill.range, skill.cos)) {
+    if (enemy.immune) continue;
+    const around = world.enemies.filter(
+      (e) => e.health > 0 && Math.hypot(e.x - enemy.x, e.y - enemy.y) <= RAIN_RADIUS,
+    ).length;
+    const away = Math.hypot(enemy.x - hero.x, enemy.y - hero.y);
+    if (around < most || (around === most && away >= nearest)) continue;
+    [best, most, nearest] = [enemy, around, away];
+  }
+  return best;
+}
+
+/** Everybody within reach, standing or not, the hero included; walls do not matter. */
+const friendsIn = (world: World, hero: Hero, range: number): Hero[] =>
+  world.heroes.filter(
+    (h): h is Hero => h !== undefined && Math.hypot(h.x - hero.x, h.y - hero.y) <= range,
+  );
+
+/** Whom a Guardian covers in this tick; it goes with the Warrior, and ends when they fall. */
+export function stepGuard(world: World): void {
+  for (const hero of world.heroes) {
+    if (!hero) continue;
+    hero.guarded = false;
+    if (hero.health <= 0) hero.guardianTicks = 0;
+  }
+  const reach = SKILLS[4].range;
+  for (const hero of world.heroes) {
+    if (hero && hero.guardianTicks > 0) {
+      for (const friend of friendsIn(world, hero, reach)) friend.guarded = friend.health > 0;
+    }
+  }
+}
+
+/** What abilities are doing for a hero, for all to see: bits that are sent to everybody. */
+export const Aid = { Brace: 1, Inspire: 2, Guarded: 4, Guardian: 8 } as const;
+export const aidOf = (hero: Hero): number =>
+  hero.health <= 0
+    ? 0
+    : (hero.braceTicks > 0 ? Aid.Brace : 0) |
+      (hero.inspireTicks > 0 ? Aid.Inspire : 0) |
+      (hero.guarded ? Aid.Guarded : 0) |
+      (hero.guardianTicks > 0 ? Aid.Guardian : 0);
+
+/** Left of what the hero's own fourth ability and ultimate do to themselves; 0 where they do nothing. */
+export function runningOf(hero: Hero): [fourth: number, ultimate: number] {
+  const fourth = hero.heroClass === HeroClass.Cleric ? hero.inspireTicks : hero.braceTicks;
+  // Another Cleric's is not the own.
+  return [hero.skillCooldown[3]! > 0 ? fourth : 0, hero.guardianTicks];
+}
+
 /** Sends an arrow or a bolt of light along the aim, turned by `turn`. */
 function shoot(world: World, hero: Hero, { action, range, damage }: Attack, turn = 0): void {
   if (world.bolts.length >= MAX_BOLTS) return;
   const angle = Math.atan2(hero.aimY, hero.aimX) + turn;
   const light = action === Action.Bolt;
+  const fire = action === Action.FireArrow;
   const keen = keenEvery(hero);
-  if (!light) hero.arrows++;
-  const double = !light && keen > 0 && hero.arrows % keen === 0;
+  // The burning arrow is none of those that a boon counts.
+  const plain = !light && !fire;
+  if (plain) hero.arrows++;
+  const double = plain && keen > 0 && hero.arrows % keen === 0;
+  const each = dealt(hero, light ? boltDamage(hero, damage) : mighty(hero, damage));
   world.bolts.push({
     id: nextId(world),
-    kind: light ? Missile.Light : Missile.Arrow,
+    kind: light ? Missile.Light : fire ? Missile.FireArrow : Missile.Arrow,
     x: hero.x,
     y: hero.y,
     dx: Math.cos(angle),
     dy: Math.sin(angle),
     ticks: Math.ceil(range / BOLT_SPEED),
-    damage: dealt(hero, light ? boltDamage(hero, damage) : mighty(hero, damage)) * (double ? 2 : 1),
+    damage: each * (double ? 2 : 1),
     owner: hero.slot,
+    ...(fire ? { burn: each } : {}),
   });
 }
 
@@ -322,6 +406,41 @@ function cast(world: World, hero: Hero, index: number): boolean {
     case Action.Stealth:
       hero.stealthTicks = STEALTH_TICKS;
       break;
+    case Action.FireArrow:
+      shoot(world, hero, skill);
+      break;
+    case Action.Brace:
+      hero.braceTicks = BRACE_TICKS;
+      break;
+    case Action.Inspire:
+      for (const friend of friendsIn(world, hero, skill.range)) {
+        if (friend.health > 0) friend.inspireTicks = INSPIRE_TICKS;
+      }
+      break;
+    case Action.Guardian:
+      for (const target of targetsHit(world, hero, skill.range, skill.cos)) {
+        taunt(target, hero.slot, GUARDIAN_TICKS);
+      }
+      hero.guardianTicks = GUARDIAN_TICKS;
+      break;
+    case Action.NewDawn:
+      for (const friend of friendsIn(world, hero, skill.range)) {
+        if (friend.health > 0) heal(world, friend, mighty(hero, DAWN_HEAL), hero);
+        else {
+          stand(friend, Math.round((maxHealth(friend) * DAWN_PERCENT) / 100));
+          world.revives++;
+          hero.stats.revives++;
+        }
+      }
+      break;
+    case Action.ArrowRain: {
+      const { x, y } = crowd(world, hero, skill)!;
+      world.zones.push({
+        ...{ id: nextId(world), kind: Missile.Rain, x, y, ticks: RAIN_TICKS, total: RAIN_TICKS },
+        ...{ radius: RAIN_RADIUS, might: dealt(hero, might(hero)), owner: hero.slot },
+      });
+      break;
+    }
     default:
       // Big Sweep, Back Off and Flash: the last two also shove.
       smash(world, hero, skill.range, skill.cos);

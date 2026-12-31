@@ -30,7 +30,8 @@ describe("the keys", () => {
     const map = new KeyMap();
     const free = [..."CIJKOPUYZ"].map((letter) => `Key${letter}`);
     const pad = Array.from({ length: 10 }, (_, i) => `Numpad${i}`);
-    const others = [...free, ...pad, "Minus", "Equal", "Comma", "Period", "Home", "End"];
+    const signs = ["Minus", "Equal", "Comma", "Period", "Home", "End", "PageUp", "PageDown"];
+    const others = [...free, ...pad, ...signs];
     (Object.keys(ACTIONS) as KeyAction[]).forEach((action, i) => {
       expect(map.choose(action, others[i]!)).toBeUndefined();
       expect(map.codes(action)).toEqual([others[i]]);
@@ -171,9 +172,12 @@ describe("the texts of the game", () => {
     expect(stairsSign("down", true, near, false)).toContain("press C to go");
     expect(nearLine(1, HeroClass.Warrior, { type: 0, ticks: 0 })).toContain("Press C or click");
     const hero = { heroClass: HeroClass.Warrior, resource: 0, ready: [], stealth: 0 };
-    expect(hudSlots(hero).map((slot) => slot.key)).toEqual(["1", "J", "3", "Q", "K"]);
+    const more = { potions: 0, running: [0, 0] as const };
+    expect(hudSlots({ ...hero, ...more }).map((slot) => slot.key)).toEqual([
+      ...["1", "J", "3", "4", "5", "Q", "K"],
+    ]);
     expect(classGuide(HeroClass.Cleric).map((line) => line.key)).toEqual([
-      ...["Click / U", "1", "J", "3", "Q", "K"],
+      ...["Click / U", "1", "J", "3", "4", "5", "Q", "K"],
     ]);
   });
 

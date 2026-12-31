@@ -13,11 +13,10 @@ export const light = (path: string, color: string): string => `<path d="${path}"
 const disc = (radius: number, color: string): string =>
   `<circle cx="32" cy="32" r="${radius}" fill="${color}" ${LEAD}/>`;
 
-/** A point at `turn` (0 to 1, clockwise from the top) on a circle around the middle. */
-const at = (turn: number, radius: number): string => {
+/** A point at `turn` (0 to 1, clockwise from the top) on a circle around the middle, or lower down. */
+const at = (turn: number, radius: number, down = 32): string => {
   const angle = (turn - 0.25) * Math.PI * 2;
-  const on = (middle: number): string => (32 + middle * radius).toFixed(1);
-  return `${on(Math.cos(angle))} ${on(Math.sin(angle))}`;
+  return `${(32 + Math.cos(angle) * radius).toFixed(1)} ${(down + Math.sin(angle) * radius).toFixed(1)}`;
 };
 
 /** A ring of panes, their colours in turn. */
@@ -39,6 +38,13 @@ function rays(count: number, inner: number, colors: readonly string[]): string {
     return glass(path, colors[i % colors.length]!);
   }).join("");
 }
+
+/** An arrow that comes straight down, its feathers at the top. */
+const falling = (x: number, y: number): string =>
+  glass(`M${x - 3} ${y + 4}h6v24h-6Z`, "#e0b060") +
+  glass(`M${x - 8} ${y + 26}h16l-8 16Z`, "#dfe6ea") +
+  glass(`M${x - 3} ${y + 4}l-4 -3v10l4 3Z`, "#a9b7c2") +
+  glass(`M${x + 3} ${y + 4}l4 -3v10l-4 3Z`, "#a9b7c2");
 
 const PICTURES: Record<IconName, string> = {
   // A sword inside a turning ring.
@@ -122,6 +128,57 @@ const PICTURES: Record<IconName, string> = {
     glass("M32 20C25 22 20 28 20 38L24 60L40 60L44 38C44 28 39 22 32 20Z", "#17121f") +
     light("M23 36L30.5 39.5L25 42.5Z", "#f3dc9a") +
     light("M41 36L33.5 39.5L39 42.5Z", "#f3dc9a"),
+  // A breastplate with a gold belt.
+  brace:
+    glass("M32 14L20 6L6 14L12 30L10 46L32 48Z", "#a9b7c2") +
+    glass("M32 14L44 6L58 14L52 30L54 46L32 48Z", "#7d8f9e") +
+    glass("M10 46L32 48L54 46L52 56L32 60L12 56Z", "#d2963a") +
+    glass("M32 20L42 30L32 42L22 30Z", "#e8edf0") +
+    light("M20 11L26 15L15 21L12 15Z", "#dfe6ea"),
+  // A banner with two signs that point up.
+  inspire:
+    glass("M8 4H14V60H8Z", "#8a5a34") +
+    glass("M14 8H56L48 27L56 46H14Z", "#e0a63a") +
+    glass("M31 13L45 27L39 30L31 22L23 30L17 27Z", "#fbf0c8") +
+    glass("M31 27L45 41L39 44L31 36L23 44L17 41Z", "#fbf0c8"),
+  // An arrow whose head burns.
+  fireArrow:
+    glass(
+      "M35 3C40 9 43 8 47 3C49 9 61 12 61 27C61 41 50 47 40 45C28 43 23 34 27 26C29 22 31 21 32 17C35 13 36 9 35 3Z",
+      "#d9572b",
+    ) +
+    glass(
+      "M43 14C50 18 56 24 54 32C52 39 42 41 36 36C31 31 34 25 38 23C41 21 43 18 43 14Z",
+      "#f6c04a",
+    ) +
+    glass("M11 48L34 25L39 30L16 53Z", "#a86a3a") +
+    glass("M29 20L50 14L44 35L38 31L33 26Z", "#e8edf0") +
+    glass("M11 48L16 53L11 62L8 56L2 53Z", "#a9b7c2"),
+  // Two under one roof of light.
+  guardian:
+    glass("M4 40C4 16 18 4 32 4L32 14C22 15 14 24 14 40Z", "#e2b050") +
+    glass("M60 40C60 16 46 4 32 4L32 14C42 15 50 24 50 40Z", "#b57f2e") +
+    glass("M23 24A6 6 0 1 1 22.9 24ZM14 58C14 44 18 38 23 38C28 38 31 44 31 58Z", "#6d8fb0") +
+    glass("M41 24A6 6 0 1 1 40.9 24ZM33 58C33 44 36 38 41 38C46 38 50 44 50 58Z", "#9fc3cc"),
+  // The sun comes up.
+  newDawn:
+    [-2, -1, 0, 1, 2]
+      .map((i) => {
+        const tip = i % 2 ? 34 : 41;
+        const path = `M${at(i / 9 - 0.035, 19, 44)}L${at(i / 9, tip, 44)}L${at(i / 9 + 0.035, 19, 44)}Z`;
+        return glass(path, i % 2 ? "#d2963a" : "#f3dc9a");
+      })
+      .join("") +
+    glass("M16 44A16 16 0 0 1 48 44Z", "#fbf0c8") +
+    glass("M4 44H60V51H4Z", "#8fb55a") +
+    glass("M12 51H52V58H12Z", "#5b8540"),
+  // Three arrows that come down on a ring.
+  arrowRain:
+    `<ellipse cx="32" cy="52" rx="27" ry="9" fill="#5d4186" ${LEAD}/>` +
+    `<ellipse cx="32" cy="52" rx="16" ry="4.5" fill="#b79adf"/>` +
+    falling(14, 0) +
+    falling(32, 8) +
+    falling(50, 0),
 };
 
 const svg = (picture: string): string =>

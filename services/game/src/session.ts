@@ -82,7 +82,9 @@ import {
   createWorld,
   doneShopping,
   propose,
+  aidOf,
   keepHero,
+  runningOf,
   resumeRun,
   saveRun,
   LAST_FLOOR,
@@ -840,7 +842,8 @@ export class Session {
     ) {
       this.phase = "paused";
       // A dodge is over once the game stops; the clients drop theirs too.
-      for (const hero of this.world.heroes) if (hero) hero.dodgeTicks = 0;
+      for (const hero of this.world.heroes)
+        if (hero) Object.assign(hero, { dodgeTicks: 0, hopTicks: 0 });
     } else if (command === "resume" && phase === "paused") {
       // The vote below the King is after the end of the run.
       this.phase = this.world.result === RunResult.None ? "running" : "over";
@@ -1989,7 +1992,8 @@ export class Session {
     const heroes = this.world.heroes.flatMap((h): PartyRow[] => {
       if (!h) return [];
       const aura = h.health > 0 && h.shrine !== 0;
-      return [[h.slot, maxHealth(h), aura ? h.shrine : 0, aura ? ebbOf(h.shrineTicks) : 0]];
+      const ebb = aura ? ebbOf(h.shrineTicks) : 0;
+      return [[h.slot, maxHealth(h), aura ? h.shrine : 0, ebb, aidOf(h)]];
     });
     const message = encodeMessage({ type: "party", heroes });
     for (const player of this.here) {
@@ -2046,12 +2050,12 @@ export class Session {
         type: "self" as const,
         resource: hero.resource,
         ready: [
-          at(hero.skillCooldown[0]!),
-          at(hero.skillCooldown[1]!),
-          at(hero.skillCooldown[2]!),
+          ...hero.skillCooldown.map(at),
           at(hero.potionCooldown),
           at(hero.dodgeCooldown),
         ] as SelfState["ready"],
+        potions: hero.potions,
+        running: runningOf(hero).map(at) as SelfState["running"],
         stealthUntil: at(hero.stealthTicks),
         windUntil: at(windLeft(this.world, hero)),
         boons: hero.boons,
@@ -2066,7 +2070,12 @@ export class Session {
         ailmentUntil: hero.ailmentTicks > 0 ? tick + wait + hero.ailmentTicks : 0,
       };
       // Timers stand still then, so the ticks at which they end move all the time.
-      const still = { ready: hero.skillCooldown, stealthUntil: hero.stealthTicks, windUntil: 0 };
+      const still = {
+        ready: hero.skillCooldown,
+        running: runningOf(hero),
+        stealthUntil: hero.stealthTicks,
+        windUntil: 0,
+      };
       const key = JSON.stringify(wait > 0 ? { ...state, ...still } : state);
       if (key === player.toldSelf) continue;
       player.toldSelf = key;
@@ -2352,6 +2361,7 @@ export class Session {
           health: Math.ceil((255 * enemy.health) / enemy.maxHealth),
           action: enemy.state,
           variant: enemy.type,
+          burning: enemy.burnTicks > 0,
           elite: enemy.elite,
           nth: enemy.nth,
         }));

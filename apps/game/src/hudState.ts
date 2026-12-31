@@ -1,8 +1,12 @@
 /** What the HUD shows, from the own hero's numbers. No Phaser, so it is tested in Node. */
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
+  BRACE_TICKS,
   CLASSES,
   DODGE_COOLDOWN,
+  DODGE_COST,
+  GUARDIAN_TICKS,
+  INSPIRE_TICKS,
   POTION_COOLDOWN,
   STEALTH_COOLDOWN,
   STEALTH_TICKS,
@@ -11,8 +15,8 @@ import {
 } from "@couch-crawl/sim";
 import { keyMap } from "./keymap";
 
-/** The keys of the three skills. */
-export const SKILL_KEYS = ["skill1", "skill2", "skill3"] as const;
+/** The keys of the four skills and the ultimate. */
+export const SKILL_KEYS = ["skill1", "skill2", "skill3", "skill4", "skill5"] as const;
 
 export const ICONS = [
   "sweep",
@@ -26,6 +30,12 @@ export const ICONS = [
   "volley",
   "snare",
   "stealth",
+  "brace",
+  "inspire",
+  "fireArrow",
+  "guardian",
+  "newDawn",
+  "arrowRain",
 ] as const;
 export type IconName = (typeof ICONS)[number];
 
@@ -49,6 +59,8 @@ export const LOOKS: Record<HeroClassValue, ClassLook> = {
       ["sweep", "sweep"],
       ["backOff", "back off"],
       ["taunt", "taunt"],
+      ["brace", "brace"],
+      ["guardian", "guardian"],
     ],
   },
   [HeroClass.Cleric]: {
@@ -60,6 +72,8 @@ export const LOOKS: Record<HeroClassValue, ClassLook> = {
       ["mend", "mend"],
       ["circle", "circle"],
       ["flash", "flash"],
+      ["inspire", "inspire"],
+      ["newDawn", "new dawn"],
     ],
   },
   [HeroClass.Ranger]: {
@@ -71,6 +85,8 @@ export const LOOKS: Record<HeroClassValue, ClassLook> = {
       ["volley", "volley"],
       ["snare", "snare"],
       ["stealth", "stealth"],
+      ["fireArrow", "fire arrow"],
+      ["arrowRain", "arrow rain"],
     ],
   },
 };
@@ -83,26 +99,44 @@ export interface Slot {
   cooling: number;
   /** Whole seconds still to run, of the cooldown or of what is going on. */
   seconds: number;
-  /** Off cooldown, but the class resource does not reach. */
+  /** Off cooldown, but the class resource does not reach, or there is no potion left. */
   starved: boolean;
-  /** Share left of a skill that is going on: Stealth. */
+  /** Share left of a skill that is going on. */
   active: number;
+  /** How many are left: the potions. */
+  count?: number;
 }
 
 export interface SlotState {
   heroClass: HeroClassValue;
   resource: number;
-  /** Ticks left for skills 1 to 3, the potion and the dodge. */
+  /** Ticks left for skills 1 to 4, the ultimate, the potion and the dodge. */
   ready: readonly number[];
+  potions: number;
+  /** Ticks left of what the fourth skill and the ultimate do to the hero (`runningOf`). */
+  running: readonly [fourth: number, ultimate: number];
   /** Ticks left of Stealth. */
   stealth: number;
   /** A charm shortens the cooldowns. */
   gear?: readonly number[];
 }
 
-export function hudSlots({ heroClass, resource, ready, stealth, gear }: SlotState): Slot[] {
+/** What goes on for a while, and how long in all. */
+const LASTS: Partial<Record<IconName, number>> = {
+  stealth: STEALTH_TICKS,
+  brace: BRACE_TICKS,
+  inspire: INSPIRE_TICKS,
+  guardian: GUARDIAN_TICKS,
+};
+
+export function hudSlots(state: SlotState): Slot[] {
+  const { heroClass, resource, ready, stealth, gear, potions, running } = state;
   const { skills } = CLASSES[heroClass];
-  const slots = [
+  const goesOn = [0, 0, stealth, ...running];
+  const slots: (Pick<Slot, "key" | "icon" | "name" | "count"> & {
+    cooldown: number;
+    cost: number;
+  })[] = [
     ...LOOKS[heroClass].skills.map(([icon, name], i) => ({
       key: keyMap.name(SKILL_KEYS[i]!),
       icon,
@@ -115,15 +149,16 @@ export function hudSlots({ heroClass, resource, ready, stealth, gear }: SlotStat
     })),
     {
       ...({ key: keyMap.name("potion"), icon: "potion", name: "potion" } as const),
-      ...{ cooldown: POTION_COOLDOWN, cost: 0 },
+      ...{ cooldown: POTION_COOLDOWN, cost: 0, count: potions },
     },
     {
       ...({ key: keyMap.name("dodge"), icon: "dodge", name: "dodge" } as const),
-      ...{ cooldown: DODGE_COOLDOWN, cost: 0 },
+      ...{ cooldown: DODGE_COOLDOWN, cost: DODGE_COST },
     },
   ];
-  return slots.map(({ key, icon, name, cooldown, cost }, i) => {
-    const active = icon === "stealth" ? Math.max(stealth, 0) : 0;
+  return slots.map(({ key, icon, name, cooldown, cost, count }, i) => {
+    const lasts = LASTS[icon] ?? 0;
+    const active = lasts ? Math.max(goesOn[i] ?? 0, 0) : 0;
     const left = active || Math.max(ready[i] ?? 0, 0);
     return {
       key,
@@ -131,8 +166,9 @@ export function hudSlots({ heroClass, resource, ready, stealth, gear }: SlotStat
       name,
       cooling: active ? 0 : Math.min(left / cooldown, 1),
       seconds: Math.ceil(left / TICK_RATE),
-      starved: left === 0 && resource < cost,
-      active: active / STEALTH_TICKS,
+      starved: count === 0 || (left === 0 && resource < cost),
+      active: lasts && Math.min(active / lasts, 1),
+      ...(count === undefined ? {} : { count }),
     };
   });
 }

@@ -42,6 +42,9 @@ export const Button = {
   Talk: 1 << 6,
   /** Opens or closes the door at hand. */
   Use: 1 << 7,
+  /** The fourth ability of the class, and its ultimate. */
+  Skill4: 1 << 8,
+  Skill5: 1 << 9,
 } as const;
 
 export type ButtonMask = number;

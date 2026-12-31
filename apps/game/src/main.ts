@@ -78,6 +78,7 @@ import {
   looksOf,
   weaponLook,
   maxHealth,
+  runningOf,
   createWorld,
   removeHero,
   step,
@@ -1924,7 +1925,7 @@ class GameScene extends Phaser.Scene {
       faces,
       use: plays ? this.usable(own, views) : undefined,
       potion:
-        plays && (own.health < own.most || treatable(own) || (this.ownState()?.ready[3] ?? 0) > 0),
+        plays && (own.health < own.most || treatable(own) || (this.ownState()?.ready[5] ?? 0) > 0),
     });
     const { aiming, thumbs } = hands;
     const target =
@@ -2841,6 +2842,8 @@ class GameScene extends Phaser.Scene {
         heroClass,
         resource,
         ready,
+        potions: hero.potions,
+        running: runningOf(hero),
         stealth,
         right,
         gear: hero.gear,
@@ -2850,16 +2853,25 @@ class GameScene extends Phaser.Scene {
     if (!net?.self) return undefined;
     const tick = net.timerTick();
     const ready = net.self.ready.map((at) => Math.max(at - tick, 0));
+    const [fourth, ultimate] = net.self.running;
     return {
       health: net.health,
       most: net.mostHealth(net.slot ?? -1) ?? maxHealth(net),
       heroClass: net.heroClass,
       resource: net.self.resource,
       ready,
+      potions: net.self.potions,
+      running: [Math.max(fourth - tick, 0), Math.max(ultimate - tick, 0)],
       gear: net.self.gear,
       stealth: this.ownStealth(),
       right,
     };
+  }
+
+  /** Whether the own hero can drink right now. */
+  private hasPotion(): boolean {
+    const own = this.ownState();
+    return !!own && own.potions > 0 && own.ready[5] === 0;
   }
 
   /** The arc or ring of an attack, on the floor; others' are faint so the own one reads. */
@@ -2923,7 +2935,7 @@ class GameScene extends Phaser.Scene {
       left,
       (slot) => this.helpProgress.of(slot),
       (slot) => this.nameOf(slot),
-      { potion: this.ownState()?.ready[3] === 0, cleric: this.clericFor(views, own?.slot) },
+      { potion: this.hasPotion(), cleric: this.clericFor(views, own?.slot) },
     );
     this.plightCard.show(this.covered || this.over() || watching ? undefined : card);
   }

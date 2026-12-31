@@ -9,8 +9,15 @@
 import { Button, HeroClass } from "@couch-crawl/protocol";
 import { HELP_RANGE as BESIDE, HELP_TICKS, counter, needsFriend, treatable } from "./ailments";
 import { isBoss } from "./bosses";
-import { kitOf } from "./classes";
-import { Ailment, BELL_RADIUS, HERO_RADIUS, REVIVE_RANGE, TRAP_HALF } from "./constants";
+import { RAIN_RADIUS, kitOf } from "./classes";
+import {
+  Ailment,
+  BELL_RADIUS,
+  DODGE_COST,
+  HERO_RADIUS,
+  REVIVE_RANGE,
+  TRAP_HALF,
+} from "./constants";
 import {
   CHARGE_STEP,
   ENEMY_KINDS,
@@ -46,9 +53,12 @@ const DODGE_AT = 24;
 /** Percent of health at which it drinks, and at which a Cleric heals. */
 const POTION_AT = 50;
 const HEAL_AT = 75;
+/** A fiend with less health falls before a fire is worth it. */
+const WORTH_FIRE = 40;
 /** Buttons that act on the press. */
-const PRESSED = Button.Skill1 | Button.Skill2 | Button.Skill3 | Button.Potion | Button.Dodge;
-const STRIKES = Button.Attack | Button.Skill1 | Button.Skill2;
+const ABILITIES = Button.Skill1 | Button.Skill2 | Button.Skill3 | Button.Skill4 | Button.Skill5;
+const PRESSED = ABILITIES | Button.Potion | Button.Dodge;
+const STRIKES = Button.Attack | (ABILITIES & ~Button.Skill3);
 
 const apart = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -147,12 +157,25 @@ const ailing = (world: World, hero: Hero, range: number): Hero | undefined =>
     ),
   );
 
+const alive = (world: World): number =>
+  world.heroes.filter((h) => h !== undefined && h.health > 0).length;
+
+const crowdAt = (at: Point, foes: readonly Enemy[]): number =>
+  foes.filter((f) => apart(f, at) <= RAIN_RADIUS).length;
+
 /** The skill that fits, for the class of the hero. */
 function skillFor(world: World, hero: Hero, foes: readonly Enemy[]): number {
   const { skills } = kitOf(hero);
-  const ready = (key: 0 | 1 | 2): boolean =>
+  const ready = (key: 0 | 1 | 2 | 3 | 4): boolean =>
     hero.skillCooldown[key] === 0 && hero.resource >= skills[key].cost;
-  const within = (range: number): number => foes.filter((f) => apart(hero, f) <= range).length;
+  const near = (range: number): Enemy[] => foes.filter((f) => apart(hero, f) <= range);
+  const within = (range: number): number => near(range).length;
+  /** Worth an ability that takes long to come back: a boss, or so many at once. */
+  const hard = (range: number, many: number): boolean =>
+    within(range) >= many || near(range).some((f) => isBoss(f.type));
+  const friends = (range: number): Hero[] =>
+    world.heroes.filter((h): h is Hero => !!h && apart(h, hero) <= range);
+  const weak = (h: Hero): boolean => h.health > 0 && h.health * 2 <= maxHealth(h);
   if (hero.heroClass === HeroClass.Warrior) {
     const prey = (f: Enemy): Hero | undefined =>
       f.targetSlot === hero.slot ? undefined : world.heroes[f.targetSlot];
@@ -169,16 +192,36 @@ function skillFor(world: World, hero: Hero, foes: readonly Enemy[]): number {
     if (ready(2) && rescue && hero.health * 3 > maxHealth(hero) && !hallOf(world)) {
       return Button.Skill3;
     }
+    // For the same reason not that either.
+    if (ready(4) && !hallOf(world) && hard(120, 3) && friends(skills[4].range).some(weak)) {
+      return Button.Skill5;
+    }
+    if (ready(3) && hard(100, 3)) return Button.Skill4;
     if (ready(0) && within(skills[0].range) >= 2) return Button.Skill1;
     return ready(1) && within(skills[1].range) >= 3 ? Button.Skill2 : 0;
   }
   if (hero.heroClass === HeroClass.Cleric) {
+    const dawn = friends(skills[4].range);
+    if (ready(4) && (dawn.some((h) => h.health <= 0) || dawn.filter(weak).length >= 2)) {
+      return Button.Skill5;
+    }
     const hurt = hurtNear(world, hero, skills[0].range);
     if (ready(1) && hurt >= 2) return Button.Skill2;
     if (ready(0) && (hurt >= 1 || ailing(world, hero, skills[0].range))) return Button.Skill1;
+    // Enough is kept for a Mend.
+    const spare = hero.resource >= skills[3].cost + skills[0].cost;
+    const beside = friends(skills[3].range).filter((h) => h.health > 0).length;
+    if (ready(3) && spare && hard(FIGHT_RANGE, 3) && beside * 2 > alive(world)) {
+      return Button.Skill4;
+    }
     return ready(2) && within(70) >= 2 ? Button.Skill3 : 0;
   }
   // Never Stealth: that would leave the others alone.
+  const seen = near(skills[3].range - 40).filter((f) => lineOfSight(world.room, hero, f));
+  const prey = nearest(hero, seen);
+  if (prey && ready(4) && (isBoss(prey.type) || crowdAt(prey, foes) >= 4)) return Button.Skill5;
+  // The arrow goes where the bot aims: at the nearest.
+  if (prey && ready(3) && prey.burnTicks === 0 && prey.health >= WORTH_FIRE) return Button.Skill4;
   if (ready(0) && within(240) >= 2) return Button.Skill1;
   return ready(1) && within(200) >= 3 ? Button.Skill2 : 0;
 }
@@ -226,7 +269,9 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
   let to: Point | undefined;
   if (threats.length > 0) {
     to = shelter(room, hero, red);
-    if (to && hero.dodgeCooldown === 0 && threats.some(({ left }) => left <= DODGE_AT)) {
+    // A hop would protect from nothing.
+    const dodges = hero.dodgeCooldown === 0 && hero.resource >= DODGE_COST;
+    if (to && dodges && threats.some(({ left }) => left <= DODGE_AT)) {
       buttons |= Button.Dodge;
     }
   } else if (bell) {
@@ -270,7 +315,8 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
   buttons |= skillFor(world, hero, foes);
   // With nobody near who could help, the potion does.
   const stuck = treatable(hero) && !beside && hero.ailmentTicks > HELP_TICKS;
-  if (hero.potionCooldown === 0 && (stuck || hero.health * 100 <= maxHealth(hero) * POTION_AT)) {
+  const drinks = hero.potions > 0 && hero.potionCooldown === 0;
+  if (drinks && (stuck || hero.health * 100 <= maxHealth(hero) * POTION_AT)) {
     buttons |= Button.Potion;
   }
   buttons &= ~(hero.prevButtons & PRESSED);

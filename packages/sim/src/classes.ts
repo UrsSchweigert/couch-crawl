@@ -1,10 +1,10 @@
 /**
- * The three classes as data: health, recovery, resource, basic attack and skills. The rules are in
- * docs/specs/warrior.md, cleric.md and ranger.md; what the actions do is in abilities.ts.
+ * The three classes as data: health, recovery, resource, basic attack, skills and the ultimate. The
+ * rules are in docs/specs/warrior.md, cleric.md and ranger.md; what the actions do is in abilities.ts.
  */
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 
-/** What a hero is doing, as the snapshot carries it: 15 is the highest that fits. */
+/** What a hero is doing, as the snapshot carries it: 31 is the highest that fits. */
 export const Action = {
   None: 0,
   Swing: 1,
@@ -20,6 +20,12 @@ export const Action = {
   Volley: 11,
   Snare: 12,
   Stealth: 13,
+  Brace: 14,
+  Inspire: 15,
+  FireArrow: 16,
+  Guardian: 17,
+  NewDawn: 18,
+  ArrowRain: 19,
 } as const;
 export type ActionValue = (typeof Action)[keyof typeof Action];
 
@@ -47,8 +53,8 @@ export interface ClassKit {
   attack: Attack;
   /** The basic attack flies; its range is how far. */
   ranged: boolean;
-  /** Keys 1 to 3. */
-  skills: readonly [Skill, Skill, Skill];
+  /** Keys 1 to 5; the last is the ultimate, which costs nothing but its long wait. */
+  skills: readonly [Skill, Skill, Skill, Skill, Skill];
 }
 
 export const RESOURCE_MAX = 100;
@@ -65,10 +71,35 @@ export const SKILLS = [
   { action: Action.BigSweep, range: 80, cos: -1, damage: 30, cost: 35, cooldown: 240 },
   { action: Action.BackOff, range: 96, cos: 0, damage: 10, cost: 25, cooldown: 360 },
   { action: Action.Taunt, range: 140, cos: -1, damage: 0, cost: 30, cooldown: 600 },
+  { action: Action.Brace, range: 0, cos: -1, damage: 0, cost: 30, cooldown: 1200 },
+  { action: Action.Guardian, range: 160, cos: -1, damage: 0, cost: 0, cooldown: 5400 },
 ] as const satisfies readonly Skill[];
 export const GRIT_PER_SWING = 8;
 /** How long a taunted enemy goes for the taunter, whoever else is nearer. */
 export const TAUNT_TICKS = 240;
+
+/** The fourth abilities. Brace: percent of damage kept off, and for how long. */
+export const BRACE_PERCENT = 40;
+export const BRACE_TICKS = 360;
+/** Inspire, for every friend in reach, the Cleric included: percent more damage and healing, less harm. */
+export const INSPIRE_MIGHT = 25;
+export const INSPIRE_ARMOUR = 15;
+export const INSPIRE_TICKS = 480;
+/** The burning arrow: its damage goes on once a second, the hit itself being the first. */
+export const BURN_TICKS = 360;
+export const BURN_EVERY = 60;
+
+/** The ultimates. Guardian: percent of damage kept off everybody in reach, and for how long. */
+export const GUARDIAN_PERCENT = 50;
+export const GUARDIAN_TICKS = 360;
+/** New Dawn: percent of their health for the fallen, and what the others get. */
+export const DAWN_PERCENT = 50;
+export const DAWN_HEAL = 60;
+/** The rain of arrows: how wide, how long, and how often it does its damage. */
+export const RAIN_RADIUS = 110;
+export const RAIN_TICKS = 240;
+export const RAIN_EVERY = 24;
+export const RAIN_DAMAGE = 12;
 
 /** What Mend gives at once, and what it goes on giving over `MEND_TICKS`, a part every `MEND_EVERY`. */
 export const MEND_HEAL = 35;
@@ -121,6 +152,8 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
       { action: Action.Mend, range: 360, cos: -1, damage: 0, cost: SHIELD_KEEPS, cooldown: 60 },
       { action: Action.HealingCircle, range: 360, cos: -1, damage: 0, cost: 45, cooldown: 720 },
       { action: Action.Flash, range: 100, cos: -1, damage: 15, cost: 30, cooldown: 480 },
+      { action: Action.Inspire, range: 140, cos: -1, damage: 0, cost: 35, cooldown: 1200 },
+      { action: Action.NewDawn, range: 200, cos: -1, damage: 0, cost: 0, cooldown: 5400 },
     ],
   },
   [HeroClass.Ranger]: {
@@ -136,6 +169,15 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
       { action: Action.Snare, range: 300, cos: 0.5, damage: 0, cost: 30, cooldown: 480 },
       // Its cooldown starts when it ends (`STEALTH_COOLDOWN`).
       { action: Action.Stealth, range: 0, cos: -1, damage: 0, cost: 0, cooldown: 0 },
+      { action: Action.FireArrow, range: 300, cos: 1, damage: 8, cost: 30, cooldown: 600 },
+      {
+        action: Action.ArrowRain,
+        range: 300,
+        cos: 0.5,
+        damage: RAIN_DAMAGE,
+        cost: 0,
+        cooldown: 5400,
+      },
     ],
   },
 };

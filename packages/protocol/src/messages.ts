@@ -257,8 +257,12 @@ export type ChatRefusal = (typeof CHAT_REFUSALS)[number];
 export interface SelfState {
   /** Grit, Mana or Focus, by class. */
   resource: number;
-  /** When skills 1 to 3, the potion and the dodge are ready. */
-  ready: [number, number, number, number, number];
+  /** When skills 1 to 4, the ultimate, the potion and the dodge are ready. */
+  ready: [number, number, number, number, number, number, number];
+  /** Potions carried. */
+  potions: number;
+  /** When what the own fourth ability and ultimate do to the hero itself ends; 0: nothing runs. */
+  running: [fourth: number, ultimate: number];
   /** When Stealth ends; 0 when not in it. */
   stealthUntil: number;
   /** When a downed hero gets up alone; 0 if they do not. */
@@ -282,8 +286,9 @@ export interface SelfState {
 /**
  * `shrine`: whose aura the hero shows, 0 for none or while down. `ebb`: 4 while its boon has more
  * than 15 seconds left, then 3, 2 and 1 for each last 5 (`ebbOf` in packages/sim); 0 without one.
+ * `aid`: what abilities are doing for the hero, one bit for each (`Aid` in packages/sim).
  */
-export type PartyRow = [slot: number, maxHealth: number, shrine: number, ebb: number];
+export type PartyRow = [slot: number, maxHealth: number, shrine: number, ebb: number, aid: number];
 
 /** What is shown when a run is over. */
 export interface RunSummary {
@@ -1081,18 +1086,21 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
   }
   if (m.type === "self") {
     const { resource, ready, stealthUntil, windUntil, boons, offer, picked, gear, speed } = m;
-    const { shrine, shrineUntil, ailmentUntil } = m;
+    const { shrine, shrineUntil, ailmentUntil, potions, running } = m;
     if (!within(shrine, 0, 5) || !Number.isInteger(shrineUntil)) return undefined;
     if (!Number.isInteger(ailmentUntil)) return undefined;
     if (!ints(boons) || !ints(offer) || !ints(gear, 3) || !ints([picked, speed])) return undefined;
     if (typeof resource !== "number" || typeof stealthUntil !== "number") return undefined;
     if (typeof windUntil !== "number") return undefined;
-    if (!Array.isArray(ready) || ready.length !== 5) return undefined;
+    if (!Array.isArray(ready) || ready.length !== 7) return undefined;
     if (!ready.every((tick) => typeof tick === "number")) return undefined;
+    if (!within(potions, 0, 9) || !ints(running, 2)) return undefined;
     return {
       type: "self",
       resource,
       ready: ready as SelfState["ready"],
+      potions,
+      running: running as SelfState["running"],
       stealthUntil,
       windUntil,
       boons,
@@ -1106,9 +1114,9 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     };
   }
   if (m.type === "party") {
-    if (!rows(m.heroes, 4)) return undefined;
+    if (!rows(m.heroes, 5)) return undefined;
     const heroes = m.heroes as PartyRow[];
-    if (!heroes.every(([, , shrine, ebb]) => within(shrine, 0, 5) && within(ebb, 0, 4))) {
+    if (!heroes.every(([, , ...rest]) => rest.every((n, i) => within(n, 0, [5, 4, 15][i]!)))) {
       return undefined;
     }
     return { type: "party", heroes };

@@ -11,6 +11,8 @@ const BUTTONS: Partial<Record<KeyAction, number>> = {
   skill1: Button.Skill1,
   skill2: Button.Skill2,
   skill3: Button.Skill3,
+  skill4: Button.Skill4,
+  skill5: Button.Skill5,
   dodge: Button.Dodge,
   potion: Button.Potion,
   use: Button.Use,
