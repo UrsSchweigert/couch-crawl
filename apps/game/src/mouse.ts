@@ -134,9 +134,6 @@ export class MouseControl {
   /** Confused: a click walks as far the other way. */
   private turned = false;
   private hero: Point | undefined;
-  /** The skill of the right button: the last one used from the keys, the ultimate left out. */
-  private skill: number = Button.Skill1;
-
   /** Chosen for a button by the player (mouseButtons.ts); undefined: as usual. */
   leftSkill: ButtonSkill;
   rightChoice: ButtonSkill;
@@ -167,9 +164,9 @@ export class MouseControl {
     if (!this.leftDown) this.target = undefined;
   }
 
-  /** Which skill the right button uses, 0 to 4. */
-  get rightSkill(): number {
-    return this.rightChoice ?? SKILLS.indexOf(this.skill as (typeof SKILLS)[number]);
+  /** Which skill the right button uses, 0 to 4: the player's choice, or the first. */
+  get rightSkill(): NonNullable<ButtonSkill> {
+    return this.rightChoice ?? 0;
   }
 
   /** The own hero's class, and whether it is in Stealth, which ends the attack under way. */
@@ -296,22 +293,13 @@ export class MouseControl {
 
   /**
    * A skill, the potion or the dodge clicked below the game, for who plays without keys. The pointer
-   * is not on the floor then, so a skill finds its own aim; the right button has it from now on, unless it is the
-   * ultimate.
+   * is not on the floor then, so a skill finds its own aim. The right button keeps its own.
    */
   use(button: number): void {
     this.present();
-    if (SKILLS.some((skill) => skill === button)) {
-      this.remember(button);
-      this.givesWay();
-    }
+    if (SKILLS.some((skill) => skill === button)) this.givesWay();
     this.pressed = button;
     this.pressing = CAST_TICKS;
-  }
-
-  /** For the right button, but never an ultimate: a right click must not use it up unmeant. */
-  private remember(skill: number): void {
-    if (skill !== Button.Skill5) this.skill = skill;
   }
 
   /** Heals this friend: a click on their row in the party list. */
@@ -455,9 +443,7 @@ export class MouseControl {
     if (this.fresh > 0) this.fresh--;
     if (this.other > 0) this.other--;
     for (const skill of SKILLS) {
-      if (!(keys.buttons & skill)) continue;
-      this.remember(skill);
-      if (!(this.keysDown & skill)) this.givesWay();
+      if (keys.buttons & skill && !(this.keysDown & skill)) this.givesWay();
     }
     this.keysDown = keys.buttons;
     // Keys that move take over from the mouse.

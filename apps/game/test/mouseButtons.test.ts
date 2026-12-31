@@ -20,7 +20,7 @@ describe("the choice for a mouse button", () => {
   });
 
   it("is said in the words of the class", () => {
-    expect(buttonWords("right", undefined, HeroClass.Ranger)).toBe("the skill you used last");
+    expect(buttonWords("right", undefined, HeroClass.Ranger)).toBe("skill 1, volley");
     expect(buttonWords("right", 0, HeroClass.Ranger)).toBe("skill 1, volley");
     expect(buttonWords("left", undefined, HeroClass.Warrior)).toBe("attack");
     expect(buttonWords("left", 2, HeroClass.Warrior)).toBe("skill 3, taunt, then attack");

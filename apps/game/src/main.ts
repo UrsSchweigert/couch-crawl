@@ -902,7 +902,8 @@ class GameScene extends Phaser.Scene {
 
   private nextButtonSkill(button: MouseButton): void {
     const field = button === "left" ? "leftSkill" : "rightChoice";
-    this.mouse[field] = nextSkill(this.mouse[field]);
+    // From what the button does now, so that the right one has no step that changes nothing.
+    this.mouse[field] = nextSkill(button === "left" ? this.mouse.leftSkill : this.mouse.rightSkill);
     write(browser, BUTTON_STORE[button], keptAs(this.mouse[field]));
   }
 

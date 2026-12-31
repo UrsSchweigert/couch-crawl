@@ -26,7 +26,7 @@ const CONTROLS: readonly (readonly [string, string])[] = [
   ["{skill5}", "your ultimate: strong, but it takes long to come back"],
   ["Click a skill, the potion or dodge below the game", "use it, without a key"],
   ["Ctrl / Cmd + click", "attack towards the pointer without walking; hold to go on"],
-  ["Right click", "the skill you used last, or the one you choose below, at the pointer"],
+  ["Right click", "your first skill, or the one you choose below, at the pointer"],
   ["Click a hurt friend, or their name on the left", "heal them (Cleric)"],
   ["Click a door, or {use}", "open or shut it"],
   ["Click the stairs, or {use} on them", "ready to take them"],

@@ -435,13 +435,14 @@ describe("auto-attack that goes on", () => {
 describe("skills with the mouse", () => {
   const me = { x: 100, y: 100 };
 
-  it("uses the last skill of the keys at the pointer on a right click", () => {
+  it("uses the first skill at the pointer on a right click, whatever key was used last", () => {
     const mouse = new MouseControl();
     mouse.input({ ...still, buttons: Button.Skill2 }, me, [], ARENA);
+    for (let t = 0; t < EARLY_PRESS_TICKS; t++) mouse.input(still, me, [], ARENA);
     mouse.rightPress({ x: 100, y: 200 });
     for (let t = 0; t < EARLY_PRESS_TICKS; t++) {
       const input = mouse.input(still, me, [], ARENA);
-      const buttons = t < CAST_TICKS ? Button.Skill2 : 0;
+      const buttons = t < CAST_TICKS ? Button.Skill1 : 0;
       expect([input.buttons, input.aimX, input.aimY]).toEqual([buttons, 0, 100]);
     }
     expect(mouse.input(still, me, [], ARENA).aimX).toBeUndefined();
@@ -450,7 +451,7 @@ describe("skills with the mouse", () => {
   it("shouts a Taunt on a right click without turning a swing away", () => {
     const mouse = new MouseControl();
     const enemy = { id: 1, x: 140, y: 100, radius: 12 };
-    mouse.input({ ...still, buttons: Button.Skill3 }, me, [enemy], ARENA);
+    mouse.rightChoice = 2;
     mouse.leftPress(enemy, [enemy]);
     mouse.rightPress({ x: 100, y: 200 });
     const input = mouse.input(still, me, [enemy], ARENA);
@@ -486,7 +487,7 @@ describe("a skill of its own for each button", () => {
     mouse.rightPress({ x: 100, y: 200 });
     expect(mouse.input(still, near, [], ARENA).buttons).toBe(Button.Skill3);
     mouse.rightChoice = undefined;
-    expect(mouse.rightSkill).toBe(1);
+    expect(mouse.rightSkill).toBe(0);
   });
 
   it("is used by the left one at the fiend that is clicked, and the attack follows", () => {
@@ -608,7 +609,7 @@ describe("skills, potion and dodge clicked below the game", () => {
     expect(mouse.rightSkill).toBe(0);
   });
 
-  it("find their own aim, keep the walk, and move to the right button", () => {
+  it("find their own aim, keep the walk, and leave the right button as it is", () => {
     const mouse = new MouseControl();
     const me = hero(100, 100);
     mouse.leftPress({ x: 300, y: 100 }, []);
@@ -618,19 +619,17 @@ describe("skills, potion and dodge clicked below the game", () => {
     expect(input.buttons).toBe(Button.Skill2);
     expect(input.aimX).toBeUndefined();
     expect(input.stickX).toBeCloseTo(1);
-    expect(mouse.rightSkill).toBe(1);
+    expect(mouse.rightSkill).toBe(0);
   });
 
-  it("never leave the ultimate to the right button, unless the player chose it for that", () => {
+  it("give the right button the ultimate only if the player chose it for that", () => {
     const mouse = new MouseControl();
     const me = hero(100, 100);
-    mouse.input({ ...still, buttons: Button.Skill4 }, me, [], ARENA);
-    expect(mouse.rightSkill).toBe(3);
     mouse.use(Button.Skill5);
     expect(mouse.input(still, me, [], ARENA).buttons).toBe(Button.Skill5);
-    expect(mouse.rightSkill).toBe(3);
+    expect(mouse.rightSkill).toBe(0);
     mouse.input({ ...still, buttons: Button.Skill5 }, me, [], ARENA);
-    expect(mouse.rightSkill).toBe(3);
+    expect(mouse.rightSkill).toBe(0);
     mouse.rightChoice = 4;
     expect(mouse.rightSkill).toBe(4);
   });

@@ -14,8 +14,6 @@ export const BUTTON_NAME: Record<MouseButton, string> = {
   left: "Left mouse button on a fiend",
   right: "Right mouse button",
 };
-const USUAL: Record<MouseButton, string> = { left: "attack", right: "the skill you used last" };
-
 /** What is kept, as far as it still means something. */
 export function buttonSkill(kept: string | undefined): ButtonSkill {
   const skill = KEYS.indexOf(kept as (typeof KEYS)[number]);
@@ -24,7 +22,10 @@ export function buttonSkill(kept: string | undefined): ButtonSkill {
 /** What to keep for it. */
 export const keptAs = (skill: ButtonSkill): string => (skill === undefined ? "" : KEYS[skill]);
 
-/** The next in turn: as usual, then the four skills and the ultimate. */
+/**
+ * The next in turn: nothing chosen, then the four skills and the ultimate. The right button has no
+ * nothing: there it is the first skill (MouseControl.rightSkill).
+ */
 export const nextSkill = (skill: ButtonSkill): ButtonSkill =>
   skill === undefined ? 0 : skill === 4 ? undefined : ((skill + 1) as ButtonSkill);
 
@@ -34,7 +35,10 @@ export function buttonWords(
   skill: ButtonSkill,
   heroClass: HeroClassValue,
 ): string {
-  if (skill === undefined) return USUAL[button];
+  if (skill === undefined) {
+    if (button === "left") return "attack";
+    skill = 0;
+  }
   const which = skill === 4 ? "ultimate" : `skill ${skill + 1}`;
   const name = `${which}, ${LOOKS[heroClass].skills[skill]![1]}`;
   return button === "left" ? `${name}, then attack` : name;

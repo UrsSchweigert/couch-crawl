@@ -71,7 +71,7 @@ A card above the skill bar, only on the own screen, one step at a time. An actio
 | Cleric | Press 1: heal a hurt friend. If nobody is hurt, nothing happens. | Press 2: a healing circle, for when friends are hurt. | Press 3: a flash of light pushes fiends away. |
 | Ranger | Press 1: a fan of arrows. | Press 2: a net that slows fiends. It waits until there is one. | Press 3: fiends cannot see you, until you attack. |
 
-Under `skill1`, small: "A right click uses your last skill."
+Under `skill1`, small: "A right click uses it too; Help can give it another."
 
 - **The fourth ability and the ultimate** are only named in the last step: five skills in a row would be too much for the first minute.
 
