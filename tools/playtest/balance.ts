@@ -414,7 +414,7 @@ function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
     const inputs = plan.inputs();
     for (const hero of options.healers ? world.heroes.slice(1) : []) {
       if (!hero) continue;
-      hero.away = hero.bot = true;
+      hero.away = hero.bot = hero.helper = true;
       inputs.set(hero.slot, standIn(world, hero, ways));
     }
     for (const hero of world.heroes) if (hero) before[hero.slot] = hero.potionCooldown;

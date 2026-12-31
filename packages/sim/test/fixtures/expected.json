@@ -47,6 +47,14 @@
     "loaded": 4060206437,
     "played": 2452062746
   },
+  "floor8-7": {
+    "loaded": 3163165986,
+    "played": 3865489731
+  },
+  "hall-7": {
+    "loaded": 2240152942,
+    "played": 663346235
+  },
   "meanings": {
     "units": {
       "TICK_RATE": 60,

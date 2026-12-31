@@ -347,19 +347,46 @@ describe("packs", () => {
     expect(partyPower(world, 3)).toBe(healed);
   });
 
-  it("do their full damage from one Cleric for every three heroes, and less with every one missing, more with more", () => {
-    const share = (heroes: number, clerics: number): number =>
-      clericShare(
-        pack(
-          Array.from({ length: heroes }, (_, i) => (i < clerics ? Cleric : Warrior)),
-          3,
-        ),
-      );
-    expect([0, 1, 2, 3].map((n) => share(6, n))).toEqual([38, 88, 100, 155]);
-    expect([0, 1, 2, 3, 4].map((n) => share(10, n))).toEqual([40, 83, 93, 100, 137]);
+  /** `clericShare` with the Clerics last, and the last heroes the computer's own. */
+  const share = (heroes: number, clerics: number, helpers = 0, table = NO_CLERIC_POWER): number => {
+    const classes = Array.from({ length: heroes }, (_, i) =>
+      i < heroes - clerics ? Warrior : Cleric,
+    );
+    const world = pack(classes, 3);
+    for (const hero of world.heroes) if (hero) hero.helper = hero.slot >= heroes - helpers;
+    return clericShare(world, table);
+  };
+
+  it("do their full damage from one Cleric for every three heroes, and less with every one missing", () => {
+    expect([0, 1, 2].map((n) => share(6, n))).toEqual([38, 88, 100]);
+    expect([0, 1, 2, 3].map((n) => share(10, n))).toEqual([40, 83, 93, 100]);
     expect([share(2, 1), share(4, 1), share(1, 0), share(1, 1)]).toEqual([100, 100, 100, 100]);
-    // One player with two healers of the computer; from twice as many as needed on it stays.
-    expect([share(3, 1), share(3, 2), share(3, 3)]).toEqual([100, 210, 210]);
+  });
+
+  it("do more for more Clerics only to one person with heroes of the computer", () => {
+    for (const table of [NO_CLERIC_POWER, NO_CLERIC_BOSS]) {
+      for (let heroes = 1; heroes <= MAX_PLAYERS; heroes++) {
+        const wanted = Math.max(Math.round(heroes / 3), 1);
+        for (let clerics = wanted; clerics <= heroes; clerics++) {
+          for (let helpers = 0; helpers < heroes - 1; helpers++) {
+            expect(share(heroes, clerics, helpers, table)).toBe(100);
+          }
+        }
+      }
+    }
+    // One player with one healer or two; from twice as many as needed on it stays.
+    expect([share(2, 1, 1), share(3, 1, 2), share(3, 2, 2), share(3, 3, 2)]).toEqual([
+      100, 100, 210, 210,
+    ]);
+    expect([share(6, 3, 5), share(10, 4, 9)]).toEqual([155, 137]);
+    // Too few Clerics count as they do for a team.
+    for (const n of [0, 1]) expect(share(6, n, 5)).toBe(share(6, n));
+  });
+
+  it("do no more to a team while bots stand in for all but one of it", () => {
+    const world = pack([Warrior, Cleric, Cleric], 3);
+    for (const slot of [1, 2]) Object.assign(world.heroes[slot]!, { away: true, bot: true });
+    expect(clericShare(world)).toBe(100);
   });
 
   it("spare a party without Clerics more at a boss, and one with all of them not at all", () => {

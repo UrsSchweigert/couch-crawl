@@ -11,6 +11,7 @@ import {
   NO_CLERIC_BOSS,
   SHAKE_TICKS,
   SHOT_FUSE,
+  PACK_POWER,
   SHOT_RADIUS,
   addEnemy,
   charge,
@@ -150,8 +151,9 @@ const HAMMER: Move = { do: "hammer", damage: 9, radius: 60, then: 150 };
 const KING = 13;
 
 /**
- * Percent of its damage against a hero who is all alone in the run, by class (Warrior, Cleric,
- * Ranger) and boss. One number for all would let one class win asleep and another never.
+ * Percent of its damage, and of that of the fiends it calls, when it is made for one hero alone
+ * (`Boss.scaledFor`), by class (Warrior, Cleric, Ranger) and boss. One number for all would let one
+ * class win asleep and another never.
  */
 export const BOSS_ALONE = [
   [1000, 90, 75, 100],
@@ -160,8 +162,8 @@ export const BOSS_ALONE = [
 ];
 
 /**
- * All four at once. Percent of the health each has alone; damage as on its own floor, but the first
- * would be too soft for a party that has come this far.
+ * All four at once. Percent of the health each has alone, and of the damage on its own floor: every
+ * one hits harder here, for a party that has come this far.
  */
 export const HALL_HEALTH = [88, 88, 88, 100];
 export const HALL_DAMAGE = [200, 143, 218, 368];
@@ -190,7 +192,8 @@ export interface Boss {
   scaledFor: number;
   /**
    * `shareOf` as it woke. Whoever leaves in the middle of a fight changes nothing; when more come
-   * than it was made for it is looked at again, and can then only fall, but for a hero's who was alone.
+   * than it was made for it is looked at again, and can then only fall. Made for one it changes as
+   * it must, but the damage never gets less than that one hero has faced (`withMore`).
    */
   share: number;
   tough: number;
@@ -276,11 +279,23 @@ export function interventionTarget(world: World): InterventionTarget | undefined
 export const standing = ({ enemies }: Pick<World, "enemies">): Enemy[] =>
   enemies.filter((e) => isBoss(e.type) && e.health > 0);
 
-/** Percent of its damage by who is in the run: less for want of Clerics, its own for one alone. */
-function shareOf(world: World, type: number): number {
-  const [hero, ...others] = world.heroes.filter((h): h is Hero => h !== undefined);
+/**
+ * Percent of its damage against those it is made for: its own against one alone, whoever else of the
+ * run is down or away, and otherwise less for want of Clerics in the run.
+ */
+function shareOf(world: World, type: number, heroes: readonly Hero[]): number {
+  const [hero, ...others] = heroes;
   const alone = hero && others.length === 0 && !inCastingHall(world);
   return alone ? BOSS_ALONE[hero.heroClass]![type - 10]! : clericShare(world, NO_CLERIC_BOSS);
+}
+
+/** The share once there are `heroes`, of whom that boss was made for fewer. */
+function withMore(world: World, boss: Boss, type: number, heroes: readonly Hero[]): number {
+  const share = shareOf(world, type, heroes);
+  if (boss.scaledFor === 0) return share;
+  if (boss.scaledFor > 1) return Math.min(boss.share, share);
+  // Or a friend who only looks in would take the edge off it for good.
+  return Math.max(share, Math.ceil((boss.share * PACK_POWER[0]!) / PACK_POWER[heroes.length - 1]!));
 }
 
 /** Of its charge: the same for every party size, and for want of Clerics less, but never more. */
@@ -308,8 +323,7 @@ export function intervene(world: World): InterventionTarget | undefined {
     enemy.health = Math.max(1, Math.round(enemy.health * share));
     // Rounding alone must not end a window of the King's.
     if (held) enemy.health = Math.max(enemy.health, enemy.least + 1);
-    const own = world.bosses.find(({ id }) => id === enemy.id);
-    enemy.power = rushPower(after, own?.share ?? 100);
+    enemy.power = Math.round(enemy.power * share);
   }
   return { ...target, left: target.left - 1 };
 }
@@ -377,17 +391,17 @@ function placeBoss(world: World, type: number, { x, y }: Point): Boss {
  * More heroes, more health; a secret found, less. It keeps its share either way, so neither beats
  * it, and heroes who leave take nothing off.
  */
-function scale(world: World, boss: Boss, enemy: Enemy, heroes: number): void {
+function scale(world: World, boss: Boss, enemy: Enemy, heroes: readonly Hero[]): void {
   const tough = toughnessHere(world, enemy.type);
-  if (heroes <= boss.scaledFor && tough === boss.tough) return;
-  if (heroes > boss.scaledFor) {
-    const share = shareOf(world, enemy.type);
-    boss.share = boss.scaledFor < 2 ? share : Math.min(boss.share, share);
-  }
-  boss.scaledFor = Math.max(heroes, boss.scaledFor);
-  boss.tough = tough;
+  if (heroes.length <= boss.scaledFor && tough === boss.tough) return;
   const strength = strengthOf(world, enemy.type - 9);
-  enemy.power = rushPower(strength, boss.share);
+  if (heroes.length > boss.scaledFor) {
+    boss.share = withMore(world, boss, enemy.type, heroes);
+    const rush = rushPower(strength, boss.share);
+    enemy.power = boss.scaledFor === 0 ? rush : Math.max(enemy.power, rush);
+    boss.scaledFor = heroes.length;
+  }
+  boss.tough = tough;
   const full = baseHealth(world, enemy.type) * bossFactor(boss.scaledFor);
   const most = Math.round(full * strength * tough);
   const grown = most / enemy.maxHealth;
@@ -453,7 +467,9 @@ export function stepBoss(world: World, enemy: Enemy): void {
   if (enemy.state === EnemyState.Asleep) {
     const standing = world.heroes.filter((h) => h && h.health > 0 && !h.away).length;
     if (inside.filter((h) => !h.away).length * 2 <= standing) return;
-    scale(world, boss, enemy, inside.length);
+    // Whom the computer plays comes after them in a moment: nobody with company is alone.
+    const coming = world.heroes.filter((h): h is Hero => !!h && h.health > 0 && h.bot);
+    scale(world, boss, enemy, [...new Set([...inside, ...coming])]);
     enter(enemy, EnemyState.Recover, RECOVER);
     // Several have none of their own.
     if (world.bosses.length === 1) startIntro(world, enemy.type - 9);
@@ -469,7 +485,7 @@ export function stepBoss(world: World, enemy: Enemy): void {
     beaten(world, enemy, boss);
     return;
   }
-  scale(world, boss, enemy, inside.length);
+  scale(world, boss, enemy, inside);
   // Nobody shoots it from the doorway in safety.
   enemy.immune = inside.length === 0;
   heal(world, boss, enemy);

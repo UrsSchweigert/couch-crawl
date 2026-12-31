@@ -26,7 +26,7 @@ export function addHealers(world: World, count: number): number[] {
   return slots;
 }
 
-/** Marks them as bots, so that nothing waits for them, and says what each does next. */
+/** Marks them as the computer's own, so that nothing waits for them, and says what each does next. */
 export function botInputs(
   world: World,
   slots: readonly number[],
@@ -36,7 +36,7 @@ export function botInputs(
   for (const slot of slots) {
     const hero = world.heroes[slot];
     if (!hero) continue;
-    hero.away = hero.bot = true;
+    hero.away = hero.bot = hero.helper = true;
     inputs.set(slot, standIn(world, hero, ways));
   }
   return inputs;

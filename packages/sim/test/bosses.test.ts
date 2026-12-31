@@ -13,6 +13,7 @@ import {
   PUZZLES,
   PlateLook,
   Puzzle,
+  NO_CLERIC_BOSS,
   RunResult,
   SHOT_FUSE,
   TICK_RATE,
@@ -25,6 +26,7 @@ import {
   generateFloor,
   hashWorld,
   inArena,
+  partyPower,
   plateAt,
   puzzleOf,
   step,
@@ -143,28 +145,69 @@ describe("a boss", () => {
       run(world, 2);
       expect(world.bosses[0]!.scaledFor).toBe(scaledFor + 1);
       expect(world.bosses[0]!.share).toBe(share);
-      // One hero alone has a share of their own; it does not stay for the party that comes.
-      const alone = awake(0, 1);
-      expect(alone.bosses[0]!.share).toBe(BOSS_ALONE[Warrior]![0]);
-      alone.heroes[1] = { ...structuredClone(alone.heroes[0]!), slot: 1 };
-      run(alone, 2);
-      expect(alone.bosses[0]!.share).toBe(20);
-      const hash = hashWorld(alone);
-      alone.bosses[0]!.share = 100;
-      expect(hashWorld(alone)).not.toBe(hash);
+      const hash = hashWorld(world);
+      world.bosses[0]!.share++;
+      expect(hashWorld(world)).not.toBe(hash);
+    });
+
+    it("or more, but never less, once somebody comes to a hero who was alone, and has gone again", () => {
+      for (const level of [3, 6, 9, FINAL_FLOOR]) {
+        for (const first of [Warrior, Cleric, HeroClass.Ranger]) {
+          for (const second of [Warrior, Cleric]) {
+            const world = bossWorld(level, 1);
+            world.heroes[0]!.heroClass = first;
+            do run(world, 1);
+            while (boss(world).state === EnemyState.Asleep);
+            const thrown = (): number => {
+              const { scaledFor, share } = world.bosses[0]!;
+              return partyPower(world, scaledFor, share);
+            };
+            const [before, charge] = [thrown(), boss(world).power];
+            const friend = { ...structuredClone(world.heroes[0]!), slot: 1, heroClass: second };
+            for (const there of [friend, undefined, friend]) {
+              world.heroes[1] = there && { ...there };
+              run(world, 2);
+              expect(world.bosses[0]!.scaledFor).toBe(2);
+              expect(thrown()).toBeGreaterThanOrEqual(before);
+              expect(boss(world).power).toBeGreaterThanOrEqual(charge);
+            }
+            // No more than that either, or than any two of them would face.
+            const two = second === Cleric || first === Cleric ? 100 : NO_CLERIC_BOSS[1]!;
+            expect(thrown()).toBeLessThanOrEqual(
+              Math.max(before * 1.01 + 2, partyPower(world, 2, two)),
+            );
+          }
+        }
+      }
     });
   });
 
-  it("goes by the class of a hero who is all alone, but its charge never does more than usual", () => {
+  it("is made for two if the computer plays the other, who is a step behind", () => {
+    const world = bossWorld(3, 2);
+    Object.assign(world.heroes[1]!, { ...world.room.up, away: true, bot: true });
+    do run(world, 1);
+    while (boss(world).state === EnemyState.Asleep);
+    expect(world.bosses[0]).toMatchObject({ scaledFor: 2, share: 100 });
+  });
+
+  it.each([
+    ["is all alone", 0],
+    ["has a friend who is down outside", 1],
+    ["has five friends who are down outside", 5],
+  ])("goes by the class of a hero who %s, but its charge never does more than usual", (_, down) => {
     for (const level of [3, 6, 9, FINAL_FLOOR]) {
       for (const heroClass of [HeroClass.Warrior, HeroClass.Cleric, HeroClass.Ranger]) {
-        const world = bossWorld(level, 1);
+        const world = bossWorld(level, 1 + down);
         world.heroes[0]!.heroClass = heroClass;
+        for (const hero of world.heroes) {
+          if (hero && hero.slot > 0) Object.assign(hero, { ...world.room.up, health: 0 });
+        }
         for (let t = 0; t < 600 && (t < 1 || boss(world).state === EnemyState.Asleep); t++)
           run(world, 1);
         const own = BOSS_ALONE[heroClass]![level === FINAL_FLOOR ? 3 : level / 3 - 1]!;
         expect(world.bosses[0]!.share).toBe(own);
         expect(boss(world).power).toBe(Math.min(own, 100));
+        expect(boss(world).maxHealth).toBe(BOSSES[boss(world).type]!.health);
       }
     }
   });

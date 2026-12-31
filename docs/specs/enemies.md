@@ -92,12 +92,12 @@ The client draws it 25 percent larger, with a health bar once hurt, and with a c
 
 | Clerics | 0 | 1 | 2 | 3 |
 | --- | --- | --- | --- | --- |
-| 2 heroes | 45 / 20 | 100 | 210 | |
-| 3 heroes | 30 / 15 | 100 | 210 | 210 |
-| 6 heroes | 38 / 25 | 88 / 86 | 100 | 155 |
+| 2 heroes | 45 / 20 | 100 | 100 | |
+| 3 heroes | 30 / 15 | 100 | 100 | 100 |
+| 6 heroes | 38 / 25 | 88 / 86 | 100 | 100 |
 | 10 heroes | 40 / 35 | 83 / 82 | 93 | 100 |
 
-**More Clerics than that make it harder** (`MORE_CLERICS`, 2026-12-31): 110 percent more with twice as many as wanted, and no more beyond that. Two healers keep each other up, and one player with two of the computer's hardly ever lost anybody. Beginners alone with two of them still get through floors 1 to 3 every time.
+**More Clerics than that make it harder only for one person whose other heroes are all the computer's** (`MORE_CLERICS`, owner, 2026-12-31): 110 percent more with twice as many as wanted, and no more beyond that, so 210 with the two healers of the app. They keep each other up, and one player with two of them hardly ever lost anybody. Beginners alone with two of them still get through floors 1 to 3 every time. Two or more people may all be Clerics if they like, at 100 percent. The computer's own heroes are marked (`Hero.helper`, by the bots of local play: the app, the phone page and the page without a server). A bot that stands in for a player of a session is not one of them, so a team never gets the penalty, even while bots play all of it but one.
 
 The charge of a boss takes the share for missing Clerics too, but never does more than usual. Until 2026-12-31 it took none, and Mother Morel ended most parties of three without a Cleric.
 

@@ -327,8 +327,9 @@ export const NO_CLERIC_POWER = [100, 45, 30, 33, 36, 38, 40, 40, 40, 40];
 /** The same for a boss and whom it calls: nobody gets away from a boss to drink and rest. */
 export const NO_CLERIC_BOSS = [100, 20, 15, 20, 24, 25, 27, 30, 32, 35];
 /**
- * Percent more, from packs and from bosses, with twice as many Clerics as that or more: healers who
- * keep each other up, above all one player with two of the computer's, would never lose anybody.
+ * Percent more, from packs and from bosses, for one person whose other heroes are all the computer's
+ * (`Hero.helper`), with twice as many Clerics as wanted or more: two such healers keep each other up,
+ * and the one would never lose. Two or more people may all be Clerics if they like.
  */
 export const MORE_CLERICS = [110, 110];
 /** Per floor 1 to 10: percent of its pack's damage that the elite itself does. */
@@ -344,8 +345,8 @@ const CLERIC_CURVE = 0.3;
 
 /**
  * Percent of the damage that is left for want of Clerics, by those in the run, down or away or
- * not: all of it with one for every three heroes, the number of `table` with none, and more than all
- * of it with more of them (`MORE_CLERICS`). The first
+ * not: all of it with one for every three heroes, the number of `table` with none, and for one person
+ * with helpers of the computer more than all of it with more of them (`MORE_CLERICS`). The first
  * Cleric counts for much more than the next (`CLERIC_CURVE`): healing one hero saves a fight. Whole
  * percent, so a rounding error of the power cannot show.
  */
@@ -354,6 +355,7 @@ export function clericShare(world: World, table = NO_CLERIC_POWER): number {
   const clerics = run.filter((h) => h.heroClass === HeroClass.Cleric).length;
   const wanted = Math.max(Math.round(run.length / 3), 1);
   if (clerics > wanted) {
+    if (run.filter((h) => !h.helper).length !== 1) return 100;
     const more = MORE_CLERICS[table === NO_CLERIC_BOSS ? 1 : 0]!;
     return Math.round(100 + more * Math.min((clerics - wanted) / wanted, 1));
   }

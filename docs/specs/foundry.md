@@ -123,7 +123,7 @@ After a fall or a win in the hall nobody is asked again.
 | 200 seeded fights | Every rule above holds; in 99.5% of the warnings each standing hero has safe ground within reach as it begins; at least 45% of the hall is free of red at any tick |
 | One player with two healers | Set together with S1-12 |
 
-Reached with 34 fights each (`../playtests/m1-balance.md`, "The Casting Hall"): the length, the rules, the free ground, and 10 to 25 percent for casual parties, all sizes together (4 heroes 32, 6 heroes 9, 10 heroes 12). **Not reached:** practised bots win every fight, and safe ground is in reach in 98.95 percent of the warnings. Numbers that beat practised bots leave casual ones no chance.
+Reached with 34 fights each (`../playtests/m1-balance.md`, "The Casting Hall"): the length, the rules, the free ground, and 10 to 25 percent for ten casual heroes (12). **Not reached:** four casual heroes win more (32 percent) and six a little less (9); practised bots win every fight, and safe ground is in reach in 98.95 percent of the warnings. Numbers that beat practised bots leave casual ones no chance.
 
 Bots are not people. Before a release at least one session with people.
 

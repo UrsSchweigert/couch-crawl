@@ -51,14 +51,17 @@ Casual, whole runs, played on one computer with the final code (three healers' r
 | Ten without | 1 of 24 | 4 of 16 |
 | Warrior and two healers | 16 of 16 | 12 of 16 |
 | Cleric and two healers | | 7 of 16 |
-| Ranger and two healers | 16 of 16 | 12 of 16 |
+| Ranger and two healers | 16 of 16 | 15 of 16 |
 
 - Without a Cleric it is harder than with one, but possible. Practised bots without one won 16 of 16 at 3, 6 and 10 in a trial.
+- **More Clerics than needed count against one person with healers of the computer only** (owner, 2026-12-31, after these runs). The healers' rows above are such runs, played again with it on the same seeds: 12, 7 and 15 of 16, before it 12, 7 and 12 (the boss is now made for all three from its first moment, and the runs part from there; the difference is chance as far as 16 runs can tell). No other table here has a party with more than one Cleric for every three heroes, so none of them changes. Teams with more, without the penalty, casual whole runs, seeds 99001 on, GitHub run 53036100732 with `set` (which played the code before all this, where more Clerics never counted): one Warrior and two Clerics repeated over the party won 15, 23 and 35 of 48 with 3, 6 and 10 heroes, Clerics only 3, 2 and 1 of 48. So a team gets no easy run from more Clerics; ten with six of them, at 73 percent, are above the aim of 40 to 60.
 - One Cleric among six won 9 of 24, among ten 8 of 24 (with nearly these numbers).
 - With two healers beginners got through floor 3 in 72 of 72 runs. All 96 fights with Mother Morel were won, so what ends such runs are the packs. The King's test (one player with two healers wins every time) holds.
 - Pairs through floor 4, 24 each: casual all, with every pair of classes. Beginners: Warrior and Cleric 16, Cleric and Ranger 16, Warrior and Ranger 0 (before: 22, 22 and 0). **A beginner pair without a Cleric hardly gets past floor 3,** but further than before, when 20 of 24 ended on floor 1.
 
 ### One hero alone
+
+Measured before the review's changes; 20 fights for each class and boss on the same seeds came out the same to the last number after them.
 
 | Practised, won | Warrior | Cleric | Ranger |
 | --- | --- | --- | --- |

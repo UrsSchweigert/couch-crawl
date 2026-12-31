@@ -93,7 +93,7 @@ export function bossFight(options: FightOptions): Fight {
       hero.boons[Boon.Sharp] = 2;
       hero.gear[0] = 3;
     }
-    hero.away = hero.bot = !!options.healers && i > 0;
+    hero.away = hero.bot = hero.helper = !!options.healers && i > 0;
     Object.assign(hero, { x: x - 100 + i * 24, y: y + 200, health: maxHealth(hero) });
     return newBot(seed * 7919 + party.length * 131 + i + 1);
   });
