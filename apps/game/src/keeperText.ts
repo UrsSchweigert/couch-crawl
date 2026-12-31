@@ -24,6 +24,8 @@ export const KEEPER_WORDS = {
   mine: "You want to buy his map of this floor: {price} gold",
   theirs: "{name} wants to buy the floorkeeper's map: {price} gold",
   agreed: "You said yes: {votes} of {needed}",
+  /** On the button after the first press of the key, which buys nothing yet. */
+  again: "press {key} again",
   buttons: {
     buy: "Buy the map",
     propose: "Propose the map",

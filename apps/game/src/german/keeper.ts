@@ -18,6 +18,7 @@ export const KEEPER_DE: Words<typeof KEEPER_WORDS> = {
   mine: "Du willst seine Karte dieser Ebene kaufen: {price} Gold",
   theirs: "{name} will die Karte des Treppenwarts kaufen: {price} Gold",
   agreed: "Dein Ja: {votes} von {needed}",
+  again: "nochmal {key} drücken",
   buttons: {
     buy: "Karte kaufen",
     propose: "Karte vorschlagen",

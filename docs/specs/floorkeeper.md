@@ -19,7 +19,7 @@ An old caretaker stands by the stairs down of floors 1 to 9. Whoever comes near 
 
 - **The figure** (`tools/blender/keeper.py`, page `keeper`): an old caretaker in a flat cap and a dust-brown coat, with a scarf, a bunch of keys, a rolled map under his belt and a broom, rendered in Blender at no cost. He breathes in four pictures, takes the light of the floor and has a shadow. Never quite dark, so that he is found; see-through where he hides the own hero. His name stands over him.
 - **The panel** (`#keeper`, `keeperText.ts`) at the top of the game: what is left, the price, and the button. For who is near him, and for everybody while his map is up for the vote. It says who proposed it, and how many have agreed; a yes can be taken back.
-- **Buying:** the button, E, or a click on him; on a phone the button with words, "Buy the map". A click from afar walks up to him. E and the click buy nothing in the first second after the offer is there, so that the price can be read. Of several things in reach the stairs, a shrine and then he come first.
+- **Buying:** the button, E twice, or two clicks on him; on a phone the button with words, "Buy the map". A click from afar walks up to him. One press of E never spends gold, for the sign of the stairs asks for the same key: the first makes the button say "press E again" for 5 seconds, the second buys, proposes or agrees, if it comes at least 0.4 seconds later. E and the click do nothing in the first second after the offer is there, so that the price can be read. Of several things in reach the stairs, a shrine and then he come first.
 - **Marks:** things of the quests and shrines as rings and the secret as "?", as always; what lies on the ground as small spots, gold for gold, red for potions; none for gear.
 
 | English | German |
@@ -32,6 +32,7 @@ An old caretaker stands by the stairs down of floors 1 to 9. Whoever comes near 
 | Jonas wants to buy the floorkeeper's map: 12 gold | Jonas will die Karte des Treppenwarts kaufen: 12 Gold |
 | You want to buy his map of this floor: 12 gold | Du willst seine Karte dieser Ebene kaufen: 12 Gold |
 | You said yes: 2 of 3 | Dein Ja: 2 von 3 |
+| Buy the map (press E again) | Karte kaufen (nochmal E drücken) |
 | It is all on your map. | Alles steht auf eurer Karte. |
 | Buy the map / Propose the map / Yes: 2 of 3 / Take back | Karte kaufen / Karte vorschlagen / Ja: 2 von 3 / Zurückziehen |
 

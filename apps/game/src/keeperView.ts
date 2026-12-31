@@ -10,6 +10,7 @@ import { fit, keeperPage, sprite } from "./art";
 import { FONT } from "./fonts";
 import { keeperPanel, keeperWords, type KeeperPanel, type KeeperSight } from "./keeperText";
 import { keyMap } from "./keymap";
+import { fill } from "./language";
 import { hide, write } from "./onPage";
 import { hidesHero } from "./seeThrough";
 import { TOUCH } from "./touch";
@@ -30,6 +31,8 @@ const TALL = 70;
 const SETTLE_MS = 400;
 /** The key is also how one walks up to somebody: nothing is bought before the price could be read. */
 const READ_MS = 1000;
+/** So long the button waits for the second press of the key. */
+const ARMED_MS = 5000;
 
 export class KeeperView {
   private readonly box = document.querySelector<HTMLElement>("#keeper")!;
@@ -46,6 +49,8 @@ export class KeeperView {
   private meaning = "";
   private changed = 0;
   private pressed = false;
+  /** When the key was pressed for the first time; the next press means it. */
+  private armed: number | undefined;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -83,11 +88,19 @@ export class KeeperView {
     return this.near && this.panel?.press !== undefined;
   }
 
-  /** Every tick: one press of the key or a click on him is one yes. */
+  /**
+   * Every tick. The key and a click on him are for the stairs and doors too, so the first press only
+   * arms the button, which says so, and the second is the yes. The button with words of a phone says
+   * what it does before it is pressed: there one is enough.
+   */
   press(down: boolean): void {
     const fresh = down && !this.pressed;
     this.pressed = down;
-    if (fresh && this.useful) this.use(READ_MS);
+    if (!fresh || !this.useful || !this.settled(READ_MS)) return;
+    if (TOUCH) this.use(READ_MS);
+    else if (!this.isArmed()) this.armed = performance.now();
+    // Pressed twice in a hurry is still the first press.
+    else if (performance.now() - this.armed! >= SETTLE_MS) this.use(READ_MS);
   }
 
   /** Once per drawn frame. `at`: where he stands, undefined while there is nobody. */
@@ -115,7 +128,9 @@ export class KeeperView {
     if (meaning !== this.meaning) {
       this.meaning = meaning;
       this.changed = performance.now();
+      this.armed = undefined;
     }
+    if (!this.near) this.armed = undefined;
     if (!panel) return;
     write(this.name, panel.name);
     this.lines.forEach((line, i) => {
@@ -127,7 +142,7 @@ export class KeeperView {
     hide(this.buttons, !main && !panel.back);
     hide(this.main, !main);
     hide(this.back, !panel.back);
-    write(this.main, panel.label + (this.near && !TOUCH ? ` (${keyMap.name("use")})` : ""));
+    write(this.main, panel.label + (this.near && !TOUCH ? ` (${this.keyWords()})` : ""));
     write(this.back, keeperWords().buttons.takeBack);
   }
 
@@ -135,9 +150,20 @@ export class KeeperView {
     return performance.now() - this.changed >= ms;
   }
 
+  private isArmed(): boolean {
+    return this.armed !== undefined && performance.now() - this.armed < ARMED_MS;
+  }
+
+  private keyWords(): string {
+    const key = keyMap.name("use");
+    return this.isArmed() ? fill(keeperWords().again, { key }) : key;
+  }
+
   private use(after: number): void {
     const act = this.panel?.press;
-    if (act && this.settled(after)) this.act(act);
+    if (!act || !this.settled(after)) return;
+    this.armed = undefined;
+    this.act(act);
   }
 
   private figure(at: Point | undefined, own: Point | undefined, middle: Point, time: number): void {
