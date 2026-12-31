@@ -252,7 +252,8 @@ function volleyTurns(world: World, hero: Hero, skill: Skill): number[] {
   });
   const fan = Array.from({ length: arrows }, (_, i) => (i - (arrows - 1) / 2) * VOLLEY_SPREAD);
   fan.sort((a, b) => Math.abs(b) - Math.abs(a));
-  return [...turns, ...fan.slice(0, arrows - aimed)];
+  // From one side to the other.
+  return [...turns, ...fan.slice(0, arrows - aimed).sort((a, b) => a - b)];
 }
 
 function lay(world: World, hero: Hero, kind: Zone["kind"], at: Point): void {
