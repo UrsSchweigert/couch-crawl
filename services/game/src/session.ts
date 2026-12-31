@@ -1779,9 +1779,10 @@ export class Session {
   private leave(member: Member): void {
     const hero = this.world.heroes[member.slot];
     if (hero) {
+      removeHero(this.world, member.slot);
+      // After it: a chest nobody else could have was opened for them on the way out.
       member.left = { ...hero };
       member.leftFloor = this.world.room.seed;
-      removeHero(this.world, member.slot);
     }
     member.awaited = false;
     this.away.delete(member.token);

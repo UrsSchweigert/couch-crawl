@@ -125,9 +125,10 @@ export const NO_QUESTS: QuestState = {
 /** The four bosses, and all of them at once after the last. */
 const MOST_BEATEN = 5;
 
-/** The secrets of the run as far as the players see them (packages/sim, secrets.ts). */
+/** A ring of light that waits for the party: heroes inside, how many it wants, and for how long. */
 export type SecretRing = [inside: number, needed: number, tenths: number];
 
+/** The secrets of the run as far as the players see them (packages/sim, secrets.ts). */
 export interface SecretProgress {
   /** One bit for every floor whose secret has been found. */
   found: number;

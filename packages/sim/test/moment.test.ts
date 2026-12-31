@@ -594,7 +594,7 @@ describe("a world saved by an earlier version", () => {
     expect(unpackWorld({ ...hall, format: WORLD_FORMAT })).toBeUndefined();
     expect(unpackWorld({ ...hallB, format: 1 })).toBeUndefined();
     expect(unpackWorld({ ...hallB, format: 3 })).toBeUndefined();
-    for (const format of [1, 2, WORLD_FORMAT]) {
+    for (const format of [1, 2, 4, WORLD_FORMAT]) {
       expect(unpackWorld({ ...hallC, format })).toBeUndefined();
     }
     for (const format of [1, 2, 3, WORLD_FORMAT]) {

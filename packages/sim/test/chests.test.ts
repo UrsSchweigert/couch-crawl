@@ -153,15 +153,17 @@ describe("chests with a name", () => {
     expect([world.heroes[0]!.gear, world.gold]).toEqual([[5, 5, 5], CHEST_GOLD]);
   });
 
-  it("pass to the next when somebody leaves, and to nobody when all do", () => {
+  it("pass to the next when somebody leaves, and are had by the last to go", () => {
     const world = party([0, 0, 0], [3, 3, 3], [2, 2, 2]);
     reward(world, MIDDLE);
     run(world, CHEST_WAIT);
     removeHero(world, 0);
     expect(world.chests).toMatchObject([{ owner: 2, wait: CHEST_WAIT, opened: false }]);
     removeHero(world, 2);
+    const last = world.heroes[1]!;
     removeHero(world, 1);
     expect(world.chests).toEqual([]);
+    expect(last.gear).toEqual([4, 3, 3]);
   });
 
   it("are not lost when the party goes on, nor in a run taken up again", () => {

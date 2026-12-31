@@ -28,16 +28,16 @@ export const CHEST_GOLD = 50;
 /** One for up to four heroes, two for up to seven, three for more. */
 export const chestCount = (heroes: number): number => (heroes <= 4 ? 1 : heroes <= 7 ? 2 : 3);
 
-const present = (world: World): Hero[] => {
-  const all = world.heroes.filter((h): h is Hero => h !== undefined);
+const present = (world: World, leaving = -1): Hero[] => {
+  const all = world.heroes.filter((h): h is Hero => h !== undefined && h.slot !== leaving);
   const steered = all.filter((h) => !h.away);
   return steered.length > 0 ? steered : all;
 };
 
 /** The heroes in the order in which a chest would help them most; what still waits for them counts. */
-function neediest(world: World): Hero[] {
+function neediest(world: World, leaving = -1): Hero[] {
   const worth = new Map(
-    present(world).map((hero) => {
+    present(world, leaving).map((hero) => {
       const gear = gearToCome(world, hero);
       for (const { owner, opened } of world.chests) {
         if (owner === hero.slot && !opened) improve(gear);
@@ -121,7 +121,10 @@ export function takeChests(world: World): void {
   for (const chest of world.chests) open(world, chest);
 }
 
-/** Somebody leaves the game: what they have not opened is for whoever needs it most now. */
+/**
+ * Somebody is about to leave the game: what they have not opened is for whoever needs it most now.
+ * With nobody else there it is theirs all the same, to have when they come back.
+ */
 export function passOnChests(world: World, slot: number): void {
   const [left, kept] = [[] as Chest[], [] as Chest[]];
   for (const chest of world.chests) {
@@ -130,7 +133,8 @@ export function passOnChests(world: World, slot: number): void {
   }
   world.chests = kept;
   for (const chest of left) {
-    const next = neediest(world)[0];
+    const next = neediest(world, slot)[0];
     if (next) world.chests.push({ ...chest, owner: next.slot, wait: CHEST_WAIT });
+    else open(world, chest);
   }
 }

@@ -512,12 +512,13 @@ function spawnPoint(world: World): { x: number; y: number } {
 
 export function removeHero(world: World, slot: number): boolean {
   if (world.heroes[slot] === undefined) return false;
+  // While the hero is still here: with nobody else, their chests are opened for them.
+  passOnChests(world, slot);
   world.heroes[slot] = undefined;
   // Whoever gets the slot next has not made what still lies there.
   for (const zone of world.zones) if (zone.owner === slot) zone.owner = -1;
   for (const hero of world.heroes) if (hero?.mendBy === slot) hero.mendBy = -1;
   leaveShop(world, slot);
-  passOnChests(world, slot);
   return true;
 }
 

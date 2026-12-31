@@ -315,6 +315,21 @@ describe("join and leave", () => {
     expect(s.world.heroes[0]!.x).toBe(111);
   });
 
+  it("still has the chest of somebody who comes back after all had gone", () => {
+    const { network, session: s } = session();
+    const a = joined(network, "Ada");
+    const token = (a.welcome as { token: string }).token;
+    // Far off, so that it stays shut.
+    s.world.chests.push({ x: 9999, y: 9999, owner: 0, wait: 0, opened: false });
+    a.client.close();
+    network.advance(1);
+    run(s, network, AUTOPILOT_TICKS);
+    expect(s.world.heroes[0]).toBeUndefined();
+    expect(s.world.chests).toEqual([]);
+    joined(network, "", token);
+    expect(s.world.heroes[0]!.gear).toEqual([1, 0, 0]);
+  });
+
   it("lets a reloaded tab replace its own connection, but not a second tab", () => {
     const { network, session: s } = session();
     const a = joined(network, "Ada");

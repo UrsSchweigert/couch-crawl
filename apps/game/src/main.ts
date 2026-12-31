@@ -2807,6 +2807,7 @@ class GameScene extends Phaser.Scene {
         found: secrets?.found ?? 0,
         beaten: secrets?.beaten ?? 0,
         hint: secrets?.hint ?? false,
+        ring: !!secrets?.ring,
         boon: (this.online ? net?.boon.type : this.localHero?.shrine) ?? 0,
         camp: this.campState() !== undefined,
       },

@@ -62,6 +62,7 @@ describe("the clock of the corner", () => {
     found: 0b1,
     beaten: 0,
     hint: false,
+    ring: false,
     boon: 0,
     camp: false,
   };
@@ -102,6 +103,17 @@ describe("the clock of the corner", () => {
     expect(clock.shows(now, 16)).toBe(true);
     expect(watch(clock, now, CORNER_MS - 100)).toBe(true);
     expect(watch(clock, now, 100)).toBe(false);
+  });
+
+  it("holds them while a ring of light waits, also when nothing changes", () => {
+    const clock = new CornerClock();
+    expect(watch(clock, { ...news, hint: true }, CORNER_MS * 2)).toBe(false);
+    const waiting = { ...news, hint: true, ring: true };
+    expect(clock.shows(waiting, 16)).toBe(true);
+    expect(watch(clock, waiting, CORNER_MS * 3)).toBe(true);
+    const gone = { ...news, hint: true };
+    expect(watch(clock, gone, CORNER_MS - 100)).toBe(true);
+    expect(watch(clock, gone, 100)).toBe(false);
   });
 
   it("starts again at a change while they still show", () => {
