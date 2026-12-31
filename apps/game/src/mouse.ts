@@ -70,8 +70,16 @@ export const STRIKE_AIM_TICKS = 48;
 export const POINTER_FRESH_TICKS = 180;
 /** A walking hero who has not moved for this long has run into something. */
 const STUCK_TICKS = 30;
-/** So long the auto-attack waits for a fiend in reach, after a walk, a dodge or a fall of the last. */
+/**
+ * So long the auto-attack waits for a fiend in reach once the hero stands, after a walk, a dodge or a
+ * fall of the last.
+ */
 export const GO_ON_TICKS = 3 * TICK_RATE;
+/**
+ * So long the hero attacks by itself without a sign of the player, who may have left: then it rests, so
+ * that the server sees nobody is there (`watchIdle` in services/game/src/session.ts).
+ */
+export const QUIET_TICKS = 25 * TICK_RATE;
 /** Another skill just pressed is left alone by the skill of the left button for as long as it can wait. */
 const OTHER_TICKS = EARLY_PRESS_TICKS + CAST_TICKS;
 /** A hero moved this far in one tick was put there: a restart, not a walk. */
@@ -142,6 +150,8 @@ export class MouseControl {
   private keysDown = 0;
   /** The fiend the skill of the left button is on its way to; undefined: any other skill. */
   private castOn: number | undefined;
+  /** Ticks since the player last did anything. */
+  private quiet = 0;
 
   private goesOn = false;
 
@@ -172,6 +182,11 @@ export class MouseControl {
     this.hidden = hidden;
   }
 
+  /** The player is there: a key, the mouse or a finger has done something, whatever it was. */
+  present(): void {
+    this.quiet = 0;
+  }
+
   /** The pointer is at this world position. */
   move(at: Point, body: Point = at): void {
     this.pointer = at;
@@ -194,6 +209,7 @@ export class MouseControl {
     hero?: Point,
     friends: readonly Friend[] = [],
   ): void {
+    this.present();
     this.move(at, body);
     const hit = pick(body, enemies, this.slack) ?? pick(at, enemies, this.slack);
     const friend = hit ? undefined : (pick(body, friends) ?? pick(at, friends));
@@ -283,6 +299,7 @@ export class MouseControl {
    * is not on the floor then, so a skill finds its own aim; the right button has it from now on.
    */
   use(button: number): void {
+    this.present();
     if (SKILLS.some((skill) => skill === button)) {
       this.skill = button;
       this.givesWay();
@@ -297,6 +314,7 @@ export class MouseControl {
   }
 
   private cast(skill: number, at: Point, friend: number | undefined): void {
+    this.present();
     this.givesWay();
     this.aimCast(skill, at, friend);
   }
@@ -320,6 +338,7 @@ export class MouseControl {
 
   /** Off to a place that was not clicked on the floor. */
   walkTo({ x, y }: Point): void {
+    this.present();
     this.stop();
     this.toDoor = false;
     this.destination = this.meant({ x, y });
@@ -442,7 +461,12 @@ export class MouseControl {
       this.destination = undefined;
       this.letGo();
     }
-    if (this.last && --this.last.ticks <= 0) this.last = undefined;
+    // Whoever holds something down is there.
+    if (walking || keys.buttons || this.leftDown) this.present();
+    else this.quiet++;
+    const rests = this.quiet > QUIET_TICKS;
+    // What was clicked is taken up again when the player is back, but not walked after.
+    if (rests && this.target !== undefined) this.byItself = true;
     const standing = this.stand && this.leftDown;
     if (standing) {
       this.destination = this.target = this.door = undefined;
@@ -468,11 +492,13 @@ export class MouseControl {
     let enemy = enemies.find((e) => e.id === this.target);
     if (this.target !== undefined && !enemy) this.letGo();
     const idle = !walking && !this.leftDown && !this.destination && !this.door;
-    if (this.last && !enemy && idle) {
+    // On the way somewhere the time does not run.
+    if (this.last && idle && --this.last.ticks <= 0) this.last = undefined;
+    if (this.last && !enemy && idle && !rests) {
       enemy = this.next(hero, enemies, room);
       if (enemy) [this.target, this.byItself] = [enemy.id, true];
     }
-    if (enemy) {
+    if (enemy && !rests) {
       const nearer = this.useLeft(hero, enemy, room);
       if (!nearer && this.inReach(hero, enemy, room)) {
         aimAt = enemy;
@@ -627,4 +653,22 @@ function heading(
   const y = goal.y - from.y;
   const length = Math.hypot(x, y);
   return length > 0 ? { stickX: x / length, stickY: y / length } : { stickX: 0, stickY: 0 };
+}
+
+/**
+ * Calls `present` whenever the player does anything on the page, also beside the game. A pointer at rest
+ * is no sign, although some browsers report a move when the page changes under it.
+ */
+export function watchPresence(page: EventTarget, present: () => void): void {
+  for (const type of ["keydown", "pointerdown", "touchstart", "wheel"]) {
+    page.addEventListener(type, present, { capture: true, passive: true });
+  }
+  let last = "";
+  const moved = (event: Event): void => {
+    const { screenX, screenY } = event as MouseEvent;
+    const at = `${screenX},${screenY}`;
+    if (at !== last) present();
+    last = at;
+  };
+  page.addEventListener("pointermove", moved, { capture: true, passive: true });
 }

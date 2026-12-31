@@ -255,7 +255,7 @@ import { HeldKeys, isGameKey, isPressing, isTyping, sampleInput } from "./input"
 import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR, fightHidesMap } from "./minimap";
 import { RING_COLORS } from "./ringLooks";
 import { RingView, ringWidth } from "./ringView";
-import { type DoorTarget, type Friend, MouseControl, type Target } from "./mouse";
+import { type DoorTarget, type Friend, MouseControl, type Target, watchPresence } from "./mouse";
 import { PHONE_MOST } from "./pixelScale";
 import { TOUCH, mapSpace, upright } from "./touch";
 import { AimView } from "./aimView";
@@ -1721,6 +1721,7 @@ class GameScene extends Phaser.Scene {
     };
     this.input.on("pointerup", release);
     this.input.on("pointerupoutside", release);
+    watchPresence(window, () => this.mouse.present());
     // Pressed or let go with the pointer at rest.
     const key = (event: KeyboardEvent): void => {
       this.mouse.stand = event.ctrlKey || event.metaKey;

@@ -22,7 +22,9 @@ import {
   GO_ON_TICKS,
   MouseControl,
   POINTER_FRESH_TICKS,
+  QUIET_TICKS,
   type Target,
+  watchPresence,
 } from "../src/mouse";
 
 const still: HeroInput = { stickX: 0, stickY: 0, buttons: 0 };
@@ -324,6 +326,65 @@ describe("auto-attack that goes on", () => {
     for (let t = 0; t < GO_ON_TICKS; t++) tick();
     me.x = 260;
     expect(tick()).toEqual(still);
+  });
+
+  it("goes on after a walk however long, with the keys or by click", () => {
+    const { mouse, me, tick } = attacking();
+    for (let t = 0; t < 3 * GO_ON_TICKS; t++) tick(walk);
+    expect(tick().buttons).toBe(Button.Attack);
+    mouse.leftPress({ x: 280, y: 100 }, []);
+    mouse.leftRelease();
+    // A long way: the hero is still under way after all this time.
+    for (let t = 0; t < 2 * GO_ON_TICKS; t++) {
+      me.x = 260 + (t % 2);
+      expect(tick().buttons).toBe(0);
+    }
+    me.x = 280;
+    tick();
+    expect(tick().buttons).toBe(Button.Attack);
+  });
+
+  it("rests once the player has done nothing for a while, and goes on with the first sign", () => {
+    const { mouse, me, four, tick } = attacking();
+    const attacks = (ticks: number): number => {
+      let sent = 0;
+      for (let t = 0; t < ticks; t++) if (tick().buttons & Button.Attack) sent++;
+      return sent;
+    };
+    // One tick has been before this.
+    expect(attacks(3 * QUIET_TICKS)).toBe(QUIET_TICKS - 1);
+    expect(tick()).toEqual(still);
+    mouse.present();
+    expect(attacks(100)).toBe(100);
+
+    // It does not run after a fiend that has gone off meanwhile.
+    attacks(QUIET_TICKS);
+    me.x = 180;
+    mouse.present();
+    for (let t = 0; t < 10; t++) expect(tick()).toEqual(still);
+
+    // Whoever holds the button is there.
+    me.x = 260;
+    mouse.leftPress(four, [four]);
+    expect(attacks(2 * QUIET_TICKS)).toBe(2 * QUIET_TICKS);
+  });
+
+  it("takes every key, press, wheel and real move of the pointer for a sign", () => {
+    const page = new EventTarget();
+    let signs = 0;
+    watchPresence(page, () => signs++);
+    for (const type of ["keydown", "pointerdown", "touchstart", "wheel"]) {
+      page.dispatchEvent(new Event(type));
+    }
+    expect(signs).toBe(4);
+    const move = (screenX: number): boolean =>
+      page.dispatchEvent(Object.assign(new Event("pointermove"), { screenX, screenY: 5 }));
+    move(1);
+    move(2);
+    expect(signs).toBe(6);
+    // The page has changed under a pointer at rest.
+    move(2);
+    expect(signs).toBe(6);
   });
 
   it("goes on after a dodge that ends out of reach of a fiend it took by itself", () => {

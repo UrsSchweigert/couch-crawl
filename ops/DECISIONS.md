@@ -388,3 +388,4 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 - 2026-12-31: quick fixes after the first session (#165). Auto-attack goes on for 3 s with the last fiend, else the nearest in reach; it never walks by itself and never wakes a sleeper. Volley puts at most 3 arrows on one fiend.
 - 2026-12-31: the page on entering comes where a run begins until "Got it" was pressed once in that browser. On a computer it also closes when the party goes down; on a phone and in the app the game waits for "Got it".
 - 2026-12-31: damage and healing numbers go to their owner only (protocol 52). On a phone one quest line stands over the hero, all of them in the pause.
+- 2026-12-31: auto-attack rests after 25 s without any sign of the player, decided in the page alone, so that the bot for those who have left still comes (after 85 s instead of 60). A move of the mouse counts there, a held key or button too. The 3 s of going on run only while the hero stands.
