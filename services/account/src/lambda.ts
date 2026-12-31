@@ -6,6 +6,7 @@
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isLastLook } from "./faults";
+import { historyOf } from "./history";
 import { createApi, type Api, type ApiOptions } from "./api";
 import type { Database } from "./database";
 import { dynamoTable, DynamoDatabase, DynamoWatch } from "./dynamo";
@@ -21,7 +22,7 @@ import type { StripeKeys } from "./stripe/client";
 import type { StripeOptions } from "./stripe/payments";
 import type { PublishInvitation } from "./texts";
 import { endOf } from "./times";
-import { BEAT, type ServerHealth } from "./watch";
+import { BEAT, PATIENCE_MS, type ServerHealth } from "./watch";
 import { Refusal } from "./refusal";
 
 /** For the connection test and the overview: somebody waits, and the function answers few at once. */
@@ -73,10 +74,13 @@ export function createFunction({ wake, askServer, glance, ...options }: Function
       await api.watch.note(full ? "store-full" : "service-failing", TICK_FAILED);
     }
     const { bookings = [], tests = [] } = swept ?? {};
-    const within = (ms: number): boolean =>
-      bookings.some((b) => b.state === "booked" && at >= b.start - ms && at < endOf(b));
-    const due = within(ANSWER_MS);
-    const near = within(WAKE_MS);
+    const within = (ms: number) =>
+      bookings.filter((b) => b.state === "booked" && at >= b.start - ms && at < endOf(b));
+    const answering = within(ANSWER_MS);
+    const due = answering.length > 0;
+    // The last step of a booked one is what made it so, or gave it this time.
+    const sudden = answering.every((b) => at - (historyOf(b).at(-1)?.at ?? 0) < PATIENCE_MS);
+    const near = within(WAKE_MS).length > 0;
     const [machine, server] = await Promise.all([
       near || tests.some((test) => wakesFor(test, at))
         ? wake().catch((error: unknown) => void (failed ??= { error }))
@@ -89,7 +93,7 @@ export function createFunction({ wake, askServer, glance, ...options }: Function
       near ? glance?.(api.checks.stay()).catch(() => null) : undefined,
     ]);
     const bytes = swept && options.database.bytes;
-    const found = { due, server, machine: machine ?? undefined, bytes };
+    const found = { due, sudden, server, machine: machine ?? undefined, bytes };
     const told = await api.watch.look(found).catch(() => {
       console.error("account: the watch for trouble does not work");
       return false;

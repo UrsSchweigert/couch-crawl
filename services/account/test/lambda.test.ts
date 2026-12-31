@@ -272,6 +272,36 @@ describe("the function", () => {
     expect(s.woken()).toBe(1);
   });
 
+  it("wakes the server at once for one that is paid or moved shortly before", async () => {
+    const s = setup();
+    const operator = await s.signIn(OPERATOR);
+    const allWeek = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: 0, to: 1440 }));
+    const opening = { windows: allWeek, hosting: [], closed: [], capacity: 2 };
+    await s.call("PUT", "/operator/opening", opening, operator);
+    const start = Date.parse("2027-01-05T10:00:00Z");
+    const iso = (hours: number) => new Date(start + hours * HOUR).toISOString();
+    const lead = await s.signIn("lead@example.test");
+    const buyer = { billing: BILLING, prices: PRICES(), freeHours: 24 };
+    const ask = async (wish: object, hours: number) => {
+      const { body } = await s.call("POST", "/bookings", { ...wish, start: iso(hours) }, lead);
+      await s.call("POST", "/operator/confirm", { booking: body.id }, operator);
+      return body.id as string;
+    };
+    const play = await ask({ kind: "play", size: "small", ...buyer }, 0);
+    const trial = await ask({ kind: "trial" }, 6);
+
+    s.at(start - 20 * 60_000);
+    expect(s.woken()).toBe(0);
+    await s.call("POST", "/operator/paid", { booking: play }, operator);
+    expect(s.woken()).toBe(1);
+    // Moved to a time that is still far away, and then to one that is near.
+    await s.call("PUT", `/operator/bookings/${trial}`, { start: iso(5) }, operator);
+    expect(s.woken()).toBe(1);
+    const near = await s.call("PUT", `/operator/bookings/${trial}`, { start: iso(0) }, operator);
+    expect(near.status).toBe(200);
+    expect(s.woken()).toBe(2);
+  });
+
   it("keeps its state in the table and wakes the server for a paid session only", async () => {
     const s = setup();
     const operator = await s.signIn(OPERATOR);

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { noCredits } from "@couch-crawl/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MemoryDatabase, type Booking } from "../src/database";
+import { MemoryDatabase, type Booking, type Step } from "../src/database";
 import { DynamoWatch, type Stored } from "../src/dynamo";
 import { askGame, createFunction } from "../src/lambda";
 import { MailRefused, type Mail } from "../src/mail";
@@ -181,6 +181,79 @@ describe("a game server that does not answer", () => {
     // AWS calls again: the start is tried once more within a minute.
     await expect(other.tick()).rejects.toThrow("no start function");
     expect(other.news()).toEqual([trouble("server-silent")]);
+  });
+});
+
+describe("a session that was confirmed, paid or moved shortly before its start", () => {
+  const at = (minutes: number): number => START - minutes * MINUTE;
+  const steps = (...told: [Step["what"], number][]): Partial<Booking> => ({
+    history: told.map(([what, minutes]) => ({ what, at: at(minutes) })),
+  });
+  /** What the timer tells at each of these minutes before the start; the machine runs, silent. */
+  async function told(looks: number[], ...bookings: Partial<Booking>[]): Promise<string[][]> {
+    const s = setup();
+    for (const [i, more] of bookings.entries()) await s.book({ id: `b${i}`, ...more });
+    s.server = null;
+    s.machine = "running";
+    const news: string[][] = [];
+    for (const minutes of looks) {
+      s.time = at(minutes);
+      await s.tick();
+      news.push(s.news());
+    }
+    return news;
+  }
+  const silent = [trouble("server-silent")];
+
+  it.each<[string, [Step["what"], number][]]>([
+    [
+      "confirmed",
+      [
+        ["requested", 60],
+        ["confirmed", 15],
+      ],
+    ],
+    [
+      "paid",
+      [
+        ["requested", 90],
+        ["confirmed", 60],
+        ["paid", 15],
+      ],
+    ],
+    [
+      "moved",
+      [
+        ["requested", 900],
+        ["confirmed", 800],
+        ["moved", 15],
+      ],
+    ],
+  ])("%s: the server has time to start, and is missed after that", async (_, was) => {
+    expect(await told([13, 8, 3], steps(...was))).toEqual([[], [], silent]);
+  });
+
+  it("confirmed as the server falls due, or once the session is on", async () => {
+    expect(await told([17, 12, 7], steps(["confirmed", 19]))).toEqual([[], [], silent]);
+    expect(await told([-1, -6, -11], steps(["paid", 1]))).toEqual([[], [], silent]);
+  });
+
+  it("does not excuse a server that cannot be started", async () => {
+    const s = setup();
+    await s.book(steps(["confirmed", 15]));
+    s.time = at(13);
+    s.server = null;
+    s.machine = new Error("no start function");
+    await expect(s.tick()).rejects.toThrow("no start function");
+    expect(s.news()).toEqual(silent);
+  });
+
+  it("does not excuse a server that another session needs, nor one with time enough", async () => {
+    const other = { start: at(-15), ...steps(["confirmed", 15]) };
+    expect(await told([13], steps(["confirmed", 600]), other)).toEqual([silent]);
+    expect(await told([20], steps(["confirmed", 30]))).toEqual([silent]);
+    // From before there was a history.
+    expect(await told([13], {})).toEqual([silent]);
   });
 });
 

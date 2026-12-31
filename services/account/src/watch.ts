@@ -127,7 +127,7 @@ const FAILURES_MS = 15 * MINUTE;
 /** A try to mail that has not ended after this never will: the function runs 30 seconds. */
 const MAILING_MS = MINUTE;
 /** The server is starting or stopping: so long it may be silent all the same. */
-const PATIENCE_MS = 9 * MINUTE;
+export const PATIENCE_MS = 9 * MINUTE;
 /** It switches itself off after 30 minutes without players (`crawl-idle`). */
 const IDLE_S = 29 * 60;
 /** Longer ago says nothing about now: that was before another start. */
@@ -205,6 +205,8 @@ export interface ServerHealth {
 export interface Findings {
   /** A booked session is on or about to start: the server has to answer. */
   due?: boolean;
+  /** All of those were confirmed, paid or moved only just now: the server was woken no sooner. */
+  sudden?: boolean;
   /** Undefined: nobody asked it; null: it did not answer. */
   server?: ServerHealth | null | undefined;
   /** What the start function says of the machine, if it was asked. */
@@ -245,7 +247,10 @@ export function afterLook(before: Watched, found: Findings, now: number): Watche
     const idle = before.server ? (now - before.server.idleSince) / 1000 : 0;
     // Nobody came, or they were done early: it went to sleep and is woken again.
     const excused =
-      machine === "pending" || machine === "stopping" || (idle >= IDLE_S && idle < IDLE_LONG_S);
+      (found.sudden && machine === "running") ||
+      machine === "pending" ||
+      machine === "stopping" ||
+      (idle >= IDLE_S && idle < IDLE_LONG_S);
     if (!excused || now - next.silent >= PATIENCE_MS) seen("server-silent");
   }
   if (!found.due) delete next.silent;

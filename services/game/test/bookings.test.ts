@@ -241,16 +241,79 @@ describe("a link that opens before the booked start", () => {
     expect(server.sessions.get(CODE)).toBe(session);
   });
 
-  it("opens again at its new time if it had to be confirmed once more", async () => {
+  it("closes when it is cancelled or waits to be confirmed again, and leaves the reason to the account service", async () => {
     let booked: Booked | undefined = early;
+    server = await startGameServer({ port: 0, bookingCheckMs: 10, bookings: async () => booked });
+    await ask();
+    const socket = new WebSocket(`ws://127.0.0.1:${server.port}/s/${CODE}?role=client`);
+    const transport = webSocketTransport(socket, "client");
+    const phases: string[] = [];
+    transport.onReliable((text) => {
+      const message = decodeServerMessage(text);
+      if (message?.type === "state") phases.push(message.phase);
+    });
+    transport.sendReliable(encodeMessage(joinMessage("")));
+    await vi.waitFor(() => expect(server!.sessions.get(CODE)!.players.size).toBe(1));
+    booked = undefined;
+    await vi.waitFor(() => expect(server!.sessions.size).toBe(0));
+    await vi.waitFor(() => expect(transport.connected).toBe(false));
+    // Not shown as a session that is over.
+    expect(phases).not.toContain("ended");
+    expect((await ask()).status).toBe(404);
+    // Confirmed at its new time, the same link opens again.
+    booked = { ...early, start: "2027-01-06T00:00:00.000Z" };
+    expect(await ask()).toEqual({ status: 200, body: {} });
+    expect(server.sessions.get(CODE)!.phase).toBe("lobby");
+  });
+});
+
+describe("a booking that is found gone only after its start", () => {
+  it("ends its session, which opens again if it is confirmed for another time", async () => {
+    let booked: Booked | undefined = { ...booking, startsIn: 0 };
     server = await startGameServer({ port: 0, bookingCheckMs: 10, bookings: async () => booked });
     await ask();
     booked = undefined;
     await vi.waitFor(() => expect(server!.sessions.get(CODE)!.phase).toBe("ended"));
     expect(await ask()).toEqual({ status: 200, body: { ended: true } });
-    booked = { ...early, start: "2027-01-06T00:00:00.000Z" };
+    booked = { ...booking, startsIn: 0 };
     expect(await ask()).toEqual({ status: 200, body: {} });
     expect(server.sessions.get(CODE)!.phase).toBe("lobby");
+  });
+});
+
+describe("a restart of the game server before the booked start", () => {
+  it("lets everybody in again, and still holds the run until then", async () => {
+    const from = performance.now();
+    const left = (ms: number): number => Math.max(ms - (performance.now() - from), 0);
+    const bookings = async (): Promise<Booked> => ({
+      ...{ ...booking, opens: "2027-01-04T23:50:00.000Z", opensIn: 0 },
+      ...{ startsIn: left(1500), endsIn: left(60_000) },
+    });
+    server = await startGameServer({ port: 0, bookings });
+    await ask();
+    expect((await join()).type).toBe("welcome");
+    await server.close();
+
+    server = await startGameServer({ port: 0, bookings });
+    expect(await ask()).toEqual({ status: 200, body: {} });
+    expect((await join()).type).toBe("welcome");
+    const socket = new WebSocket(`ws://127.0.0.1:${server.port}/s/${CODE}?role=admin`);
+    const transport = webSocketTransport(socket, "admin");
+    const start = () => transport.sendReliable(encodeMessage({ type: "admin", command: "start" }));
+    const begins: (string | undefined)[] = [];
+    transport.onReliable((text) => {
+      const message = decodeServerMessage(text);
+      if (message?.type === "state") begins.push(message.begins);
+    });
+    transport.sendReliable(encodeMessage({ type: "auth", key: "the-lead-key" }));
+    start();
+    await vi.waitFor(() => expect(begins).toHaveLength(2));
+    expect(begins).toEqual([booking.start, booking.start]);
+    const session = server.sessions.get(CODE)!;
+    expect(session.phase).toBe("lobby");
+    await vi.waitFor(() => expect(begins.at(-1)).toBeUndefined(), 3000);
+    start();
+    await vi.waitFor(() => expect(session.phase).toBe("running"));
   });
 });
 

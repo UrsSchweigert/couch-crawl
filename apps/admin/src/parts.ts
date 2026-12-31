@@ -48,11 +48,20 @@ export const WEBSITE_ABOUT =
   `${WEBSITE}". Nothing is asked of them.`;
 export const PICTURES_OFF = "No pictures are taken.";
 
+const OVER = "The game server is off again. Thank you for playing.";
+const MOVED = 'It has a new time. Tap "Connect again" to see when it begins.';
+const CLOSED =
+  "It was cancelled, or its new time still has to be confirmed. Your bookings say which.";
+
 export interface Lead {
   /** Another one after each loss of the connection. */
   readonly client: AdminClient;
   /** The server says that there is no such session any more. */
   readonly gone: boolean;
+  /** It was open, and now opens at another time. */
+  readonly moved: boolean;
+  /** When last heard, its booked start still lay ahead. */
+  readonly early: boolean;
   /** Nobody answers, and the time was over or the lead had ended it: not tried again. */
   readonly over: boolean;
   /** Nobody has answered for a while: the server may be starting. It is tried again. */
@@ -75,15 +84,16 @@ export function connect(
   let endsAt: number | undefined;
   const lead = {
     client: undefined as never as AdminClient,
-    ...{ gone: false, over: false, silent: false },
+    ...{ gone: false, moved: false, early: false, over: false, silent: false },
   };
   /** Never given up while nobody has said that the session is gone. */
   async function look(): Promise<void> {
     const said = await askSession(code);
-    lead.over = said !== "there" && isOver(phase, endsAt, Date.now());
+    lead.moved = said === "later";
+    lead.over = !lead.moved && said !== "there" && isOver(phase, endsAt, Date.now());
     lead.gone = said === "gone";
     lead.silent = said === "silent";
-    if (!lead.gone && !lead.over) setTimeout(open, RECONNECT_MS);
+    if (!lead.gone && !lead.moved && !lead.over) setTimeout(open, RECONNECT_MS);
     changed();
   }
   function open(): void {
@@ -101,6 +111,7 @@ export function connect(
         unanswered = 0;
         lead.silent = false;
         phase = client.phase;
+        lead.early = client.begins !== undefined;
         endsAt = client.endsAt ?? endsAt;
       }
       // The session goes on without the controls; come back when the network does.
@@ -137,6 +148,18 @@ export function forgetLater(done: () => void): () => void {
     else next = requestAnimationFrame(look);
   }
   return () => cancelAnimationFrame(next);
+}
+
+/** Why the controls are gone for good, where that is known: a title, and what to do. */
+export function lostWords(
+  lead: Omit<Lead, "client" | "silent">,
+): [title: string, text: string] | undefined {
+  const { over, moved, gone, early } = lead;
+  if (moved) return ["This session was moved", MOVED];
+  // Nobody has played yet, so it is not over.
+  if (gone && early) return ["This session is closed", CLOSED];
+  if (over) return ["This session is over", OVER];
+  return gone ? ["Nobody answers", "This session no longer exists."] : undefined;
 }
 
 /** Something to tap: what it says now, and whether it waits for the second tap. */

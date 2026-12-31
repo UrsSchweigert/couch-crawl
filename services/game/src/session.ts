@@ -469,6 +469,11 @@ export class Session {
     this.begins = { at, time };
   }
 
+  /** The booked start lies ahead. */
+  get early(): boolean {
+    return this.begins !== undefined && this.now() < this.begins.at;
+  }
+
   /** The booking is gone: over at once and for good, and everybody is told. */
   cancel(): void {
     this.endsAt = this.now();

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { forgetLater } from "../src/parts";
+import { forgetLater, lostWords } from "../src/parts";
+import { askSession } from "../src/ready";
 
 /** Draws a page for a while, one picture every `every` ms. */
 let every = 16;
@@ -48,5 +49,33 @@ describe("a first tap that waits for the second", () => {
     forgetLater(done)();
     vi.advanceTimersByTime(30_000);
     expect(done).not.toHaveBeenCalled();
+  });
+});
+
+describe("controls that lost their session", () => {
+  const still = { over: false, gone: false, moved: false, early: false };
+
+  it("ask the server, which names the start of one that opens later", async () => {
+    vi.stubGlobal("window", { location: { hostname: "localhost" } });
+    const asked = (status: number, body: unknown) =>
+      askSession("ABCDEFGH", async () => new Response(JSON.stringify(body), { status }));
+    const start = "2027-01-05T10:00:00.000Z";
+    expect(await asked(200, { start, opens: start })).toBe("later");
+    expect(await asked(200, { pictures: true })).toBe("there");
+    expect(await asked(200, { ended: true })).toBe("there");
+    expect(await asked(404, {})).toBe("gone");
+    expect(await asked(503, {})).toBe("silent");
+    const down = askSession("ABCDEFGH", () => Promise.reject(new TypeError("no network")));
+    expect(await down).toBe("silent");
+  });
+
+  it("say why, and nothing while the server may only be away", () => {
+    const title = (more: object) => lostWords({ ...still, ...more })?.[0];
+    expect(title({})).toBeUndefined();
+    expect(title({ early: true })).toBeUndefined();
+    expect(title({ moved: true, early: true })).toBe("This session was moved");
+    expect(title({ gone: true, early: true })).toBe("This session is closed");
+    expect(title({ gone: true })).toBe("Nobody answers");
+    expect(title({ gone: true, over: true })).toBe("This session is over");
   });
 });

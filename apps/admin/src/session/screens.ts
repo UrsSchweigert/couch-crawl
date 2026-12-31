@@ -9,7 +9,7 @@ import { afterEnding } from "../ending";
 import { mountInvitations, type InviteAnswer } from "../invitations";
 import { box, element, line, plaque, rule, setRoom, tapped, type Room } from "../look";
 import { brazier } from "../loading";
-import { COME_BACK, WEBSITE_ABOUT, connect, leadParts, type Press } from "../parts";
+import { COME_BACK, WEBSITE_ABOUT, connect, leadParts, lostWords, type Press } from "../parts";
 import {
   FLOORS,
   aboutRetry,
@@ -67,7 +67,6 @@ const TABS: readonly [screen: string, name: string, icon: IconName][] = [
   ["setup", "Setup", "key"],
 ];
 const BOSS_FLOORS = [3, 6, 9, 10];
-const OVER = "The game server is off again. Thank you for playing.";
 const NO_ANSWER =
   "It may be starting, which can take a few minutes, or your own connection is down. " +
   "Leave this page open: the controls appear by themselves.";
@@ -672,8 +671,8 @@ export function mountSession(page: SessionPage): void {
       if (status === "denied") {
         return draw("Not your session", "This browser may not control the session.", []);
       }
-      if (lead.over) return draw("This session is over", OVER, [again]);
-      if (lead.gone) return draw("Nobody answers", "This session no longer exists.", [again]);
+      const lost = lostWords(lead);
+      if (lost) return draw(...lost, [again]);
       return lead.silent
         ? draw("The game server does not answer", NO_ANSWER, [brazier(), again])
         : draw("One moment", "Connecting to the server…", [brazier(), again]);

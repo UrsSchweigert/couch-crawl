@@ -1181,6 +1181,67 @@ test("the lead's own link from the mail leads through the sign-in to the control
   ahead = 0;
 });
 
+test("moved or cancelled while the first are early: lead and player read why it closed", async ({
+  browser,
+}) => {
+  ahead = 0;
+  const email = "early@example.test";
+  const service = `http://127.0.0.1:${ports.account}`;
+  const send = async (path: string, body: object, token = "") =>
+    (
+      await fetch(`${service}${path}`, {
+        method: "POST",
+        headers: {
+          "X-Test-Source": "10.0.1.2",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(body),
+      })
+    ).json() as Promise<Record<string, string>>;
+  const { ticket } = await send("/signin/code", { email });
+  const code = /\d{6}/.exec(mail().text)![0];
+  const { token } = await send("/signin", { email, code, ticket });
+  const start = Math.ceil(Date.now() / DAY) * DAY + 2 * DAY;
+  const asked = { kind: "trial", start: new Date(start).toISOString() };
+  const { id } = await send("/bookings", asked, token);
+  await confirmRequest(email);
+  const link = /https?:\/\/\S+[?&]code=\S+/.exec(mail().text)![0];
+  const early = (at: number): void => void (ahead = at - Date.now() - 5 * 60_000);
+
+  const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+  await context.addInitScript((mine) => localStorage.setItem("cc.account.token", mine), token!);
+  const lead = await context.newPage();
+  const player = await context.newPage();
+  early(start);
+  await player.goto(`${link}&lights=off`);
+  await player.locator("#join button[type=submit]").click();
+  await expect(player.locator("#party li")).toHaveCount(1);
+  await lead.goto(`http://localhost:${ports.admin}/account.html?session=${id}`);
+  const title = (name: string) => lead.getByRole("heading", { name });
+  await expect(title("1 of 2 is here")).toBeVisible();
+
+  const later = start + 60 * 60_000;
+  await ask(`/operator/bookings/${id}`, { start: new Date(later).toISOString() }, "PUT");
+  await expect(title("This session was moved")).toBeVisible();
+  await expect(player.getByText("This session was moved")).toBeVisible();
+  await shot(lead, "early-lead-moved");
+  await lead.getByRole("button", { name: "Connect again" }).click();
+  await expect(lead.locator("#session-about")).toContainText("The controls open 10 minutes before");
+
+  early(later);
+  // Whoever was in before comes in again without the form.
+  await player.reload();
+  await expect(player.locator("#party li")).toHaveCount(1);
+  await lead.reload();
+  await expect(title("1 of 2 is here")).toBeVisible();
+  await ask(`/operator/bookings/${id}`, undefined, "DELETE");
+  await expect(title("This session is closed")).toBeVisible();
+  await expect(player.getByText("This session does not take place")).toBeVisible();
+  await shot(lead, "early-lead-closed");
+  await context.close();
+  ahead = 0;
+});
+
 test("on a phone's home screen the bookings open like an app, and no booking or key is saved", async ({
   browser,
   browserName,

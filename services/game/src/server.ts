@@ -182,7 +182,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const emptySince = new Map<string, number>();
   /** Booked sessions, with the end of their time in `performance.now` milliseconds. */
   const bookedUntil = new Map<string, number>();
-  /** Ended because the booking was cancelled or waits to be confirmed again at another time. */
+  /** Ended after their start because the booking was gone. It can come back at another time. */
   const withdrawn = new Set<string>();
   /** Booked sessions that tell the account service how they are played. */
   const tallies = new Map<string, TallyReport>();
@@ -608,7 +608,10 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     }
   };
 
-  /** A cancelled booking, or one of a deleted account, ends its session. */
+  /**
+   * A cancelled booking, or one of a deleted account, ends its session. Before the booked start there
+   * is no end to be shown: it closes, and the link says why.
+   */
   let checking = false;
   const checkBookings = async (): Promise<void> => {
     // One at a time: a slow look-up is shared, and the next check would take its answer for news.
@@ -649,12 +652,14 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
         continue;
       }
       // Nobody asks about this session again.
+      const session = sessions.get(code);
+      if (session?.early) closeSession(code);
       keepOwed(code);
       leadKeys.delete(code);
       decisions.forget(code);
       runs.forget(code);
       if (bookedUntil.delete(code)) {
-        sessions.get(code)?.cancel();
+        session?.cancel();
         withdrawn.add(code);
       }
     }

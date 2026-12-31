@@ -162,6 +162,9 @@ describe("a lost connection", () => {
     for (const [account, dead] of [
       [undefined, "not-found"],
       [(): AccountAnswer => "link-over", "link-over"],
+      // Closed before its start: the players read that, and not that it is over.
+      [(): AccountAnswer => "link-waiting", "link-waiting"],
+      [(): AccountAnswer => "link-cancelled", "link-cancelled"],
     ] as const) {
       const { net, state, run, dropAll } = setup(account);
       await run(1000);

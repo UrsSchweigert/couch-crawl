@@ -17,7 +17,7 @@ Try it: operator panel, Settings, "When something breaks", "Send me a sample".
 
 ## The game server does not answer
 
-A booked session begins within 20 minutes (players can join 10 minutes before the start) or is running, and the server gives no answer at its public address. It is looked at every 5 minutes, and started again if it is off.
+A booked session begins within 20 minutes (players can join 10 minutes before the start) or is running, and the server gives no answer at its public address. It is looked at every 5 minutes, and started again if it is off. If the session was confirmed, paid or moved only just now, the server has 9 minutes to start before you are told.
 
 1. In the panel, look which session it is.
 2. Wait for the next try, 5 minutes.

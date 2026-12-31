@@ -441,8 +441,10 @@ async function openSession(id: string): Promise<void> {
   show("session");
   const found = (await api.account()).bookings.find((b) => b.id === id);
   backoff.reset();
-  if (found?.state === "booked" && !found.adminKey) {
-    about.textContent = controlsText(found)!;
+  const waits = found && !found.adminKey ? controlsText(found) : undefined;
+  if (waits) {
+    waking.hide();
+    about.textContent = waits;
     setTimeout(() => showSession(id), REFRESH_MS / 2);
     return;
   }
