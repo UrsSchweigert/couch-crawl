@@ -8,6 +8,91 @@ npx tsx tools/playtest/balance.ts --seeds 1,2,3,4,5,6,7,8
 
 Options: `--sizes`, `--profiles`, `--route full|rush`, `--split n`, `--difficulty relaxed|normal`, `--variant softhits|smallpacks|morebig`. Floor seeds are 1 to 8, the bot seeds follow from floor, party size and slot, so the same command prints the same numbers. The full table takes about 80 s.
 
+## Stronger fiends (2026-12-31, #167 and #161)
+
+The healer, the rewards (#166) and the new abilities (#167) had made it far too easy. The owner: "the enemies need to be much stronger", everybody takes damage at every choice, "a realistic chance to fail", elite packs "should be able to take out a few players", and one hero alone before a boss: "it will be just really hard. no artificial gate please". The aim: casual bots win 40 to 60 percent of whole runs with 3 to 10 heroes. The numbers are in `../specs/enemies.md`, `run.md` and `foundry.md`.
+
+### Whole runs won, relaxed, without divine intervention
+
+| Heroes | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Casual, before | 29 of 32 | 31 of 32 | | 29 of 32 | | | | 26 of 32 |
+| Casual, now | 71 of 144 | 72 of 144 | 54 of 96 | 100 of 192 | 46 of 96 | 54 of 96 | 51 of 96 | 107 of 192 |
+| Percent now | 49 | 50 | 56 | 52 | 48 | 56 | 53 | 56 |
+| Practised, before | 32 of 32 | 32 of 32 | | 32 of 32 | | | | 32 of 32 |
+| Practised, now | 24 of 24 | 24 of 24 | | 24 of 24 | | | | 24 of 24 |
+| Beginners through floor 3, before | 32 of 32 | 28 of 32 | | 30 of 32 | | | | 31 of 32 |
+| Beginners through floor 3, now | 106 of 112 | 98 of 112 | | 107 of 112 | | | | 107 of 112 |
+
+- Seeds: before 70001 on, now 90001, 95001 and 97001 on, none of them used for tuning, on GitHub's runners with `set` (runs 53016501891, 53016526185, 53024472780, 53027133663; practised 53024483623, beginners 53016513822 and 53024494360). `set` played the code before this change; for parties with a Cleric for every three it differs only in roundings of boss damage. The numbers moved a little between these series: the Hog's health (7100, then 6750) and six heroes' elite packs. Nine heroes had won 64 of 96 and got a stronger `PACK_POWER`; only the runs since then are in the table.
+- Single series spread from 41 to 68 percent, so a size may lie some points off.
+- **Practised bots still never lose,** not even on normal difficulty (16 of 16 at 3, 4, 6 and 10, with nearly these numbers). They see 9 of 10 warnings and dodge. Only at 3 times the damage of before did they fail: 8 of 16 with three heroes, 16 of 16 with six, 14 of 16 with ten. With 1.7 times casual parties already won 1, 2, 1 and 4 of 24. **So no numbers give both,** and those for casual players were kept. Whether real practised teams are as good as these bots, only people can tell.
+- **Divine intervention,** 48 runs each: 20, 27, 32 and 32 won with 3, 4, 6 and 10 heroes.
+- Teams that look for the secrets and do the quests: with the floor damage of an early trial (4 to 9 at 1.2 times) 9 of 16 with three heroes and 13 of 16 with six, before 16 and 16. Not measured again with the final numbers.
+
+### Heroes felled by one elite pack, casual
+
+| Heroes | 3 | 4 | 6 | 10 |
+| --- | --- | --- | --- | --- |
+| Floors 4 to 6, now | 0.2 | 0.3 | 0.8 | 3.2 |
+| Floors 7 to 9, before | 0.09 | 0.37 | 1.10 | 2.78 |
+| Floors 7 to 9, now | 0.5 | 0.8 | 1.5 | 4.2 |
+
+Beginners, who only walk and hit, lose 0.4 of six and 2.0 to 2.2 of ten heroes to one on floors 2 and 3, and on floor 4 most of their parties end, as before.
+
+### Clerics
+
+Casual, whole runs, played on one computer with the final code (three healers' runs: a player and two healers of the computer, as in the app):
+
+| Won | before | now |
+| --- | --- | --- |
+| Three heroes without a Cleric | 0 of 24 | 6 of 16 |
+| Six without | 0 of 24 | 2 of 16 |
+| Ten without | 1 of 24 | 4 of 16 |
+| Warrior and two healers | 16 of 16 | 12 of 16 |
+| Cleric and two healers | | 7 of 16 |
+| Ranger and two healers | 16 of 16 | 12 of 16 |
+
+- Without a Cleric it is harder than with one, but possible. Practised bots without one won 16 of 16 at 3, 6 and 10 in a trial.
+- One Cleric among six won 9 of 24, among ten 8 of 24 (with nearly these numbers).
+- With two healers beginners got through floor 3 in 72 of 72 runs. All 96 fights with Mother Morel were won, so what ends such runs are the packs. The King's test (one player with two healers wins every time) holds.
+- Pairs through floor 4, 24 each: casual all, with every pair of classes. Beginners: Warrior and Cleric 16, Cleric and Ranger 16, Warrior and Ranger 0 (before: 22, 22 and 0). **A beginner pair without a Cleric hardly gets past floor 3,** but further than before, when 20 of 24 ended on floor 1.
+
+### One hero alone
+
+| Practised, won | Warrior | Cleric | Ranger |
+| --- | --- | --- | --- |
+| Whole runs, before | 8 of 16 | 16 of 16 | 14 of 16 |
+| Whole runs, now | 7 of 16 | 6 of 24 | 4 of 16 |
+| Old Clapper, before and now | 20 of 20, 4 of 40 | 18 of 20, 5 of 40 | 19 of 20, 13 of 40 |
+| Mother Morel | 1 of 20, 2 of 40 | 20 of 20, 1 of 40 | 20 of 20, 6 of 40 |
+| The Hoarfrost Hog | 0 of 20, 0 of 40 | 20 of 20, 4 of 40 | 16 of 20, 8 of 40 |
+| The Lantern King | 20 of 20, 40 of 40 | 20 of 20, 40 of 40 | 20 of 20, 40 of 40 |
+
+- Single fights are with the boons and gear a floor gives at least; in a whole run a hero has bought and found more, so there the bosses fall more often.
+- Casual bots alone: 0 of 48 whole runs; before, the Cleric won 16 of 16.
+- **The King is still easy for a practised hero alone.** The test that a lone Warrior played by the simple bot of the tests wins at least one of ten seeds with every puzzle leaves no room: at 1.2 times his damage one of the five puzzles is not won once in 20 fights, at 1.5 times two.
+- Of the lone Cleric's 24 runs 2 did not end: she heals as fast as the boss.
+
+### The Casting Hall (#161)
+
+`npx tsx tools/playtest/bosses.ts --floor 13 --damage --parties wcrw,wcrwcr,wcrwcrwcrw --profiles practised,casual --runs 34 --first 601`: 204 fights.
+
+| Heroes | 4 | 6 | 10 | Aim |
+| --- | --- | --- | --- | --- |
+| Practised, won | 34 of 34 | 34 of 34 | 34 of 34 | 50 to 70% of six |
+| Median minutes of those | 9.0 | 8.3 | 8.2 | 8 to 12 |
+| Casual, won | 11 of 34 | 3 of 34 | 4 of 34 | 10 to 25% |
+| Falls a fight, practised and casual | 0.7, 8.5 | 4.1, 22.1 | 5.9, 50.3 | |
+
+- Every rule of the conductor held in every tick. At least 84 percent of the hall was free of red (aim 45).
+- **Everybody had safe ground in reach in 98.95 percent of 33,860 warnings; the aim is 99.5.** Counted is half a second to see it, then walking and, for whoever can pay for it, a dodge; without the dodge 95.5. What is missing is mostly whoever presses against a boss as his ring begins, with nothing left for a dodge. A longer warning for the Hog's ring brought it to 99.4, but slowed his fight on floor 9, and was taken back.
+- **Practised bots win all of them.** With 1100 percent damage and full health they still won 35 of 36, while casual ones won 2 of 48 at half of that and 80 percent health. As above: no numbers give both.
+
+### What bots cannot tell
+
+Whether it is fun, whether the elite packs feel fair, how fast people learn to dodge, and whether four bosses at once can be read. Bots do not talk, but they never get lost either. One session with people is needed before this is called balanced.
+
 ## With Afternoons Off (2026-12-25, #74)
 
 Casual bots, relaxed, floors 1 to 3, seeds 60001 to 60014, with the quest on this code (local) and without it on `main` at `1409e65` (GitHub, run 51822014906), compared seed by seed:
