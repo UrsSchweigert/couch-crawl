@@ -41,6 +41,7 @@ export interface Zone {
   radius: number;
   /** Percent of its healing. */
   might: number;
+  /** The slot of the hero who made it; -1: a boss, or a hero who has left. */
   owner: number;
 }
 
@@ -103,7 +104,7 @@ export function stepZones(world: World): void {
       for (const hero of world.heroes) {
         if (!hero || hero.health <= 0) continue;
         if (Math.hypot(hero.x - zone.x, hero.y - zone.y) > zone.radius) continue;
-        heal(world, hero, amount, world.heroes[zone.owner]);
+        heal(world, hero, amount, world.heroes[zone.owner] ?? null);
       }
     }
     if (zone.kind === Missile.Patch) {

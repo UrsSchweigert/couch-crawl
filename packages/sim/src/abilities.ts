@@ -158,11 +158,11 @@ function start(hero: Hero, action: ActionValue): void {
   hero.actionTicks = ACTION_TICKS;
 }
 
-/** `by`: the hero whose doing it is. */
-export function heal(world: World, hero: Hero, amount: number, by?: Hero): void {
+/** `by`: the hero whose doing it is. Left out it is one's own, a potion; null: of somebody who has left. */
+export function heal(world: World, hero: Hero, amount: number, by?: Hero | null): void {
   const health = Math.min(hero.health + amount, maxHealth(hero));
   if (by) by.stats.healing += health - hero.health;
-  feltHeal(world, (by ?? hero).slot, hero, health - hero.health);
+  if (by !== null) feltHeal(world, (by ?? hero).slot, hero, health - hero.health);
   hero.health = health;
 }
 

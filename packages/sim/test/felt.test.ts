@@ -8,6 +8,7 @@ import {
   generateFloor,
   hashWorld,
   packWorld,
+  removeHero,
   step,
   takeFelt,
   unpackWorld,
@@ -69,6 +70,28 @@ describe("what a hero's own blows and heals have done", () => {
     healer.health = 5;
     run(world, { 0: press(Button.Potion) }, 60);
     expect(takeFelt(world)).toMatchObject([{ by: 0, heal: true, of: 0 }]);
+  });
+
+  it("is nobody's once the Cleric of a circle has left, whoever comes into the slot", () => {
+    for (const next of [undefined, Ranger]) {
+      const world = party(Cleric, Warrior);
+      const hurt = world.heroes[1]!;
+      hurt.health = 20;
+      world.enemies.push(dummyEnemy(500, 500, 500, 1000));
+      run(world, { 0: press(Button.Skill2) }, 30);
+      expect(world.zones).toHaveLength(1);
+      expect(takeFelt(world).every(({ by }) => by === 0)).toBe(true);
+      removeHero(world, 0);
+      if (next !== undefined) addHero(world, 0, next);
+      const before = hurt.health;
+      run(world, {}, 60);
+      expect(hurt.health).toBeGreaterThan(before);
+      expect(takeFelt(world)).toEqual([]);
+      expect(world.heroes[0]?.stats.healing ?? 0).toBe(0);
+      // The potion of whoever is still there is their own.
+      run(world, { 1: press(Button.Potion) }, 1);
+      expect(takeFelt(world)).toMatchObject([{ by: 1, heal: true, of: 1 }]);
+    }
   });
 
   it("changes neither the run nor its save, and is not kept where nobody asks", () => {
