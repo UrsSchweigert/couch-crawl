@@ -58,7 +58,7 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 | 4 Marked barrels | 3 barrels with a sign in violet slime on them: one in the secret chamber, two in chambers at most 3 doorways from it | Break all three, with any attack. No loot, no time limit | "Break the three barrels with a sign in violet slime" |
 
 - Downed and away heroes do not count for standing, leaning or touching. Every class can do every kind.
-- **Solved, and then together** (#166). One hero can do every riddle, but the secret is for several: once it is solved, a ring of light (radius 70) appears in the middle of the secret chamber, and enough of the party have to stand in it together for 2 s. Stepping out starts the 2 s anew. The "?" on the map shows the ring to whoever is elsewhere. Then the floor's bit is set in `found`, for good.
+- **Solved, and then together** (#166). One hero can do every riddle, but the secret is for several: once it is solved, a ring of light (radius 70) appears in the middle of the secret chamber, and enough of the party have to stand in it together for 2 s. Stepping out starts the 2 s anew. The "?" on the map shows the ring to whoever is elsewhere. Then the floor's bit is set in `found`, for good, everybody is healed and there is a chest with a name (`loot.md`).
 - Counted are the heroes somebody steers, the downed among them too: they are helped up first. Bots neither count nor are asked for, so whoever plays alone with healers never sees the ring.
 
   | Heroes in the party | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |

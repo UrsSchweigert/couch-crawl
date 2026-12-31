@@ -1954,6 +1954,12 @@ export class Session {
         d.slot ?? -1,
         d.rarity ?? -1,
       ]),
+      chests: this.world.chests.map((c) => [
+        Math.round(c.x),
+        Math.round(c.y),
+        c.owner,
+        c.opened ? 1 : 0,
+      ]),
       gold,
       camp: campTicks > 0 ? tick + campTicks : 0,
       intro: introTicks > 0 ? tick + introTicks : 0,

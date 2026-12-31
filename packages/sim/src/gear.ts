@@ -17,6 +17,10 @@ export const GEAR_PERCENT = [
   [0, 3, 6, 9, 12, 16],
   [0, 4, 8, 12, 16, 20],
 ] as const;
+/** Legendary. */
+export const MOST_RARITY = 5;
+/** The slot of the weakest piece, on a tie the first. */
+export const lowestSlot = (gear: readonly number[]): number => gear.indexOf(Math.min(...gear));
 /** Common to legendary are 1 to 5; percent by place. */
 const ODDS = [
   [60, 30, 10, 0, 0],
@@ -55,13 +59,23 @@ export function rollRarity(place: number, rng: Rng, least = 1): number {
   return Math.max(rarity, least);
 }
 
+/** What a hero will have once everything that lies there for them is theirs. */
+export function gearToCome(world: World, hero: Hero): number[] {
+  const gear = [...hero.gear];
+  for (const { owner, slot, rarity } of world.drops) {
+    if (owner === hero.slot) gear[slot!] = Math.max(gear[slot!]!, rarity!);
+  }
+  return gear;
+}
+
+/** A piece for the slot in which the hero has the weakest. */
 export function leaveGear(world: World, owner: Hero, at: Point, least = 1): void {
   world.drops.push({
     x: at.x,
     y: at.y,
     kind: DropKind.Gear,
     owner: owner.slot,
-    slot: world.rng.int(0, 2),
+    slot: lowestSlot(gearToCome(world, owner)),
     rarity: rollRarity(placeOf(world.room.level), world.rng, least),
     ticks: GEAR_TICKS,
   });

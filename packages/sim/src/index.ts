@@ -241,6 +241,7 @@ export {
   GEAR_PERCENT,
   GEAR_TICKS,
   GearSlot,
+  MOST_RARITY,
   leaveGear,
   lookOf,
   looksOf,
@@ -249,6 +250,7 @@ export {
   shareGear,
   takeGear,
 } from "./gear";
+export * from "./chests";
 export {
   HEALTH_CAP,
   SOUP_PERCENT,

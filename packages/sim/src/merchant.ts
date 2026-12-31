@@ -6,6 +6,7 @@
  */
 import type { ShopState } from "@couch-crawl/protocol";
 import { TICK_RATE } from "./constants";
+import { lowestSlot } from "./gear";
 import { atKeeper, canSellMap, mapPrice, takeFloorMap } from "./keeper";
 import { buyRubbing, canBuyKey, canBuyRubbing } from "./quests";
 import { maxHealth } from "./strength";
@@ -56,8 +57,6 @@ interface WareKind {
 
 const heroesOf = (world: World): Hero[] => world.heroes.filter((h): h is Hero => h !== undefined);
 
-/** The slot that polish improves: the lowest, on a tie the first. */
-export const lowestSlot = (gear: readonly number[]): number => gear.indexOf(Math.min(...gear));
 const polished = (hero: Hero): number => Math.min(...hero.gear) + 1;
 
 const forParty = (each: number, base: number) => (world: World) =>

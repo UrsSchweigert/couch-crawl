@@ -11,6 +11,7 @@ import { Ailment, ALL_HAZARDS } from "./ailments";
 import { Missile, type Bolt, type Zone } from "./bolts";
 import { BOON_COUNT, BOON_STACKS, OFFER_SIZE } from "./boons";
 import { MAX_INTERVENTIONS, isBoss, type Boss } from "./bosses";
+import type { Chest } from "./chests";
 import { Action, MEND_TICKS, RESOURCE_MAX } from "./classes";
 import { openDoor } from "./doors";
 import { EnemyState, EnemyType, type Enemy, type Shot } from "./enemies";
@@ -46,7 +47,7 @@ import type { Hero, Movable, World } from "./world";
  * 2. `bosses`, a list.
  * 3. `interventionsTogether`, for several bosses in one arena.
  * 4. `floorMaps`, the maps bought from the floorkeeper.
- * 5. What a Mend still gives, by hero; the ring of a solved secret.
+ * 5. What a Mend still gives, by hero; the ring of a solved secret; the chests with names.
  */
 export const WORLD_FORMAT = 5;
 
@@ -463,6 +464,8 @@ const drop: Read<Drop> = (value) => {
   return whose || kind !== DropKind.Gear ? read : refuse();
 };
 
+const chest = record<Chest>({ x: anywhere, y: anywhere, owner: slot, wait: count, opened: flag });
+
 const proposal = record<Proposal>({ ware: oneOf(Ware), by: slot, target: anySlot, yes: count });
 const purchase = record<Purchase>({ ware: oneOf(Ware), target: anySlot, price: count });
 
@@ -537,6 +540,7 @@ const worldIn = (room: Room): Read<Named> =>
     broken: exactly(room.containers.length, flag),
     traps: exactly(room.traps.length, trap),
     drops: list(drop, MANY),
+    chests: list(chest, MANY),
     gold: count,
     spawnPacks: flag,
     packsSpawned: exactly(room.packs.length, flag),
@@ -682,9 +686,10 @@ function beforeMend(world: Record<string, unknown>): Record<string, unknown> {
   const heroes = Array.isArray(world["heroes"]) ? (world["heroes"] as unknown[]) : refuse();
   const now = { mendTicks: 0, mendTotal: 0, mendBy: -1 };
   const { secret } = world as { secret?: object };
-  if (!secret || Object.hasOwn(secret, "ring")) return refuse();
+  if (!secret || Object.hasOwn(secret, "ring") || Object.hasOwn(world, "chests")) return refuse();
   return {
     ...world,
+    chests: [],
     secret: { ...secret, ring: false, gather: 0 },
     heroes: heroes.map((hero) => {
       if (typeof hero !== "object" || hero === null) return hero;

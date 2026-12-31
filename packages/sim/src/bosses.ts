@@ -28,6 +28,7 @@ import {
   type Enemy,
   type Shot,
 } from "./enemies";
+import { reward } from "./chests";
 import { shareGear } from "./gear";
 import { startIntro } from "./intro";
 import { toughness } from "./secrets";
@@ -224,7 +225,7 @@ const mostCalled = (heroes: number): number => Math.min(3 + 2 * heroes, 16);
 export const MAX_INTERVENTIONS = 2;
 export const INTERVENTION_PERCENT = 25;
 const BOSS_GEAR = 2;
-const LEAST_RARITY = [3, 4, 4];
+const LEAST_RARITY = [3, 4, 5];
 
 export const bossFactor = (heroes: number): number => 1 + 0.7 * (Math.max(heroes, 1) - 1);
 
@@ -693,6 +694,7 @@ function beaten(world: World, enemy: Enemy, boss: Boss): void {
     return;
   }
   for (let i = 0; i < BOSS_GEAR; i++) shareGear(world, enemy, LEAST_RARITY[bossOf(level) - 1]);
+  reward(world, enemy);
 }
 
 export const bossPatch = (world: World, at: Point, radius: number): void => {

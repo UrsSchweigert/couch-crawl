@@ -14,6 +14,7 @@ const nothing = {
   broken: [],
   traps: [],
   drops: [],
+  chests: [],
   gold: 0,
   camp: 0,
   intro: 0,

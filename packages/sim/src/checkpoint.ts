@@ -5,6 +5,7 @@
  */
 import { fromRuns, isHeroClass, toRuns, type HeroClassValue } from "@couch-crawl/protocol";
 import { catchUp, noBoons } from "./boons";
+import { takeChests } from "./chests";
 import { generateFloor } from "./floor";
 import { noGear, stepGear } from "./gear";
 import { DropKind } from "./loot";
@@ -110,17 +111,19 @@ const keepWorld = (world: KeptWorld): KeptWorld => ({
 
 /**
  * To be called in the tick a boss has fallen, with floors still below it, and just before the party
- * arrives on another floor, with the way it goes. Gear that lies there, the boss's own above all, is counted as
+ * arrives on another floor, with the way it goes. Gear that lies there, the boss's own above all, and what is in the chests is counted as
  * taken, as on leaving a floor.
  */
 export function saveRun(world: World, travel: World["travel"] = 1): SavedRun {
   const copy: World = {
     ...world,
     heroes: world.heroes.map((hero) => hero && { ...hero, ...keepHero(hero) }),
+    chests: world.chests.map((chest) => ({ ...chest })),
   };
   for (const drop of world.drops) {
     if (drop.kind === DropKind.Gear) stepGear(copy, { ...drop }, true);
   }
+  takeChests(copy);
   return {
     floor: beyond(world.room.level ?? 0, travel),
     travel,

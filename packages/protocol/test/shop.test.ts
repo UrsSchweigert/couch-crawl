@@ -44,7 +44,7 @@ describe("messages about the camp merchant", () => {
       shopped: 0b10,
       needed: 2,
     };
-    const nothing = { open: [], broken: [], traps: [], drops: [] };
+    const nothing = { open: [], broken: [], traps: [], drops: [], chests: [] };
     const floor: ServerMessage = {
       type: "floor",
       seed: 1,

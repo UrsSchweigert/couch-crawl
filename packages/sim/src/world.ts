@@ -23,6 +23,7 @@ import { stepDoors } from "./doors";
 import { bringGhost, moveGhost, type Ghost } from "./ghost";
 import { stepExplore } from "./explore";
 import type { Felt } from "./felt";
+import { passOnChests, stepChests, takeChests, type Chest } from "./chests";
 import { noBoons, startCamp, stepCamp } from "./boons";
 import { barred, type Boss } from "./bosses";
 import type { Conductor } from "./conductor";
@@ -213,6 +214,8 @@ export interface World {
   broken: boolean[];
   traps: TrapState[];
   drops: Drop[];
+  /** With a name on each, from a secret or a boss (chests.ts). */
+  chests: Chest[];
   /** Shared by the party and kept from floor to floor. */
   gold: number;
   /** Whether packs appear; off in tests and in the lobby. */
@@ -343,6 +346,7 @@ export function createWorld(
     broken: room.containers.map(() => false),
     traps: room.traps.map(() => ({ phase: TrapPhase.Armed, ticks: 0 })),
     drops: [],
+    chests: [],
     gold: 0,
     spawnPacks: false,
     packsSpawned: room.packs.map(() => false),
@@ -513,6 +517,7 @@ export function removeHero(world: World, slot: number): boolean {
   for (const zone of world.zones) if (zone.owner === slot) zone.owner = -1;
   for (const hero of world.heroes) if (hero?.mendBy === slot) hero.mendBy = -1;
   leaveShop(world, slot);
+  passOnChests(world, slot);
   return true;
 }
 
@@ -583,6 +588,7 @@ export function step(world: World, inputs: Inputs): void {
   stepQuests(world);
   stepSecret(world);
   stepLoot(world);
+  stepChests(world);
   stepTraps(world);
   stepEnemies(world);
   stepRecovery(world);
@@ -718,6 +724,8 @@ export function resetRoom(world: World): void {
   if (returning) world.deepBroken = [];
   world.traps = floor.traps.map(() => ({ phase: TrapPhase.Armed, ticks: 0 }));
   for (const drop of world.drops) if (drop.kind === DropKind.Gear) stepGear(world, drop, true);
+  takeChests(world);
+  world.chests = [];
   // An unsolved secret starts afresh; a solved one is shown solved.
   world.secret = newSecretState();
   for (const i of floor.secret?.containers ?? []) world.broken[i] = secretFound(world);
@@ -1032,6 +1040,9 @@ export function hashWorld(world: World): number {
     mix(drop.y);
     mix(drop.kind);
     for (const value of [drop.owner, drop.slot, drop.rarity, drop.ticks]) mix(value ?? -1);
+  }
+  for (const { x, y, owner, wait, opened } of world.chests) {
+    for (const value of [x, y, owner, wait, opened ? 1 : 0]) mix(value);
   }
   mix(world.gold);
   if (world.ghost) {

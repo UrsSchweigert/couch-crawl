@@ -624,6 +624,8 @@ export interface PlanOptions {
 type Loot = Point & { gold: boolean; chalk?: boolean };
 /** So far off the way a barrel is worth it. */
 const LOOT_RANGE = 320;
+/** And a chest with one's own name. */
+const NAMED_RANGE = 600;
 /** And so long. */
 const LOOT_TICKS = 10 * TICK_RATE;
 
@@ -710,7 +712,7 @@ export class FloorPlan {
       const able = world.heroes.filter((h): h is Hero => !!h && h.health > 0);
       const task = hero.health > 0 ? errand(world, hero, able) : undefined;
       const chalk = this.hunting ? this.barrel(hero) : undefined;
-      const loot = chalk ?? this.loot(hero);
+      const loot = chalk ?? this.named(hero) ?? this.loot(hero);
       const bot = this.bots[hero.slot]!;
       const shrine = posts?.has(hero.slot) ? undefined : claims?.get(hero.slot);
       const post = posts?.get(hero.slot) ?? shrine;
@@ -743,6 +745,14 @@ export class FloorPlan {
       .map((p) => ({ p, d: this.ways.length(hero, p) }))
       .sort((a, b) => a.d - b.d);
     return at && { x: at.p.x, y: at.p.y, gold: false, chalk: true };
+  }
+
+  /** A chest with this hero's name that is not far; the others are had on leaving. */
+  private named(hero: Hero): Loot | undefined {
+    const chest = this.world.chests.find(
+      (c) => c.owner === hero.slot && !c.opened && distance(hero, c) <= NAMED_RANGE,
+    );
+    return chest && { x: chest.x, y: chest.y, gold: true };
   }
 
   /** What this hero is after: the same until it is had, or given up for good after a while. */

@@ -121,7 +121,7 @@ describe("the calendar of holidays", () => {
 });
 
 describe("messages about decorations", () => {
-  const empty = { open: [], broken: [], traps: [], drops: [] };
+  const empty = { open: [], broken: [], traps: [], drops: [], chests: [] };
   const shop = { offers: [], proposals: [], bought: [], shopped: 0, needed: 1 };
   const quest = NO_QUESTS;
   const floor = {

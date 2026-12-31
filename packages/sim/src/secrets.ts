@@ -3,6 +3,7 @@
  * never in the way of the stairs. The design is in docs/specs/secrets.md.
  */
 import type { SecretProgress } from "@couch-crawl/protocol";
+import { reward } from "./chests";
 import { TICK_RATE } from "./constants";
 import { floorTicks } from "./hints";
 import { hasFloorMap } from "./keeper";
@@ -126,6 +127,7 @@ export function stepSecret(world: World): void {
     if (state.gather < RING_TICKS) return;
   } else if (needed === 0) return;
   world.found |= bit(world.room.level!);
+  reward(world, secret.chamber);
 }
 
 /** The part that one can do: whether the floor's riddle is solved by now. */

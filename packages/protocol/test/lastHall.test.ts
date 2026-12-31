@@ -9,7 +9,17 @@ import {
 
 describe("the way to the last hall", () => {
   const floor: ServerMessage = {
-    ...{ type: "floor", seed: 14, level: 9, open: [], broken: [], traps: [], drops: [], gold: 0 },
+    ...{
+      type: "floor",
+      seed: 14,
+      level: 9,
+      open: [],
+      broken: [],
+      traps: [],
+      drops: [],
+      chests: [],
+      gold: 0,
+    },
     ...{
       camp: 0,
       intro: 0,

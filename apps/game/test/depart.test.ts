@@ -36,6 +36,7 @@ describe("a client in the last hall", () => {
         ...{ type: "floor", seed: 15, level: FINAL_FLOOR, open: [], broken: [], traps: [] },
         ...{
           drops: [],
+          chests: [],
           gold: 0,
           camp,
           intro: 0,

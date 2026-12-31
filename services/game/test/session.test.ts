@@ -1698,7 +1698,8 @@ describe("restarting from the last boss beaten", () => {
     expect(session.world.heroes[0]!.gear).not.toEqual([5, 5, 5]);
     const again = joined(network, "", tokenOf(bob.welcome));
     expect(again.welcome).toMatchObject({ slot: 1 });
-    expect(session.world.heroes[1]).toMatchObject({ gear: [4, 4, 4], heroClass: classes[1] });
+    // His gear was the weakest: the chest of the boss just beaten was his.
+    expect(session.world.heroes[1]).toMatchObject({ gear: [5, 4, 4], heroClass: classes[1] });
     const back = joined(network, "", tokenOf(ada.welcome));
     const slot = back.welcome!.type === "welcome" ? back.welcome!.slot : -1;
     expect(slot).toBe(3);

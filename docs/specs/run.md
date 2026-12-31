@@ -163,7 +163,8 @@ In the pickup note and the gear list a rarity is a word in its colour (white, gr
 | --- | --- |
 | Elite | 1 |
 | Barrel or crate item (10%) | 1, for the breaker only |
-| Boss | 2, at least Rare (floor 3), Epic (floor 6) |
+| Boss | 2, at least Rare (floor 3), Epic (floor 6), Legendary (floor 9; Epic until 2026-12-31) |
+| Secret found, boss | a chest for the hero with the weakest gear, up to three in a large party (`loot.md`) |
 
 | Rarity odds % | Common | Fine | Rare | Epic | Legendary |
 | --- | --- | --- | --- | --- | --- |

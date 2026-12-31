@@ -142,6 +142,9 @@ export interface SecretProgress {
   ring: SecretRing | null;
 }
 
+/** A chest from a secret or a boss (packages/sim, chests.ts): whose name is on it, and 1 once it is open. */
+export type ChestRow = [x: number, y: number, slot: number, opened: number];
+
 /** The shrines of this floor (packages/sim, shrines.ts). */
 export interface ShrineState {
   /** How many of the floor's places have one, and one bit for each that has been taken. */
@@ -160,6 +163,7 @@ export interface FloorState {
   traps: [number, number][];
   /** What lies on the floor, as [x, y, kind]. */
   drops: DropRow[];
+  chests: ChestRow[];
   gold: number;
   /** The server tick at which the camp ends in which everybody picks a boon; 0: no camp. */
   camp: number;
@@ -1013,6 +1017,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       broken,
       traps,
       drops,
+      chests,
       gold,
       camp,
       intro,
@@ -1025,6 +1030,13 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
     if (!Number.isInteger(seed) || !ints(open) || !ints(broken)) return undefined;
     if (!Number.isInteger(level) || (level as number) < 0) return undefined;
     if (!rows(traps, 2) || !rows(drops, 6)) return undefined;
+    if (!rows(chests, 4)) return undefined;
+    if (
+      !chests.every(
+        ([, , slot, opened]) => within(slot, 0, MAX_PLAYERS - 1) && within(opened, 0, 1),
+      )
+    )
+      return undefined;
     if (![gold, camp, intro, depart, load].every(Number.isInteger)) return undefined;
     if (![stairs, questMarks, floorMap].every((told) => typeof told === "boolean"))
       return undefined;
@@ -1042,6 +1054,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       broken,
       traps: traps as [number, number][],
       drops: drops as DropRow[],
+      chests: chests as ChestRow[],
       gold: gold as number,
       camp: camp as number,
       intro: intro as number,

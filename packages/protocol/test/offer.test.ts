@@ -68,7 +68,16 @@ describe("the floors after the last hall", () => {
 
   it("have a floor message also once all four have fallen there after the King", () => {
     const floor = (beaten: number) => ({
-      ...{ type: "floor", seed: 14, level: 13, open: [], broken: [], traps: [], drops: [] },
+      ...{
+        type: "floor",
+        seed: 14,
+        level: 13,
+        open: [],
+        broken: [],
+        traps: [],
+        drops: [],
+        chests: [],
+      },
       ...{
         gold: 0,
         camp: 0,
