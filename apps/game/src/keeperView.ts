@@ -43,7 +43,7 @@ export class KeeperView {
   private readonly lines = [...this.box.querySelectorAll<HTMLElement>("p")];
   private readonly buttons = this.box.querySelector<HTMLElement>("div")!;
   private readonly main = this.box.querySelector<HTMLButtonElement>(".main")!;
-  private readonly back = this.box.querySelector<HTMLButtonElement>(".back")!;
+  private readonly back = this.box.querySelector<HTMLButtonElement>(".takeback")!;
   private readonly calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   private readonly tag: Phaser.GameObjects.Text;
   private body: Phaser.GameObjects.Image | undefined;
