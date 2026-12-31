@@ -6,7 +6,7 @@ An old caretaker stands by the stairs down of floors 1 to 9. Whoever comes near 
 
 ## Rules
 
-- **Where he stands:** 120 to 170 from the middle of the stairs, behind them as one looks at them where there is room, clear of walls, barrels, traps, shrines and the things of quests and secrets. Use beside him never means the stairs. He is in nobody's way: one can walk through him, and fiends do not care about him. On floors 3, 6 and 9 he comes once the boss has fallen. None in the village and in the halls.
+- **Where he stands:** 120 to 170 from the middle of the stairs, behind them as one looks at them where there is room, clear of walls, barrels, traps, shrines and the things of quests and secrets. Use beside him never means the stairs, a door or a shrine. He is in nobody's way: one can walk through him, and fiends do not care about him. On floors 3, 6 and 9 he comes once the boss has fallen. None in the village and in the halls.
 - **Near** is within 70 of him.
 - **What he counts:** the secret, things of the quests that are switched on (two that are used together are one; elites that carry a key count; favours for a boss that has fallen do not), shrines not used, chests with gear, and gold and potions on the ground. Not unbroken barrels: there may be nothing in them, and they can be seen.
 - **The price** is a tenth of the party's gold, rounded up, at least 1. It follows the pot until it is bought.
@@ -15,6 +15,26 @@ An old caretaker stands by the stairs down of floors 1 to 9. Whoever comes near 
 - **What the map shows:** the places of the quests at once instead of after ten minutes, the "?" of the secret at once instead of after five, and every shrine, chest, coin and potion that is left, on explored ground or not. What is taken goes from the map.
 - With nothing left he says so and sells nothing. With an empty pot he names the price.
 
+## On the page, the phone and in the app
+
+- **The figure** (`tools/blender/keeper.py`, page `keeper`): an old caretaker in a flat cap and a dust-brown coat, with a scarf, a bunch of keys, a rolled map under his belt and a broom, rendered in Blender at no cost. He breathes in four pictures, takes the light of the floor and has a shadow. Never quite dark, so that he is found; see-through where he hides the own hero. His name stands over him.
+- **The panel** (`#keeper`, `keeperText.ts`) at the top of the game: what is left, the price, and the button. For who is near him, and for everybody while his map is up for the vote. It says who proposed it, and how many have agreed; a yes can be taken back.
+- **Buying:** the button, E, or a click on him; on a phone the button with words, "Buy the map". A click from afar walks up to him. E and the click buy nothing in the first second after the offer is there, so that the price can be read. Of several things in reach the stairs, a shrine and then he come first.
+- **Marks:** things of the quests and shrines as rings and the secret as "?", as always; what lies on the ground as small spots, gold for gold, red for potions, brown for chests.
+
+| English | German |
+| --- | --- |
+| The Floorkeeper | Der Treppenwart |
+| Still on this floor: 1 secret, 3 things for the quests, 1 shrine, 2 chests, 4 bits of loot. | Noch auf dieser Ebene: 1 Geheimnis, 3 Sachen für die Quests, 1 Schrein, 2 Truhen, 4 Stück Beute. |
+| Nothing left on this floor. Mind the step. | Auf dieser Ebene ist nichts mehr. Vorsicht, Stufe. |
+| My map shows where. It costs 12 gold. | Meine Karte zeigt, wo. Sie kostet 12 Gold. |
+| My map shows where. It costs 1 gold, and you have none. | Meine Karte zeigt, wo. Sie kostet 1 Gold, und ihr habt keins. |
+| Jonas wants to buy the floorkeeper's map: 12 gold | Jonas will die Karte des Treppenwarts kaufen: 12 Gold |
+| You want to buy his map of this floor: 12 gold | Du willst seine Karte dieser Ebene kaufen: 12 Gold |
+| You said yes: 2 of 3 | Dein Ja: 2 von 3 |
+| It is all on your map. | Alles steht auf eurer Karte. |
+| Buy the map / Propose the map / Yes: 2 of 3 / Take back | Karte kaufen / Karte vorschlagen / Ja: 2 von 3 / Zurückziehen |
+
 ## Sim, protocol, client
 
 | Where | What |
@@ -22,6 +42,7 @@ An old caretaker stands by the stairs down of floors 1 to 9. Whoever comes near 
 | `sim/keeper.ts` | `keeperSpot(room)`, worked out from the floor and no part of `Room`, so floors and older saves are what they were; `whatIsLeft`, used by server and client alike; `mapPrice` |
 | `sim/merchant.ts` | `Ware.FloorMap` (6), the only ware sold on the floor; `stepShop` once a tick |
 | `World.floorMaps` | One bit for every floor whose map was bought, in the hash, in `WORLD_FORMAT` 4 and `RUN_FORMAT` 3; formats before are still read, without maps |
+| `keeperView.ts`, `keeperMarks.ts` | The figure, the panel and the marks; the count comes from `whatIsLeft` with what the client knows |
 | Protocol 53 | `floor` has `floorMap`; `questMarks` and the secret's `hint` are true with it. The wish goes with the message `shop` that was there |
 
 ## Acceptance criteria

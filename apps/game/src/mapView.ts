@@ -3,7 +3,7 @@
  * the one over the game (minimap.ts), which is drawn by Phaser. The game waits meanwhile.
  */
 import type { Point, Room } from "@couch-crawl/sim";
-import { paintGround, paintRim, stairsSeen } from "./minimap";
+import { paintGround, paintRim, stairsSeen, type MapMark } from "./minimap";
 import { colorOf, cssColor } from "./playerColors";
 import { minimapPoint } from "./view";
 
@@ -12,7 +12,7 @@ export interface MapSight {
   explored: ReadonlySet<number>;
   heroes: readonly (Point & { slot: number })[];
   ownSlot: number | undefined;
-  places: readonly (Point & { color: number })[];
+  places: readonly MapMark[];
   wayDown: boolean;
   /** Where to look for the floor's secret, once the map gives it away. */
   secret: Point | undefined;
@@ -61,8 +61,14 @@ export function drawMap(canvas: HTMLCanvasElement, across: number, sight: MapSig
   for (const place of places) {
     const { x, y } = on(place);
     c.beginPath();
-    c.ellipse(x, y, 7 * size, 3.5 * size, 0, 0, 2 * Math.PI);
-    c.strokeStyle = cssColor(place.color);
+    const across = (place.lies ? 4 : 7) * size;
+    c.ellipse(x, y, across, across * (place.lies ? 0.65 : 0.5), 0, 0, 2 * Math.PI);
+    if (place.lies) {
+      c.fillStyle = cssColor(place.color);
+      c.fill();
+    }
+    c.lineWidth = place.lies ? 1 : 2 * size;
+    c.strokeStyle = place.lies ? "#000" : cssColor(place.color);
     c.stroke();
   }
   if (secret) {

@@ -874,6 +874,29 @@ test("the button with words says what is near and does it", async ({ page }) => 
   await expect(page.locator("#camp")).toBeVisible({ timeout: 3 * 60_000 });
 });
 
+test("the floorkeeper says what is left, and sells his map once", async ({ page }) => {
+  await begin(page, "?healers=0&floor=2");
+  await page.evaluate(() => {
+    const { couchScene: scene } = window as unknown as {
+      couchScene: Scene & { keeperPlace(): Point };
+    };
+    const { x, y } = scene.keeperPlace();
+    Object.assign(scene.world, { gold: 41 });
+    Object.assign(scene.world.heroes[0]!, { x: x + 30, y: y + 20, health: 9999 });
+  });
+  const panel = page.locator("#keeper");
+  await expect(panel).toContainText("Still on this floor:");
+  await expect(panel).toContainText("It costs 5 gold.");
+  const use = page.locator("#use");
+  await expect(use).toHaveText("Buy the map");
+  // The price has to be read first.
+  await page.waitForTimeout(1200);
+  await use.tap();
+  await expect(panel).toContainText("It is all on your map.");
+  await expect(use).toBeHidden();
+  expect(await world(page, (w) => w.gold)).toBe(36);
+});
+
 test("nothing used beside the stairs up on floor 1 ends the run", async ({ page }) => {
   await begin(page, "?healers=0");
   await world(page, (w) => void Object.assign(w.heroes[0]!, { x: w.room.up.x, y: w.room.up.y }));

@@ -81,7 +81,7 @@ Decided: "A is good". From the drawn proposal, and built: the controls with S1-0
 | Abilities | Three windows in an arc round the attack, 54 points wide. Tap: aims by itself. Hold and drag: aim, let go to use. Back onto the window: cancel |
 | Dodge | Round, 52 points, left of the attack; goes where the stick points |
 | Potion | Round, 48 points, above the abilities |
-| Use | A button with words appears when stairs, a shrine, a villager or a door is near; of several the first in this order. Tapping the thing works too. Doors open, things are picked up and quests done by walking up, as today |
+| Use | A button with words appears when stairs, a shrine, the floorkeeper with a map to sell, a villager or a door is near; of several the first in this order. Tapping the thing works too. Doors open, things are picked up and quests done by walking up, as today |
 | Cleric | Tap Mend: the most hurt. Hold Mend: the healers' faces fan out, slide to one. Or tap a face at the upper left |
 | Own health | A bar with numbers, upper left |
 | Healers | Small faces with a health ring, upper left; a number when low, "Down" when they fall, and an arrow to where. Over a healer's head a bar only when it is low |

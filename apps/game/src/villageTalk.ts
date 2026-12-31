@@ -36,17 +36,17 @@ export const people = (room: Room): Person[] =>
   (room.landmarks ?? []).flatMap(({ kind, x, y }) => (isVillager(kind) ? [{ kind, x, y }] : []));
 
 /** Clicked like a door: the hero walks up to them and uses them. */
-export const folkTargets = (room: Room): DoorTarget[] =>
-  people(room).map(({ x, y }) => ({
-    index: -1,
-    x,
-    y,
-    open: true,
-    // From the feet to the head as it is seen: up the screen is back in both directions.
-    leaf: { hinge: { x, y }, end: { x: x - HEAD, y: y - HEAD } },
-    margin: 14,
-    reach: TALK_REACH,
-  }));
+export const folkTarget = ({ x, y }: Point): DoorTarget => ({
+  index: -1,
+  x,
+  y,
+  open: true,
+  // From the feet to the head as it is seen: up the screen is back in both directions.
+  leaf: { hinge: { x, y }, end: { x: x - HEAD, y: y - HEAD } },
+  margin: 14,
+  reach: TALK_REACH,
+});
+export const folkTargets = (room: Room): DoorTarget[] => people(room).map(folkTarget);
 
 const apart = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 

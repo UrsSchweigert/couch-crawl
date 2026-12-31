@@ -20,6 +20,7 @@ import {
   catchUp,
   createWorld,
   generateFloor,
+  keeperSpot,
   packWorld,
   pickBoon,
   startCamp,
@@ -820,6 +821,32 @@ test("the purchase fits on small and large screens, also with larger text", asyn
       expect(box.y + box.height, `${width}`).toBeLessThanOrEqual(height);
     }
   }
+});
+
+test("the floorkeeper sells his map, and the saved run keeps it", async ({ page }) => {
+  const world = createWorld(11, generateFloor(11, 2));
+  addHero(world, 0, HeroClass.Warrior);
+  catchUp(world, world.heroes[0]!);
+  const { x, y } = keeperSpot(world.room)!;
+  Object.assign(world.heroes[0]!, { x: x + 30, y: y + 20, health: 5000 });
+  Object.assign(world, { gold: 95, spawnPacks: true });
+  const { lacking, errors } = await openWith(
+    page,
+    JSON.stringify({ floor: 1, world: packWorld(world) }),
+  );
+  await goOn(page);
+  await tapIn(page, "#help", "Go on");
+  await expect(page.locator("#keeper")).toContainText("It costs 10 gold.");
+  await expect(page.locator("#use")).toHaveText("Buy the map");
+  await page.waitForTimeout(1200);
+  await page.locator("#use").tap();
+  await expect(page.locator("#keeper")).toContainText("It is all on your map.");
+  await page.screenshot({ path: test.info().outputPath("bought.png") });
+  await leave(page);
+  const { gold, floorMaps } = (await saved(page))!.world.body.world as Record<string, unknown>;
+  expect([gold, floorMaps]).toEqual([85, 1 << 2]);
+  expect(lacking).toEqual([]);
+  expect(errors).toEqual([]);
 });
 
 test("the map opens in large, and the game waits meanwhile", async ({ page }) => {

@@ -1759,6 +1759,32 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
   padding: 6px 22px;
   font-weight: 700;
 }
+/* The floorkeeper: what is still on the floor, and his map. */
+#keeper {
+  box-sizing: border-box;
+  max-width: min(470px, var(--w) - var(--from) - var(--to));
+  margin: 0 var(--to) 0 var(--from);
+  padding: 6px 14px 8px;
+  font-size: 17px;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--bone);
+  background: #0c0a0de0;
+  border: 1px solid #6e5430;
+}
+#keeper b {
+  color: var(--gold);
+}
+#keeper p {
+  margin: 2px 0;
+}
+#keeper button {
+  margin-top: 4px;
+  padding: 4px 14px;
+  font-weight: 700;
+  pointer-events: auto;
+}
 #bought {
   padding: 4px 12px;
   font-size: 18px;

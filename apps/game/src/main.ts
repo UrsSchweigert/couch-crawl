@@ -87,6 +87,12 @@ import {
   type Room,
   type World,
   stairsHinted,
+  KEEPER_RADIUS,
+  Ware,
+  hasFloorMap,
+  keeperSpot,
+  whatIsLeft,
+  type Drop,
   questsHinted,
   SHRINE_RADIUS,
   Shrine,
@@ -105,7 +111,7 @@ import { RARITY_COLORS, gearCard } from "./gearText";
 import { gate } from "./fullGame";
 import { GhostView } from "./ghostView";
 import { GuideView } from "./guideView";
-import { VillageTalk, folkTargets } from "./villageTalk";
+import { VillageTalk, folkTarget, folkTargets } from "./villageTalk";
 import { VillageView } from "./villageView";
 import { HeroPanel } from "./heroPanel";
 import { SignalButtons } from "./signalButtons";
@@ -203,6 +209,9 @@ import { PlaceView } from "./placeView";
 import { PartyList } from "./partyList";
 import { partyLines } from "./partyRows";
 import { BarrowView } from "./barrowView";
+import { KeeperView } from "./keeperView";
+import { MAP_FOR, type KeeperSight } from "./keeperText";
+import { lootMarks } from "./keeperMarks";
 import { CampView, type CampState } from "./campView";
 import { ChatView, type ChatState } from "./chatView";
 import { codeIn, hostKeyIn } from "./link";
@@ -428,6 +437,7 @@ class GameScene extends Phaser.Scene {
   private trouble!: TroubleView;
   private camp!: CampView;
   private barrow!: BarrowView;
+  private floorkeeper!: KeeperView;
   private help!: HelpView | PauseView;
   /** What the map shows, for the one in the pause. */
   private mapSight: MapSight | undefined;
@@ -750,6 +760,13 @@ class GameScene extends Phaser.Scene {
     this.trouble = new TroubleView();
     this.camp = new CampView((index) => this.chooseBoon(index));
     this.barrow = new BarrowView((act, ware, target) => this.shop(act, ware, target));
+    this.floorkeeper = new KeeperView(
+      this,
+      () => this.scenery.lit,
+      (image, on) => this.scenery.stand(image, 0.9, on),
+      HUD_DEPTH - 1,
+      (act) => this.shop(act, Ware.FloorMap, MAP_FOR),
+    );
     this.stealthTime = this.add
       .text(0, 0, "", {
         fontFamily: FONT,
@@ -1485,6 +1502,47 @@ class GameScene extends Phaser.Scene {
     return { shop: floor.shop, gold: floor.gold, own: slot, party, nameOf };
   }
 
+  /** Where the floorkeeper stands now: on a boss's floor only once the stairs are free. */
+  private keeperPlace(): Point | undefined {
+    return this.exitOpen() || this.cleared() ? keeperSpot(this.room()) : undefined;
+  }
+
+  private floorMapped(): boolean {
+    return this.online ? (this.net?.floorMapped ?? false) : hasFloorMap(this.world);
+  }
+
+  /** All that lies on the floor, whoever it is for. */
+  private dropsLeft(): (Point & { kind: Drop["kind"] })[] {
+    if (!this.online) return this.world.drops;
+    return (this.net?.floor?.drops ?? []).map(([x, y, kind]) => ({
+      x,
+      y,
+      kind: kind as Drop["kind"],
+    }));
+  }
+
+  /** What he has to say to the own hero; undefined for who only looks on. */
+  private keeperSight(sight: QuestSight | undefined): KeeperSight | undefined {
+    const at = this.keeperPlace();
+    const view = this.shopView();
+    if (!at || !view || !sight?.own || this.cleared() || this.campState()) return undefined;
+    const { room, quest, beaten, own, able } = sight;
+    const secrets = this.online ? this.net?.secrets : secretProgress(this.world);
+    const shrines = this.online
+      ? this.net?.shrines
+      : { count: this.world.shrineCount, used: this.world.shrineUsed[room.level ?? 0] ?? 0 };
+    return {
+      ...view,
+      left: whatIsLeft({
+        ...{ room, quest, beaten, drops: this.dropsLeft() },
+        found: secrets?.found ?? 0,
+        shrines: shrines ?? { count: 0, used: 0 },
+      }),
+      near: able.includes(own.slot) && Math.hypot(own.x - at.x, own.y - at.y) <= KEEPER_RADIUS,
+      mapped: this.floorMapped(),
+    };
+  }
+
   /** The boons on offer while the party camps. */
   private campState(): CampState | undefined {
     if (!this.online) {
@@ -1618,7 +1676,8 @@ class GameScene extends Phaser.Scene {
           ]
         : [],
     );
-    const folk = folkTargets(room);
+    const keeper = this.keeperPlace();
+    const folk = [...folkTargets(room), ...(keeper ? [folkTarget(keeper)] : [])];
     // A ghost has no use for anything but a chat.
     if (this.net?.isHost) return folk;
     // Unseen one walks through doors and leaves them as they are.
@@ -1796,6 +1855,7 @@ class GameScene extends Phaser.Scene {
       down: this.exitOpen() ? room.exit : undefined,
       up: this.isTop(room) ? undefined : wayUp(room),
       shrines: this.freeShrines(),
+      map: this.floorkeeper.useful,
       people: folkTargets(room).map(({ x, y, reach = 0 }) => ({ x, y, reach })),
       // Unseen one leaves doors as they are.
       doors: own.hidden
@@ -1946,7 +2006,7 @@ class GameScene extends Phaser.Scene {
     if (!sight) return [];
     return (sight.room.shrines ?? []).slice(0, sight.count).flatMap((shrine, i) => {
       const color = SHRINE_COLORS[shrine.type];
-      const seen = explored.has(exploreCell(sight.room, shrine.x, shrine.y));
+      const seen = this.floorMapped() || explored.has(exploreCell(sight.room, shrine.x, shrine.y));
       return seen && !(sight.used & (1 << i)) && color ? [{ x: shrine.x, y: shrine.y, color }] : [];
     });
   }
@@ -1980,7 +2040,9 @@ class GameScene extends Phaser.Scene {
     const meant = this.thumbInput(keys, hero, room, confused);
     const input = this.mouse.input(meant, hero, this.targets(), ways, friends, confused);
     if (!this.covered) {
-      this.talk.press((input.buttons & Button.Use) !== 0, room, hero, this.time.now);
+      const uses = (input.buttons & Button.Use) !== 0;
+      this.talk.press(uses, room, hero, this.time.now);
+      this.floorkeeper.press(uses);
     }
     this.practise(input, hero);
     return this.isTop(room) ? notUp(input, room, hero) : input;
@@ -2536,6 +2598,7 @@ class GameScene extends Phaser.Scene {
           ? questMarks(sight)
           : []),
         ...this.shrineMarks(shrines, explored),
+        ...(this.floorMapped() ? lootMarks(this.dropsLeft()) : []),
       ],
       wayDown: this.online ? (this.net?.stairsHinted ?? false) : stairsHinted(this.world),
       secret: secrets?.hint ? this.room().secret?.chamber : undefined,
@@ -2575,6 +2638,14 @@ class GameScene extends Phaser.Scene {
 
     const speech = this.talk.speech(room, self, this.time.now);
     this.village.draw(room, self, middle, speech, this.covered || this.over());
+    this.floorkeeper.draw(
+      this.keeperPlace(),
+      self,
+      middle,
+      this.keeperSight(sight),
+      this.covered || this.over() || this.welcome.open,
+      time,
+    );
 
     this.hud.draw(this.ownState());
     this.drawHands(views, own, time);

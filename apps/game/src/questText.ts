@@ -21,7 +21,9 @@ import {
   isPair,
   keyMark,
   markOf,
+  markedSpots,
   nodeOf,
+  openSpots as spotsOf,
   partyNeeds,
   questSpots,
   rangeOf,
@@ -144,17 +146,11 @@ const inPlace = (room: Room, key: number): boolean =>
 const fits = (room: Room, key: number): boolean => inPlace(room, key) && key % KEYS_PER_PLACE < 2;
 
 /** What is still of use on this floor: closed cages with their winches, shut doors, lying keys. */
-export function openSpots({
+export const openSpots = ({
   room,
   quest,
   beaten,
-}: Pick<QuestSight, "room" | "quest" | "beaten">): QuestSpot[] {
-  return questSpots(room).filter((spot) => {
-    if (favourLate(spot.quest, beaten)) return false;
-    if (!questOn(quest, spot.quest) || isDone(quest, spot.quest, spot.node)) return false;
-    return nodeOf(spot).kind !== "key" || quest.keyHolder[spot.node - FIRST_KEY] === KEY_LIES;
-  });
-}
+}: Pick<QuestSight, "room" | "quest" | "beaten">): QuestSpot[] => spotsOf(room, quest, beaten);
 
 /**
  * Whether the marks on the locks are to be seen: by those without a key to this door, so that one
@@ -580,12 +576,8 @@ export const archAt = (lock: Point): Point => ({ x: lock.x + PARTNER_AWAY / 2, y
 
 /** For the minimap: what can be done here, and where the keys to the cages are. */
 export function questPlaces(sight: QuestSight): (Point & { elite?: true })[] {
-  const { room, quest } = sight;
-  const told = (quest.rubbed & (1 << placeOf(room))) !== 0;
-  const spots = openSpots(sight).filter(
-    // After the rubbing only the keys that fit are of interest.
-    (s) => !told || nodeOf(s).kind !== "key" || fits(room, s.node - FIRST_KEY),
-  );
+  const { room, quest, beaten } = sight;
+  const spots = markedSpots(room, quest, beaten);
   const elites = quest.elitesAhead.flatMap((i) => {
     const pack = room.packs[i];
     return pack ? [{ x: pack.x, y: pack.y, elite: true as const }] : [];

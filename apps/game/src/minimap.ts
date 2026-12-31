@@ -34,6 +34,9 @@ const BACK_COLOR = "rgba(0, 0, 0, 0.45)";
 export const WAY_DOWN_COLOR = RING_COLORS.green;
 export const WAY_UP_COLOR = RING_COLORS.wayUp;
 
+/** A place of note: a ring, or a small spot for what only lies there. */
+export type MapMark = Point & { color: number; lies?: boolean };
+
 /** The middles of the open floor cells in one explored square. */
 export function openCells(room: Room, square: number): Point[] {
   const across = EXPLORE_CELL / room.tile;
@@ -189,7 +192,7 @@ export class Minimap {
     heroes: readonly (Point & { slot: number })[],
     ownSlot: number | undefined,
     /** Other places of note. */
-    places: readonly (Point & { color: number })[] = [],
+    places: readonly MapMark[] = [],
     /** Calls of others, at the sender: a ring that beats, with a cross for "help". */
     calls: readonly (Point & { color: number; help: boolean })[] = [],
     /** The stairs down are shown though nobody has been there. */
@@ -210,7 +213,10 @@ export class Minimap {
     if (asked) this.question.setPosition(asked.x, asked.y);
     for (const place of places) {
       const at = this.place(place, room);
-      this.marks.lineStyle(2, place.color, 1).strokeEllipse(at.x, at.y, 14, 7);
+      if (place.lies) {
+        this.marks.fillStyle(place.color, 1).fillEllipse(at.x, at.y, 8, 5);
+        this.marks.lineStyle(1, 0x000000, 1).strokeEllipse(at.x, at.y, 8, 5);
+      } else this.marks.lineStyle(2, place.color, 1).strokeEllipse(at.x, at.y, 14, 7);
     }
     // The own dot last, so a crowd cannot hide it.
     const ordered = [...heroes].sort(

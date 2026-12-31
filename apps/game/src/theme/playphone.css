@@ -641,6 +641,20 @@ body {
   padding: 4px 10px;
   font-size: 15px;
 }
+#keeper {
+  padding: 4px 10px 6px;
+  font-size: calc(13px * var(--c));
+}
+/* Low, for he and the hero stand right below it. */
+#keeper :is(b, b + p) {
+  display: inline;
+}
+#keeper b::after {
+  content: ": ";
+}
+#keeper button {
+  min-height: 40px;
+}
 
 /* What is wrong and what helps, a deed for a quest, and how to aim: below, between the thumbs. */
 body[data-around="none"] :is(#plight, #deed),
@@ -1286,6 +1300,7 @@ body:has(#camp:not([hidden])):has(#help[hidden]) #help-hint {
     #story > *,
     #boss > :is(b, p),
     #top > p,
+    #keeper > *,
     #camp > *,
     #help nav > *,
     #help .body > *,
