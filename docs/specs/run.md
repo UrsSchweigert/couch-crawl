@@ -35,9 +35,9 @@ Pack size, the party-size health percent and `PACK_POWER` stay as in `enemies.md
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Kinds of fiend | 1 | 2 | 3 | 1 | 2 | 3 | 1 | 2 | 3 | the King's |
 | Health % | 100 | 115 | 125 | 165 | 165 | 165 | 190 | 215 | 215 | 320 |
-| Damage % | 100 | 100 | 100 | 190 | 180 | 140 | 170 | 180 | 220 | 370 |
+| Damage % | 90 | 95 | 100 | 225 | 213 | 165 | 201 | 214 | 256 | 360 |
 
-Heroes reach roughly +70% offence and +30% health by floor 9. Relaxed stays the default, and it is meant to be a challenge (owner, 2026-12-22): somebody goes down on most floors. Since #84 (owner, 2026-12-24: "a realistic chance to fail") the aim is that a team of 4 to 10 casual players, who take damage at every choice, wins between 40 and 60 percent of its runs without divine intervention; the danger is in the elite packs and the bosses, not in the ordinary packs. Measured in `../playtests/m1-balance.md`.
+Heroes reach roughly +70% offence and +30% health by floor 9. Relaxed stays the default, and it is meant to be a challenge (owner, 2026-12-22): somebody goes down on most floors. Since #84 (owner, 2026-12-24: "a realistic chance to fail") the aim is that a team of 3 to 10 casual players, who take damage at every choice, wins between 40 and 60 percent of its runs without divine intervention; the danger is in the elite packs and the bosses, not in the ordinary packs. Measured in `../playtests/m1-balance.md`.
 
 **One kind more on every floor of a place** (owner, 2026-12-22): its first floor has only the small fiend, the second adds the one that throws, the third, with the boss, the big one. Where a kind is missing, others come instead (`packOf`): 2 small ones for a thrower; for a big one 4 small ones, or 2 small ones and a thrower. An elite is then the strongest kind there is. The damage row is uneven for this reason: small fiends alone are the least dangerous, so floors 4, 5 and 7 hit harder. Not floor 2: until #84 it did (180), and beginners seldom got past it.
 
@@ -77,18 +77,26 @@ The boss sleeps in its arena and wakes when more than half of the standing, stee
 | --- | --- | --- | --- | --- |
 | Against any number of heroes | 10 | 15 | 20 | 3 |
 
-- **A lone hero can beat every boss, and it shall be really hard** (owner, 2026-12-31: "they can. it will be just really hard. no artificial gate please"). Nothing but the difficulty stands in the way. Until then the first three got back 75, 100 and 130 a second against one hero alone (#82), more than anybody could take off. How often a lone bot wins now, and with which class, is in `docs/playtests/m1-balance.md`: too often still, which is for the balance pass.
+- **A lone hero can beat every boss, and it shall be really hard** (owner, 2026-12-31: "they can. it will be just really hard. no artificial gate please"). Nothing but the difficulty stands in the way. Until then the first three got back 75, 100 and 130 a second against one hero alone (#82), more than anybody could take off. How often a lone bot wins now, and with which class, is in `docs/playtests/m1-balance.md`. What the bosses, and the fiends they call, do to one hero goes by class (`BOSS_ALONE`), because one number let the Cleric win asleep and the Warrior never at Morel and the Hog. It counts when the boss is made for one: nobody else stands in the arena as it wakes, and nobody is on their way there whom the computer plays or leads (a bot, a player who was cut off or has only just joined). Friends who are down change nothing. Not in the Casting Hall:
+
+  | Percent of `PACK_POWER` for one | Clapper | Morel | Hog | King |
+  | --- | --- | --- | --- | --- |
+  | Warrior | 1000 | 90 | 75 | 100 |
+  | Cleric | 1200 | 1000 | 750 | 1000 |
+  | Ranger | 140 | 210 | 170 | 600 |
+
+  Their charges stay at what they do to anybody, or below.
 - **The King** does not recover at all from the only hero left in the run.
 
 | Boss (floor) | Cycle, then repeat | Damage (before floor; raised in #84) |
 | --- | --- | --- |
-| Old Clapper (3), a walking bell | **Toll**: ring of radius 140 around itself, 110 with his favour done (`story.md`). **Little bells**: circles of 40 on up to 3 heroes. **Supper bell**: hangs over one hero and falls on a ring of 80; the others have to stand under it, too (`ailments.md`) | 18, 12 |
-| Mother Morel (6), a mushroom matron | **Spore rain**: 5 circles of 50 that leave slow patches, none with her favour done. **Root rush**: charge lane. **Stamp**: ring 120 | 24, 33, 33 |
-| The Hoarfrost Hog (9) | **Rush** three times, one right after the other, each at another hero; with his favour done the next attack comes 300 ticks after the third began. **Icefall**: circles on every hero (max 8). **Stomp**: ring 160 | 31, 17, 29 |
+| Old Clapper (3), a walking bell | **Toll**: ring of radius 140 around itself, 110 with his favour done (`story.md`). **Little bells**: circles of 40 on up to 3 heroes. **Supper bell**: hangs over one hero and falls on a ring of 80; the others have to stand under it, too (`ailments.md`) | 21, 14 |
+| Mother Morel (6), a mushroom matron | **Spore rain**: 5 circles of 50 that leave slow patches, none with her favour done. **Root rush**: charge lane. **Stamp**: ring 120 | 26, 36, 36 |
+| The Hoarfrost Hog (9) | **Rush** three times, one right after the other, each at another hero; with his favour done the next attack comes 300 ticks after the third began. **Icefall**: circles on every hero (max 8). **Stomp**: ring 160 | 34, 19, 32 |
 
-**Damage of a boss** is `base x difficulty x PACK_POWER[N] x clericShare x floorDamage` for its rings, circles and the King's hammer and for the fiends it calls. Its share for want of Clerics is smaller than that of a pack (`NO_CLERIC_BOSS`, `enemies.md`) and set when it wakes. Whoever leaves changes nothing; when more come than ever stood there it is worked out again and can only fall. **A charge (Root rush, Rush) is the exception:** it does its base damage times difficulty, whatever the size of the party, the floor and the Clerics. An intervention weakens both. The Supper bell goes by the heroes' own health.
+**Damage of a boss** is `base x difficulty x PACK_POWER[N] x clericShare x floorDamage` for its rings, circles and the King's hammer and for the fiends it calls. Its share for want of Clerics is smaller than that of a pack (`NO_CLERIC_BOSS`, `enemies.md`) and set when it wakes. Whoever leaves changes nothing; when more come than ever stood there it is worked out again and can only fall. A boss made for one hero has `BOSS_ALONE` in place of `clericShare`; when more come, its share changes to theirs. However many come, at any size, `PACK_POWER[N] x share` never gets less than it was, or friends who only look in would make the rest of the fight easy. **A charge (Root rush, Rush) is the exception:** it goes by neither the size of the party nor the floor. It does its base damage times difficulty times the share, but never more than all of it, and nobody who comes lowers it. An intervention weakens both. The Supper bell goes by the heroes' own health.
 
-`health = base x (1 + 0.7 x (N - 1)) x tough`, bases 2600 / 4000 / 6200; `tough` is 1.75, a quarter less for each floor secret of the place found (`secrets.md`; the King: 3.25, a quarter less for each of the run). The floor health percent does not apply. N = living heroes in the arena at waking; it only rises when more arrive (current health keeps its share). Ring and circle damage hits everyone inside once, also where several circles of one attack overlap; the next attack counts anew.
+`health = base x (1 + 0.7 x (N - 1)) x tough`, bases 3000 / 4600 / 6750; `tough` is 1.75, a quarter less for each floor secret of the place found (`secrets.md`; the King: 3.25, a quarter less for each of the run). The floor health percent does not apply. N = living heroes in the arena at waking; it only rises when more arrive (current health keeps its share). Ring and circle damage hits everyone inside once, also where several circles of one attack overlap; the next attack counts anew.
 
 | N | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -217,7 +225,7 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 | --- | --- |
 | World | `floor`, `campTicks`, `runTicks`, `result` (none, won, wiped) |
 | Hero | `gear {weapon, armour, charm}` (0 to 5), `boons` (count by id), `offer[3]`, `picked`, `secondWindUsed`, `slowTicks`, `stats {kills, healing, revives, damageTaken, barrels, explored}` |
-| Enemy | `pack` (index, -1 for called), `type` 1 to 9, bosses 10 to 12, `bossStep`, `bossTicks`, `calls`, `scaledFor`, `share` (of `clericShare`, not sent) |
+| Enemy | `pack` (index, -1 for called), `type` 1 to 9, bosses 10 to 12, `bossStep`, `bossTicks`, `calls`, `scaledFor`, `share` (of `clericShare` or `BOSS_ALONE`, not sent) |
 | Drop | `owner`, `slot`, `rarity`, `ticks` |
 | Shot | `radius`, `kind` (spore, ring, patch), `damage` |
 | Kind tables | `behaviour`, per floor `health %`, `damage %` |
@@ -230,9 +238,9 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 For the offline game on a phone, which the system may close whenever it likes (`packages/sim/src/moment.ts`). `packWorld(world)` gives the whole world between two ticks as plain data for JSON, `unpackWorld(data)` the same world again, or `undefined`. With the same inputs it goes on tick for tick as if it had never stopped, luck included. The run kept from a staircase or a boss (`checkpoint.ts`) is something else: it brings a party to the start of a floor.
 
 - **The floor is not in it**, only its seed and level and a number made from the floor itself. If a later version generates another floor from that seed, the save is refused instead of putting heroes into walls. An earlier floor that is generated otherwise by now only loses its map, and is as if nobody had been there.
-- **Older formats:** format 1 had one boss at most, format 2 has a list of them, format 3 counts the interventions against several together (`foundry.md`). A save of format 1 or 2 is still read and goes on exactly the same.
+- **Older formats:** format 1 had one boss at most, format 2 has a list of them, format 3 counts the interventions against several together (`foundry.md`), format 4 the floorkeeper's maps, format 5 has the Mend over time and the named chests, format 6 the fourth ability, the ultimate and the potions, format 7 which heroes are the computer's own (`helper`; before that every bot was). All older ones are still read.
 - **Refused** is also what has any other `WORLD_FORMAT`, does not match its check number, or holds anything the game could not have made. `WORLD_FORMAT` goes up when the meaning of a field changes; a new, renamed or missing field is refused by itself, and the types do not let one be forgotten in `moment.ts`. Two worlds saved once in each format that is still read, what became of them, and how floors 1 to 10 are made and fought are kept in `packages/sim/test/fixtures`: when a change of the rules makes them go on otherwise, `moment.test.ts` fails and says how to decide between raising the format and writing down the new outcome.
-- **Numbers that were lowered since** do not spoil a save: health and resource come back at most as high as they can be now. Fiends and bosses keep the strength they were made with.
+- **Numbers that were lowered since** do not spoil a save: health and resource come back at most as high as they can be now. Fiends and bosses keep the strength they were made with, also a boss in the middle of its fight, until that fight ends.
 - **Not in it**, because the world does not know it: what the app keeps beside the world (the player's name, settings, which slots are the healers', whether the game was paused). The bots that stand in remember nothing, a new `HeroWays` is enough for them.
 - Only generated floors can be saved. Save between two calls of `step`.
 - **Size and time** (2026-12-29, a cloud computer; a phone takes longer): 100 fiends and 10 heroes against a boss on floor 9 are 90 kB and take 1.7 ms to save and 36 ms to restore, for which all floors so far are generated once. The longest seen in whole runs of 3, 6 and 10 heroes was 119 kB. The maps of the floors above are a large part: 38 of the 90 kB.
@@ -260,5 +268,5 @@ For the offline game on a phone, which the system may close whenever it likes (`
 6. All down sets `wiped`, except that Second wind raises a hero once per floor when the session has 1 or 2.
 7. A new run clears floor, gear, boons, gold and stats; a restart from the last boss beaten equals taking the stairs when it fell, any number of times.
 8. Same seed and inputs give the same `hashWorld`; 10 heroes and 100 enemies step below 4 ms and fit 1200 bytes.
-9. Bot runs, relaxed, casual, damage at every choice, no intervention: parties of 4 to 10 win 40 to 60 percent (#84; measured, not a test). One hero alone: "One hero alone before a boss" in `docs/playtests/m1-balance.md`.
+9. Bot runs, relaxed, casual, damage at every choice, no intervention: parties of 3 to 10 win 40 to 60 percent (#84, #167; measured, not a test). One hero alone: "One hero alone before a boss" in `docs/playtests/m1-balance.md`.
 10. Every boss recovers at its rate up to its full health, the King up to the end of his third, and the blow that breaks a third off is never undone.

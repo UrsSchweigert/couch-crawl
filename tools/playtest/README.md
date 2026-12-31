@@ -37,13 +37,13 @@ npm run capacity -- --figures http://127.0.0.1:8790 --sessions 2 --seconds 60
 
 ## Balance
 
-`runs.ts --damage` makes the bots take damage in every camp and shop, `--lead` lets the lead intervene before a boss when half of the party is down, `--floors 4` ends a run after that floor, `--first 101` starts at another seed, `--brief` prints only the summary, and `--set '{"ELITE_POWER":[...]}'` tries other numbers in memory. The summary has the falls by elite packs, ordinary packs and bosses. Numbers: `docs/playtests/m1-balance.md`.
+`runs.ts --damage` makes the bots take damage in every camp and shop, `--lead` lets the lead intervene before a boss when half of the party is down, `--floors 4` ends a run after that floor, `--first 101` starts at another seed, `--brief` prints only the summary, and `--set '{"ELITE_POWER":[...]}'` tries other numbers in memory (which there are is in `numbers.ts`). `--healers`: one player, and the computer plays all others, as in the app. The summary has the falls by elite packs, ordinary packs and bosses. Numbers: `docs/playtests/m1-balance.md`.
 
 Many runs at once: the workflow `balance.yml` plays them on GitHub's runners, see `docs/playtests/m1-balance.md`. It gives every machine a share (`--shard 2/16 --out file.json --minutes 45`) and prints one table of all files (`--merge directory`); `shards.ts` splits and merges.
 
 ## Boss fights alone
 
-`npx tsx tools/playtest/bosses.ts --parties w,c,r,wc --profiles practised,casual` puts a party of bots, one letter each, before a boss with the boons and gear of that floor (`--floor 3`, 6, 9 or 10). `--secrets none` makes it tougher, `--heals 0,0` tries other rates of recovery in memory, `--damage` and `--lead` are as in `runs.ts`. Numbers: `docs/playtests/m1-balance.md`.
+`npx tsx tools/playtest/bosses.ts --parties w,c,r,wc --profiles practised,casual` puts a party of bots, one letter each, before a boss with the boons and gear of that floor (`--floor 3`, 6, 9 or 10). `--secrets none` makes it tougher, `--heals 0,0` tries other rates of recovery in memory, `--damage`, `--lead`, `--healers` and `--set` are as in `runs.ts`. `--floor 13` is the Casting Hall with all four, for a party in legendary gear; it also counts how often a rule of the hall was broken and whether everybody had safe ground in reach (`hallRules.ts`). Numbers: `docs/playtests/m1-balance.md`.
 
 ## Secrets and shrines
 

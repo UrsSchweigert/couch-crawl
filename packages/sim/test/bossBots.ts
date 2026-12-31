@@ -111,7 +111,7 @@ export function withHealers(world: World, heroClass: HeroClassValue): World {
     if (!hero) continue;
     setClass(hero, hero.slot === 0 ? heroClass : HeroClass.Cleric);
     hero.potions = POTIONS_MOST;
-    hero.away = hero.bot = hero.slot > 0;
+    hero.away = hero.bot = hero.helper = hero.slot > 0;
   }
   return world;
 }

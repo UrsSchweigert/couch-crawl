@@ -52,8 +52,9 @@ import type { Hero, Movable, World } from "./world";
  * 5. What a Mend still gives, by hero; the ring of a solved secret; the chests with names.
  * 6. Five skills instead of three, the potions a hero carries, and what the new skills leave on heroes
  *    and fiends.
+ * 7. Which heroes are the computer's own (`helper`).
  */
-export const WORLD_FORMAT = 6;
+export const WORLD_FORMAT = 7;
 
 /** What `packWorld` makes: nothing but numbers, strings, booleans, null, lists and records. */
 export interface PackedWorld {
@@ -374,6 +375,7 @@ const heroIn = (room: Room): Read<Hero> =>
     arrows: count,
     away: flag,
     bot: flag,
+    helper: flag,
     expected: flag,
     ready: flag,
     loading: flag,
@@ -691,8 +693,21 @@ function fits(named: Named, room: Room): boolean {
 /** A world of any format that is still read, by the names of this one. */
 function inWordsOfNow(format: unknown, world: Record<string, unknown>): Record<string, unknown> {
   if (format === WORLD_FORMAT) return world;
-  return beforeUltimates(format === 5 ? world : beforeMend(inWordsOf4(format, world)));
+  return beforeHelpers(format === 6 ? world : inWordsOf6(format, world));
 }
+
+const inWordsOf6 = (format: unknown, world: Record<string, unknown>): Record<string, unknown> =>
+  beforeUltimates(format === 5 ? world : beforeMend(inWordsOf4(format, world)));
+
+/** Only local play is ever saved like this, and there every bot is the computer's own. */
+const beforeHelpers = (world: Record<string, unknown>): Record<string, unknown> => ({
+  ...world,
+  heroes: eachWith(world["heroes"], { helper: false }).map((hero) =>
+    typeof hero === "object" && hero !== null && (hero as Partial<Hero>).bot === true
+      ? { ...hero, helper: true }
+      : hero,
+  ),
+});
 
 /** Every record of a list with more fields, none of which it may have yet; a gap stays one. */
 const eachWith = (all: unknown, added: object): unknown[] =>

@@ -3,6 +3,7 @@ import { HeroClass } from "@couch-crawl/protocol";
 import {
   CASTING_HALL,
   FINAL_FLOOR,
+  HeroWays,
   RunResult,
   addHero,
   catchUp,
@@ -13,7 +14,7 @@ import {
 } from "@couch-crawl/sim";
 import { expect, it } from "vitest";
 import { Below } from "../src/below";
-import { addHealers } from "../src/bots";
+import { addHealers, botInputs } from "../src/bots";
 
 /** The King has just fallen to a Ranger with a healer. */
 function won(): World {
@@ -69,6 +70,9 @@ it("goes down, and from there again after a fall, as the party stood when the Ki
     expect(again.heroes.filter(Boolean)).toHaveLength(2);
     expect(again.heroes[0]).toMatchObject({ heroClass: HeroClass.Ranger, boons });
     expect(again.heroes[0]!.health).toBeGreaterThan(0);
+    // The healer is the computer's own again before anything happens there.
+    botInputs(again, [1], new HeroWays());
+    expect(again.heroes.slice(0, 2).map((hero) => hero!.helper)).toEqual([false, true]);
     // The next time it is this one that falls.
     fallen = again;
   }

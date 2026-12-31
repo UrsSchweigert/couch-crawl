@@ -183,6 +183,11 @@ export interface Hero {
    * the bot does is not counted for them.
    */
   bot: boolean;
+  /**
+   * The computer's own hero, whom no person has ever played: the healers and bots of local play
+   * (apps/game/src/bots.ts). In a session nobody is one, not even while a bot stands in.
+   */
+  helper: boolean;
   /** With a bot: the player is still connected, so their boon cards wait for them. */
   expected: boolean;
   /** Has used the stairs they stand at, to say they want to go. */
@@ -493,6 +498,7 @@ export function addHero(
     arrows: 0,
     away: false,
     bot: false,
+    helper: false,
     expected: false,
     ready: false,
     loading: false,
@@ -959,7 +965,7 @@ export function hashWorld(world: World): number {
     mix(hero.shoutTicks);
     mix(hero.attackQueued ? 1 : 0);
     mix(hero.arrows);
-    mix((hero.away ? 1 : 0) | (hero.bot ? 2 : 0) | (hero.expected ? 4 : 0));
+    mix((hero.away ? 1 : 0) | (hero.bot ? 2 : 0) | (hero.expected ? 4 : 0) | (hero.helper ? 8 : 0));
     mix(hero.ready ? 1 : 0);
     mix(hero.loading ? 1 : 0);
   }

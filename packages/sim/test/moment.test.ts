@@ -51,7 +51,9 @@ import hallD from "./fixtures/hall-4.json";
 import floor8e from "./fixtures/floor8-5.json";
 import hallE from "./fixtures/hall-5.json";
 import floor8f from "./fixtures/floor8-6.json";
+import floor8g from "./fixtures/floor8-7.json";
 import hallF from "./fixtures/hall-6.json";
+import hallG from "./fixtures/hall-7.json";
 import { asEver, meanings, outcome } from "./oldSaves";
 
 const EVERY_QUEST = 0b111111;
@@ -224,7 +226,7 @@ describe("a run saved at any moment", () => {
     addHero(world, 0, HeroClass.Warrior);
     for (const slot of [1, 2]) {
       addHero(world, slot, HeroClass.Cleric);
-      Object.assign(world.heroes[slot]!, { away: true, bot: true });
+      Object.assign(world.heroes[slot]!, { away: true, bot: true, helper: true });
     }
     // Enough for a circle of light at once, with the ultimate used up, which would come first.
     for (const hero of world.heroes) if (hero) hero.health = 30;
@@ -543,6 +545,19 @@ describe("a saved moment as it comes from a file", () => {
       expect(played).toBeLessThan(paths.length / 2);
     },
   );
+
+  it("of format 6 knows its healers as the computer's own", () => {
+    const saved = structuredClone(floor8f) as unknown as PackedWorld;
+    const heroes = saved.body.world["heroes"] as ({ bot: boolean } | null)[];
+    heroes.forEach((hero, slot) => hero && (hero.bot = slot > 0));
+    const old = forged(saved, () => {});
+    const back = unpackWorld(old)!;
+    expect(back.heroes.map((hero) => hero?.helper)).toEqual(
+      back.heroes.map((hero) => hero && hero.slot > 0),
+    );
+    expect(back.heroes.filter((hero) => hero?.helper).length).toBeGreaterThan(1);
+    expect(unpackWorld(written(back))).toEqual(back);
+  });
 });
 
 /**
@@ -573,8 +588,10 @@ describe("a world saved by an earlier version", () => {
     ["before the Lantern King", 4, hallD, expected["hall-4"]],
     ["on floor 8 with quests and shots", 5, floor8e, expected["floor8-5"]],
     ["before the Lantern King", 5, hallE, expected["hall-5"]],
-    ["on floor 8 with quests and shots", WORLD_FORMAT, floor8f, expected["floor8-6"]],
-    ["before the Lantern King", WORLD_FORMAT, hallF, expected["hall-6"]],
+    ["on floor 8 with quests and shots", 6, floor8f, expected["floor8-6"]],
+    ["before the Lantern King", 6, hallF, expected["hall-6"]],
+    ["on floor 8 with quests and shots", WORLD_FORMAT, floor8g, expected["floor8-7"]],
+    ["before the Lantern King", WORLD_FORMAT, hallG, expected["hall-7"]],
   ])("goes on as it did then, %s, format %i", (_, format, saved, then) => {
     expect(saved.format).toBe(format);
     expect(outcome(saved)).toEqual(then);
@@ -611,8 +628,11 @@ describe("a world saved by an earlier version", () => {
     for (const format of [1, 2, 3, 4, WORLD_FORMAT]) {
       expect(unpackWorld({ ...hallE, format })).toBeUndefined();
     }
-    for (const format of [1, 2, 3, 4, 5]) {
+    for (const format of [1, 2, 3, 4, 5, WORLD_FORMAT]) {
       expect(unpackWorld({ ...hallF, format })).toBeUndefined();
+    }
+    for (const format of [1, 2, 3, 4, 5, 6]) {
+      expect(unpackWorld({ ...hallG, format })).toBeUndefined();
     }
     for (const format of [0, 3, "1", null, undefined]) {
       expect(unpackWorld({ ...hall, format })).toBeUndefined();

@@ -89,6 +89,8 @@ describe("a bot in place of a player", () => {
     expect(apart(0, 1)).toBeLessThan(70);
     expect(hero(1)).toBe(own);
     expect(own).toMatchObject({ gear, boons, bot: true, away: true, heroClass: Ranger });
+    // Not one of the computer's own: more Clerics than needed never count against a team.
+    expect(own.helper).toBe(false);
 
     command("unbot", 1);
     expect(clients[0]!.roster()[1]).toMatchObject({ bot: false });
