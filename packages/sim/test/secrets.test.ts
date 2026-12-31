@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   LAMP_TICKS,
+  RING_RADIUS,
+  RING_TICKS,
   WALL_TICKS,
   distanceMap,
   breakContainer,
@@ -20,6 +22,7 @@ import {
   generateFloor,
   secretFound,
   secretHinted,
+  secretProgress,
   step,
   HeroWays,
   openSecret,
@@ -124,7 +127,7 @@ describe("floor secrets", () => {
     expect(secretFound(world)).toBe(false);
     world.heroes[1]!.health = 10;
     run(world, 1);
-    expect(secretFound(world)).toBe(true);
+    expect(world.secret.ring).toBe(true);
   });
 
   it("is found by breaking the three chalk barrels, which hold nothing", () => {
@@ -142,6 +145,86 @@ describe("floor secrets", () => {
     expect(secretFound(world)).toBe(true);
   });
 
+  /** The riddle is solved: the ring is there. */
+  function ringed(heroes: number): World {
+    const world = setup("barrels", heroes);
+    const { containers } = world.room.secret!;
+    for (let i = 0; i < heroes; i++) put(world, i, far(world.room));
+    for (const i of containers) breakContainer(world, i, world.heroes[0]);
+    run(world, 1);
+    return world;
+  }
+
+  it.each([
+    [2, 2],
+    [3, 2],
+    [4, 3],
+    [5, 4],
+    [6, 4],
+    [7, 5],
+    [8, 5],
+    [9, 6],
+    [10, 6],
+  ])("wants of %i heroes %i together in the ring, for two seconds", (heroes, needed) => {
+    const world = ringed(heroes);
+    const { chamber } = world.room.secret!;
+    expect([world.secret.ring, secretFound(world)]).toEqual([true, false]);
+    // So that whoever was not there finds the way.
+    expect(secretHinted(world)).toBe(true);
+    for (let i = 1; i < needed; i++)
+      put(world, i, { x: chamber.x + RING_RADIUS - 5, y: chamber.y });
+    run(world, 2 * RING_TICKS);
+    expect(secretProgress(world).ring).toEqual([needed - 1, needed, 0]);
+    expect(secretFound(world)).toBe(false);
+    put(world, 0, chamber);
+    run(world, RING_TICKS - 1);
+    expect(secretProgress(world).ring).toEqual([needed, needed, 9]);
+    expect(secretFound(world)).toBe(false);
+    run(world, 1);
+    expect([secretFound(world), secretProgress(world).ring]).toEqual([true, null]);
+  });
+
+  it("starts the two seconds anew when somebody steps out of the ring", () => {
+    const world = ringed(2);
+    const { chamber } = world.room.secret!;
+    put(world, 0, chamber);
+    put(world, 1, chamber);
+    run(world, RING_TICKS - 1);
+    put(world, 1, { x: chamber.x + RING_RADIUS + 2, y: chamber.y });
+    run(world, 1);
+    put(world, 1, chamber);
+    run(world, RING_TICKS - 1);
+    expect(secretFound(world)).toBe(false);
+    run(world, 1);
+    expect(secretFound(world)).toBe(true);
+  });
+
+  it("asks nothing of those nobody steers, but has the downed helped up first", () => {
+    const world = ringed(3);
+    const { chamber } = world.room.secret!;
+    put(world, 0, chamber);
+    world.heroes[1]!.health = 0;
+    expect(secretProgress(world).ring).toEqual([1, 2, 0]);
+    run(world, 2 * RING_TICKS);
+    expect(secretFound(world)).toBe(false);
+    // Only bots are left with the first.
+    world.heroes[1]!.away = world.heroes[2]!.away = true;
+    run(world, 1);
+    expect(secretFound(world)).toBe(true);
+  });
+
+  it("needs no ring for whoever is alone", () => {
+    const world = ringed(1);
+    expect([secretFound(world), secretProgress(world).ring]).toEqual([true, null]);
+  });
+
+  it("starts afresh with its riddle when the party leaves before", () => {
+    const world = ringed(2);
+    Object.assign(world, { travel: 1, clearedTicks: 1, spawnPacks: true });
+    run(world, 1);
+    expect([world.secret.ring, world.secret.gather]).toEqual([false, 0]);
+  });
+
   it("is shown on the map after five minutes on the floor, until found", () => {
     const world = setup("lamps");
     const level = world.room.level!;
@@ -155,15 +238,15 @@ describe("floor secrets", () => {
 });
 
 describe("bosses and the secrets still missing", () => {
-  it("are 2.5 times as tough with none, the last one 5.5 times, and as designed with all", () => {
+  it("are 1.75 times as tough with none, the last one 3.25 times, and as designed with all", () => {
     for (const [boss, found, times] of [
-      [10, 0, 2.5],
-      [10, 0b1, 2],
+      [10, 0, 1.75],
+      [10, 0b1, 1.5],
       [10, 0b111, 1],
-      [11, 0b111, 2.5],
-      [11, 0b101000, 1.5],
-      [13, 0, 5.5],
-      [13, 0b111, 4],
+      [11, 0b111, 1.75],
+      [11, 0b101000, 1.25],
+      [13, 0, 3.25],
+      [13, 0b111, 2.5],
       [13, ALL_SECRETS, 1],
     ] as const) {
       expect(toughness(found, boss), `${boss} ${found}`).toBe(times);
@@ -179,7 +262,7 @@ describe("bosses and the secrets still missing", () => {
     boss().health = Math.round(full / 2);
     world.found = 0b11;
     run(world, 1);
-    expect(boss().maxHealth).toBe(Math.round(full * 0.6));
+    expect(boss().maxHealth).toBe(Math.round((full * 1.25) / 1.75));
     expect(boss().health / boss().maxHealth).toBeCloseTo(0.5, 2);
   });
 });
@@ -188,7 +271,7 @@ describe("the King's window", () => {
   it("is longer for every time he is tougher", () => {
     for (const [found, ticks] of [
       [ALL_SECRETS, WINDOW_TICKS],
-      [0, WINDOW_TICKS + 4.5 * WINDOW_TICKS_A_TOUGH],
+      [0, WINDOW_TICKS + 2.25 * WINDOW_TICKS_A_TOUGH],
     ] as const) {
       const world = bossWorld(FINAL_FLOOR, 3, 1, 2);
       world.found = found;

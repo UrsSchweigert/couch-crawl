@@ -16,7 +16,7 @@ Scope by the owner, 2026-12-27: elite and boss names stay English, the interface
 | The key hints at a villager, and the sign at the last stairs, which is half about secrets | All other signs at stairs |
 
 - German says "du" to one and "ihr" to the group, and keeps the English names without their article: "der Lantern King", "auf Ebene 3". Alone, "the King" is "der König". Names of villagers stay, what they are is translated: "Bram, der Wirt".
-- One line in the panel of a boss is German: the one about missing secrets while it still sleeps, as it is a secret hint. The name above it stays as it is ("Old Clapper x2.5"); all other German lines have a decimal comma ("x2,5").
+- One line in the panel of a boss is German: the one about missing secrets while it still sleeps, as it is a secret hint. The name above it stays as it is ("Old Clapper x1.75"); all other German lines have a decimal comma ("x2,5").
 - Shrines: Hase, Laterne, Glut, Schildkröte, Kniff. Gear: Waffe, Rüstung, Talisman; einfach, fein, selten, episch, legendär.
 - The names of wares carry soft hyphens ("Karren-suppe"), as five cards beside each other leave room for about ten letters.
 

@@ -1308,7 +1308,7 @@ const crowded = (page: Page, side: number): Promise<string[]> =>
       const before = [plight!, boss!].map((e) => e.innerHTML);
       plight!.querySelector("b")!.textContent = "Snuffed out: your light is gone";
       plight!.querySelector("div")!.textContent = "Stand beside a friend whose light still burns";
-      boss!.querySelector("b")!.textContent = "The Lantern King x5.5";
+      boss!.querySelector("b")!.textContent = "The Lantern King x3.25";
       boss!.querySelector("p")!.textContent = "It recovers too fast for one hero alone";
       // The healers have been at work meanwhile, but the potion may be there at any size.
       document.querySelector("#bar .useless")?.classList.remove("useless");

@@ -1,13 +1,13 @@
 # Floor secrets (M1-20, issue #43)
 
-Every floor from 1 to 9 hides one secret. You notice a draught, a sign in violet slime or a ring of odd stones, work it out together in under a minute, and the whole party sees the next boss get smaller: "Secret found! Old Clapper is now 2 times as tough, the Lantern King 5 times." Nobody ever needs a secret to go on.
+Every floor from 1 to 9 hides one secret. You notice a draught, a sign in violet slime or a ring of odd stones, work it out together in under a minute, and the whole party sees the next boss get smaller: "Secret found, 1 of 3: Old Clapper grows weaker." Nobody ever needs a secret to go on.
 
 Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where they differ (boss health, the King's window), this spec wins.
 
 ## As built so far (2026-12-23)
 
 - All four kinds; the hollow corner is the chamber's north-west one. The guide wisp (a floating light that led the party there) was built and is gone again (owner, 2026-12-24: the mark on the map is enough). Chime and motes are not built yet. Bots that seek are built (`--secrets seek`, criterion 10 is a test).
-- The tougher bosses are built (the table below). The boss's name carries the factor, and the line under the goal reads "Secrets found: 1 of 9 · Old Clapper x2 · King x5". The panel before the boss shows to a hero in the arena while it sleeps. The gold banner and the count on the end screen are not built.
+- The tougher bosses are built (the table below). The boss's name carries the factor, and the line under the goal reads "Secrets found: 1 of 9 · Old Clapper x1.5 · King x3". The panel before the boss shows to a hero in the arena while it sleeps. The gold banner and the count on the end screen are not built.
 - Playtests count all as found unless told otherwise (`runs.ts --secrets all|some|none`), so the balance numbers are those of a party that finds everything. With none found six bots need 107 min instead of 87 (`../playtests/m1-balance.md`).
 - The map's "?" shows after 5 minutes on the floor, not on seeing the chamber or after 4 minutes (owner, issue #62, later than this spec). With it, once a floor, the line "The ? on the map marks what is hidden here" for 4 s.
 - The line near an object shows within 120; "Something is hidden on this floor" for 4 s on arriving; "Secrets found: N of 9" from the first one on.
@@ -26,20 +26,20 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 
 ## Boss toughness
 
-"Tough" is health only (owner's default). Each secret missing adds half the base health. Until 2026-12-23 it added all of it (4x with none found, the King 10x); the owner had that halved because runs took two hours. Damage, attacks, speed and called fiends stay as in `run.md`.
+"Tough" is health only (owner's default). Each secret missing adds a quarter of the base health. Until 2026-12-23 it added all of it (4x with none found, the King 10x), then half (2.5x and 5.5x); the owner had it halved both times, first because runs took two hours, then after the first session (2026-12-30, #166). Damage, attacks, speed and called fiends stay as in `run.md`.
 
 `health = base x (1 + 0.7 x (N - 1)) x tough`, bases 2600 / 4000 / 6200 / 5200.
 
 | Secrets found in the boss's place | 0 | 1 | 2 | 3 |
 | --- | --- | --- | --- | --- |
-| `tough`, bosses of floors 3, 6, 9 | 2.5 | 2 | 1.5 | 1 |
+| `tough`, bosses of floors 3, 6, 9 | 1.75 | 1.5 | 1.25 | 1 |
 
 | Secrets found in the run | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `tough`, the Lantern King | 5.5 | 5 | 4.5 | 4 | 3.5 | 3 | 2.5 | 2 | 1.5 | 1 |
-| His shield stays down, s | 39 | 36 | 33 | 30 | 27 | 24 | 21 | 18 | 15 | 12 |
+| `tough`, the Lantern King | 3.25 | 3 | 2.75 | 2.5 | 2.25 | 2 | 1.75 | 1.5 | 1.25 | 1 |
+| His shield stays down, s | 25.5 | 24 | 22.5 | 21 | 19.5 | 18 | 16.5 | 15 | 13.5 | 12 |
 
-- **The window grows with him:** `window = 720 + 360 x (tough - 1)` ticks. With 12 s a 5.5x King would need about 55 puzzle rounds; with this, about 17. A window still takes at most a third of his health.
+- **The window grows with him:** `window = 720 + 360 x (tough - 1)` ticks. With 12 s a much tougher King would need too many puzzle rounds. A window still takes at most a third of his health.
 - A secret found while a boss is awake counts at once: maximum health, health and the King's `least` shrink by the same share. The window length is fixed when a puzzle is solved.
 - A secret found after its place's boss has fallen still counts for the King. Unsolved ones can be fetched later: the stairs go both ways, until the party goes down to floor 10 (`run.md`, "The way to the last hall").
 
@@ -58,7 +58,13 @@ Units: ticks (60 per second), world units, cells of 20. Extends `run.md`; where 
 | 4 Marked barrels | 3 barrels with a sign in violet slime on them: one in the secret chamber, two in chambers at most 3 doorways from it | Break all three, with any attack. No loot, no time limit | "Break the three barrels with a sign in violet slime" |
 
 - Downed and away heroes do not count for standing, leaning or touching. Every class can do every kind.
-- Solved: the floor's bit is set in `found`, for good. There is no other loot.
+- **Solved, and then together** (#166). One hero can do every riddle, but the secret is for several: once it is solved, a ring of light (radius 70) appears in the middle of the secret chamber, and enough of the party have to stand in it together for 2 s. Stepping out starts the 2 s anew. The "?" on the map shows the ring to whoever is elsewhere. Then the floor's bit is set in `found`, for good.
+- Counted are the heroes somebody steers, the downed among them too: they are helped up first. Bots neither count nor are asked for, so whoever plays alone with healers never sees the ring.
+
+  | Heroes in the party | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Needed in the ring | none | 2 | 2 | 3 | 4 | 4 | 5 | 5 | 6 | 6 |
+
 - Leaving a floor resets an unsolved secret, chalk barrels included (a cleared floor otherwise shows all barrels broken). A solved one is shown solved (wall open, lamps, stones, chest and broken barrels in witchfire).
 - A new run sets `found` to 0; a restart from the last boss beaten, to what it was when that boss fell. A restart from floor 10 keeps what was found until the party left floor 9.
 
@@ -81,13 +87,13 @@ The secrets are hidden, but players must be led to them: most are not gamers, an
 
 ## What the party sees
 
-- **HUD**, under the gold: "Secrets 1 of 3 · Old Clapper x2 · King x5". After a boss has fallen its part goes. On floor 10: "Secrets 5 of 9 · King x3".
+- **HUD**, under the gold: "Secrets 1 of 3 · Old Clapper x1.5 · King x3". After a boss has fallen its part goes. On floor 10: "Secrets 5 of 9 · King x2".
 - **On arriving** where one is hidden, for 4 s: "Something is hidden here. Find it, and the bosses grow weaker".
 - **Found:** for 5 s, for everybody: "Secret found, 2 of 3: Old Clapper grows weaker"; the count is that of the next boss it helps with.
-- **Before the boss:** while it sleeps and a hero is in the arena (on floor 10: from arrival until he wakes), a panel at the top: "2 of 3 secrets found: Mother Morel is weaker, but still 1.5 times as tough. Missed ones can still be fetched." With none found: "0 of 3 secrets found here. Mother Morel is 2.5 times as tough. ..."; with all: "All 3 secrets found: Mother Morel is as weak as can be". On floor 10 the last sentence is left out: there is no way back. It never pauses or blocks anything.
+- **Before the boss:** while it sleeps and a hero is in the arena (on floor 10: from arrival until he wakes), a panel at the top: "2 of 3 secrets found: Mother Morel is weaker, but still 1.25 times as tough. Missed ones can still be fetched." With none found: "0 of 3 secrets found here. Mother Morel is 1.75 times as tough. ..."; with all: "All 3 secrets found: Mother Morel is as weak as can be". On floor 10 the last sentence is left out: there is no way back. It never pauses or blocks anything.
 - **As the fight begins**, for 8 s under the boss's bar, if any were found: "2 of 3 secrets found: Mother Morel is weaker" (not for the King, whose puzzle is explained there).
-- **At the stairs to floor 10**, once they are open: "3 of 9 secrets are still missing: The Lantern King is 2.5 times as tough". The countdown there says that what is not found by then, on this floor or above, is gone (`run.md`).
-- **Boss bar:** the name carries the factor ("Old Clapper x2"). The end screen shows "Secrets found: 7 of 9".
+- **At the stairs to floor 10**, once they are open: "3 of 9 secrets are still missing: The Lantern King is 1.75 times as tough". The countdown there says that what is not found by then, on this floor or above, is gone (`run.md`).
+- **Boss bar:** the name carries the factor ("Old Clapper x1.5"). The end screen shows "Secrets found: 7 of 9".
 - **Ten heroes:** one secret per floor, objects lie flat or stand in corners, violet (no warning red, no healing green), and lines are shown only to those close by.
 - **Network delay:** the server decides everything. Timers (30 ticks and more) are longer than a round trip. The hollow wall only ever opens, so a late client is held back briefly and never put inside a wall. Lamps are sent as end ticks, so a countdown does not drift.
 
@@ -96,9 +102,9 @@ The secrets are hidden, but players must be led to them: most are not gamers, an
 | Where | Fields |
 | --- | --- |
 | Room | `secret?: { kind, chamber: Point, spots: Point[], order: number[], cells: number[], containers: number[] }` (spots: stones, lamps, chest or lean spot; cells: the pale wall) |
-| World | `found` (9 bits, bit `level - 1`), `secret: { open, lean, step, stands[slot] { spot, ticks }, lit[3], ticks }` for the floor (`ticks`: time on it) |
+| World | `found` (9 bits, bit `level - 1`), `secret: { lean, step, stands[slot] [spot, ticks], lit[3], ring, gather }` for the floor (`gather`: ticks together in the ring) |
 | Boss | `tough` (the factor its health is made for) |
-| `floor` message | `found`, `secretOpen`, `secretStep`, `secretLit` (end ticks), `secretHint` (the 4 minutes are up); chalk barrels use `broken` |
+| `floor` message | `secret: { found, beaten, step, lit (tenths), hint, ring }`; `ring` is `[inside, needed, tenths]` or null; chalk barrels use `broken` |
 | `summary` message | `secrets` (0 to 9) |
 | Unchanged | snapshot, inputs, admin messages |
 
@@ -111,7 +117,7 @@ The secrets are hidden, but players must be led to them: most are not gamers, an
 
 - Balance runs set `found` directly: `runs.ts --secrets none|some|all` (0, one per place on floors 1, 4 and 7, all nine). Add `two` (floors 1, 2, 4, 5, 7, 8).
 - With `all`, `some` and `none` the count stays as set, also when a bot solves a secret by accident.
-- `--secrets seek`: the bots start with none. `secretPosts` in `tools/playtest/secretBots.ts` says who stands where: the first hero leans on the wall and goes to the chest, or treads the stones in order; one lamp each for up to three heroes (fewer take turns); everybody goes for the nearest chalk barrel. `FloorPlan` goes there once the floor's packs are done and nothing is chasing them, before the boss, and gives up after 2 minutes. They know where it is, so their times are a lower bound.
+- `--secrets seek`: the bots start with none. `secretPosts` in `tools/playtest/secretBots.ts` says who stands where: the first hero leans on the wall and goes to the chest, or treads the stones in order; one lamp each for up to three heroes (fewer take turns); everybody goes for the nearest chalk barrel; then all go to the ring. `FloorPlan` goes there once the floor's packs are done and nothing is chasing them, before the boss, and gives up after 2 minutes. They know where it is, so their times are a lower bound.
 - `bossWorld(level, players, seed, puzzle, found)` for tests. The floor time limit of the playtests goes from 40 to 60 minutes.
 - Dev server: `&secrets=0` to `9` sets how many count as found (lowest floors first).
 

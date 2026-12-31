@@ -80,11 +80,21 @@ describe("the floors after the last hall", () => {
         floorMap: false,
       },
       ...{ holiday: "", shrines: { count: 0, used: 0 }, quest: NO_QUESTS },
-      secret: { found: 0, beaten, step: 0, lit: [0, 0, 0], hint: false },
+      secret: { found: 0, beaten, step: 0, lit: [0, 0, 0], hint: false, ring: null },
       shop: { offers: [], proposals: [], bought: [], shopped: 0, needed: 1 },
     });
     expect(decodeServerMessage(JSON.stringify(floor(5)))).toEqual(floor(5));
     expect(decodeServerMessage(JSON.stringify(floor(6)))).toBeUndefined();
+    // The ring of a solved secret: how many of how many, for how long.
+    const ringed = (ring: unknown) => {
+      const message = floor(5);
+      return { ...message, secret: { ...message.secret, ring } };
+    };
+    const good = ringed([3, 4, 9]);
+    expect(decodeServerMessage(JSON.stringify(good))).toEqual(good);
+    for (const bad of [undefined, [], [3, 4], [3, 4, -1], [3, 4, 11], [3, 4, 1.5], "ring"]) {
+      expect(decodeServerMessage(JSON.stringify(ringed(bad)))).toBeUndefined();
+    }
   });
 
   it("are in the counts of a session, and all four at once by themselves", () => {

@@ -8,7 +8,7 @@ import { floorTicks } from "./hints";
 import { hasFloorMap } from "./keeper";
 import { Rng, shuffled } from "./rng";
 import { FINAL_FLOOR } from "./run";
-import { openSecret, type Point, type SecretKind } from "./room";
+import { openSecret, type Point, type Secret, type SecretKind } from "./room";
 import type { Hero, World } from "./world";
 
 const SECRET_SALT = 0x5ec2e7;
@@ -23,6 +23,11 @@ export const STONE_TICKS = TICK_RATE / 2;
 export const LAMP_RANGE = 30;
 /** How long a lamp burns: all three have to burn at once. */
 export const LAMP_TICKS = 8 * TICK_RATE;
+/** Once it is solved, a ring of light in the middle of its chamber, and so long together in it. */
+export const RING_RADIUS = 70;
+export const RING_TICKS = 2 * TICK_RATE;
+/** How many of the party that takes, by its size. */
+const RING_NEEDS = [0, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6];
 /** Four kinds, three to a place, so that none has one twice. */
 const KINDS: readonly SecretKind[] = ["wall", "stones", "lamps", "barrels"];
 
@@ -35,6 +40,9 @@ export interface SecretState {
   lit: number[];
   /** How long the hollow wall has been leant on. */
   lean: number;
+  /** It is solved, and the ring is there; and how long enough of the party have stood in it. */
+  ring: boolean;
+  gather: number;
 }
 
 export const newSecretState = (): SecretState => ({
@@ -42,6 +50,8 @@ export const newSecretState = (): SecretState => ({
   stands: [],
   lit: [0, 0, 0],
   lean: 0,
+  ring: false,
+  gather: 0,
 });
 
 /** Which kind the floor of this level gets: by the run's seed, which is its seed less the level. */
@@ -60,8 +70,8 @@ export function secretsOf(found: number, boss: number): { found: number; of: num
   return { found: foundCount(found & (0b111 << ((boss - FIRST_BOSS) * 3))), of: 3 };
 }
 
-/** So much tougher for each secret missing: 2.5 times at most for a place's boss, 5.5 the last. */
-const TOUGH_A_SECRET = 0.5;
+/** So much tougher for each secret missing: 1.75 times at most for a place's boss, 3.25 the last. */
+const TOUGH_A_SECRET = 0.25;
 
 /** How many times as tough the secrets still missing make a boss, by its `EnemyType`. */
 export function toughness(found: number, boss: number): number {
@@ -83,23 +93,45 @@ export const foundCount = (found: number): number => {
   return count;
 };
 
-/** The map shows where to look. */
+/** The map shows where to look, or where the ring is waiting for the others. */
 export const secretHinted = (world: World): boolean =>
   !!world.room.secret &&
   !secretFound(world) &&
-  (floorTicks(world) >= SECRET_HINT_TICKS || hasFloorMap(world));
+  (world.secret.ring || floorTicks(world) >= SECRET_HINT_TICKS || hasFloorMap(world));
 
 const near = (hero: Hero, at: Point, range: number): boolean =>
   Math.hypot(hero.x - at.x, hero.y - at.y) <= range;
+
+/** Downed heroes and those nobody steers count for nothing. */
+const steered = (world: World): Hero[] =>
+  world.heroes.filter((h): h is Hero => !!h && h.health > 0 && !h.away);
+
+/** How many have to stand in the ring: the downed count too, so that they are helped up first. */
+export const ringNeeds = (world: World): number =>
+  RING_NEEDS[world.heroes.filter((h) => h && !h.away).length] ?? 0;
+const inRing = (world: World): number =>
+  steered(world).filter((h) => near(h, world.room.secret!.chamber, RING_RADIUS)).length;
 
 /** Once per tick, after the heroes have moved and struck. */
 export function stepSecret(world: World): void {
   const { secret } = world.room;
   if (!secret || secretFound(world)) return;
-  // Downed heroes and those nobody steers count for nothing.
-  const able = world.heroes.filter((h): h is Hero => !!h && h.health > 0 && !h.away);
   const state = world.secret;
-  let solved: boolean;
+  if (!state.ring && isSolved(world, secret)) state.ring = true;
+  if (!state.ring) return;
+  const needed = ringNeeds(world);
+  // Whoever is alone has nobody to wait for.
+  if (needed > 1) {
+    state.gather = inRing(world) >= needed ? state.gather + 1 : 0;
+    if (state.gather < RING_TICKS) return;
+  } else if (needed === 0) return;
+  world.found |= bit(world.room.level!);
+}
+
+/** The part that one can do: whether the floor's riddle is solved by now. */
+function isSolved(world: World, secret: Secret): boolean {
+  const able = steered(world);
+  const state = world.secret;
   if (secret.kind === "wall") {
     if (state.step === 0) {
       const leant = able.some((h) => near(h, secret.spots[0]!, WALL_RANGE));
@@ -109,30 +141,30 @@ export function stepSecret(world: World): void {
         world.room = openSecret(world.room);
       }
     }
-    solved = state.step === 1 && able.some((h) => near(h, secret.chest!, CHEST_RANGE));
-  } else if (secret.kind === "barrels") {
-    solved = secret.containers.every((i) => world.broken[i]);
-  } else if (secret.kind === "lamps") {
+    return state.step === 1 && able.some((h) => near(h, secret.chest!, CHEST_RANGE));
+  }
+  if (secret.kind === "barrels") {
+    return secret.containers.every((i) => world.broken[i]);
+  }
+  if (secret.kind === "lamps") {
     secret.spots.forEach((spot, i) => {
       const touched = able.some((h) => near(h, spot, LAMP_RANGE));
       state.lit[i] = touched ? LAMP_TICKS : Math.max(state.lit[i]! - 1, 0);
     });
-    solved = state.lit.every((left) => left > 0);
-  } else {
-    for (const hero of able) {
-      const spot = secret.spots.findIndex((s) => near(hero, s, STONE_RADIUS));
-      const before = state.stands[hero.slot];
-      const ticks = before?.[0] === spot ? before[1] + 1 : 1;
-      state.stands[hero.slot] = [spot, ticks];
-      // Once for each time they step onto it.
-      if (spot < 0 || ticks !== STONE_TICKS) continue;
-      const dots = secret.order[spot]!;
-      if (dots === state.step + 1) state.step++;
-      else if (dots > state.step + 1) state.step = Math.max(state.step - 1, 0);
-    }
-    solved = state.step === secret.spots.length;
+    return state.lit.every((left) => left > 0);
   }
-  if (solved) world.found |= bit(world.room.level!);
+  for (const hero of able) {
+    const spot = secret.spots.findIndex((s) => near(hero, s, STONE_RADIUS));
+    const before = state.stands[hero.slot];
+    const ticks = before?.[0] === spot ? before[1] + 1 : 1;
+    state.stands[hero.slot] = [spot, ticks];
+    // Once for each time they step onto it.
+    if (spot < 0 || ticks !== STONE_TICKS) continue;
+    const dots = secret.order[spot]!;
+    if (dots === state.step + 1) state.step++;
+    else if (dots > state.step + 1) state.step = Math.max(state.step - 1, 0);
+  }
+  return state.step === secret.spots.length;
 }
 
 /** What the players are shown of all this; the server sends it. */
@@ -142,4 +174,8 @@ export const secretProgress = (world: World): SecretProgress => ({
   step: world.secret.step,
   lit: world.secret.lit.map((left) => Math.ceil((10 * left) / LAMP_TICKS)),
   hint: secretHinted(world),
+  ring:
+    world.secret.ring && world.room.secret && !secretFound(world)
+      ? [inRing(world), ringNeeds(world), Math.floor((10 * world.secret.gather) / RING_TICKS)]
+      : null,
 });

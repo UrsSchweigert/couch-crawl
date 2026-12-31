@@ -46,7 +46,7 @@ import type { Hero, Movable, World } from "./world";
  * 2. `bosses`, a list.
  * 3. `interventionsTogether`, for several bosses in one arena.
  * 4. `floorMaps`, the maps bought from the floorkeeper.
- * 5. What a Mend still gives, by hero.
+ * 5. What a Mend still gives, by hero; the ring of a solved secret.
  */
 export const WORLD_FORMAT = 5;
 
@@ -474,6 +474,8 @@ const secret = record<SecretState>({
   }, MAX_PLAYERS),
   lit: exactly(3, count),
   lean: count,
+  ring: flag,
+  gather: count,
 });
 
 const spot = whole(0, PLATES - 1);
@@ -675,12 +677,15 @@ function inWordsOfNow(format: unknown, world: Record<string, unknown>): Record<s
   return beforeMend(inWordsOf4(format, world));
 }
 
-/** Format 5 has more to say of a hero. */
+/** Format 5 has more to say of a hero and of the secret. */
 function beforeMend(world: Record<string, unknown>): Record<string, unknown> {
   const heroes = Array.isArray(world["heroes"]) ? (world["heroes"] as unknown[]) : refuse();
   const now = { mendTicks: 0, mendTotal: 0, mendBy: -1 };
+  const { secret } = world as { secret?: object };
+  if (!secret || Object.hasOwn(secret, "ring")) return refuse();
   return {
     ...world,
+    secret: { ...secret, ring: false, gather: 0 },
     heroes: heroes.map((hero) => {
       if (typeof hero !== "object" || hero === null) return hero;
       return Object.hasOwn(hero, "mendTicks") ? refuse() : { ...hero, ...now };

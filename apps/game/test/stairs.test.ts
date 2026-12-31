@@ -47,8 +47,8 @@ describe("the stairs", () => {
     expect(lastStairsSign(true, party, true)).toContain("2 of 4");
     // What it costs is there before anybody clicks, as long as there is something to fetch.
     const sign = lastStairsSign(true, party, false, undefined, missingLine(0b111_000_110));
-    expect(sign).toMatch(/no way back\n4 of 9 secrets are.*Lantern King is 3 times as tough/);
-    expect(missingLine(0b111_111_110)).toMatch(/^1 of 9 secrets is .* 1.5 times/);
+    expect(sign).toMatch(/no way back\n4 of 9 secrets are.*Lantern King is 2 times as tough/);
+    expect(missingLine(0b111_111_110)).toMatch(/^1 of 9 secrets is .* 1.25 times/);
     expect(
       lastStairsSign(true, party, false, undefined, missingLine((1 << (FINAL_FLOOR - 1)) - 1)),
     ).toBe(lastStairsSign(true, party, false));

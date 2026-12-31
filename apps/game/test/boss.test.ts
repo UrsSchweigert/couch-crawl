@@ -176,16 +176,16 @@ describe("the words before a boss", () => {
 
   it("say how tough the missing secrets make it", () => {
     expect(asleep(10, 0)).toMatchObject({
-      name: "Old Clapper x2.5",
-      line: "0 of 3 secrets found here. Old Clapper is 2.5 times as tough. Missed ones can still be fetched.",
+      name: "Old Clapper x1.75",
+      line: "0 of 3 secrets found here. Old Clapper is 1.75 times as tough. Missed ones can still be fetched.",
     });
     expect(asleep(10, 0b1)?.line).toBe(
-      "1 of 3 secrets found: Old Clapper is weaker, but still 2 times as tough. Missed ones can still be fetched.",
+      "1 of 3 secrets found: Old Clapper is weaker, but still 1.5 times as tough. Missed ones can still be fetched.",
     );
     expect(asleep(13, 0b1)?.line).toBe(
-      "1 of 9 secrets found: The Lantern King is weaker, but still 5 times as tough.",
+      "1 of 9 secrets found: The Lantern King is weaker, but still 3 times as tough.",
     );
-    expect(asleep(13, 0)?.line).toContain("0 of 9 secrets found. The Lantern King is 5.5 times");
+    expect(asleep(13, 0)?.line).toContain("0 of 9 secrets found. The Lantern King is 3.25 times");
     // Nobody can go back for them from the last hall.
     expect(asleep(13, 0)?.line).not.toContain("fetched");
     expect(asleep(13, ALL_SECRETS)?.line).toBe(
@@ -223,9 +223,9 @@ describe("the words before a boss", () => {
   });
 
   it("stand in the count too", () => {
-    expect(countLine(0b1, 1, 0)).toBe("Secrets found: 1 of 9 · Old Clapper x2 · King x5");
+    expect(countLine(0b1, 1, 0)).toBe("Secrets found: 1 of 9 · Old Clapper x1.5 · King x3");
     expect(countLine(0, 13, 4)).toBe("Secrets found: 0 of 9");
-    expect(countLine(0, 10, 3)).toBe("Secrets found: 0 of 9 · King x5.5");
+    expect(countLine(0, 10, 3)).toBe("Secrets found: 0 of 9 · King x3.25");
   });
 });
 

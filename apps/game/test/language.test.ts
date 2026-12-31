@@ -220,14 +220,14 @@ describe("the panel of a boss", () => {
     const panel = (state: number, type: number = EnemyType.Clapper) =>
       bossPanel([{ type, health: 1, state }], undefined, 0, 0, true, true);
     expect(panel(EnemyState.Asleep)).toMatchObject({
-      name: "Old Clapper x2.5",
-      line: "0 von 3 Geheimnissen hier gefunden. Old Clapper ist 2,5-mal so stark. Fehlende könnt ihr noch holen.",
+      name: "Old Clapper x1.75",
+      line: "0 von 3 Geheimnissen hier gefunden. Old Clapper ist 1,75-mal so stark. Fehlende könnt ihr noch holen.",
     });
     expect(panel(EnemyState.Asleep, EnemyType.Hog)?.line).toMatch(
       /gefunden\. Der Hoarfrost Hog ist [\d,]+-mal so stark\./,
     );
     expect(panel(EnemyState.Asleep, EnemyType.King)?.line).toBe(
-      "0 von 9 Geheimnissen gefunden. Der Lantern King ist 5,5-mal so stark.",
+      "0 von 9 Geheimnissen gefunden. Der Lantern King ist 3,25-mal so stark.",
     );
     expect(panel(EnemyState.Walk)?.line).toMatch(/^It recovers too fast/);
   });
@@ -325,9 +325,9 @@ describe("the language of a player", () => {
     ]);
     expect(talkOf("mayor").name).toBe("Der Bürgermeister");
     expect(secretLine("wall", [own], own)?.text).toBe(SECRET_WORDS_DE.kinds.wall);
-    expect(countLine(0, 7, 2)).toBe("Geheimnisse: 0 von 9 · Hoarfrost Hog x2,5 · King x5,5");
+    expect(countLine(0, 7, 2)).toBe("Geheimnisse: 0 von 9 · Hoarfrost Hog x1,75 · King x3,25");
     expect(missingLine(0b111_111_110)).toBe(
-      "1 von 9 Geheimnissen fehlt noch: Der Lantern King ist 1,5-mal so stark",
+      "1 von 9 Geheimnissen fehlt noch: Der Lantern King ist 1,25-mal so stark",
     );
     expect(placeName(1)).toBe("The Crypt, floor 1");
   });

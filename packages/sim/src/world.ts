@@ -997,6 +997,7 @@ export function hashWorld(world: World): number {
   for (const stood of world.shrineStood) mix(stood ?? 0);
   mix(world.secret.step);
   mix(world.secret.lean);
+  mix((world.secret.ring ? 1 : 0) | (world.secret.gather << 1));
   for (const left of world.secret.lit) mix(left);
   for (const stand of world.secret.stands) for (const value of stand ?? [-1, 0]) mix(value);
   mix(world.puzzle);

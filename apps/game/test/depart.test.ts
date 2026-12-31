@@ -46,7 +46,7 @@ describe("a client in the last hall", () => {
           floorMap: false,
           holiday: "",
         },
-        secret: { found: 0, beaten: 3, step: 0, lit: [0, 0, 0], hint: false },
+        secret: { found: 0, beaten: 3, step: 0, lit: [0, 0, 0], hint: false, ring: null },
         shrines: { count: 0, used: 0 },
         shop: { offers: [], proposals: [], bought: [], shopped: 0, needed: 1 },
         quest: NO_QUESTS,

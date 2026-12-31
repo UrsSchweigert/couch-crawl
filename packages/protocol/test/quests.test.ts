@@ -22,7 +22,7 @@ const nothing = {
   stairs: false,
   questMarks: false,
   floorMap: false,
-  secret: { found: 0, beaten: 0, step: 0, lit: [0, 0, 0], hint: false },
+  secret: { found: 0, beaten: 0, step: 0, lit: [0, 0, 0], hint: false, ring: null },
   shrines: { count: 0, used: 0 },
   shop,
 };

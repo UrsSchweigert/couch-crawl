@@ -45,7 +45,16 @@ export function secretPosts(world: World, able: readonly Hero[]): Map<number, Po
   const { secret } = world.room;
   const [first] = able;
   if (!secret || !first || secretFound(world)) return posts;
-  const { step, stands, lit } = world.secret;
+  const { step, stands, lit, ring } = world.secret;
+  if (ring) {
+    // Solved: now it wants many of them together.
+    able.forEach(({ slot }, i) => {
+      const angle = (i * Math.PI * 2) / able.length;
+      const { x, y } = secret.chamber;
+      posts.set(slot, { x: x + Math.cos(angle) * 40, y: y + Math.sin(angle) * 40 });
+    });
+    return posts;
+  }
   if (secret.kind === "wall") {
     posts.set(first.slot, step === 0 ? secret.spots[0]! : secret.chest!);
   } else if (secret.kind === "stones") {

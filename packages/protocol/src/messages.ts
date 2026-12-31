@@ -126,6 +126,8 @@ export const NO_QUESTS: QuestState = {
 const MOST_BEATEN = 5;
 
 /** The secrets of the run as far as the players see them (packages/sim, secrets.ts). */
+export type SecretRing = [inside: number, needed: number, tenths: number];
+
 export interface SecretProgress {
   /** One bit for every floor whose secret has been found. */
   found: number;
@@ -134,8 +136,10 @@ export interface SecretProgress {
   /** On this floor: stones trodden in order, and what is left of each lamp's light in tenths. */
   step: number;
   lit: number[];
-  /** The party has been here so long that the map shows where to look. */
+  /** The map shows where to look: they have been here so long, or the ring is there. */
   hint: boolean;
+  /** It is solved and wants the party together: how many stand in the ring, of how many, for how many tenths. */
+  ring: SecretRing | null;
 }
 
 /** The shrines of this floor (packages/sim, shrines.ts). */
@@ -841,7 +845,7 @@ function shopOf(value: unknown): ShopState | undefined {
 
 function secretOf(value: unknown): SecretProgress | undefined {
   const m = (value ?? {}) as Record<string, unknown>;
-  const { found, beaten, step, lit, hint } = m;
+  const { found, beaten, step, lit, hint, ring } = m;
   if (!Number.isInteger(beaten) || (beaten as number) < 0 || (beaten as number) > MOST_BEATEN) {
     return undefined;
   }
@@ -852,7 +856,12 @@ function secretOf(value: unknown): SecretProgress | undefined {
   if (!Array.isArray(lit) || lit.length !== 3) return undefined;
   if (!lit.every((n) => Number.isInteger(n) && n >= 0 && n <= 10)) return undefined;
   if (typeof hint !== "boolean") return undefined;
+  if (ring !== null) {
+    if (!Array.isArray(ring) || ring.length !== 3) return undefined;
+    if (!ring.every((n) => Number.isInteger(n) && n >= 0 && n <= MAX_PLAYERS)) return undefined;
+  }
   return {
+    ring: ring as SecretRing | null,
     found: found as number,
     beaten: beaten as number,
     step: step as number,
