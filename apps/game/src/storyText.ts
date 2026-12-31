@@ -153,7 +153,7 @@ export const SKILL_TEXT: Record<HeroClassValue, readonly [string, string, string
   ],
 };
 /** Small, under the first skill. */
-export const RIGHT_CLICK = "A right click uses your last skill.";
+export const RIGHT_CLICK = "A right click uses it too; Help can give it another.";
 /** After the press of a skill, which may well have had no effect to be seen. */
 export const GOOD = "Good.";
 
