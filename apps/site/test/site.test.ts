@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, normalize } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FAILED_MINUTES, HOST_PRICES, SIZE_TARIFFS, TRIAL_PLAYERS } from "@couch-crawl/protocol";
+import { FAILED_MINUTES, TRIAL_PLAYERS } from "@couch-crawl/protocol";
 
 const SITE = join(import.meta.dirname, "..");
 const read = (file: string): string => readFileSync(join(SITE, file), "utf8");
@@ -210,17 +210,19 @@ describe("the website", () => {
   });
 });
 
-/** Title, description and the line under the headline, approved by the owner on 2026-12-29. */
-const CHEAPEST = Math.min(...Object.values(SIZE_TARIFFS).map(({ price }) => price));
+/**
+ * Title, description and the line under the headline, approved by the owner on 2026-12-29;
+ * the price came out of the description on 2026-12-30.
+ */
 const APPROVED: Record<string, { title: string; description: string; line: string }> = {
   "index.html": {
     title: "Online team building game for 4 to 10 people | Wickwardens",
-    description: `A virtual team event for remote teams: one co-op dungeon, 90 to 120 minutes, from ${CHEAPEST} EUR per team. Nothing to install. Free trial.`,
+    description: `A virtual team event for remote teams: one co-op dungeon, 90 to 120 minutes. Nothing to install. Free trial.`,
     line: "A virtual team event for remote and hybrid teams.",
   },
   "de/index.html": {
     title: "Online-Teamevent für 4 bis 10 Personen | Wickwardens",
-    description: `Virtuelles Teamevent für Remote-Teams: ein Dungeon, 90 bis 120 Minuten, ab ${CHEAPEST} EUR pro Team. Nichts zu installieren. Kostenlos testen.`,
+    description: `Virtuelles Teamevent für Remote-Teams: ein Dungeon, 90 bis 120 Minuten. Nichts zu installieren. Kostenlos testen.`,
     line: "Ein virtuelles Teamevent für Remote- und Hybrid-Teams.",
   },
 };
@@ -420,8 +422,6 @@ describe("a link pasted into a chat", () => {
     expect(tags["og:title"]).not.toBe("");
     expect(tags["og:description"]).toBe(tags.description);
     expect(tags["og:description"]!.length).toBeGreaterThan(50);
-    // A price only where the owner wants it (2026-12-29); what it says there is tested below.
-    if (!(page in APPROVED)) expect(tags["og:description"]).not.toMatch(/\d\s*(EUR|€)/);
     expect(tags["og:image"]).toBe(SHARED);
     expect(tags["twitter:card"]).toBe("summary_large_image");
     expect(tags["og:locale"]).toBe(german.includes(page) ? "de_DE" : "en_US");
@@ -459,18 +459,22 @@ describe("a link pasted into a chat", () => {
   });
 });
 
-describe("the prices on the website", () => {
-  // The amounts stand in the protocol; the page repeats them by hand.
-  it("are what a booking costs", () => {
-    const text = words("index.html");
-    for (const { from, seats, price } of Object.values(SIZE_TARIFFS)) {
-      expect(text).toContain(`${from} to ${seats} people ${price} EUR`);
-    }
-    expect(text).toContain(
-      `${HOST_PRICES.kickoff} EUR for the kick-off, ${HOST_PRICES.session} EUR for the whole session`,
-    );
-    expect(text).toContain(`People ${TRIAL_PLAYERS} 4 to 10`);
-    expect(text).toContain("No VAT is charged (§ 19 UStG)");
+/** An amount of money, as a page would write it. */
+const AMOUNT = /\d\s*(?:EUR|Euro|€)|(?:EUR|€)\s*\d/;
+
+// No prices on the website: a price is asked for (owner, 2026-12-30).
+describe("the price on the website", () => {
+  it.each([...pages])("is not named on %s", (page) => {
+    expect(read(page).replace(/&nbsp;/g, " ")).not.toMatch(AMOUNT);
+  });
+
+  it.each([
+    ["index.html", "Price Free Inquire for quote", `People ${TRIAL_PLAYERS} 4 to 10`],
+    ["de/index.html", "Preis Kostenlos Angebot anfragen", `Personen ${TRIAL_PLAYERS} 4 bis 10`],
+  ])("is asked for in the table of %s", (page, price, people) => {
+    const text = words(page);
+    expect(text).toContain(price);
+    expect(text).toContain(people);
   });
 });
 
@@ -482,18 +486,11 @@ describe("what a buyer copies into a mail to get it approved", () => {
       .replace(/&nbsp;|\s+/g, " ");
 
   it.each([
-    ["index.html", "to", " people", "No VAT is charged (§ 19 UStG)"],
-    ["de/index.html", "bis", " Personen", "Es wird keine Umsatzsteuer berechnet (§ 19 UStG)"],
-  ])("has the prices of a booking on %s", (page, to, people, tax) => {
+    ["index.html", "Price for the whole team: inquire for quote."],
+    ["de/index.html", "Preis für das ganze Team: Angebot anfragen."],
+  ])("asks for a quote, and says how one pays, on %s", (page, price) => {
     const text = letter(page);
-    const prices = Object.values(SIZE_TARIFFS).map(({ from, seats, price }) => {
-      // "for" or "für": whatever stands between amount and size.
-      const said = text.match(new RegExp(`(\\d+) EUR (?:for|für) ${from} ${to} ${seats}\\b`));
-      return [Number(said?.[1]), price];
-    });
-    for (const [said, price] of prices) expect(said).toBe(price);
-    expect(all(text, /(\d+) EUR/g)).toHaveLength(prices.length);
-    expect(text).toContain(people);
+    expect(text).toContain(price);
     // Stripe is told so (services/account/src/stripe/payments.ts).
     const stripe = readFileSync(
       join(SITE, "../../services/account/src/stripe/payments.ts"),
@@ -501,7 +498,6 @@ describe("what a buyer copies into a mail to get it approved", () => {
     );
     expect(stripe).toContain('payment_method_types: ["card"]');
     expect(text).toMatch(/by card|mit Karte/);
-    expect(text).toContain(tax);
   });
 
   it.each(["index.html", "de/index.html"])("spells out addresses that exist on %s", (page) => {
@@ -649,17 +645,6 @@ describe("the German website", () => {
       expect(closed).toContain(text);
       expect(open).not.toContain(text);
     }
-  });
-
-  it("names the prices, and that no VAT is charged", () => {
-    const text = words("de/index.html");
-    for (const { from, seats, price } of Object.values(SIZE_TARIFFS))
-      expect(text).toContain(`${from} bis ${seats} Personen ${price} EUR`);
-    expect(text).toContain(
-      `${HOST_PRICES.kickoff} EUR für den Auftakt, ${HOST_PRICES.session} EUR für die ganze Session`,
-    );
-    expect(text).toContain(`Personen ${TRIAL_PLAYERS} 4 bis 10`);
-    expect(text).toContain("Es wird keine Umsatzsteuer berechnet (§ 19 UStG)");
   });
 
   it("answers for accessibility and warns of flashing lights as the English page does", () => {
