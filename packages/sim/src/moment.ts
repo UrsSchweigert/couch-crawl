@@ -11,7 +11,7 @@ import { Ailment, ALL_HAZARDS } from "./ailments";
 import { Missile, type Bolt, type Zone } from "./bolts";
 import { BOON_COUNT, BOON_STACKS, OFFER_SIZE } from "./boons";
 import { MAX_INTERVENTIONS, isBoss, type Boss } from "./bosses";
-import { Action, RESOURCE_MAX } from "./classes";
+import { Action, MEND_TICKS, RESOURCE_MAX } from "./classes";
 import { openDoor } from "./doors";
 import { EnemyState, EnemyType, type Enemy, type Shot } from "./enemies";
 import { EXPLORE_CELL, exploreColumns } from "./explore";
@@ -46,8 +46,9 @@ import type { Hero, Movable, World } from "./world";
  * 2. `bosses`, a list.
  * 3. `interventionsTogether`, for several bosses in one arena.
  * 4. `floorMaps`, the maps bought from the floorkeeper.
+ * 5. What a Mend still gives, by hero.
  */
-export const WORLD_FORMAT = 4;
+export const WORLD_FORMAT = 5;
 
 /** What `packWorld` makes: nothing but numbers, strings, booleans, null, lists and records. */
 export interface PackedWorld {
@@ -344,6 +345,9 @@ const heroIn = (room: Room): Read<Hero> =>
     picked: whole(-1, OFFER_SIZE - 1),
     shopped: flag,
     soup: flag,
+    mendTicks: whole(0, MEND_TICKS),
+    mendTotal: count,
+    mendBy: anySlot,
     shrine: oneOf(Shrine),
     shrineTicks: count,
     speed: whole(1, 1000),
@@ -668,6 +672,24 @@ function fits(named: Named, room: Room): boolean {
 /** A world of any format that is still read, by the names of this one. */
 function inWordsOfNow(format: unknown, world: Record<string, unknown>): Record<string, unknown> {
   if (format === WORLD_FORMAT) return world;
+  return beforeMend(inWordsOf4(format, world));
+}
+
+/** Format 5 has more to say of a hero. */
+function beforeMend(world: Record<string, unknown>): Record<string, unknown> {
+  const heroes = Array.isArray(world["heroes"]) ? (world["heroes"] as unknown[]) : refuse();
+  const now = { mendTicks: 0, mendTotal: 0, mendBy: -1 };
+  return {
+    ...world,
+    heroes: heroes.map((hero) => {
+      if (typeof hero !== "object" || hero === null) return hero;
+      return Object.hasOwn(hero, "mendTicks") ? refuse() : { ...hero, ...now };
+    }),
+  };
+}
+
+function inWordsOf4(format: unknown, world: Record<string, unknown>): Record<string, unknown> {
+  if (format === 4) return world;
   if (Object.hasOwn(world, "floorMaps")) return refuse();
   if (format === 3) return { ...world, floorMaps: 0 };
   if (Object.hasOwn(world, "interventionsTogether")) return refuse();

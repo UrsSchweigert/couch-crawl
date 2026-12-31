@@ -14,14 +14,17 @@ import {
   STEALTH_TICKS,
   TrapPhase,
   addEnemy,
+  SHIELD_KEEPS,
   addHero,
   chooseClass,
+  damageHero,
   createWorld,
   dummyEnemy,
   generateFloor,
   hashWorld,
   moveHero,
   parseRoom,
+  removeHero,
   setClass,
   step,
   type Hero,
@@ -110,12 +113,93 @@ describe("the Cleric", () => {
     tank.health = 90;
     ranger.health = 40;
     run(world, press(Button.Skill1));
-    expect([tank.health, ranger.health]).toEqual([90, 85]);
+    expect([tank.health, ranger.health]).toEqual([90, 75]);
     expect(own.resource).toBe(RESOURCE_MAX - 20);
-    run(world, press(), 60);
+    // Until there is nothing more to come of it.
+    run(world, press(), 360);
     [tank.health, ranger.health] = [90, 20];
     run(world, press(Button.Skill1, { target: 1 }));
-    expect([tank.health, ranger.health]).toEqual([135, 20]);
+    expect([tank.health, ranger.health]).toEqual([125, 20]);
+  });
+
+  it("goes on mending for six seconds, 5 health a second", () => {
+    const { world, heroes } = party(Cleric, Warrior);
+    const [own, tank] = heroes as [Hero, Hero];
+    tank.health = 50;
+    run(world, press(Button.Skill1));
+    expect([tank.health, own.stats.healing]).toEqual([85, 35]);
+    run(world, press(), 58);
+    expect(tank.health).toBe(85);
+    run(world, press());
+    expect([tank.health, own.stats.healing]).toEqual([90, 40]);
+    run(world, press(), 300);
+    expect([tank.health, tank.mendTicks, own.stats.healing]).toEqual([115, 0, 65]);
+    run(world, press(), 120);
+    expect(tank.health).toBe(115);
+  });
+
+  it("starts that anew with the next Mend instead of adding to it", () => {
+    const { world, heroes } = party(Cleric, Warrior);
+    const tank = heroes[1]!;
+    tank.health = 10;
+    run(world, press(Button.Skill1));
+    run(world, press(), 119);
+    expect(tank.health).toBe(10 + 35 + 10);
+    run(world, press(Button.Skill1));
+    run(world, press(), 420);
+    expect(tank.health).toBe(10 + 35 + 10 + 35 + 30);
+  });
+
+  it("gives a stronger Cleric's Mend in whole points, and all of it", () => {
+    const { world, heroes } = party(Cleric, Warrior);
+    const [own, tank] = heroes as [Hero, Hero];
+    // Sharp by one: 8 percent more.
+    own.boons[1] = 1;
+    tank.health = 10;
+    run(world, press(Button.Skill1));
+    expect([tank.health, tank.mendTotal]).toEqual([48, 32]);
+    run(world, press(), 180);
+    expect(tank.health).toBe(48 + 16);
+    run(world, press(), 180);
+    expect(tank.health).toBe(48 + 32);
+  });
+
+  it("stops mending whoever falls, and goes on after the Cleric has left", () => {
+    const { world, heroes } = party(Cleric, Warrior, Warrior);
+    const [, tank, other] = heroes as [Hero, Hero, Hero];
+    tank.health = 30;
+    run(world, press(Button.Skill1));
+    run(world, press(), 60);
+    removeHero(world, 0);
+    // Whoever gets the slot next has not healed anybody.
+    addHero(world, 0, Cleric);
+    run(world, press(), 60);
+    expect([tank.health, world.heroes[0]!.stats.healing]).toEqual([75, 0]);
+    Object.assign(tank, { health: 0 });
+    Object.assign(other, { x: 900 });
+    run(world, press());
+    expect(tank.mendTicks).toBe(0);
+    tank.health = 10;
+    run(world, press(), 120);
+    expect(tank.health).toBe(10);
+  });
+
+  it("has a shield: Mana takes three tenths of a hit, but leaves enough for one Mend", () => {
+    const { own, heroes } = party(Cleric, Warrior);
+    own.health = 80;
+    damageHero(own, 20);
+    expect([own.health, own.resource, own.stats.damageTaken]).toEqual([66, 94, 14]);
+    // Too small for a whole point.
+    damageHero(own, 3);
+    expect([own.health, own.resource]).toEqual([63, 94]);
+    own.resource = SHIELD_KEEPS + 2;
+    damageHero(own, 20);
+    expect([own.health, own.resource]).toEqual([45, SHIELD_KEEPS]);
+    own.resource = 5;
+    damageHero(own, 20);
+    expect([own.health, own.resource]).toEqual([25, 5]);
+    damageHero(heroes[1]!, 20);
+    expect([heroes[1]!.health, heroes[1]!.resource]).toEqual([160, 100]);
   });
 
   it("mends neither the whole, the fallen nor the far, and keeps the Mana", () => {
@@ -422,7 +506,7 @@ describe("choosing a class", () => {
     const world = createWorld(1, generateFloor(1, 0));
     addHero(world, 0);
     expect(chooseClass(world, 0, Cleric)).toBe(true);
-    expect(world.heroes[0]).toMatchObject({ heroClass: Cleric, health: 60 });
+    expect(world.heroes[0]).toMatchObject({ heroClass: Cleric, health: 85 });
     const below = createWorld(1, generateFloor(1, 1));
     addHero(below, 0);
     expect(chooseClass(below, 0, Cleric)).toBe(false);

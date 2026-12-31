@@ -1,10 +1,13 @@
 /** What a hero's boons and gear add up to. Percentages of one kind are added, not multiplied. */
-import type { HeroClassValue } from "@couch-crawl/protocol";
+import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { Boon, type BoonValue } from "./boons";
 import {
   CIRCLE_RADIUS,
   CIRCLE_TICKS,
+  MEND_AFTER,
   MEND_HEAL,
+  SHIELD_KEEPS,
+  SHIELD_PERCENT,
   SNARE_RADIUS,
   SNARE_TICKS,
   TAUNT_TICKS,
@@ -103,6 +106,16 @@ export const tauntTicks = (hero: Build): number =>
   TAUNT_TICKS + TICK_RATE * held(hero, Boon.IronShout);
 export const mendHeal = (hero: Build): number =>
   mighty(hero, MEND_HEAL + 12 * held(hero, Boon.WarmLight));
+/** What a Mend goes on giving after that, in all. */
+export const mendAfter = (hero: Build): number => mighty(hero, MEND_AFTER);
+/** How much of a hit the Cleric's Mana takes, in whole points; nobody else has such a shield. */
+export const shielded = (hero: Build & { resource: number }, amount: number): number =>
+  hero.heroClass === HeroClass.Cleric
+    ? Math.min(
+        Math.floor((amount * SHIELD_PERCENT) / 100),
+        Math.max(hero.resource - SHIELD_KEEPS, 0),
+      )
+    : 0;
 export const boltDamage = (hero: Build, damage: number): number =>
   mighty(hero, damage + 3 * held(hero, Boon.BrightBolt));
 export const volleyArrows = (hero: Build): number =>

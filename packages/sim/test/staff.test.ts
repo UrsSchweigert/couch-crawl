@@ -169,7 +169,7 @@ describe("where the steps are", () => {
       return hashWorld(world);
     });
     // As before there were steps.
-    expect(hashes).toEqual([1780030542, 866619162, 1033644274, 1255639334]);
+    expect(hashes).toEqual([1582489086, 2316432650, 3191472194, 205484118]);
   });
 
   it("has a hash that knows them when they are on", () => {

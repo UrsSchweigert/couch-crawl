@@ -157,6 +157,8 @@ export interface Run {
   boss: { seconds: number; tough: number };
   /** Shrines there were and that were taken, and the share of hero time under one, in seconds. */
   shrines: { stood: number; taken: number; seconds: number };
+  /** As the party left the floor: the rarity in every slot by hero, and the gold in the pot. */
+  end: { gear: number[][]; gold: number };
 }
 
 /** Gold is counted where it comes in; what is swept up on the stairs belongs to the floor left. */
@@ -313,6 +315,7 @@ const newRun = (room: Room, players: number): Run => ({
   secret: { kind: room.secret?.kind, found: false, seconds: 0 },
   boss: { seconds: 0, tough: 0 },
   shrines: { stood: 0, taken: 0, seconds: 0 },
+  end: { gear: [], gold: 0 },
 });
 
 /** What counts as found of the floor secrets, for good unless the bots look for them. */
@@ -470,6 +473,10 @@ function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
   run.broken = (100 * world.broken.filter(Boolean).length) / (world.broken.length || 1);
   const count = world.packsSpawned.filter(Boolean).length;
   run.packsBeaten = world.enemies.some(alive) ? Math.max(count - 1, 0) : count;
+  run.end = {
+    gear: world.heroes.flatMap((h) => (h ? [[...h.gear]] : [])),
+    gold: world.gold,
+  };
   return run;
 }
 

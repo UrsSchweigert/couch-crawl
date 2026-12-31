@@ -33,7 +33,7 @@ export const CAMP_DE: Words<typeof CAMP_WORDS> = {
       text: "Taunt hält 1\u00a0s länger, und du nimmst dabei 15\u00a0% weniger Schaden",
     },
     [Boon.ThickSkin]: { name: "Dickes Fell", text: "Du nimmst 6\u00a0% weniger Schaden" },
-    [Boon.WarmLight]: { name: "Warmes Licht", text: "Mend gibt 12 mehr Gesundheit" },
+    [Boon.WarmLight]: { name: "Warmes Licht", text: "Mend gibt sofort 12 mehr Gesundheit" },
     [Boon.BroadCircle]: {
       name: "Großer Kreis",
       text: "Dein Heilkreis ist größer und hält 1\u00a0s länger",

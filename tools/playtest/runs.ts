@@ -169,6 +169,25 @@ function reportFalls(runs: Run[][], warriors: number): void {
   console.table(rows);
 }
 
+/** Gear and gold of the runs that got to floor 10, as they ended. */
+function reportEnd(runs: Run[][]): void {
+  const deep = runs.filter((r) => r.some((f) => f.level === 10));
+  const gear = deep.flatMap((r) => r.at(-1)!.end.gear);
+  const share = (n: number, of: number): number => Math.round((100 * n) / Math.max(of, 1));
+  const slots = gear.flat();
+  const mean = (values: number[]): number => sum(values) / Math.max(values.length, 1);
+  const gold = (of: (f: Run) => number): number =>
+    Math.round(mean(deep.map((r) => sum(r.map(of)))));
+  console.log(
+    `at the end of the ${deep.length} runs that reached floor 10: mean rarity ${mean(slots).toFixed(2)} of 5, ` +
+      `legendary ${share(slots.filter((n) => n === 5).length, slots.length)}% of slots, ` +
+      `all three for ${share(gear.filter((g) => g.every((n) => n === 5)).length, gear.length)}% of heroes, ` +
+      `weakest slot ${mean(gear.map((g) => Math.min(...g))).toFixed(2)}; ` +
+      `gold earned ${gold((f) => f.gold.found + f.gold.gear)}, spent ${gold((f) => f.gold.spent)}, ` +
+      `left ${Math.round(mean(deep.map((r) => r.at(-1)!.end.gold)))}`,
+  );
+}
+
 function report(
   title: string,
   size: number,
@@ -199,6 +218,7 @@ function report(
   if (sum(staff.map(([steps]) => steps!)) > 0) {
     console.log(`King's Staff, steps/favours by run: ${staff.map((s) => s.join("/")).join(" ")}`);
   }
+  reportEnd(runs);
   reportFalls(runs, warriors);
   if (brief) return;
   console.table(

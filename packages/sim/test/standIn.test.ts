@@ -8,6 +8,7 @@ import {
   FINAL_FLOOR,
   HeroWays,
   LAST_FLOOR,
+  MEND_HEAL,
   Puzzle,
   STAIR_TICKS,
   hallOf,
@@ -106,7 +107,9 @@ describe("the bot that stands in", () => {
     const world = party(createWorld(1), [Cleric]);
     world.heroes[0]!.health = 60;
     play(world, 20);
-    expect(world.heroes[0]!.health).toBeGreaterThan(100);
+    expect(world.heroes[0]!.health).toBe(60 + MEND_HEAL);
+    play(world, 360);
+    expect(world.heroes[0]!.health).toBeGreaterThan(120);
   });
 
   it("walks out of red circles, also of several at once, and not into one", () => {

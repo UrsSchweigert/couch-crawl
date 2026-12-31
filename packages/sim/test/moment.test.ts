@@ -48,6 +48,8 @@ import floor8c from "./fixtures/floor8-3.json";
 import hallC from "./fixtures/hall-3.json";
 import floor8d from "./fixtures/floor8-4.json";
 import hallD from "./fixtures/hall-4.json";
+import floor8e from "./fixtures/floor8-5.json";
+import hallE from "./fixtures/hall-5.json";
 import { asEver, meanings, outcome } from "./oldSaves";
 
 const EVERY_QUEST = 0b111111;
@@ -564,8 +566,10 @@ describe("a world saved by an earlier version", () => {
     ["before the Lantern King", 2, hallB, expected["hall-2"]],
     ["on floor 8 with quests and shots", 3, floor8c, expected["floor8-3"]],
     ["before the Lantern King", 3, hallC, expected["hall-3"]],
-    ["on floor 8 with quests and shots", WORLD_FORMAT, floor8d, expected["floor8-4"]],
-    ["before the Lantern King", WORLD_FORMAT, hallD, expected["hall-4"]],
+    ["on floor 8 with quests and shots", 4, floor8d, expected["floor8-4"]],
+    ["before the Lantern King", 4, hallD, expected["hall-4"]],
+    ["on floor 8 with quests and shots", WORLD_FORMAT, floor8e, expected["floor8-5"]],
+    ["before the Lantern King", WORLD_FORMAT, hallE, expected["hall-5"]],
   ])("goes on as it did then, %s, format %i", (_, format, saved, then) => {
     expect(saved.format).toBe(format);
     expect(outcome(saved)).toEqual(then);
@@ -593,7 +597,12 @@ describe("a world saved by an earlier version", () => {
     for (const format of [1, 2, WORLD_FORMAT]) {
       expect(unpackWorld({ ...hallC, format })).toBeUndefined();
     }
-    for (const format of [1, 2, 3]) expect(unpackWorld({ ...hallD, format })).toBeUndefined();
+    for (const format of [1, 2, 3, WORLD_FORMAT]) {
+      expect(unpackWorld({ ...hallD, format })).toBeUndefined();
+    }
+    for (const format of [1, 2, 3, 4]) {
+      expect(unpackWorld({ ...hallE, format })).toBeUndefined();
+    }
     for (const format of [0, 3, "1", null, undefined]) {
       expect(unpackWorld({ ...hall, format })).toBeUndefined();
     }

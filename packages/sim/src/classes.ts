@@ -70,7 +70,14 @@ export const GRIT_PER_SWING = 8;
 /** How long a taunted enemy goes for the taunter, whoever else is nearer. */
 export const TAUNT_TICKS = 240;
 
-export const MEND_HEAL = 45;
+/** What Mend gives at once, and what it goes on giving over `MEND_TICKS`, a part every `MEND_EVERY`. */
+export const MEND_HEAL = 35;
+export const MEND_AFTER = 30;
+export const MEND_TICKS = 360;
+export const MEND_EVERY = 60;
+/** The Cleric's shield: Mana takes this percent of every hit, but leaves enough for one Mend. */
+export const SHIELD_PERCENT = 30;
+export const SHIELD_KEEPS = 20;
 export const CIRCLE_RADIUS = 130;
 export const CIRCLE_TICKS = 300;
 /** The circle heals this much each time. */
@@ -103,15 +110,15 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
     skills: SKILLS,
   },
   [HeroClass.Cleric]: {
-    maxHealth: 60,
+    maxHealth: 85,
     speed: 90,
     restTicks: 6,
     fightTicks: 15,
-    resourceTicks: 7,
+    resourceTicks: 6,
     attack: { action: Action.Bolt, range: 280, cos: 1, damage: 9, cooldown: 36 },
     ranged: true,
     skills: [
-      { action: Action.Mend, range: 360, cos: -1, damage: 0, cost: 20, cooldown: 60 },
+      { action: Action.Mend, range: 360, cos: -1, damage: 0, cost: SHIELD_KEEPS, cooldown: 60 },
       { action: Action.HealingCircle, range: 360, cos: -1, damage: 0, cost: 45, cooldown: 720 },
       { action: Action.Flash, range: 100, cos: -1, damage: 15, cost: 30, cooldown: 480 },
     ],

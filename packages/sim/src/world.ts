@@ -130,6 +130,10 @@ export interface Hero {
   /** Wants nothing more from the merchant in this camp, and has had her soup on this floor. */
   shopped: boolean;
   soup: boolean;
+  /** What a Mend still gives (abilities.ts): for how long, how much in all, and whose it is, or -1. */
+  mendTicks: number;
+  mendTotal: number;
+  mendBy: number;
   /** The shrine whose boon is running, and how long it still does (shrines.ts). */
   shrine: ShrineValue;
   shrineTicks: number;
@@ -442,6 +446,9 @@ export function addHero(
     picked: -1,
     shopped: false,
     soup: false,
+    mendTicks: 0,
+    mendTotal: 0,
+    mendBy: -1,
     shrine: Shrine.None,
     shrineTicks: 0,
     speed: CLASSES[heroClass].speed,
@@ -504,6 +511,7 @@ export function removeHero(world: World, slot: number): boolean {
   world.heroes[slot] = undefined;
   // Whoever gets the slot next has not made what still lies there.
   for (const zone of world.zones) if (zone.owner === slot) zone.owner = -1;
+  for (const hero of world.heroes) if (hero?.mendBy === slot) hero.mendBy = -1;
   leaveShop(world, slot);
   return true;
 }
@@ -739,6 +747,7 @@ export function resetRoom(world: World): void {
       windTicks: 0,
       attackQueued: false,
       slowTicks: 0,
+      mendTicks: 0,
       ...noAilment(),
       reviveTicks: 0,
       ready: false,
@@ -883,6 +892,9 @@ export function hashWorld(world: World): number {
     for (const list of [hero.boons, hero.gear, hero.offer]) for (const value of list) mix(value);
     mix(hero.picked);
     mix((hero.shopped ? 1 : 0) | (hero.soup ? 2 : 0));
+    mix(hero.mendTicks);
+    mix(hero.mendTotal);
+    mix(hero.mendBy);
     mix(hero.shrine);
     mix(hero.shrineTicks);
     mix(hero.shoutTicks);

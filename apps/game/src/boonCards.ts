@@ -34,7 +34,7 @@ export const CAMP_WORDS = {
       text: "Taunt lasts 1 s longer, and you take 15% less damage meanwhile",
     },
     [Boon.ThickSkin]: { name: "Thick Skin", text: "You take 6% less damage" },
-    [Boon.WarmLight]: { name: "Warm Light", text: "Mend gives 12 more health" },
+    [Boon.WarmLight]: { name: "Warm Light", text: "Mend gives 12 more health at once" },
     [Boon.BroadCircle]: {
       name: "Broad Circle",
       text: "Your healing circle is wider and lasts 1 s longer",

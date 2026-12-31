@@ -38,8 +38,12 @@ export {
   CIRCLE_RADIUS,
   CIRCLE_TICKS,
   CLASSES,
+  MEND_AFTER,
   MEND_HEAL,
+  MEND_TICKS,
   RESOURCE_MAX,
+  SHIELD_KEEPS,
+  SHIELD_PERCENT,
   SKILLS,
   SNARE_RADIUS,
   SNARE_SLOW,
@@ -252,6 +256,7 @@ export {
   heroSpeed,
   maxHealth,
   might,
+  shielded,
   type Build,
 } from "./strength";
 export {

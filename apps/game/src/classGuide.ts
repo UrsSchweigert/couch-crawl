@@ -9,9 +9,12 @@ import {
   CIRCLE_TICKS,
   CLASSES,
   DODGE_COOLDOWN,
+  MEND_AFTER,
   MEND_HEAL,
+  MEND_TICKS,
   POTION_COOLDOWN,
   POTION_HEAL,
+  SHIELD_PERCENT,
   SNARE_SLOW,
   SNARE_TICKS,
   STEALTH_COOLDOWN,
@@ -36,7 +39,8 @@ const seconds = (ticks: number): string => `${Number((ticks / TICK_RATE).toFixed
 
 const ATTACKS: Record<HeroClassValue, (damage: number) => string> = {
   [HeroClass.Warrior]: (d) => `Your sword hits everything in front of you for ${d}.`,
-  [HeroClass.Cleric]: (d) => `A bolt of light hits the first fiend in its way for ${d}.`,
+  [HeroClass.Cleric]: (d) =>
+    `A bolt of light hits the first fiend in its way for ${d}. Your Mana also shields you: it takes ${SHIELD_PERCENT}% of every hit.`,
   [HeroClass.Ranger]: (d) => `An arrow hits the first fiend in its way for ${d}.`,
 };
 
@@ -48,7 +52,8 @@ const SKILL_TEXTS: Record<HeroClassValue, readonly ((damage: number) => string)[
       `Shout, so that the fiends near you attack you and not your friends for ${seconds(TAUNT_TICKS)}.`,
   ],
   [HeroClass.Cleric]: [
-    () => `Give a hurt friend, or yourself, ${MEND_HEAL} health.`,
+    () =>
+      `Give a hurt friend, or yourself, ${MEND_HEAL} health at once and ${MEND_AFTER} more over ${seconds(MEND_TICKS)}.`,
     () =>
       `A circle on the floor heals everybody in it, ${Math.floor(CIRCLE_TICKS / CIRCLE_EVERY) * CIRCLE_HEAL} health over ${seconds(CIRCLE_TICKS)}.`,
     (d) => `A burst of light pushes the fiends around you away and hits them for ${d}.`,

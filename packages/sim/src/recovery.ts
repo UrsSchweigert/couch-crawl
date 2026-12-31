@@ -6,7 +6,7 @@
 import { AUTO_POTION_PERCENT, REST_RANGE } from "./constants";
 import { drains } from "./ailments";
 import { EnemyState } from "./enemies";
-import { drinkPotion } from "./abilities";
+import { drinkPotion, stepMend } from "./abilities";
 import { kitOf } from "./classes";
 import { maxHealth } from "./strength";
 import type { Hero, World } from "./world";
@@ -29,7 +29,9 @@ export function outOfCombat(world: World, hero: Hero): boolean {
 export function stepRecovery(world: World): void {
   const relaxed = world.difficulty === Difficulty.Relaxed;
   for (const hero of world.heroes) {
-    if (!hero || hero.health <= 0) continue;
+    if (!hero) continue;
+    stepMend(world, hero);
+    if (hero.health <= 0) continue;
     const most = maxHealth(hero);
     if (relaxed && hero.health * 100 <= most * AUTO_POTION_PERCENT) drinkPotion(world, hero);
     if (hero.health >= most || drains(hero)) continue;

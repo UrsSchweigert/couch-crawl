@@ -701,7 +701,7 @@ describe("classes", () => {
       network.advance(1);
     };
     wish(HeroClass.Cleric);
-    expect(s.world.heroes[0]).toMatchObject({ heroClass: HeroClass.Cleric, health: 60 });
+    expect(s.world.heroes[0]).toMatchObject({ heroClass: HeroClass.Cleric, health: 85 });
     client.sendReliable('{"type":"class","heroClass":7}');
     s.world.room.level = 1;
     wish(HeroClass.Ranger);

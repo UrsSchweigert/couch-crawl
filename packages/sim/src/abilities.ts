@@ -9,6 +9,8 @@ import { BOLT_SPEED, MAX_BOLTS, Missile, type Zone } from "./bolts";
 import {
   Action,
   GRIT_PER_SWING,
+  MEND_EVERY,
+  MEND_TICKS,
   RESOURCE_MAX,
   STEALTH_TICKS,
   VOLLEY_ON_ONE,
@@ -26,10 +28,12 @@ import {
   cooldownOf,
   keenEvery,
   maxHealth,
+  mendAfter,
   mendHeal,
   might,
   mighty,
   netSize,
+  shielded,
   swingArc,
   swingReach,
   tauntTicks,
@@ -166,6 +170,20 @@ export function heal(world: World, hero: Hero, amount: number, by?: Hero | null)
   hero.health = health;
 }
 
+/** What a Mend goes on giving, in equal parts of whole points; a fall ends it. */
+export function stepMend(world: World, hero: Hero): void {
+  if (hero.mendTicks === 0) return;
+  if (hero.health <= 0) {
+    hero.mendTicks = 0;
+    return;
+  }
+  if (--hero.mendTicks % MEND_EVERY !== 0) return;
+  const parts = MEND_TICKS / MEND_EVERY;
+  const part = parts - hero.mendTicks / MEND_EVERY;
+  const upTo = (n: number): number => Math.floor((hero.mendTotal * n) / parts);
+  heal(world, hero, upTo(part) - upTo(part - 1), world.heroes[hero.mendBy] ?? null);
+}
+
 /**
  * Nothing happens, and nothing is used up, on cooldown or at full health with nothing to be rid of.
  */
@@ -286,6 +304,8 @@ function cast(world: World, hero: Hero, index: number): boolean {
     case Action.Mend: {
       const whom = patient(world, hero, skill.range)!;
       heal(world, whom, mendHeal(hero), hero);
+      // A new one takes the place of what is left of the last: it does not add up.
+      Object.assign(whom, { mendTicks: MEND_TICKS, mendTotal: mendAfter(hero), mendBy: hero.slot });
       cure(whom);
       break;
     }
@@ -377,7 +397,10 @@ export function damageHero(hero: Hero, amount: number): void {
   if (hero.invulnTicks > 0) return;
   const kept = armour(hero, hero.shoutTicks > 0);
   // Whatever protects, a hit is felt.
-  const left = amount > 0 ? Math.max(Math.round((amount * (100 - kept)) / 100), 1) : 0;
+  let left = amount > 0 ? Math.max(Math.round((amount * (100 - kept)) / 100), 1) : 0;
+  const mana = shielded(hero, left);
+  hero.resource -= mana;
+  left -= mana;
   const health = Math.max(hero.health - left, 0);
   hero.stats.damageTaken += hero.health - health;
   hero.health = health;

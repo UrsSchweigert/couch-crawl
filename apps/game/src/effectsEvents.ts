@@ -189,8 +189,8 @@ export const TRAIL_MS = 50;
 const SLOW_MS = 130;
 /** Health that comes back by itself arrives in ones; two at most in one snapshot. */
 const REGEN_GAIN = 2;
-/** A healing circle gives a little at a time, a Mend or a potion much. */
-const CIRCLE_GAIN = 8;
+/** A healing circle and what a Mend goes on giving come a little at a time, a Mend or a potion much. */
+const CIRCLE_GAIN = 12;
 /** What an ability looks like as it starts; the dodge has a way of its own. */
 const ACTIONS: Record<number, EffectKind> = {
   [Action.Swing]: "swing",
