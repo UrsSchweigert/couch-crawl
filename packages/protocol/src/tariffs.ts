@@ -26,6 +26,12 @@ export const SIZE_TARIFFS: Record<Size, { from: number; seats: number; price: nu
 
 /** How long a kick-off lasts is assumed (`ops/QUESTIONS.md`, Q21). */
 export const KICKOFF_MINUTES = 20;
+
+/**
+ * Players, lead and host can come so long before the booked start (the owner's word of 2026-12-30,
+ * #157). It is a gift: the run can start from the booked start on, and the end stays where it is.
+ */
+export const EARLY_MINUTES = 10;
 export const HOST_PRICES: Record<Host, number> = { kickoff: 50, session: 150 };
 
 export const hostProduct = (host: Host): Product => `host-${host}`;

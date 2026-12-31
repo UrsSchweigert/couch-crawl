@@ -56,7 +56,9 @@ describe("where there is no store (a public server)", () => {
     // The details come in another mail, so nothing here describes them.
     expect(service.mails.at(-1)!.mail.text).not.toContain("as described above");
     expect(service.mails.at(-1)!.mail.text).toContain(`account.html?session=${made.body.id}`);
-    expect(service.mails.at(-1)!.mail.text).toContain("start time, once the session is paid.");
+    expect(service.mails.at(-1)!.mail.text).toContain(
+      "The controls open 10 minutes before the start, once the session is paid.",
+    );
     expect(service.mails.at(-1)!.mail.text).toContain("Please pay before the start time.");
     expect(service.mails.at(-1)!.mail.text).not.toContain(code);
     expect((await session(service, code)).status).toBe(404);

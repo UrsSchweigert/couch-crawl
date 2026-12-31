@@ -54,7 +54,9 @@ describe("a booked link", () => {
       port: 0,
       bookings: async () => ({ ...booking, startsIn: 60_000 }),
     });
-    expect(await ask()).toEqual({ status: 200, body: { start: booking.start } });
+    // An account service that says no more than this lets nobody in early.
+    const { start } = booking;
+    expect(await ask()).toEqual({ status: 200, body: { start, opens: start } });
     expect(server.sessions.size).toBe(0);
   });
 
@@ -154,6 +156,101 @@ describe("a booked link", () => {
     });
     expect((await ask()).status).toBe(503);
     expect(String(logged.mock.calls)).not.toContain(CODE);
+  });
+});
+
+describe("a link that opens before the booked start", () => {
+  const OPENS = "2027-01-04T23:50:00.000Z";
+  const early: Booked = { ...booking, opens: OPENS, opensIn: 0, startsIn: 60_000, endsIn: 120_000 };
+  const command = encodeMessage({ type: "admin", command: "start" });
+
+  /** The team lead's controls, with the last state that they were told. */
+  function lead() {
+    const socket = new WebSocket(`ws://127.0.0.1:${server!.port}/s/${CODE}?role=admin`);
+    const transport = webSocketTransport(socket, "admin");
+    const states: Extract<ServerMessage, { type: "state" }>[] = [];
+    transport.onReliable((text) => {
+      const message = decodeServerMessage(text);
+      if (message?.type === "state") states.push(message);
+    });
+    transport.sendReliable(encodeMessage({ type: "auth", key: "the-lead-key" }));
+    return { states, start: () => transport.sendReliable(command) };
+  }
+
+  it("says from when on, and when it begins", async () => {
+    server = await startGameServer({
+      port: 0,
+      bookings: async () => ({ ...early, opensIn: 1000 }),
+    });
+    expect(await ask()).toEqual({ status: 200, body: { start: booking.start, opens: OPENS } });
+    expect(server.sessions.size).toBe(0);
+  });
+
+  it("lets everybody in, and the run start from the booked start on only", async () => {
+    server = await startGameServer({
+      port: 0,
+      bookings: async () => ({ ...early, startsIn: 400, endsIn: 60_000 }),
+    });
+    expect(await ask()).toEqual({ status: 200, body: {} });
+    expect((await join()).type).toBe("welcome");
+    const { states, start } = lead();
+    await vi.waitFor(() => expect(states).toHaveLength(1));
+    expect(states[0]).toMatchObject({ phase: "lobby", begins: booking.start });
+    start();
+    await vi.waitFor(() => expect(states).toHaveLength(2));
+    expect(states[1]).toMatchObject({ phase: "lobby", begins: booking.start });
+    // Told without being asked once the time has come.
+    await vi.waitFor(() => expect(states.at(-1)).not.toHaveProperty("begins"));
+    expect(states.at(-1)!.phase).toBe("lobby");
+    start();
+    await vi.waitFor(() => expect(states.at(-1)!.phase).toBe("running"));
+  });
+
+  it("ends when the booked time is over, however early the first came", async () => {
+    server = await startGameServer({
+      port: 0,
+      bookings: async () => ({ ...early, startsIn: 50, endsIn: 300 }),
+    });
+    await ask();
+    const from = performance.now();
+    await vi.waitFor(() => expect(server!.sessions.get(CODE)!.phase).toBe("ended"));
+    expect(performance.now() - from).toBeLessThan(900);
+  });
+
+  it("closes when the booking is moved, and waits for the new time", async () => {
+    const [start, opens] = ["2027-01-06T00:00:00.000Z", "2027-01-05T23:50:00.000Z"];
+    let booked: Booked = early;
+    server = await startGameServer({ port: 0, bookingCheckMs: 10, bookings: async () => booked });
+    await ask();
+    expect((await join()).type).toBe("welcome");
+    booked = { ...early, opens, start, opensIn: 60_000, startsIn: 120_000 };
+    await vi.waitFor(() => expect(server!.sessions.size).toBe(0));
+    expect(await ask()).toEqual({ status: 200, body: { start, opens } });
+  });
+
+  it("goes on while its booking is open, whatever else is said about the start", async () => {
+    let asked = 0;
+    server = await startGameServer({
+      port: 0,
+      bookingCheckMs: 10,
+      bookings: async () => ({ ...early, start: new Date(++asked * 1000).toISOString() }),
+    });
+    await ask();
+    const session = server.sessions.get(CODE);
+    await vi.waitFor(() => expect(asked).toBeGreaterThan(4));
+    expect(server.sessions.get(CODE)).toBe(session);
+  });
+
+  it("opens again at its new time if it had to be confirmed once more", async () => {
+    let booked: Booked | undefined = early;
+    server = await startGameServer({ port: 0, bookingCheckMs: 10, bookings: async () => booked });
+    await ask();
+    booked = undefined;
+    await vi.waitFor(() => expect(server!.sessions.get(CODE)!.phase).toBe("ended"));
+    expect(await ask()).toEqual({ status: 200, body: { ended: true } });
+    booked = { ...early, start: "2027-01-06T00:00:00.000Z" };
+    expect(await ask()).toEqual({ status: 200, body: {} });
+    expect(server.sessions.get(CODE)!.phase).toBe("lobby");
   });
 });
 

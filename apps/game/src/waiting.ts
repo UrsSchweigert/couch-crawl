@@ -9,20 +9,32 @@ import { deadLink, type DeadLink } from "./trouble";
 /** How often a waiting page asks the game server again, at most. */
 const ASK_AGAIN_MS = 30_000;
 
-/** The session has begun and the server is still on its way up. */
+/** The session is open and the server is still on its way up. */
 const STARTING_AGAIN_MS = 4000;
 
 /** The account service is one small function for everybody: it is asked seldom. */
 export const ASK_ACCOUNT_AGAIN_MS = 5 * 60_000;
 
-/**
- * Join now, or only to see how it ended; or when the booked session begins. "none": there is no
- * such session. Undefined if there was no answer.
- */
-export type ServerAnswer = Date | "join" | "ended" | "none" | undefined;
+/** A booked session that is not open yet: when it can be joined, and when it begins. */
+export interface Later {
+  opens: Date;
+  start: Date;
+}
 
-/** When the link's session begins, or why the link is dead; undefined if there was no answer. */
-export type AccountAnswer = Date | DeadLink | undefined;
+/** From an answer; undefined if it names no start. One that does not say when it opens does so then. */
+export const laterOf = ({ start, opens = start }: Record<string, unknown>): Later | undefined =>
+  typeof start === "string" && typeof opens === "string"
+    ? { opens: new Date(opens), start: new Date(start) }
+    : undefined;
+
+/**
+ * Join now, or only to see how it ended; or when the booked session can be joined. "none": there is
+ * no such session. Undefined if there was no answer.
+ */
+export type ServerAnswer = Later | "join" | "ended" | "none" | undefined;
+
+/** When the link's session opens, or why the link is dead; undefined if there was no answer. */
+export type AccountAnswer = Later | DeadLink | undefined;
 
 export interface Waiting {
   server: () => Promise<ServerAnswer>;
@@ -35,9 +47,14 @@ export interface Waiting {
   now: () => number;
 }
 
-const begins = (start: Date): string =>
-  `Your session begins on ${start.toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short" })}. ` +
-  "Leave this page open: it opens by itself.";
+function begins({ opens, start }: Later): string {
+  const minutes = Math.round((start.getTime() - opens.getTime()) / 60_000);
+  return (
+    `Your session begins on ${start.toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short" })}. ` +
+    (minutes > 0 ? `You can join ${minutes} minutes before. ` : "") +
+    "Leave this page open: it opens by itself."
+  );
+}
 
 /**
  * Returns when it is time to connect, also if only the connection can say what is wrong. "ended":
@@ -57,7 +74,7 @@ export async function untilOpen({
   for (;;) {
     const answer = await server();
     if (answer === "join" || answer === "ended") return answer;
-    if (answer instanceof Date) known = answer;
+    if (typeof answer === "object") known = answer;
     else if (
       account &&
       (askedAccount === undefined || now() - askedAccount >= ASK_ACCOUNT_AGAIN_MS)
@@ -74,8 +91,8 @@ export async function untilOpen({
       await sleep(ASK_AGAIN_MS);
       continue;
     }
-    const left = known.getTime() - now();
-    if (!(answer instanceof Date) && account && left <= 0) {
+    const left = known.opens.getTime() - now();
+    if (typeof answer !== "object" && account && left <= 0) {
       starting();
       await sleep(STARTING_AGAIN_MS);
     } else {

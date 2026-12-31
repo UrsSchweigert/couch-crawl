@@ -7,6 +7,7 @@
  */
 import {
   CREDIT_HOURS,
+  EARLY_MINUTES,
   HOSTS,
   PRODUCTS,
   SIZES,
@@ -69,6 +70,7 @@ import {
   euros,
   isFixed,
   isLive,
+  isRunning,
   isPaid,
   mailOf,
   nextText,
@@ -475,7 +477,7 @@ function ownLinkOf({ id }: Booking): HTMLElement[] {
   return [
     element(
       "p",
-      "Your own, to run the session from the start time. Do not send it to your players.",
+      `Your own, to run the session. It opens ${EARLY_MINUTES} minutes before the start. Do not send it to your players.`,
     ),
     field,
     box("pair", copier),
@@ -551,19 +553,19 @@ function historyOf({ history = [], kind }: Booking): HTMLElement[] {
 }
 
 const changeable = (booking: Booking): boolean =>
-  isLive(booking) && !booking.adminKey && Date.now() < Date.parse(booking.start);
+  isLive(booking) && !isRunning(booking) && Date.now() < Date.parse(booking.start);
 
 /** When, what, what became of it and what comes next, and what is to be done about it now. */
 function summary(booking: Booking): HTMLElement[] {
   const { id, state, link } = booking;
   const parts = aboutBooking(booking, [nextText(booking, account!.payOnline, account!.stripe)]);
-  const rule = booking.adminKey ? "" : cancelText(booking, Date.now());
+  const rule = isRunning(booking) ? "" : cancelText(booking, Date.now());
   const discount = discountText(booking);
   if (discount) parts.push(element("p", discount));
   const tested = testText(booking);
   if (tested) parts.push(element("p", tested));
   if (rule) parts.push(element("p", rule, booking.late ? "rule-late" : ""));
-  if (!booking.adminKey) parts.push(...readMore(cancelDetails(booking, Date.now()), id));
+  if (!isRunning(booking)) parts.push(...readMore(cancelDetails(booking, Date.now()), id));
   const money = refundText(booking, true);
   if (money) parts.push(element("p", money));
   parts.push(...exchangeOf(booking));

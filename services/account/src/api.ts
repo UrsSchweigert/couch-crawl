@@ -6,9 +6,9 @@
  *                                             or not; `known`: from earlier sign-ins in this browser
  *   POST   /signin {email, code, ticket}   -> 200 {token, email, operator, known}; with a
  *                                             long code the ticket may be any
- *   GET    /link/<code>                    -> 200 {kind, start, end, open}; no sign-in. 404 with why
- *                                             it is dead: not-found, link-waiting, link-cancelled,
- *                                             link-over
+ *   GET    /link/<code>                    -> 200 {kind, opens, start, end, open}; no sign-in. `opens`:
+ *                                             from when on it can be joined. 404 with why it is dead:
+ *                                             not-found, link-waiting, link-cancelled, link-over
  *   GET    /release                        -> 200 {busy, release, protocol}; no sign-in. For a deploy
  *                                             (infra/aws/release.mjs): whether a session is running or
  *                                             due soon, yes or no, and which program this is
@@ -16,8 +16,8 @@
  *   POST   /stripe                         -> 200 {received}; an event. 400 "bad-signature",
  *                                             503 "stripe-off" while payments are not Stripe's
  * Only for the game server, header `X-Server-Key`:
- *   GET    /session/<code>                 -> 200 {kind, size?, start, startsIn, endsIn, adminKey,
- *                                             hostKey?, pictures}; `hostKey`: with a host only
+ *   GET    /session/<code>                 -> 200 {kind, size?, opens, opensIn, start, startsIn, endsIn,
+ *                                             adminKey, hostKey?, pictures}; `hostKey`: with a host only
  *   POST   /session/<code>/pictures {id, score, drop?, jpeg} -> 204
  *   PUT    /session/<code>/pictures {on}   -> 204; off deletes, also after the end. 404 "no-booking":
  *                                             there is nothing (any more) to delete
@@ -286,6 +286,7 @@ export function createApi(options: ApiOptions): Api {
     ...{ database, key, mail, mails, guides, store, payments, secrets, now, site, accountPage },
     operators: [...operators],
     autoConfirm: options.autoConfirm,
+    wake: options.wake,
     ...(files ? { pictures } : {}),
   });
   const tests = new TestSessions({ database, key, secrets, now, site, wake: options.wake });

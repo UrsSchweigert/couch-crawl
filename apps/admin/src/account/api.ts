@@ -113,6 +113,8 @@ export interface Booking {
   link?: string;
   /** While the session runs: opens its controls on the game server. */
   adminKey?: string;
+  /** With `adminKey`: it can be joined, and its booked time has not begun. */
+  early?: true;
   /** Only where pictures can be kept. `on`: whether some are taken. */
   pictures?: {
     on: boolean;

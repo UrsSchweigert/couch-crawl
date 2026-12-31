@@ -428,6 +428,22 @@ describe("team lead controls", () => {
     expect(s.players.size).toBe(1);
   });
 
+  it("does not start the run before the booked start, whatever is asked for", () => {
+    let time = 0;
+    const { network, session: s } = session();
+    s.now = () => time;
+    s.holdUntil(1000, "2027-01-05T10:00:00.000Z");
+    const lead = admin(network);
+    joined(network);
+    for (const command of ["start", "restart", "retry", "resume"] as const) lead.send(command);
+    s.checkTime();
+    expect(s.phase).toBe("lobby");
+    time = 1000;
+    // Tapped before the clock was looked at.
+    lead.send("start");
+    expect(s.phase).toBe("running");
+  });
+
   it("starts, pauses, resumes and restarts the run", () => {
     const { network, session: s } = session();
     const lead = admin(network);

@@ -65,6 +65,19 @@ describe("sessions as played", () => {
     expect(totalsOf(later.months, "2027")).toEqual(totals);
   });
 
+  it("are taken from the first who join early on, and not before", async () => {
+    const { tell } = await booked();
+    service.time = Date.parse(at(DAY)) - 11 * 60_000;
+    expect((await tell({ id: RUN, ...played, minutes: 0 })).status).toBe(404);
+    service.time = Date.parse(at(DAY)) - 10 * 60_000;
+    expect((await tell({ id: RUN, ...nothingPlayed(), players: 2 })).status).toBe(204);
+    // Nothing of that counts against the session: the run is played in its booked time.
+    service.time = Date.parse(at(DAY)) + 2 * HOUR;
+    expect((await tell({ id: RUN, ...played, minutes: 110 })).status).toBe(204);
+    service.time += 4 * HOUR;
+    expect((await report()).sessions).toMatchObject([{ players: 4, minutes: 110 }]);
+  });
+
   it("come from the game server only, in order, and for a session that there is", async () => {
     const { code, token, tell } = await booked();
     const good = { id: RUN, ...played };

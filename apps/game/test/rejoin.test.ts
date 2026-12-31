@@ -6,9 +6,10 @@ import { AUTOPILOT_TICKS, Session } from "../../../services/game/src/session";
 import { ClientNet } from "../src/netcode";
 import { ATTEMPT_MS, CHECK_MS, Rejoin, SILENCE_MS } from "../src/rejoin";
 import { outForGood, troubleOf } from "../src/trouble";
-import type { AccountAnswer, ServerAnswer } from "../src/waiting";
+import type { AccountAnswer, Later, ServerAnswer } from "../src/waiting";
 
 const TICK_MS = 1000 / 60;
+const later = (start: Date): Later => ({ opens: start, start });
 
 function setup(account?: () => AccountAnswer) {
   const network = new MemoryNetwork();
@@ -116,7 +117,7 @@ describe("a lost connection", () => {
   });
 
   it("is our fault after a minute if only the game server does not answer, once", async () => {
-    const { state, run } = setup(() => new Date());
+    const { state, run } = setup(() => later(new Date()));
     await run(1000);
     state.up = false;
     await run(55_000);
@@ -137,7 +138,7 @@ describe("a lost connection", () => {
     await run(200_000);
     state.up = true;
     await run(10_000);
-    const short = setup(() => new Date());
+    const short = setup(() => later(new Date()));
     await short.run(1000);
     short.state.up = false;
     await short.run(50_000);
@@ -173,8 +174,17 @@ describe("a lost connection", () => {
     }
   });
 
+  it("says that the session was moved if the link now waits for another time", async () => {
+    const { net, state, run, dropAll } = setup();
+    await run(1000);
+    state.server = later(new Date(0));
+    dropAll();
+    await run(2000);
+    expect(net).toMatchObject({ status: "gone", dead: "link-moved" });
+  });
+
   it("asks the account service seldom while the server does not answer", async () => {
-    const { net, state, run, dropAll } = setup(() => new Date(0));
+    const { net, state, run, dropAll } = setup(() => later(new Date(0)));
     await run(1000);
     dropAll();
     await run(CHECK_MS);

@@ -152,17 +152,19 @@ export function afterReport(
   now: number,
 ): Booking {
   const { looks, signs = {}, start } = booking;
+  // What is told while the first join early counts as told at the start.
+  const at = Math.max(now, start);
   const { sure = 0, maybe = 0 } = looks ?? {};
   const before = signs.report;
   // Counts of another name begin at nothing: the game server has lost those from before.
   const last = before?.id === id ? before : { minutes: 0, runs: 0, at: start, sure: 0 };
   const grown = minutes - last.minutes;
-  const room = Math.min(now, endOf(booking)) - last.at - (sure - last.sure);
+  const room = Math.min(at, endOf(booking)) - last.at - (sure - last.sure);
   const spoke = sure > last.sure && grown * MINUTE > room + SLACK_MS;
   const goes = !before || grown > 0 || runs > last.runs;
   const report = {
-    ...{ id, minutes, runs, at: now, sure, begun: before?.begun === true || minutes > 0 },
-    ...(goes ? { grew: now, away: maybe } : { grew: before.grew, away: before.away }),
+    ...{ id, minutes, runs, at, sure, begun: before?.begun === true || minutes > 0 },
+    ...(goes ? { grew: at, away: maybe } : { grew: before.grew, away: before.away }),
   };
   const told = { ...booking, signs: { ...signs, report } };
   return looks && spoke ? { ...told, looks: { ...looks, spoke } } : told;

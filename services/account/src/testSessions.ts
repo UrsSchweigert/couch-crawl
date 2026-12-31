@@ -110,11 +110,12 @@ export class TestSessions {
   /** As `Bookings.linked`, for a link that is no booking's. */
   linked(
     code: string,
-  ): Promise<{ kind: Kind; start: string; end: string; open: boolean } | undefined> {
+  ): Promise<{ kind: Kind; opens: string; start: string; end: string; open: boolean } | undefined> {
     return this.options.database.atomically((tx) => {
       const found = this.running(tx).find((test) => test.code === code);
       if (!found) return undefined;
-      return { kind: "play", start: iso(found.start), end: iso(endOfTest(found)), open: true };
+      const start = iso(found.start);
+      return { kind: "play", opens: start, start, end: iso(endOfTest(found)), open: true };
     });
   }
 
@@ -123,6 +124,8 @@ export class TestSessions {
     | {
         kind: Kind;
         size: Size;
+        opens: string;
+        opensIn: number;
         start: string;
         startsIn: number;
         endsIn: number;
@@ -137,6 +140,8 @@ export class TestSessions {
       return {
         kind: "play",
         size: "full",
+        opens: iso(found.start),
+        opensIn: 0,
         start: iso(found.start),
         startsIn: 0,
         endsIn: endOfTest(found) - this.options.now(),

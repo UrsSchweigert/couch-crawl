@@ -6,7 +6,8 @@ import type { Refusal } from "@couch-crawl/protocol";
 
 /** Why a link opens nothing, in the words of the account service (`GET /link/<code>`). */
 export const DEAD_LINKS = ["not-found", "link-waiting", "link-cancelled", "link-over"] as const;
-export type DeadLink = (typeof DEAD_LINKS)[number];
+/** `link-moved`: somebody was in the session early, and it has got another time since. */
+export type DeadLink = (typeof DEAD_LINKS)[number] | "link-moved";
 
 export interface Trouble {
   title: string;
@@ -25,6 +26,10 @@ const DEAD: Record<DeadLink, Trouble> = {
     text:
       "The time of this session still has to be confirmed. Your team lead can tell you when it is. " +
       "The link stays the same: leave this page open or come back later.",
+  },
+  "link-moved": {
+    title: "This session was moved",
+    text: "It has a new time. The link stays the same: reload this page to see when it begins.",
   },
   "link-cancelled": {
     title: "This session does not take place",

@@ -12,7 +12,16 @@ import {
 import type { Phase, ProgressState, RosterEntry } from "@couch-crawl/protocol";
 import { afterEnding, canReopen } from "../ending";
 import type { Room, Tone } from "../look";
-import { ALL_BOSSES, bossName, clock, paceLine, retryWords, usedNow, voteLine } from "../progress";
+import {
+  ALL_BOSSES,
+  bossName,
+  clock,
+  paceLine,
+  retryWords,
+  timeOfDay,
+  usedNow,
+  voteLine,
+} from "../progress";
 import type { IconName } from "./icons";
 
 /** Three floors each, then the last hall; a test holds them to packages/sim and the game. */
@@ -70,9 +79,12 @@ export type SituationKind =
 
 /** One thing to tap: a command to the server, or the way to another screen. */
 export type Action = { icon: IconName; words: string; sub: string; tone?: Tone } &
-  /** `atOnce`: without the second tap that the command takes elsewhere. */
+  /**
+   * `atOnce`: without the second tap that the command takes elsewhere. `waits`: shown, and not to be
+   * tapped yet.
+   */
   (
-    | { command: AdminCommand; slot?: number; atOnce?: boolean }
+    | { command: AdminCommand; slot?: number; atOnce?: boolean; waits?: boolean }
     | { screen: string }
     | { leave: true }
   );
@@ -90,6 +102,8 @@ export interface Situation {
 
 export interface Known {
   phase: Phase;
+  /** The booked start, as ISO time, while it lies ahead. */
+  begins?: string | undefined;
   /** Players only, without a host. */
   roster: readonly RosterEntry[];
   progress: (ProgressState & { at: number }) | undefined;
@@ -156,9 +170,12 @@ export function situation(known: Known): Situation {
   }
 
   if (phase === "lobby") {
+    const { begins } = known;
+    const from = begins === undefined ? undefined : timeOfDay(begins);
     const start: Action = {
-      ...{ icon: "play", words: "Start the run", sub: "Everybody goes down together" },
-      ...{ tone: "emerald", command: "start" },
+      ...{ icon: "play", words: "Start the run" },
+      sub: from === undefined ? "Everybody goes down together" : `From ${from} on`,
+      ...{ tone: "emerald", command: "start", waits: from !== undefined },
     };
     const free = Math.max(seats - roster.length, 0);
     const invite: Action = {
@@ -166,7 +183,11 @@ export function situation(known: Known): Situation {
       sub: free === 0 ? "All seats are taken" : `${many(free, "seat is", "seats are")} free`,
     };
     return {
-      ...{ kind: "lobby", room: "crypt", sub: "In the village, not started" },
+      ...{ kind: "lobby", room: "crypt" },
+      sub:
+        from === undefined
+          ? "In the village, not started"
+          : `In the village. The session begins at ${from}`,
       title:
         here === 0 ? "Nobody is here yet" : `${here} of ${seats} ${here === 1 ? "is" : "are"} here`,
       ...(roster.length > 0

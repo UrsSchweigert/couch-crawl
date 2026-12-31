@@ -312,8 +312,11 @@ for (const [size, viewport] of [
     await expect(player.locator("#join")).toBeHidden();
     await shot(player, `${size}-4-waiting`);
 
+    await expect(player.locator("#waiting")).toContainText("You can join 10 minutes before");
+
+    // From 10 minutes before the start everybody can come; the run waits for the booked start.
     const start = new Date(`${dayIn(1)}T14:15:00`).getTime();
-    ahead = start - Date.now() + 60_000;
+    ahead = start - Date.now() - 5 * 60_000;
     await player.locator("#join input[name=name]").fill("Ada");
     await player.locator("#join input[name=name]").press("Enter");
     await expect
@@ -324,9 +327,39 @@ for (const [size, viewport] of [
       )
       .toBe(true);
 
+    await expect(player.locator("#place .notice")).toContainText("You are early");
+    await expect(player.locator("#place .notice")).toContainText("begins at 14:15");
+
     await home(lead);
     await lead.reload();
     const running = lead.locator("#bookings > li", { hasText: "Free trial" });
+    await expect(running).toContainText("Open for joining");
+    await expect(running).toContainText("The run can start at 14:15");
+    await shot(lead, `${size}-4c-early-home`);
+    // It can still be called off, by the same rules as before.
+    await about(lead, "Free trial");
+    await expect(trial.getByRole("button", { name: /^Cancel/ })).toBeVisible();
+    await expect(trial.getByRole("link", { name: "Open the session" })).toBeVisible();
+    await shot(lead, `${size}-4d-early-booking`);
+    await trial.getByRole("link", { name: "Open the session" }).click();
+    const lobby = lead.locator("#session .screens");
+    await expect(lobby).toContainText("Ada");
+    await expect(lobby).toContainText("The session begins at 14:15");
+    const go = lead.getByRole("button", { name: /^Start the run/ });
+    await expect(go).toBeDisabled();
+    await expect(go).toContainText("From 14:15 on");
+    await shot(lead, `${size}-4e-early-controls`);
+    await fits(lead);
+    // The clock of the game server is not the one that is turned here.
+    const session = games.sessions.get(new URL(link).searchParams.get("code")!)!;
+    session.holdUntil(0, new Date(start).toISOString());
+    await expect(go).toBeEnabled();
+    await expect(player.locator("#place .notice")).toContainText("Waiting for the team lead");
+    ahead = start - Date.now() + 60_000;
+
+    await lead.goto(`http://localhost:${ports.admin}/account.html`);
+    await lead.reload();
+    await home(lead);
     await expect(running).toContainText("Your booked time is running");
     await shot(lead, `${size}-5-running`);
     // Whom a mail went to: a list whose session is over goes with the next page, this one's stays.
@@ -1136,7 +1169,9 @@ test("the lead's own link from the mail leads through the sign-in to the control
   await expect(page.locator("#sent-to")).toContainText("We mailed a code");
   await page.locator("#code").fill(/\d{6}/.exec(mail().text)![0]);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.locator("#session-about")).toContainText("The controls open then.");
+  await expect(page.locator("#session-about")).toContainText(
+    "The controls open 10 minutes before the start.",
+  );
   expect(page.url()).toBe(own);
 
   // Once its time has come the same address has the controls.

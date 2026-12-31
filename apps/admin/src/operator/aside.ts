@@ -4,6 +4,7 @@
  * operator decides what happens to sessions that nobody has paid for. The words are functions
  * without DOM, for the tests.
  */
+import { EARLY_MINUTES } from "@couch-crawl/protocol";
 import { byId, element } from "../account/ui";
 import { PRODUCT_NAMES, centsText, timeRange } from "../account/words";
 import type { Aside, OperatorBooking } from "./api";
@@ -29,7 +30,7 @@ export function sessionLines({ state, tried = [] }: OperatorBooking): string[] {
   if (state === "booked") {
     return [
       `Not really paid: ${how}.`,
-      "It stays confirmed, and its link opens at the start. Cancel it in the table if it is not " +
+      `It stays confirmed, and its link opens ${EARLY_MINUTES} minutes before the start. Cancel it in the table if it is not ` +
         "to take place: nothing comes back, and the team lead gets a mail.",
       ...hand,
     ];

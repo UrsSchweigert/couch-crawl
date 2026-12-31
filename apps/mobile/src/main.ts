@@ -43,10 +43,12 @@ import {
   cancelDetails,
   cancelText,
   cancelWays,
+  controlsText,
   dayRange,
   dayValue,
   isFixed,
   isLive,
+  isRunning,
   isPaid,
   mailOf,
   picturesText,
@@ -306,14 +308,14 @@ function historyOf({ history = [], kind }: Booking): HTMLElement[] {
 }
 
 const changeable = (booking: Booking): boolean =>
-  isLive(booking) && !booking.adminKey && Date.now() < Date.parse(booking.start);
+  isLive(booking) && !isRunning(booking) && Date.now() < Date.parse(booking.start);
 
 /** When, what, what became of it and what comes next, and what is to be done about it now. */
 function summary(booking: Booking): HTMLElement[] {
   const { id, link } = booking;
-  const rule = booking.adminKey ? "" : cancelText(booking, Date.now());
+  const rule = isRunning(booking) ? "" : cancelText(booking, Date.now());
   const parts = aboutBooking(booking, [nextText(booking), rule]);
-  if (!booking.adminKey) parts.push(...readMore(cancelDetails(booking, Date.now()), id));
+  if (!isRunning(booking)) parts.push(...readMore(cancelDetails(booking, Date.now()), id));
   const money = refundText(booking, false);
   if (money) parts.push(element("p", money));
   parts.push(...exchangeOf(booking));
@@ -440,7 +442,7 @@ async function openSession(id: string): Promise<void> {
   const found = (await api.account()).bookings.find((b) => b.id === id);
   backoff.reset();
   if (found?.state === "booked" && !found.adminKey) {
-    about.textContent = `This session is booked for ${timeRange(found)}. The controls open then.`;
+    about.textContent = controlsText(found)!;
     setTimeout(() => showSession(id), REFRESH_MS / 2);
     return;
   }

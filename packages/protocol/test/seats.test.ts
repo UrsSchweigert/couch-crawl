@@ -56,6 +56,21 @@ describe("the switch for the website's address", () => {
   });
 });
 
+describe("the booked start in the state", () => {
+  it("is there while it lies ahead, and dropped if it is no time", () => {
+    const state: ServerMessage = {
+      ...{ type: "state", phase: "lobby", locked: false, shared: true },
+      ...{ decorations: true, quests: 0, pictures: "none", begins: "2027-01-05T10:00:00.000Z" },
+    };
+    expect(decodeServerMessage(encodeMessage(state))).toEqual(state);
+    for (const begins of ["soon", "2027-99-99T10:00:00.000Z", 5, undefined]) {
+      const read = decodeServerMessage(JSON.stringify({ ...state, begins }));
+      expect(read).toMatchObject({ type: "state", phase: "lobby" });
+      expect(read).not.toHaveProperty("begins");
+    }
+  });
+});
+
 describe("the messages about seats", () => {
   it("say which page asks, and whether it comes back by itself", () => {
     const wish = joinMessage("Ada", SEAT, true, undefined, undefined, undefined, "p1", true);

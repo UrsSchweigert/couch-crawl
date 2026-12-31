@@ -246,6 +246,32 @@ describe("the function", () => {
     errors.mockRestore();
   });
 
+  it("wakes the server at once for a session that is confirmed shortly before", async () => {
+    const s = setup();
+    const operator = await s.signIn(OPERATOR);
+    const allWeek = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, from: 0, to: 1440 }));
+    const opening = { windows: allWeek, hosting: [], closed: [], capacity: 2 };
+    await s.call("PUT", "/operator/opening", opening, operator);
+    const start = Date.parse("2027-01-05T10:00:00Z");
+    const ask = async (email: string) => {
+      const lead = await s.signIn(email);
+      const wish = { kind: "trial", start: new Date(start).toISOString() };
+      return (await s.call("POST", "/bookings", wish, lead)).body.id as string;
+    };
+    const [first, second] = [await ask("lead@example.test"), await ask("other@example.org")];
+    s.at(start - DAY / 2);
+    await s.call("POST", "/operator/confirm", { booking: first }, operator);
+    expect(s.woken()).toBe(0);
+    s.at(start - 16 * 60_000);
+    // The confirmation counts even if the server cannot be started: the timer tries again.
+    s.failWakes();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { status } = await s.call("POST", "/operator/confirm", { booking: second }, operator);
+    errors.mockRestore();
+    expect(status).toBeLessThan(300);
+    expect(s.woken()).toBe(1);
+  });
+
   it("keeps its state in the table and wakes the server for a paid session only", async () => {
     const s = setup();
     const operator = await s.signIn(OPERATOR);
@@ -273,7 +299,11 @@ describe("the function", () => {
     await s.call("POST", "/operator/paid", { booking: id }, operator);
     await s.tick();
     expect(s.woken()).toBe(0);
-    s.at(start - 14 * 60_000);
+    // Up in time for the first, who can join 10 minutes before.
+    s.at(start - 26 * 60_000);
+    await s.tick();
+    expect(s.woken()).toBe(0);
+    s.at(start - 25 * 60_000);
     await s.tick();
     expect(s.woken()).toBe(1);
 

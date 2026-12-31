@@ -1,6 +1,7 @@
 /** Days, times and the words of the account page. No DOM, so it is tested in Node. */
 import {
   CREDIT_HOURS,
+  EARLY_MINUTES,
   KICKOFF_MINUTES,
   LAPSE_NOTE,
   MONEY_BACK,
@@ -19,7 +20,10 @@ import {
   type Product,
   type Size,
 } from "@couch-crawl/protocol";
+import { timeOfDay } from "../progress";
 import type { Account, Booking, Step } from "./api";
+
+export { timeOfDay };
 
 const two = (n: number): string => String(n).padStart(2, "0");
 
@@ -46,9 +50,6 @@ export function dayRange(day: string): [from: Date, to: Date] | undefined {
   return [from, new Date(next.getTime() - 1)];
 }
 
-export const timeOfDay = (iso: string): string =>
-  new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-
 /** "Tue, 5 January 2027, 14:00 to 18:00 CET", in the viewer's time zone. */
 export function timeRange({ start, end }: Pick<Booking, "start" | "end">): string {
   const day = new Date(start).toLocaleDateString("en-GB", {
@@ -69,8 +70,8 @@ export function mailOf(link: string, booking: Pick<Booking, "start" | "end">): s
     "Hello,\n\nI invite you to play Wickwardens with our team. It is a game that we play together in the " +
     "browser: nothing to install, no account, no experience with games needed.\n\n" +
     `When: ${timeRange(booking)}\nLink: ${link}\n\n` +
-    "Please open the link then on your laptop or desktop computer, with a mouse and a keyboard. If you " +
-    "open it earlier, the page shows when we begin, in your time zone.\n\n" +
+    `Please open the link then, or up to ${EARLY_MINUTES} minutes before, on your laptop or desktop computer, with a ` +
+    "mouse and a keyboard. If you open it earlier, the page shows when we begin, in your time zone.\n\n" +
     "You can talk to each other in the game: a microphone is optional, and headphones are best.\n\n" +
     "Thank you, and see you there!\n";
   return `mailto:?subject=${encodeURIComponent("Invitation: Wickwardens")}&body=${encodeURIComponent(text)}`;
@@ -347,12 +348,21 @@ export const picturesText = (on: boolean): string =>
 export const isLive = ({ state }: Pick<Booking, "state">): boolean =>
   state === "requested" || state === "awaiting-payment" || state === "booked";
 
-/** Its booked time has begun and is not over: by the service's clock, not by the computer's. */
-export const isRunning = ({ adminKey }: Pick<Booking, "adminKey">): boolean => !!adminKey;
+/** It can be joined, a little before its booked time too: by the service's clock, not the computer's. */
+export const isOpen = ({ adminKey }: Pick<Booking, "adminKey">): boolean => !!adminKey;
+
+/** Its booked time has begun and is not over, by the same clock. */
+export const isRunning = ({ adminKey, early }: Pick<Booking, "adminKey" | "early">): boolean =>
+  !!adminKey && !early;
+
+/** While it can be joined before its booked time. */
+export const earlyText = ({ start }: Pick<Booking, "start">): string =>
+  `You and your players can join now. The run can start at ${timeOfDay(start)}.`;
 
 /** What became of the request, in a word or two. */
 export function stateName(booking: Booking): string {
   if (isRunning(booking)) return "Running now";
+  if (isOpen(booking)) return "Open for joining";
   switch (booking.state) {
     case "requested": {
       const last = booking.history?.at(-1);
@@ -375,24 +385,29 @@ export function stateName(booking: Booking): string {
   }
 }
 
+const BEFORE = `${EARLY_MINUTES} minutes before the start`;
+
 /** On the address of a session's controls while they are not open; undefined if they never will be. */
 export function controlsText(booking: Booking): string | undefined {
   const time = timeRange(booking);
   if (booking.state === "booked")
-    return `This session is booked for ${time}. The controls open then.`;
+    return `This session is booked for ${time}. The controls open ${BEFORE}.`;
   if (booking.state === "awaiting-payment") {
-    return `This session is confirmed for ${time}, but not paid yet. The controls open then, once it is paid.`;
+    return `This session is confirmed for ${time}, but not paid yet. The controls open ${BEFORE}, once it is paid.`;
   }
   if (booking.state === "requested") {
-    return `This session is asked for, for ${time}. The controls open then, once it is confirmed${booking.kind === "trial" ? "" : " and paid"}.`;
+    return `This session is asked for, for ${time}. The controls open ${BEFORE}, once it is confirmed${booking.kind === "trial" ? "" : " and paid"}.`;
   }
   return undefined;
 }
+
+export const LINK_OPENS = `Send the link to your team. It opens ${BEFORE}.`;
 
 /** What happens next, or is to be done; `payOnline`: the lead can pay on this page; `stripe`: on Stripe's. */
 export function nextText(booking: Booking, payOnline: boolean, stripe = false): string {
   const { kind, state, due } = booking;
   if (isRunning(booking)) return "Your booked time is running.";
+  if (isOpen(booking)) return earlyText(booking);
   switch (state) {
     case "requested":
       return (
@@ -411,7 +426,7 @@ export function nextText(booking: Booking, payOnline: boolean, stripe = false): 
       return `You get your link once ${euros(due ?? 0)} are paid.${how} It lapses if it is not paid by ${limit}.`;
     }
     case "booked":
-      return "Send the link to your team. It opens at the start.";
+      return LINK_OPENS;
     case "declined":
       return "We cannot offer this time. You can request another one.";
     case "lapsed":

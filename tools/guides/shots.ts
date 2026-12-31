@@ -27,6 +27,7 @@ const [SERVER, ACCOUNT, GAME, ADMIN] = [8867, 8868, 5273, 5274];
 const DAY = 24 * 60 * 60_000;
 const OPERATOR = "operator@example.test";
 const SITE = "https://wickwardens.com/play/";
+const LEADS = "https://wickwardens.com/admin/";
 const LEAD = "lead@example.test";
 const PLAYERS = ["Jonas", "Priya", "Marek", "Sofia"];
 /** The first pages have pictures of the website. */
@@ -82,7 +83,9 @@ async function shot(page: Page, name: string, clip: Clip = {}): Promise<void> {
   await page.evaluate("document.fonts.ready");
   // The address that people see, instead of this computer's.
   await page.evaluate(`for (const field of document.querySelectorAll("input[readonly]"))
-    field.value = field.value.replace("http://localhost:${GAME}/", "${SITE}")`);
+    field.value = field.value
+      .replace("http://localhost:${GAME}/", "${SITE}")
+      .replace("http://localhost:${ADMIN}/", "${LEADS}")`);
   await page.waitForTimeout(400);
   const { width } = page.viewportSize()!;
   let png: Buffer;

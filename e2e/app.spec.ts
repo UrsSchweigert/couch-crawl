@@ -281,12 +281,29 @@ test("the link of a session leads to its controls", async ({ page }) => {
   // As `appUrlOpen` does with the link of a mail.
   await page.goto(`/index.html?code=${session_}`);
   await signIn(page, address);
-  await expect(page.locator("#session-about")).toContainText("The controls open then");
+  await expect(page.locator("#session-about")).toContainText(
+    "The controls open 10 minutes before the start",
+  );
   await clean(page);
 
-  ahead = Date.parse(bookings[0]!.start) + 60_000 - Date.now();
+  // Open for joining before the start: the run waits.
+  ahead = Date.parse(bookings[0]!.start) - 5 * 60_000 - Date.now();
   await page.getByRole("button", { name: "Connect again" }).click();
   const controls = page.locator(".screens");
+  await expect(controls).toContainText("The session begins at");
+  await expect(page.getByRole("button", { name: /^Start the run/ })).toBeDisabled();
+  await clean(page);
+  await shot(page, "early-controls");
+  await page.getByRole("button", { name: "Leave" }).click();
+  await expect(page.locator("#bookings > li").first()).toContainText("Open for joining");
+  await clean(page);
+  await shot(page, "early-sessions");
+  await page.goBack();
+  await expect(controls).toContainText("The session begins at");
+
+  // The clock of the game server is not the one that is turned here.
+  games.sessions.get(session_)!.holdUntil(0, bookings[0]!.start);
+  ahead = Date.parse(bookings[0]!.start) + 60_000 - Date.now();
   const tab = (name: string) =>
     page.getByRole("navigation").getByRole("button", { name, exact: true }).click();
   /** Nothing of a booking stands beside the controls. */

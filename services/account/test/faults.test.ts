@@ -72,6 +72,25 @@ describe("a session has failed", () => {
     expect(afterLook(booking({ looks }), false, end + 5 * MINUTE).sure).toBe(MINUTE);
   });
 
+  it("counts from the booked start for a team that was there early", () => {
+    const early = (minute: number) =>
+      afterReport(
+        // As the game server tells it of a lobby.
+        booking({ signs: { ...CAME, ended: false } }),
+        ...(["a", { minutes: 0, runs: 0 }, START + minute * MINUTE] as const),
+      ).signs!;
+    expect(early(-8)).toEqual(early(0));
+    expect(early(-8).report).toMatchObject({ at: START, grew: START, begun: false });
+    // Away from the start on: as if they had come on time.
+    for (const away of [[[0, 25]], [[0, 30]], [[0, 240]]] as [number, number][][]) {
+      const [came, onTime] = [-8, 0].map((minute) =>
+        verdict(watched(away, { signs: early(minute) })),
+      );
+      expect(came).toEqual(onTime);
+    }
+    expect(verdict(watched([[0, 240]], { signs: early(-8) }))).toBe("failed");
+  });
+
   it("not if the team has won, whatever else there was", () => {
     const one = watched([[60, 200]], { signs: { ...CAME, won: true }, played: played(4, 4) });
     expect(verdict(one)).toBe("fine");

@@ -11,8 +11,9 @@
  *   GET  /sessions/<code>     -> 200 {"pictures": true, "personal": true} if it can be joined, with
  *                                whether pictures are taken in it and whether only personal links
  *                                let anybody new in, 200 {"ended": true} if joining only
- *                                shows how it ended, 200 {"start": "..."} if it is booked for
- *                                later, 404 if there is none, 503 if that cannot be found out
+ *                                shows how it ended, 200 {"start": "...", "opens": "..."} if it is
+ *                                booked for later (`opens`: from when on it can be joined), 404 if
+ *                                there is none, 503 if that cannot be found out
  *   POST /sessions/<code>/pictures   a JPEG, header X-Ticket: the server has asked this player for it
  *                                -> 204, 403 for a ticket that is not (or no longer) good, 400 if
  *                                it is no picture of the game
@@ -57,7 +58,7 @@ import {
   generateFloor,
 } from "@couch-crawl/sim";
 import { WebSocketServer } from "ws";
-import type { BookingLookup } from "./bookings";
+import type { Booked, BookingLookup } from "./bookings";
 import { Checks } from "./checks";
 import { isTicket, type TicketKind } from "./checkTicket";
 import { DecisionStore } from "./decisions";
@@ -171,6 +172,9 @@ export interface GameServer {
   close(): Promise<void>;
 }
 
+/** One that lets nobody in early opens at its start. */
+const opensIn = (booking: Booked): number => booking.opensIn ?? booking.startsIn;
+
 export async function startGameServer(options: GameServerOptions = {}): Promise<GameServer> {
   const emptySessionMs = options.emptySessionMs ?? 10 * 60 * 1000;
   const sessions = new Map<string, Session>();
@@ -178,6 +182,8 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
   const emptySince = new Map<string, number>();
   /** Booked sessions, with the end of their time in `performance.now` milliseconds. */
   const bookedUntil = new Map<string, number>();
+  /** Ended because the booking was cancelled or waits to be confirmed again at another time. */
+  const withdrawn = new Set<string>();
   /** Booked sessions that tell the account service how they are played. */
   const tallies = new Map<string, TallyReport>();
   /** Of sessions that are over: an "off" which the account service has not taken yet. */
@@ -334,8 +340,9 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     return { code, adminKey, ...(session.hostKey ? { hostKey: session.hostKey } : {}) };
   };
 
-  /** Whether a link can be joined; a booked session is created by the first who asks. */
+  /** Whether a link can be joined; a booked session is created by the first who asks once it is open. */
   const open = async (code: string): Promise<{ status: number; body: unknown }> => {
+    if (withdrawn.has(code) && (await options.bookings?.(code))) closeSession(code);
     const there = sessions.get(code);
     const joinable = (): unknown => {
       const session = sessions.get(code);
@@ -351,7 +358,10 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       runs.forget(code);
       return { status: 404, body: {} };
     }
-    if (booking.startsIn > 0) return { status: 200, body: { start: booking.start } };
+    if (opensIn(booking) > 0) {
+      const { start, opens = start } = booking;
+      return { status: 200, body: { start, opens } };
+    }
     // Another may have asked in the meantime.
     if (!sessions.has(code)) {
       if (sessions.size >= MAX_SESSIONS) return { status: 503, body: {} };
@@ -360,6 +370,9 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       const until = performance.now() + booking.endsIn;
       const session = sessions.get(code)!;
       session.closeBy(until);
+      if (booking.startsIn > 0) {
+        session.holdUntil(performance.now() + booking.startsIn, booking.start);
+      }
       session.decisions = decisions.of(code, Date.now() + booking.endsIn);
       // From before a restart, or before an error closed the session.
       const counted = runs.tallyOf(code);
@@ -582,6 +595,7 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
     invited.delete(code);
     emptySince.delete(code);
     bookedUntil.delete(code);
+    withdrawn.delete(code);
     leadKeys.delete(code);
   };
 
@@ -616,12 +630,19 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       try {
         const photographer = sessions.get(code)?.photographer;
         let found = true;
+        let closed = false;
         const look = async (): Promise<Pictures | undefined> => {
           const booking = await options.bookings!(code);
           found = booking !== undefined;
+          closed = booking !== undefined && opensIn(booking) > 0;
           return booking?.pictures;
         };
         await (photographer ? photographer.follow(look) : look());
+        // Moved while the first were in it already: the link waits for the new time.
+        if (closed && bookedUntil.has(code)) {
+          closeSession(code);
+          runs.forget(code);
+        }
         if (found) continue;
       } catch {
         // Not to be found out now: the session goes on.
@@ -632,7 +653,10 @@ export async function startGameServer(options: GameServerOptions = {}): Promise<
       leadKeys.delete(code);
       decisions.forget(code);
       runs.forget(code);
-      if (bookedUntil.delete(code)) sessions.get(code)?.cancel();
+      if (bookedUntil.delete(code)) {
+        sessions.get(code)?.cancel();
+        withdrawn.add(code);
+      }
     }
   };
 

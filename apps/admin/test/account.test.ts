@@ -18,6 +18,8 @@ import {
   isPaid,
   mailOf,
   askedText,
+  isOpen,
+  isRunning,
   nextText,
   oldConditionsText,
   problemText,
@@ -27,6 +29,7 @@ import {
   stateName,
   stepText,
   stepTime,
+  timeOfDay,
   timeRange,
   totalOf,
 } from "../src/account/words";
@@ -266,6 +269,17 @@ describe("days and times", () => {
     expect(stateName(booked)).toBe("Confirmed");
     expect(nextText(booked, true)).toContain("Send the link");
     expect(stateName({ ...booked, adminKey: "x" })).toBe("Running now");
+    const early = { ...booked, adminKey: "x", early: true as const };
+    expect(stateName(early)).toBe("Open for joining");
+    expect([
+      isOpen(early),
+      isRunning(early),
+      isOpen({ ...booked, adminKey: undefined } as object),
+    ]).toEqual([true, false, false]);
+    const at = timeOfDay(booked.start);
+    expect(nextText(early, true)).toBe(
+      `You and your players can join now. The run can start at ${at}.`,
+    );
     expect(nextText({ ...booking, kind: "trial", state: "lapsed" }, true)).not.toContain("paid");
   });
 
@@ -520,7 +534,7 @@ describe("the link of a booking", () => {
       controlsText({ ...times, state, kind } as Booking);
     for (const state of ["booked", "awaiting-payment", "requested"]) {
       expect(said(state)).toContain(timeRange(times));
-      expect(said(state)).toContain("The controls open then");
+      expect(said(state)).toContain("The controls open 10 minutes before the start");
     }
     expect(said("booked")).not.toMatch(/paid|confirmed/);
     expect(said("awaiting-payment")).toContain("not paid yet");

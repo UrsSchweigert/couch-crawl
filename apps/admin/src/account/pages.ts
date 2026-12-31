@@ -7,7 +7,7 @@ import { box, element, line, setRoom } from "../look";
 import { goTo } from "../route";
 import type { Booking } from "./api";
 import { NO_RESULT, RESULT_NOTE, bestSoFar, resultRows, resultShort, type Row } from "./results";
-import { bookingName, isLive, isRunning, stateName, timeRange } from "./words";
+import { bookingName, isLive, isOpen, isRunning, stateName, timeRange } from "./words";
 
 /** A screen is a section with its name in `data-screen`; "booking/ab12" is the screen "booking" of "ab12". */
 export function openScreen(screen: string): { name: string; id: string } {
@@ -27,10 +27,10 @@ export function wireWays(): void {
 }
 
 export const inOrder = (bookings: readonly Booking[]): { live: Booking[]; past: Booking[] } => ({
-  // The one that runs first, then what is to come.
+  // The one that runs or can be joined first, then what is to come.
   live: [
-    ...bookings.filter((b) => isLive(b) && isRunning(b)),
-    ...bookings.filter((b) => isLive(b) && !isRunning(b)),
+    ...bookings.filter((b) => isLive(b) && isOpen(b)),
+    ...bookings.filter((b) => isLive(b) && !isOpen(b)),
   ],
   past: bookings.filter((b) => !isLive(b)).reverse(),
 });

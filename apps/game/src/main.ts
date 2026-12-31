@@ -2811,7 +2811,7 @@ class GameScene extends Phaser.Scene {
         name: known ? placeName(level) : "",
         goal: known ? words + perf : "",
         notice: this.online
-          ? notice(status, net?.phase, net?.secondsLeft())
+          ? notice(status, net?.phase, net?.secondsLeft(), net?.begins)
           : (this.keeper?.notice ?? ""),
       },
       // Above ground there is nothing to be found.

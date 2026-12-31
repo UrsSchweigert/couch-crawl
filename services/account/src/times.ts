@@ -5,6 +5,7 @@ import type { Booking, Kind, Opening, Window } from "./database";
 import {
   AHEAD_MS,
   DAY,
+  EARLY_MS,
   HOUR,
   MAX_CAPACITY,
   MAX_CLOSED_DATES,
@@ -26,6 +27,9 @@ export const hostMs = (host: Host): number =>
   host === "kickoff" ? KICKOFF_MINUTES * 60_000 : lengthMs("play");
 
 export const endOf = ({ kind, start }: Booking): number => start + lengthMs(kind);
+
+/** From when on it can be joined, once it is booked. The run still waits for the start. */
+export const opensAt = ({ start }: Pick<Booking, "start">): number => start - EARLY_MS;
 
 /** Whether it takes its time: a request holds its slot until it falls through. */
 export const isLive = ({ state }: Booking): boolean =>

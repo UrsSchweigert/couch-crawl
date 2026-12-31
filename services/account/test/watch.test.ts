@@ -125,7 +125,7 @@ describe("a game server that does not answer", () => {
   it("is told before the start, once, and once more when it answers again", async () => {
     const s = setup();
     await s.book();
-    s.time = START - 14 * MINUTE;
+    s.time = START - 24 * MINUTE;
     s.server = null;
     s.machine = "pending";
     await s.tick();

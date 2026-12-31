@@ -1,6 +1,6 @@
 /**
  * Booked sessions: asks the account service what a session link opens. The server creates such a
- * session when it is first asked for between its start and its end.
+ * session when it is first asked for from a few minutes before its start until its end.
  */
 import { PICTURE_STATES, isSize, throughLimit, type Pictures } from "@couch-crawl/protocol";
 import type { Plan } from "./limits";
@@ -9,7 +9,13 @@ import type { PlayedStore } from "./tally";
 
 export interface Booked {
   plan: Plan;
-  /** When it begins, as the account service writes it, and in how many ms. */
+  /**
+   * When it can be joined, as the account service writes it, and in how many ms. Missing from an
+   * account service that lets nobody in before the start.
+   */
+  opens?: string;
+  opensIn?: number;
+  /** When it begins: from then on the run can start. */
   start: string;
   startsIn: number;
   /** In how many ms it is over. */
@@ -53,9 +59,11 @@ export function accountBookings(url: string, key: string): BookingLookup {
     const plan = kind === "trial" ? "trial" : size === "full" ? "team" : (size as Plan);
     // An account service from before there were pictures says nothing about them.
     const pictures = PICTURE_STATES.find((state) => state === answer.pictures) ?? "none";
-    const { hostKey } = answer;
+    const { hostKey, opens, opensIn } = answer;
+    const early =
+      typeof opens === "string" && typeof opensIn === "number" ? { opens, opensIn } : {};
     const host = typeof hostKey === "string" && hostKey !== "" ? { hostKey } : {};
-    return { plan, start, startsIn, endsIn, adminKey, pictures, ...host };
+    return { plan, ...early, start, startsIn, endsIn, adminKey, pictures, ...host };
   };
   /** Being asked right now: a whole team comes at the same moment, and one answer does for all. */
   const asked = new Map<string, ReturnType<BookingLookup>>();

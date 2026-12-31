@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import {
   CREDIT_HOURS,
+  EARLY_MINUTES,
   FAILED_MINUTES,
   LAPSE_NOTE,
   MONEY_BACK,
@@ -80,6 +81,7 @@ import {
   type Rule,
   TEST_SESSION_MS,
   UNPAID_MS,
+  WAKE_MS,
 } from "./limits";
 import type { CustomerMails } from "./mails";
 import { isTried, type TriedBy } from "./mode";
@@ -130,6 +132,7 @@ import {
   momentOn,
   noticeAt,
   onGrid,
+  opensAt,
   payUntil,
 } from "./times";
 import { playedOf } from "./totals";
@@ -157,6 +160,8 @@ export interface BookingsOptions {
   /** The game's address; the session's code is added. */
   site: string;
   accountPage?: string | undefined;
+  /** Starts the game server if it is off; without it the server is taken to be running. */
+  wake?: (() => Promise<void>) | undefined;
   /** Whether pictures of the sessions can be kept, and are deleted here when they are too old. */
   pictures?: BookingPictures | undefined;
 }
@@ -202,8 +207,10 @@ export interface BookingView {
   exchange?: number;
   /** Only while it works or will work. */
   link?: string;
-  /** Only for its team lead and only while it runs: opens their controls on the game server. */
+  /** Only for its team lead and only while it is open: opens their controls on the game server. */
   adminKey?: string;
+  /** With `adminKey`: it is open for joining, and its booked time has not begun. */
+  early?: true;
   /** Only where pictures can be kept. */
   pictures?: PicturesView;
   /** Oldest first. */
@@ -736,9 +743,11 @@ export class Bookings {
     return hmac.update(`host\n${id}`).digest("hex").slice(0, 32);
   }
 
-  private running(booking: Booking): boolean {
+  /** What opens the controls, while there is a session on the game server or there can be one. */
+  private controlsOf(booking: Booking): Pick<BookingView, "adminKey" | "early"> {
     const now = this.options.now();
-    return booking.state === "booked" && now >= booking.start && now < endOf(booking);
+    if (booking.state !== "booked" || now < opensAt(booking) || now >= endOf(booking)) return {};
+    return { adminKey: this.adminKey(booking), ...(now < booking.start ? { early: true } : {}) };
   }
 
   private link(booking: Booking): string {
@@ -1053,8 +1062,8 @@ export class Bookings {
     const { accountPage } = this.options;
     if (!accountPage || !isLive(booking)) return "";
     const there =
-      "Your account page then shows the link for your players too, and from the start time the " +
-      'button "Open the session" there leads to the controls.';
+      `Your account page then shows the link for your players too, and from ${EARLY_MINUTES} minutes ` +
+      'before the start the button "Open the session" there leads to the controls.';
     if (state === "requested") {
       const when =
         dueOf(booking).length === 0
@@ -1066,7 +1075,7 @@ export class Bookings {
     }
     const own =
       "Your link, to run the session (sign in first; do not send it to your players):\n" +
-      `${accountPage}?session=${encodeURIComponent(id)}\nThe controls open at the start time`;
+      `${accountPage}?session=${encodeURIComponent(id)}\nThe controls open ${EARLY_MINUTES} minutes before the start`;
     return state === "booked"
       ? `${own}.`
       : `${own}, once the session is paid.\nWe mail you the link for your players once it is ` +
@@ -1106,8 +1115,32 @@ export class Bookings {
     };
   }
 
-  private tell(id: TemplateId, booking: Booking, more?: Record<string, string>): Promise<boolean> {
-    return this.send(undefined, id, booking, more);
+  private async tell(
+    id: TemplateId,
+    booking: Booking,
+    more?: Record<string, string>,
+  ): Promise<boolean> {
+    const [sent] = await Promise.all([
+      this.send(undefined, id, booking, more),
+      this.wakeFor(booking),
+    ]);
+    return sent;
+  }
+
+  /**
+   * One that is confirmed, paid or moved so late that it can be joined soon does not wait for the
+   * timer, which comes every 5 minutes.
+   */
+  private async wakeFor(booking: Booking): Promise<void> {
+    const now = this.options.now();
+    if (booking.state !== "booked" || now < booking.start - WAKE_MS || now >= endOf(booking))
+      return;
+    try {
+      await this.options.wake?.();
+    } catch {
+      // The timer tries again.
+      console.error("account: the game server could not be started for a session");
+    }
   }
 
   /** A request waits for the operator. */
@@ -1157,7 +1190,7 @@ export class Bookings {
           ...this.view(b),
           ...this.payingFor(tx, b),
           ...this.moneyOf(tx, b),
-          ...(this.running(b) ? { adminKey: this.adminKey(b) } : {}),
+          ...this.controlsOf(b),
         })),
     };
   }
@@ -1620,6 +1653,7 @@ export class Bookings {
       delete rest.payLimit;
       delete rest.looks;
       delete rest.signs;
+      delete rest.played;
       // What we promised stays when the lead asks for yet another time, as long as it lasts.
       const kept = found.moneyBack && (found.promised ?? 0) >= since ? found.promised : undefined;
       const promised = operator ? promiseBy(found, start, since) : kept;
@@ -1910,7 +1944,9 @@ export class Bookings {
   /** What the link's holder may know: when it opens, or why it does not. */
   linked(
     code: string,
-  ): Promise<{ kind: Kind; start: string; end: string; open: boolean } | { dead: DeadLink }> {
+  ): Promise<
+    { kind: Kind; opens: string; start: string; end: string; open: boolean } | { dead: DeadLink }
+  > {
     return this.run((tx) => {
       const booking = tx.bookings().find((b) => b.code === code);
       const now = this.options.now();
@@ -1923,7 +1959,9 @@ export class Bookings {
       const away = booking.looks?.up === false;
       this.see(tx, booking, { asked: true, ...(away ? { missed: true } : {}) });
       const { kind, start } = booking;
-      return { kind, start: iso(start), end: iso(endOf(booking)), open: now >= start };
+      const opens = opensAt(booking);
+      const times = { opens: iso(opens), start: iso(start), end: iso(endOf(booking)) };
+      return { kind, ...times, open: now >= opens };
     });
   }
 
@@ -1932,6 +1970,8 @@ export class Bookings {
     | {
         kind: Kind;
         size?: Size;
+        opens: string;
+        opensIn: number;
         start: string;
         startsIn: number;
         endsIn: number;
@@ -1953,8 +1993,10 @@ export class Bookings {
         ...(hostKey ? { hostKey } : {}),
         kind: booking.kind,
         ...(booking.size ? { size: booking.size } : {}),
+        opens: iso(opensAt(booking)),
         start: iso(booking.start),
         // As times from now, so that the game server's clock does not come into it.
+        opensIn: Math.max(opensAt(booking) - now, 0),
         startsIn: Math.max(booking.start - now, 0),
         endsIn: endOf(booking) - now,
         adminKey: this.adminKey(booking),

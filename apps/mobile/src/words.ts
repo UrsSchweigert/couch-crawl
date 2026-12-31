@@ -3,18 +3,27 @@
  * to pay or where (D16). Everything about money comes through here; no DOM, so it is tested in Node.
  */
 import type { Booking, Step } from "../../admin/src/account/api";
-import { isRunning, momentText, problemText, stepText } from "../../admin/src/account/words";
+import {
+  LINK_OPENS,
+  earlyText,
+  isOpen,
+  isRunning,
+  momentText,
+  problemText,
+  stepText,
+} from "../../admin/src/account/words";
 
 /** What happens next. */
 export function nextText(booking: Booking): string {
   if (isRunning(booking)) return "Your booked time is running.";
+  if (isOpen(booking)) return earlyText(booking);
   switch (booking.state) {
     case "requested":
       return "Waiting for our answer; we mail you. It lapses if we have not confirmed it by its start.";
     case "awaiting-payment":
       return `Your link appears here as soon as the session is released. It lapses if that has not happened by ${booking.payBy ? momentText(booking.payBy) : "its start"}.`;
     case "booked":
-      return "Send the link to your team. It opens at the start.";
+      return LINK_OPENS;
     case "declined":
       return "We cannot offer this time.";
     case "lapsed":

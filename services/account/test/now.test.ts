@@ -97,13 +97,13 @@ describe("no answer", () => {
 
   it("is most likely sleep while no session needs it", () => {
     expect(now([])).toBe("asleep");
-    expect(now([booking("a", NOW + 16 * MINUTE)], [], true)).toBe("asleep");
+    expect(now([booking("a", NOW + 26 * MINUTE)], [], true)).toBe("asleep");
     expect(now([booking("a", NOW - 4 * HOUR)], [test("t", NOW - 4 * HOUR)])).toBe("asleep");
     expect(now([booking("a", NOW, { state: "requested" })])).toBe("asleep");
   });
 
   it("is the start of it before a session, unless the timer has found it missing", () => {
-    for (const minutes of [15, 10, 1]) {
+    for (const minutes of [25, 15, 10, 1]) {
       const near = [booking("a", NOW + minutes * MINUTE)];
       expect(now(near)).toBe("starting");
       expect(now(near, [], true)).toBe("silent");
@@ -143,7 +143,7 @@ describe("no answer", () => {
 
   it("before a session goes by what the timer has seen", async () => {
     const s = setup(null);
-    await s.database.atomically((tx) => tx.putBooking(booking("a", NOW + 5 * MINUTE)));
+    await s.database.atomically((tx) => tx.putBooking(booking("a", NOW + 11 * MINUTE)));
     const look = await looker(s);
     expect(await look()).toBe("starting");
     expect(s.told).toHaveLength(1);
@@ -157,6 +157,14 @@ describe("no answer", () => {
 });
 
 describe("an answer", () => {
+  it("knows a session that is joined before its start", () => {
+    const sessions = [there("a", 4, "lobby")];
+    const said = (minutes: number) =>
+      awake({ ...UP, sessions }, [booking("a", NOW + minutes * MINUTE)], [], NOW);
+    expect(said(10)).toMatchObject({ sessions: [{ id: "a", phase: "lobby", players: 4 }] });
+    expect(said(11)).toMatchObject({ sessions: [], others: { n: 1, players: 4 } });
+  });
+
   it("names our sessions by their ids and never says a code", () => {
     const sessions = [there("a", 4), there("t", 1, "lobby"), there("x", 2), there("y", 0, "ended")];
     const bookings = [booking("a", NOW - HOUR), booking("b", NOW + HOUR)];

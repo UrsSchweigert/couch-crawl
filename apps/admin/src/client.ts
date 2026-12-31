@@ -24,6 +24,8 @@ const RESUMED_MS = 60_000;
 export class AdminClient {
   status: "connecting" | "ready" | "denied" | "disconnected" = "connecting";
   phase: Phase = "lobby";
+  /** The booked start, as ISO time, while it lies ahead: the run cannot start before. */
+  begins: string | undefined;
   locked = false;
   /** Whether the shared link lets new players in. */
   shared = true;
@@ -62,6 +64,7 @@ export class AdminClient {
       if (message?.type === "state") {
         this.status = "ready";
         this.phase = message.phase;
+        this.begins = message.begins;
         this.locked = message.locked;
         this.shared = message.shared;
         this.decorations = message.decorations;

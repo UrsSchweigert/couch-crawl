@@ -6,6 +6,7 @@ import { accountBookings } from "../../game/src/bookings";
 import { at, DAY, HOUR, SERVER_KEY, testService } from "./helpers";
 
 const service = testService();
+const MINUTE = 60_000;
 const EMAIL = "lead@example.test";
 const asGame = { "X-Server-Key": SERVER_KEY };
 
@@ -27,13 +28,23 @@ describe("the link of a booking", () => {
     service.time = Date.parse(at(DAY)) - HOUR;
     const before = (await session()).body;
     expect(before).toMatchObject({ kind: "play", startsIn: HOUR, endsIn: 5 * HOUR });
+    expect(before).toMatchObject({ start: at(DAY), opensIn: 50 * MINUTE });
+    expect(Date.parse(before.opens)).toBe(Date.parse(at(DAY)) - 10 * MINUTE);
     expect((await own()).bookings[0]).not.toHaveProperty("adminKey");
+
+    // Open for joining: the controls too, and it says that the booked time has not begun.
+    service.time = Date.parse(at(DAY)) - 10 * MINUTE;
+    const early = (await session()).body;
+    expect(early).toMatchObject({ opensIn: 0, startsIn: 10 * MINUTE });
+    expect(early.endsIn).toBe(4 * HOUR + 10 * MINUTE);
+    expect((await own()).bookings[0]).toMatchObject({ adminKey: early.adminKey, early: true });
 
     service.time = Date.parse(at(DAY)) + HOUR;
     const running = (await session()).body;
     expect(running).toMatchObject({ startsIn: 0, endsIn: 3 * HOUR });
     expect(running.adminKey).toBe(before.adminKey);
     expect((await own()).bookings[0].adminKey).toBe(running.adminKey);
+    expect((await own()).bookings[0]).not.toHaveProperty("early");
 
     service.time = Date.parse(at(DAY)) + 4 * HOUR;
     expect((await session()).status).toBe(404);
@@ -79,6 +90,60 @@ describe("the link of a booking", () => {
       status: 404,
       body: { error: "link-cancelled" },
     });
+  });
+
+  it.each(["trial", "play"] as const)("opens 10 minutes before a %s starts", async (kind) => {
+    const { code } = await booked(kind);
+    const link = async () => (await service.ask("GET", `/link/${code}`)).body;
+    service.time = Date.parse(at(DAY)) - 10 * MINUTE - 1;
+    const opens = new Date(Date.parse(at(DAY)) - 10 * MINUTE).toISOString();
+    expect(await link()).toMatchObject({ opens, start: at(DAY), open: false });
+    service.time++;
+    expect(await link()).toMatchObject({ opens, start: at(DAY), open: true });
+  });
+
+  it("can still be cancelled and moved by the lead while the first join", async () => {
+    const { code, id, token, session } = await booked();
+    service.time = Date.parse(at(DAY)) - 5 * MINUTE;
+    const moved = await service.ask("PUT", `/bookings/${id}`, { start: at(2 * DAY) }, token);
+    expect(moved.status).toBe(200);
+    await service.asOperator("POST", "/operator/confirm", { booking: id });
+    expect((await session()).body).toMatchObject({ start: at(2 * DAY) });
+    service.time = Date.parse(at(2 * DAY)) - 5 * MINUTE;
+    expect((await service.ask("DELETE", `/bookings/${id}`, undefined, token)).status).toBe(200);
+    expect((await service.ask("GET", `/link/${code}`)).body).toEqual({ error: "link-cancelled" });
+  });
+
+  it("changes nothing about what comes back: that counts from the booked start", async () => {
+    const left = async (minutes: number) => {
+      const { id, token, own } = await booked("play");
+      const had = (await own()).credits;
+      service.time = Date.parse(at(DAY)) - minutes * MINUTE;
+      const path = `/bookings/${id}?credit=none`;
+      const { status, body } = await service.ask("DELETE", path, undefined, token);
+      const back = (await own()).credits;
+      service.time = Date.parse(at(0));
+      const { late, start } = body.history.at(-1);
+      return { status, state: body.state, late, start, had, back };
+    };
+    const before = await left(11);
+    expect(before).toMatchObject({ status: 200, state: "cancelled", start: at(DAY) });
+    expect(before.back).toEqual(before.had);
+    expect(await left(5)).toEqual(before);
+  });
+
+  it("takes money until the booked start, not only until the link opens", async () => {
+    await service.open();
+    const token = await service.signIn(EMAIL);
+    const wish = { kind: "play", size: "full", start: at(DAY) };
+    const { id } = (await service.confirmed(token, wish)).body;
+    const state = async () =>
+      (await service.ask("GET", "/account", undefined, token)).body.bookings[0].state;
+    service.time = Date.parse(at(DAY)) - 5 * MINUTE;
+    expect(await state()).toBe("awaiting-payment");
+    await service.asOperator("POST", "/operator/paid", { booking: id });
+    const [paid] = (await service.ask("GET", "/account", undefined, token)).body.bookings;
+    expect(paid).toMatchObject({ state: "booked", early: true });
   });
 
   it("says why it does not open", async () => {

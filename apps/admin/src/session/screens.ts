@@ -206,19 +206,23 @@ export function mountSession(page: SessionPage): void {
     const press = pressOf(action);
     const node = plaque(name, press.label, sub, press.tap, tone);
     node.dataset.key = press.id;
+    node.disabled = action.waits === true;
     return node;
   }
   function small(action: Action): HTMLButtonElement {
     const { icon: name, words, sub } = action;
     if ("leave" in action) return line(name, words, sub, page.leave);
     if ("screen" in action) return line(name, words, sub, () => goTo(action.screen), "further");
-    return act(name, pressOf(action), sub);
+    const node = act(name, pressOf(action), sub);
+    node.disabled = action.waits === true;
+    return node;
   }
 
   /** What the server last said, and in what order the players stand. */
   function known(): Known {
-    const { phase, progress, lead: state, endsAt } = lead.client;
-    return { phase, roster: players(), progress, lead: state, seats, endsAt, now: Date.now() };
+    const { phase, begins, progress, lead: state, endsAt } = lead.client;
+    const party = { roster: players(), progress, lead: state, seats };
+    return { phase, begins, ...party, endsAt, now: Date.now() };
   }
   const players = (): RosterEntry[] => lead.client.roster.filter(({ slot }) => slot !== HOST_SLOT);
   const heroIn = (slot: number) => {

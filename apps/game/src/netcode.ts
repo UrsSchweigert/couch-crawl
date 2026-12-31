@@ -108,6 +108,8 @@ export class ClientNet {
   /** A connection has been made, and the server has neither let the player in nor refused. */
   awaitsWelcome = true;
   phase: Phase = "lobby";
+  /** The booked start, as ISO time, while it lies ahead: the run cannot start before. */
+  begins: string | undefined;
   /** Whether pictures are taken in this session. */
   pictures: Pictures = "none";
   roster: RosterEntry[] = [];
@@ -237,6 +239,7 @@ export class ClientNet {
         for (const cell of fromRuns(message.runs)) this.explored.add(cell);
       } else if (message.type === "state") {
         this.setPhase(message.phase);
+        this.begins = message.begins;
         this.pictures = message.pictures;
         this.website = message.website === true;
       } else if (message.type === "picture") this.onPicture(message.ticket);

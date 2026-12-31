@@ -3,6 +3,7 @@
  * operator changes them in the panel.
  */
 import {
+  EARLY_MINUTES,
   fill,
   invitationProblem,
   templateProblem,
@@ -54,8 +55,7 @@ const bye = (thanks: string): string => `${thanks}\n\n${TEAM}`;
  */
 const HELLO = "Hello,";
 const WHY = "You receive this mail because";
-const TEAM_LINK =
-  "The link for your players: {link}\nIt opens at the start time, and nobody needs an account.";
+const TEAM_LINK = `The link for your players: {link}\nIt opens ${EARLY_MINUTES} minutes before the start, and nobody needs an account.`;
 const SEND_LINK = "Please send the link for your players to your team.";
 const FAILED_ANSWER =
   "If you saw it differently, or want to tell us more, please answer this mail.";
@@ -495,7 +495,7 @@ export const LATE_SAMPLE =
 export const LINKS_SAMPLE =
   "We mail you your own link, to run the session, when we confirm it, and the link for your " +
   "players once it is paid. Your account page then shows the link for your players too, and from " +
-  'the start time the button "Open the session" there leads to the controls.';
+  `${EARLY_MINUTES} minutes before the start the button "Open the session" there leads to the controls.`;
 
 /** Made-up values, for the preview. */
 export const SAMPLES: Record<string, string> = {
@@ -534,7 +534,7 @@ export const SAMPLES: Record<string, string> = {
   next_step: "Please pay now.",
   lead_note:
     "Your link, to run the session (sign in first; do not send it to your players):\n" +
-    "https://example.com/account?session=example\nThe controls open at the start time.",
+    `https://example.com/account?session=example\nThe controls open ${EARLY_MINUTES} minutes before the start.`,
   link_note: "The link for your players stays the same: https://example.com/?code=ABCDEFGH",
   number: "CC-2027-0001",
   original: "CC-2027-0001",

@@ -507,6 +507,8 @@ export type ServerMessage =
       pictures: Pictures;
       /** The end screen names the website. Not said by a server that has no switch for it. */
       website?: boolean;
+      /** The booked start, as ISO time, while it lies ahead: until then the run cannot be started. */
+      begins?: string;
     }
   /** To one player: a picture of what they see now, to be sent in with this ticket. */
   | { type: "picture"; ticket: string }
@@ -970,6 +972,12 @@ function leadOf(m: Record<string, unknown>): LeadState | undefined {
   } as LeadState;
 }
 
+/** As `toISOString` writes it: pages show it as a time of day. */
+const isTime = (value: unknown): value is string =>
+  typeof value === "string" &&
+  /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(value) &&
+  !isNaN(Date.parse(value));
+
 /** Returns undefined for anything that is not a well-formed server message. */
 export function decodeServerMessage(text: string): ServerMessage | undefined {
   const m = parseObject(text);
@@ -1182,6 +1190,7 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
   const shared = m.shared === undefined ? true : m.shared;
   const pictures = PICTURE_STATES.find((state) => state === m.pictures);
   const website = typeof m.website === "boolean" ? { website: m.website } : {};
+  const begins = isTime(m.begins) ? { begins: m.begins } : {};
   if (
     m.type === "state" &&
     typeof locked === "boolean" &&
@@ -1194,7 +1203,8 @@ export function decodeServerMessage(text: string): ServerMessage | undefined {
       (p) => p === m.phase,
     );
     if (!phase) return undefined;
-    return { type: "state", phase, locked, shared, decorations, quests, pictures, ...website };
+    const settings = { locked, shared, decorations, quests, pictures, ...website };
+    return { type: "state", phase, ...settings, ...begins };
   }
   if (
     m.type === "welcome" &&

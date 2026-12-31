@@ -83,7 +83,7 @@ export function serverText(server: ServerNow | undefined, now: number): Said {
     case "asleep":
       return {
         title: "Asleep",
-        text: "It gives no answer, as usual while nobody needs it, so it is most likely off. It wakes by itself about 15 minutes before a session.",
+        text: "It gives no answer, as usual while nobody needs it, so it is most likely off. It wakes by itself about 25 minutes before a session.",
         tone: "quiet",
       };
     case "starting":
@@ -173,14 +173,27 @@ function inside(server: ServerNow | undefined, id: string, seats: number) {
 const ongoingOf = (bookings: readonly OperatorBooking[], now: number): OperatorBooking[] =>
   bookings.filter((b) => partOf(b, now) === "ongoing" && now < Date.parse(b.end));
 
-/** Booked sessions whose time is on, then the operator's own tests. */
+/** Those that players have joined before their booked time. */
+function earlyOf(server: ServerNow | undefined, bookings: readonly OperatorBooking[], now: number) {
+  const open = server?.state === "awake" ? (server.sessions ?? []) : [];
+  return bookings.filter(
+    ({ id, state, start }) =>
+      state === "booked" && now < Date.parse(start) && open.some((one) => one.id === id),
+  );
+}
+
+/** Booked sessions whose time is on or that have been joined, then the operator's own tests. */
 export function runningOf({ server, bookings, tests = [] }: Found, now: number): Running[] {
   const until = (end: string): string => `until ${timeOfDay(end)}`;
   return [
-    ...ongoingOf(bookings, now)
+    ...[...ongoingOf(bookings, now), ...earlyOf(server, bookings, now)]
       .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
       .map((booking) => ({
-        ...{ ...nameOf(booking, now), time: until(booking.end) },
+        ...nameOf(booking, now),
+        time:
+          now < Date.parse(booking.start)
+            ? `begins at ${timeOfDay(booking.start)}`
+            : until(booking.end),
         ...inside(server, booking.id, seatsOf(booking)),
       })),
     ...tests

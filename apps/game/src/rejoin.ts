@@ -124,7 +124,7 @@ export class Rejoin {
   private async gone(answer: ServerAnswer): Promise<DeadLink | undefined> {
     const { account, now } = this.ways;
     // Moved to a later time: the link waits for it, on a page loaded anew.
-    if (answer instanceof Date) return "link-waiting";
+    if (typeof answer === "object") return "link-moved";
     const due =
       this.askedAccount === undefined || now() - this.askedAccount >= ASK_ACCOUNT_AGAIN_MS;
     const long = (this.net.lostFor() ?? 0) * 1000 > ASK_ACCOUNT_AFTER_MS;
@@ -133,10 +133,10 @@ export class Rejoin {
       this.askedAccount = now();
       said = await account();
       // It knows of a session that the game server does not answer for, or knows nothing of.
-      if (said instanceof Date) this.ours = true;
+      if (typeof said === "object") this.ours = true;
     }
     if (typeof said === "string") return said;
     // The account service knows better than a game server that has just started.
-    return answer === "none" && !(said instanceof Date) ? "not-found" : undefined;
+    return answer === "none" && typeof said !== "object" ? "not-found" : undefined;
   }
 }

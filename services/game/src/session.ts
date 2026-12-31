@@ -320,6 +320,8 @@ export class Session {
   private endsAt: number | undefined;
   /** The end of a booked time, in `now`'s milliseconds, whether the run has started or not. */
   private deadline: number | undefined;
+  /** The booked start while it lies ahead: until then people gather, and the run cannot start. */
+  private begins: { at: number; time: string } | undefined;
   private warned = false;
   /** The last progress told to the admin controls, without the time. */
   private toldProgress = "";
@@ -460,6 +462,11 @@ export class Session {
   /** For a booked session: it is over at this time at the latest. */
   closeBy(time: number): void {
     this.deadline = time;
+  }
+
+  /** For a session that is open before its booked start: `time` is that start, for the pages. */
+  holdUntil(at: number, time: string): void {
+    this.begins = { at, time };
   }
 
   /** The booking is gone: over at once and for good, and everybody is told. */
@@ -833,8 +840,11 @@ export class Session {
     else if (command === "unlock") this.locked = false;
     else if (command === "share") this.decisions.share();
     else if (command === "unshare") this.decisions.unshare(this.sharedTokens());
-    else if (command === "start" && phase === "lobby") this.startRun();
-    else if (command === "restart" && phase !== "lobby") this.startRun();
+    // Until the booked start this only tells the page again how things stand.
+    else if (command === "start" && phase === "lobby") {
+      this.checkStart();
+      if (!this.begins) this.startRun();
+    } else if (command === "restart" && phase !== "lobby") this.startRun();
     else if (command === "retry" && phase !== "lobby" && this.checkpoint) {
       this.retryRun(this.checkpoint);
     } else if (
@@ -1251,8 +1261,16 @@ export class Session {
     for (const peer of peers) this.transport.sendReliable(message, peer);
   }
 
+  /** The booked start has come: whoever is there is told that the run can start. */
+  private checkStart(): void {
+    if (!this.begins || this.now() < this.begins.at) return;
+    this.begins = undefined;
+    this.sendState();
+  }
+
   /** Warns before the session's time is up, and ends it then. */
   checkTime(): void {
+    this.checkStart();
     const end = this.endsAt ?? this.deadline;
     if (end === undefined || this.phase === "ended") return;
     const left = end - this.now();
@@ -1470,7 +1488,8 @@ export class Session {
   private stateMessage(phase: Phase): string {
     const { locked, shared, decorations, quests, pictures, website } = this;
     const settings = { locked, shared, decorations, quests, pictures, website };
-    return encodeMessage({ type: "state", phase, ...settings });
+    const begins = this.begins ? { begins: this.begins.time } : {};
+    return encodeMessage({ type: "state", phase, ...settings, ...begins });
   }
 
   /** To everybody, or to one that has just connected. */

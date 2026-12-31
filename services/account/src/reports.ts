@@ -40,7 +40,7 @@ import {
   TEST_SESSION_MS,
 } from "./limits";
 import { Refusal } from "./refusal";
-import { endOf, germanDay, isDate } from "./times";
+import { endOf, germanDay, isDate, opensAt } from "./times";
 import {
   countBooking,
   countCorrections,
@@ -160,7 +160,7 @@ export class Reports {
         .bookings()
         .find((b) => b.code === code && (b.state === "booked" || b.state === "failed"));
       if (!booking && this.testPlayed(tx, code, id, forKeeping(played).stays)) return;
-      if (!booking || now < booking.start || now > endOf(booking) + PLAYED_LATE_MS) {
+      if (!booking || now < opensAt(booking) || now > endOf(booking) + PLAYED_LATE_MS) {
         throw new Refusal(404, "no-booking");
       }
       const { won, ended } = played;

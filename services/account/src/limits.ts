@@ -1,4 +1,6 @@
 /** Numbers of accounts and booking (`docs/specs/accounts-booking.md`). Times in milliseconds. */
+import { EARLY_MINUTES } from "@couch-crawl/protocol";
+
 const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
@@ -67,6 +69,9 @@ export const TRIES_PER_SOURCE: Rule[] = [
 
 /** How long somebody stays signed in. */
 export const TOKEN_MS = 30 * DAY;
+
+/** A session can be joined so long before its start. Whatever is about money counts from the start. */
+export const EARLY_MS = EARLY_MINUTES * MINUTE;
 
 /** Starts are on this grid. */
 export const START_STEP_MS = 15 * MINUTE;
@@ -155,8 +160,8 @@ export const CHECKS_PER_ACCOUNT: Rule[] = [{ ms: DAY, max: 3 }];
 export const CHECKS_IN_ALL: Rule[] = [{ ms: DAY, max: 6 }];
 /** For so long after a test the timer tells the game server that it is up for nothing else. */
 export const CHECK_WATCH_MS = 40 * MINUTE;
-/** Unless a booked session starts within this time. */
-export const CHECK_CLEAR_MS = 45 * MINUTE;
+/** Unless a booked session starts within this time: its server is woken `WAKE_MS` before. */
+export const CHECK_CLEAR_MS = 45 * MINUTE + EARLY_MS;
 
 /** Samples of the mails about trouble that the operator can ask for. */
 export const ALERT_SAMPLES: Rule[] = [{ ms: DAY, max: 10 }];
@@ -209,7 +214,10 @@ export const MAX_STRIPE_BODY = 256 * 1024;
  */
 export const RELEASE_AHEAD_MS = 2 * HOUR;
 
-/** The timer comes every 5 minutes: the game server has at least 10 to start before a session. */
-export const WAKE_MS = 15 * MINUTE;
+/**
+ * Before the start of a session. The timer comes every 5 minutes: the game server has at least 10 to
+ * start before the first can join.
+ */
+export const WAKE_MS = EARLY_MS + 15 * MINUTE;
 /** From then on it has to answer; it was woken at the look before this one. */
-export const ANSWER_MS = 10 * MINUTE;
+export const ANSWER_MS = EARLY_MS + 10 * MINUTE;

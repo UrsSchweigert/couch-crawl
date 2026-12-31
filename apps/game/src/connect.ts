@@ -13,7 +13,7 @@ import { LOOKING } from "./loadingWords";
 import { startDay, startFloor, startPuzzle } from "./start";
 import { codeIn, playersLink } from "./link";
 import { DEAD_LINKS, type DeadLink } from "./trouble";
-import { untilOpen, type AccountAnswer, type ServerAnswer } from "./waiting";
+import { laterOf, untilOpen, type AccountAnswer, type ServerAnswer } from "./waiting";
 
 /** True with `?online` or `?code=` in the address; otherwise the app runs in local mode. */
 export function wantsOnline(): boolean {
@@ -106,11 +106,12 @@ export async function askServer(code: string): Promise<ServerAnswer> {
     });
     if (response.status === 404) return "none";
     if (!response.ok) return undefined;
-    const { start, ended, pictures, personal } = (await response.json()) as Record<string, unknown>;
+    const answer = (await response.json()) as Record<string, unknown>;
+    const { ended, pictures, personal } = answer;
     if (ended === true) return "ended";
     takesPictures = pictures === true;
     personalOnly = personal === true;
-    return typeof start === "string" ? new Date(start) : "join";
+    return laterOf(answer) ?? "join";
   } catch {
     return undefined;
   }
@@ -132,8 +133,7 @@ export function accountAsker(code: string): (() => Promise<AccountAnswer>) | und
         return DEAD_LINKS.find((why) => why === error) ?? ("not-found" satisfies DeadLink);
       }
       if (!response.ok) return undefined;
-      const { start } = (await response.json()) as { start?: unknown };
-      return typeof start === "string" ? new Date(start) : undefined;
+      return laterOf((await response.json()) as Record<string, unknown>);
     } catch {
       return undefined;
     }

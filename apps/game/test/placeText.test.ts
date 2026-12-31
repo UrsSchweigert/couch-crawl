@@ -49,6 +49,12 @@ describe("the words in the corner", () => {
       "Paused by the team lead. The session ends in 45 seconds.",
     );
     expect(notice("playing", "lobby", undefined)).toBe("Waiting for the team lead to start.");
+    const begins = "2027-01-05T10:00:00.000Z";
+    const at = new Date(begins).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    expect(notice("playing", "lobby", undefined, begins)).toBe(
+      `You are early: the session begins at ${at}.`,
+    );
+    expect(notice("disconnected", "lobby", undefined, begins)).not.toContain("early");
     // The panel over the game says why somebody is out.
     expect(notice("removed", "running", 20)).toBe("");
   });

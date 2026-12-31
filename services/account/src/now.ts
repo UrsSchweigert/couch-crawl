@@ -6,7 +6,7 @@
 import type { Phase } from "@couch-crawl/protocol";
 import { makeTicket } from "../../game/src/checkTicket";
 import type { Booking, Database, TestSession } from "./database";
-import { TEST_SESSION_MS, WAKE_MS } from "./limits";
+import { EARLY_MS, TEST_SESSION_MS, WAKE_MS } from "./limits";
 import { wakesFor } from "./testSessions";
 import { endOf } from "./times";
 import type { ServerHealth } from "./watch";
@@ -74,7 +74,7 @@ export function awake(
   const about = { state: "awake" as const, players, ...since };
   if (!sessions) return about;
   const ids = new Map([
-    ...bookings.filter((b) => isOn(b, now)).map((b) => [b.code, b.id] as const),
+    ...bookings.filter((b) => isOn(b, now, EARLY_MS)).map((b) => [b.code, b.id] as const),
     ...tests.filter((t) => now < t.start + TEST_SESSION_MS).map((t) => [t.code, t.id] as const),
   ]);
   const known: NowSession[] = [];
@@ -114,7 +114,7 @@ export class Now {
       database.atomically((tx) => ({ bookings: tx.bookings(), tests: tx.tests() })),
     ]);
     // Once more while people may be playing: one short question that is lost is no trouble yet.
-    const health = first ?? (bookings.some((b) => isOn(b, now())) ? await ask() : null);
+    const health = first ?? (bookings.some((b) => isOn(b, now(), EARLY_MS)) ? await ask() : null);
     if (health) return { at, server: awake(health, bookings, tests, now()) };
     const known = await missed().catch(() => false);
     const server = { state: withoutAnswer(bookings, tests, now(), known) };

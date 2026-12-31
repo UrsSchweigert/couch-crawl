@@ -181,6 +181,7 @@ describe("moving, cancelling and the link", () => {
     );
     expect((await linked(booked.link)).body).toEqual({
       kind: "play",
+      opens: at(3 * DAY + HOUR - 10 * 60_000),
       start: at(3 * DAY + HOUR),
       end: at(3 * DAY + 5 * HOUR),
       open: false,

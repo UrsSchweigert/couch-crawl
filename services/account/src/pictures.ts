@@ -21,7 +21,7 @@ import { MailRefused, toMail, whatText, whenText, type Attachment } from "./mail
 import type { CustomerMails } from "./mails";
 import { Refusal } from "./refusal";
 import { feedbackNote, insisting, render } from "./templates";
-import { endOf, isLive } from "./times";
+import { endOf, isLive, opensAt } from "./times";
 
 /** Where the files are; the list of them is with the booking. */
 export interface PictureFiles {
@@ -122,11 +122,11 @@ export class BookingPictures {
     return booking;
   }
 
-  /** The running session of a link, for the game server. */
+  /** The open session of a link, for the game server. */
   private running(tx: Tx, code: string): Booking {
     const booking = tx.bookings().find((b) => b.code === code && b.state === "booked");
     const now = this.options.now();
-    if (!booking || now < booking.start || now >= endOf(booking) + LATE_MS) {
+    if (!booking || now < opensAt(booking) || now >= endOf(booking) + LATE_MS) {
       throw new Refusal(404, "not-found");
     }
     return booking;

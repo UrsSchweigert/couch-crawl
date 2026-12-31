@@ -107,6 +107,22 @@ describe("what the lead's first screen offers", () => {
     expect(now.sub).not.toBe("");
   });
 
+  it("shows the start of the run before the booked start, but not to be tapped", () => {
+    const begins = new Date(NOW + 300_000).toISOString();
+    const time = new Date(begins).toLocaleTimeString("en-GB", {
+      ...{ hour: "2-digit", minute: "2-digit" },
+    });
+    const early = situation(at({ phase: "lobby", begins }));
+    expect(early.sub).toBe(`In the village. The session begins at ${time}`);
+    expect(early.main).toMatchObject({ command: "start", waits: true, sub: `From ${time} on` });
+    // With nobody there yet the link comes first, and the start waits below it.
+    const empty = situation(at({ phase: "lobby", begins, roster: [] }));
+    expect(empty.main).toMatchObject({ screen: "setup/link" });
+    expect(empty.others).toContainEqual(expect.objectContaining({ command: "start", waits: true }));
+    const now = situation(at({ phase: "lobby" }));
+    expect(now).toMatchObject({ sub: "In the village, not started", main: { waits: false } });
+  });
+
   it("shows the vote below the King, which the lead can hold and has no say in", () => {
     const vote = { yes: 4, needed: 4, voters: 6, seconds: 95 };
     const won = progress({ result: 1, floor: 10, retry: 0 });

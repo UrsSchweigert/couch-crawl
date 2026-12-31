@@ -87,6 +87,14 @@ describe("what goes on now", () => {
     ]);
   });
 
+  it("lists one that is joined before its booked time, once somebody is there", () => {
+    const bookings = [booking("soon", 0.1), booking("other", 0.1)];
+    const sessions = [{ id: "soon", phase: "lobby" as const, players: 3, host: false }];
+    const running = runningOf(found({ bookings, server: awake({ sessions }) }), NOW);
+    expect(running).toMatchObject([{ who: "soon@example.test", players: "3 of 7" }]);
+    expect(running[0]!.time).toMatch(/^begins at \d\d:\d\d$/);
+  });
+
   it("drops a session that has ended since the figures were loaded", () => {
     const bookings = [booking("ended", -4), booking("on", -3.9)];
     expect(runningOf(found({ bookings }), NOW).map(({ who }) => who)).toEqual(["on@example.test"]);

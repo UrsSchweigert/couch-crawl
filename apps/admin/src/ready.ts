@@ -9,11 +9,13 @@ export async function askSession(
   request: typeof fetch = (input, init) => fetch(input, init),
 ): Promise<"there" | "gone" | "silent"> {
   try {
-    const { ok, status } = await request(
-      `${gameServer().http}/sessions/${encodeURIComponent(code)}`,
-      { signal: AbortSignal.timeout(ASK_MS) },
-    );
-    return ok ? "there" : status === 404 ? "gone" : "silent";
+    const response = await request(`${gameServer().http}/sessions/${encodeURIComponent(code)}`, {
+      signal: AbortSignal.timeout(ASK_MS),
+    });
+    if (!response.ok) return response.status === 404 ? "gone" : "silent";
+    // It names the start of one that it does not open yet.
+    const { start } = (await response.json().catch(() => ({}))) as { start?: unknown };
+    return start === undefined ? "there" : "silent";
   } catch {
     return "silent";
   }

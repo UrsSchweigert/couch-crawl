@@ -20,6 +20,7 @@ describe("what the app says about a booking with money still to come", () => {
   it.each(states as Booking["state"][])("names no amount and no way to pay: %s", (state) => {
     expect(nextText({ ...base, state })).not.toMatch(MONEY);
     expect(nextText({ ...base, state, adminKey: "k" })).not.toMatch(MONEY);
+    expect(nextText({ ...base, state, adminKey: "k", early: true })).not.toMatch(MONEY);
     expect(nextText({ ...base, state, payBy: base.start })).not.toMatch(MONEY);
     expect(askedWords({ ...base, state })).not.toMatch(MONEY);
   });

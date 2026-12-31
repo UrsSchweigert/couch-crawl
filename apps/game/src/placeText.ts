@@ -52,12 +52,18 @@ export function notice(
   status: string,
   phase: Phase | undefined,
   secondsLeft: number | undefined,
+  /** The booked start, as ISO time, while it lies ahead. */
+  begins?: string,
 ): string {
   if (SOLO_APP) return "";
   if (status === "connecting") return "Connecting to the server";
   if (status !== "playing") return "";
   const time = sessionEnds(secondsLeft);
   if (phase === "paused") return `Paused by the team lead. ${time}`.trim();
+  if (phase === "lobby" && begins !== undefined) {
+    const at = new Date(begins).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    return `You are early: the session begins at ${at}.`;
+  }
   if (phase === "lobby") return `Waiting for the team lead to start. ${time}`.trim();
   return time;
 }

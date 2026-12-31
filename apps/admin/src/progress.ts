@@ -49,6 +49,10 @@ export const usedNow = (progress: ProgressState & { at: number }, now: number): 
     ? 0
     : Math.min(progress.used + Math.floor((now - progress.at) / 1000), progress.limit);
 
+/** "14:30", in the viewer's time zone. */
+export const timeOfDay = (iso: string): string =>
+  new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
 /** "1:05" for an hour and five minutes. */
 export const clock = (seconds: number): string =>
   `${Math.floor(seconds / 3600)}:${String(Math.floor(seconds / 60) % 60).padStart(2, "0")}`;

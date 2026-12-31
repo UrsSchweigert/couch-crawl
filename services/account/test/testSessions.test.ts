@@ -51,7 +51,7 @@ describe("a test session", () => {
     expect(made.body).not.toHaveProperty("adminKey");
     const { body } = await session(code);
     expect(body).toMatchObject({ kind: "play", size: "full", startsIn: 0, endsIn: 4 * HOUR });
-    expect(body).toMatchObject({ pictures: "none" });
+    expect(body).toMatchObject({ pictures: "none", opens: body.start, opensIn: 0 });
     expect(body).not.toHaveProperty("hostKey");
     // The key of the controls: for the operator, and the same for the game server.
     expect(body.adminKey).toMatch(/^[0-9a-f]{32}$/);
@@ -62,7 +62,7 @@ describe("a test session", () => {
     // Whoever has the link learns when it is, and no more.
     const { start, end } = made.body;
     const link = (await service.ask("GET", `/link/${code}`)).body;
-    expect(link).toEqual({ kind: "play", start, end, open: true });
+    expect(link).toEqual({ kind: "play", opens: start, start, end, open: true });
   });
 
   it("is in no booking, report, mail or account, and takes nobody's place", async () => {
