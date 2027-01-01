@@ -86,7 +86,9 @@ if name == "route53 change-resource-record-sets":
         if any(x["Name"] == r["Name"] and x["Type"] == r["Type"] for x in zone["records"]):
             fail("InvalidChangeBatch")
         zone["records"].append(r)
-    done({}, True)
+    done({"ChangeInfo": {"Id": "/change/C1", "Status": "PENDING"}}, True)
+if name == "route53 wait" and o["id"] == "/change/C1":
+    done()
 if name == "sesv2 get-email-identity" and "replies" in s and o["email-identity"] == "wickwardens.com":
     done(s["replies"]["site"]) if s["replies"]["site"] else fail("NotFoundException")
 if name == "sesv2 get-email-identity":
@@ -161,7 +163,7 @@ if name == "iam put-role-policy":
     s["policies"][o["role-name"]] = json.loads(o["policy-document"])
     done({}, True)
 if name == "lambda get-function-url-config":
-    if "parameters" in s:
+    if "parameters" in s or "replies" in s:
         done({"FunctionUrl": "https://account.example.test/"})
     done({"Cors": s["cors"][o["function-name"]]})
 if name == "lambda update-function-url-config":
@@ -313,9 +315,13 @@ if "replies" in s:
         wanted = f"receipt-rule-set/{o['rule-set-name']}:receipt-rule/{rule['Name']}"
         if wanted not in bucket["put-bucket-policy"]:
             fail("InvalidS3Configuration")
-        bucket["objects"]["inbox/AMAZON_SES_SETUP_NOTIFICATION"] = "a note"
+        bucket["objects"][f"{rule['Actions'][0]['S3Action']['ObjectKeyPrefix']}AMAZON_SES_SETUP_NOTIFICATION"] = "a note"
         rules = r["sets"][o["rule-set-name"]]
         rules[:] = [rule] + [x for x in rules if x["Name"] != rule["Name"]]
+        done({}, True)
+    if name == "ses delete-receipt-rule":
+        rules = r["sets"][o["rule-set-name"]]
+        rules[:] = [x for x in rules if x["Name"] != o["rule-name"]]
         done({}, True)
     if name == "ses set-active-receipt-rule-set":
         r["active"] = o["rule-set-name"]
@@ -324,13 +330,15 @@ if "replies" in s:
         to = json.loads(o["destination"])["ToAddresses"][0]
         host = to.split("@")[1]
         there = any(x["Type"] == "MX" and x["Name"] == f"{host}." for z in s["zones"].values() for x in z["records"])
-        taken = any(host in x["Recipients"] or to in x["Recipients"] for x in r["sets"].get(r["active"], []))
+        taken = next((x for x in r["sets"].get(r["active"], [])
+                      if host in x["Recipients"] or to in x["Recipients"]), None)
         if r["delivers"] and there and taken and r["quick"] > 0:
             # The service has picked it up before anybody looked.
             r["quick"] -= 1
         elif r["delivers"] and there and taken:
             subject = json.loads(o["content"])["Simple"]["Subject"]["Data"]
-            bucket["objects"]["inbox/probe"] = f"To: {to}\r\nSubject: {subject}\r\n\r\n"
+            folder = taken["Actions"][0]["S3Action"]["ObjectKeyPrefix"]
+            bucket["objects"][f"{folder}probe"] = f"To: {to}\r\nSubject: {subject}\r\n\r\n"
         done({"MessageId": "m"}, True)
     if name == "ssm get-parameter":
         done({"Parameter": {"Value": r["parameter"]}}) if r["parameter"] else fail("ParameterNotFound")

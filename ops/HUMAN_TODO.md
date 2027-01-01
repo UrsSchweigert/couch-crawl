@@ -79,13 +79,19 @@ You said yes to both on 2026-12-26. About 0.40 USD a month (`infra/aws/README.md
 
 ## Needed for info@wickwardens.com (your word of 2027-01-01)
 
-Before the app is submitted to Apple. After the release that contains it is live (any release from then on):
+In this order. Service, the app's pages and the privacy sentence go live with **one** release; the script comes right after it, and all of it before the app is submitted to Apple.
 
+- [ ] Before the release: read the proposed privacy sentences in `ops/log/2027-01-01.md` ("Mails to info@wickwardens.com") and say yes or change them. Nothing on the website and the account page covers mails from somebody without a booking yet; the agent puts your words in, and they go live with this release. Have the lawyer look at them with the others
+- [ ] Publish that release, at a time when you have half an hour for the next steps, and wait until "Deploy to AWS" is green. From then on the app's help page names the address; until the script is done, mails to it do not arrive
 - [ ] Operator panel, wheel, "Invoice details": "Replies to mails go to" is the mailbox you want the mails in
 - [ ] AWS CloudShell, as admin: the four lines in `infra/aws/README.md`, "info@wickwardens.com". The last one says "arrives". Below 0.05 USD a month
 - [ ] Write to the address from **another** mailbox than that one, wait five minutes, look in the junk folder too, and answer the mail: the answer goes to who wrote
-- [ ] Your answers show your own address, and so does an out-of-office notice of that mailbox. If strangers should not see it, give the mails a mailbox for this purpose instead
-- [ ] Privacy texts: nothing on the website and the account page covers mails from somebody without a booking. Read the proposed sentences in `ops/log/2027-01-01.md`, say yes or change them, and have them checked with the others
+
+Good to know:
+
+- Your answers show the address of the mailbox you write them from. If strangers should not see it, give the mails a mailbox for this purpose
+- Spam that gets through: **delete it, never report it as junk.** It comes from our own address, so a report counts against Wickwardens, and then sign-in codes and invitations may end up in junk folders, or Amazon stops our mails
+- Somebody says you never answered: their mail may be among those held back (`infra/aws/README.md`, same place), for 14 days
 
 ## Needed for Stripe (#90, test mode first: no real money)
 
@@ -201,7 +207,7 @@ What it is: `docs/specs/solo-app.md`. Only you can do these; nothing here is nee
 - [ ] Before the app is submitted: read its screen "Privacy and contact" (the same text as the privacy page) and the store texts (`apps/solo/store`)
 - [ ] Have a lawyer check the app's privacy text (`apps/site/app-privacy.html`, `de/`): above all what Apple shows us, how long mails to us are kept, which must be what you really do, whether the text has to name the mail provider behind `info@wickwardens.com`, and the line about refunds on the help page
 - [x] Say which address stands on the app's help page: `info@wickwardens.com` (2027-01-01)
-- [ ] **Before the website release with the app's pages, and before the app is submitted to Apple:** `info@wickwardens.com` must receive mail and forward it to you. Send it a mail from another address and see it arrive. Until then whoever writes to us is not heard, and Apple may try the address
+- [ ] **Right after the website release with the app's pages, and before the app is submitted to Apple:** `info@wickwardens.com` must receive mail and forward it to you: "Needed for info@wickwardens.com", above, in that order. It cannot come before that release, which has the service for it. Until it is done whoever writes to us is not heard, and Apple may try the address
 - [ ] App Store Connect: paste the texts, "Data Not Collected", the age rating and the note for the reviewers from `apps/solo/store/README.md`; give your own phone and email for the review there, never in the repository. Only after a release of the website has the two pages
 - [ ] Have two or three gamers play it before the release, then press "Submit"
 

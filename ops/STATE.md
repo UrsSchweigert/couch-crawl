@@ -266,4 +266,4 @@ Done and approved by the owner from a screenshot: large by default, the party ab
 
 **Meaner fiends (2026-12-27):** the nine fiend models are remodelled (owner: "fiends should not feel so cute"), the Rime Spitter as a frost vulture. Rendered, trimmed to the graphics memory limit and in the atlases (2026-12-28); waits for a release.
 
-**info@wickwardens.com (2027-01-01):** built, not released and not switched on: `infra/aws/setup_replies.py --contact` after the release, run by the owner (`ops/HUMAN_TODO.md`). Tried with a stand-in for AWS only. The privacy texts do not cover it yet; sentences are proposed in `ops/log/2027-01-01.md`.
+**info@wickwardens.com (2027-01-01):** built, not released and not switched on: one release with the app's pages and the privacy sentence, then at once `infra/aws/setup_replies.py --contact`, run by the owner (`ops/HUMAN_TODO.md`). Tried with a stand-in for AWS only. The privacy texts do not cover it yet; sentences are proposed in `ops/log/2027-01-01.md`.

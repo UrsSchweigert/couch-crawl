@@ -109,21 +109,25 @@ python3 -I infra/aws/setup_replies.py --check     # "switched on: yes"
 
 ### info@wickwardens.com
 
-Mails to the public address take the same way: SES checks them for spam and viruses, the bucket, the account service within five minutes, then "Replies to mails go to" in the panel. The target stands nowhere else. After the release that knows about it, and after the steps above, in an admin session; in AWS CloudShell the one file is enough:
+Mails to the public address take the same way: SES checks them for spam and viruses, the bucket, the account service within five minutes, then "Replies to mails go to" in the panel. The target stands nowhere else.
+
+**Order:** one release brings the account service that knows the address, the app's pages that name it and the privacy sentence about it. As soon as "Deploy to AWS" is green, run the script: from then until it is done, mails to the address do not arrive. It needs the steps above to have run. In an admin session; in AWS CloudShell the one file is enough:
 
 ```
 curl -fsSO https://raw.githubusercontent.com/UrsSchweigert/couch-crawl/main/infra/aws/setup_replies.py
-python3 -I setup_replies.py --check               # "switched on: yes", "mail to info@wickwardens.com: not set up"
-python3 -I setup_replies.py --contact             # 1 to 15 minutes; ends with "Done."
+python3 -I setup_replies.py --check               # "switched on: yes", "live release knows info@wickwardens.com: yes"
+python3 -I setup_replies.py --contact             # 2 to 15 minutes; ends with "Done."
 python3 -I setup_replies.py --check               # "mail to info@wickwardens.com: arrives"
 ```
 
 Then write to it from another mailbox than the one the mails go to.
 
-- **What it changes:** the address in our receipt rule `crawl-replies`, and the MX record of `wickwardens.com`, only if there is none. With another one it stops. In a set of rules that is not ours it changes our rule only with `--shared-rule-set`. No setting of the service, nothing in `create.py`.
+- **What it adds:** the receipt rule `crawl-contact` with a folder of its own, `contact/` (14 days), and the MX record of `wickwardens.com`, only if there is none. The service empties `inbox/` first, so that however much comes to `info@`, answers to our mails do not wait. No setting of the service, nothing in `create.py`.
+- **It stops before any change** if the live release does not know the address, if there is another MX record, if the set of rules is not ours (`--shared-rule-set` allows it), or if another rule names no recipients: that one would take our mails too.
 - **Nothing else at wickwardens.com** has a mailbox: SES refuses it at once, also an answer to `invite@`.
-- **Off:** `--contact --off`. Mails are refused and their senders told. The MX record stays; the script never deletes one.
-- **Dropped:** spam, mails from our own addresses, automatic answers, mails without a sender. The log says which of these, and no address. Over 40 a day from strangers: held back, `held/`, 14 days.
+- **Off:** `--contact --off`, also after somebody has changed the rules by hand: it takes only `info@` out of our two rules. Mails are refused and their senders told. The MX record stays; the script never deletes one.
+- **Held back** in `held/`, 14 days, for a look by hand in the S3 console: `held/spam/` (what SES takes for spam), `held/sender/` (no usable address), and directly in `held/` what is over 40 a day from strangers. `--check` counts them. The operator is told only of the last kind, once a day.
+- **Deleted at once:** mails from our own addresses and automatic answers. The log says which, and no address.
 - **Cost:** 0.10 USD for 1,000 mails in and the same for 1,000 on; below 0.05 USD a month. Nothing limits what SES takes in: 1,000 mails of 30 MB in a flood would be about 11 USD (0.09 USD for 1,000 pieces of 256 KB) and some storage for 14 days. The budget alert says so; `--contact --off` ends it, since refused mails cost nothing. Prices looked up on 2027-01-01.
 
 ## Payments (#90)
