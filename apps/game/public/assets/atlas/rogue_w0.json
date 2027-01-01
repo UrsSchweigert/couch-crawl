@@ -1,0 +1,3730 @@
+{
+  "frames": {
+    "rogue_w0_down_0_00": {
+      "frame": {
+        "h": 29,
+        "w": 188,
+        "x": 964,
+        "y": 1108
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 29,
+        "w": 188,
+        "x": 237,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_0_01": {
+      "frame": {
+        "h": 43,
+        "w": 180,
+        "x": 272,
+        "y": 1060
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 43,
+        "w": 180,
+        "x": 245,
+        "y": 325
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_0_02": {
+      "frame": {
+        "h": 72,
+        "w": 155,
+        "x": 1268,
+        "y": 714
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 155,
+        "x": 264,
+        "y": 359
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_0_03": {
+      "frame": {
+        "h": 72,
+        "w": 144,
+        "x": 1428,
+        "y": 714
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 144,
+        "x": 272,
+        "y": 374
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_1_00": {
+      "frame": {
+        "h": 72,
+        "w": 121,
+        "x": 1576,
+        "y": 714
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 121,
+        "x": 295,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_1_01": {
+      "frame": {
+        "h": 82,
+        "w": 123,
+        "x": 220,
+        "y": 542
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 82,
+        "w": 123,
+        "x": 310,
+        "y": 299
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_1_02": {
+      "frame": {
+        "h": 89,
+        "w": 115,
+        "x": 278,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 89,
+        "w": 115,
+        "x": 332,
+        "y": 347
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_1_03": {
+      "frame": {
+        "h": 88,
+        "w": 110,
+        "x": 770,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 110,
+        "x": 339,
+        "y": 360
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_2_00": {
+      "frame": {
+        "h": 85,
+        "w": 60,
+        "x": 1450,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 60,
+        "x": 333,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_2_01": {
+      "frame": {
+        "h": 92,
+        "w": 50,
+        "x": 1550,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 92,
+        "w": 50,
+        "x": 360,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_2_02": {
+      "frame": {
+        "h": 103,
+        "w": 53,
+        "x": 1224,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 53,
+        "x": 364,
+        "y": 307
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_2_03": {
+      "frame": {
+        "h": 103,
+        "w": 41,
+        "x": 1282,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 41,
+        "x": 375,
+        "y": 318
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_3_00": {
+      "frame": {
+        "h": 70,
+        "w": 162,
+        "x": 670,
+        "y": 792
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 70,
+        "w": 162,
+        "x": 268,
+        "y": 244
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_down_3_01": {
+      "frame": {
+        "h": 61,
+        "w": 153,
+        "x": 1796,
+        "y": 868
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 61,
+        "w": 153,
+        "x": 283,
+        "y": 265
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_down_3_02": {
+      "frame": {
+        "h": 50,
+        "w": 38,
+        "x": 1594,
+        "y": 940
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 50,
+        "w": 38,
+        "x": 390,
+        "y": 318
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_down_3_03": {
+      "frame": {
+        "h": 57,
+        "w": 25,
+        "x": 344,
+        "y": 940
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 57,
+        "w": 25,
+        "x": 395,
+        "y": 325
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_down_4_00": {
+      "frame": {
+        "h": 47,
+        "w": 188,
+        "x": 746,
+        "y": 1006
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 47,
+        "w": 188,
+        "x": 216,
+        "y": 249
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_down_4_01": {
+      "frame": {
+        "h": 25,
+        "w": 181,
+        "x": 1156,
+        "y": 1108
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 25,
+        "w": 181,
+        "x": 215,
+        "y": 277
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_down_4_02": {
+      "frame": {
+        "h": 44,
+        "w": 155,
+        "x": 1454,
+        "y": 1006
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 44,
+        "w": 155,
+        "x": 221,
+        "y": 294
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_down_4_03": {
+      "frame": {
+        "h": 51,
+        "w": 144,
+        "x": 1340,
+        "y": 940
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 51,
+        "w": 144,
+        "x": 224,
+        "y": 301
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_down_5_00": {
+      "frame": {
+        "h": 55,
+        "w": 120,
+        "x": 690,
+        "y": 940
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 55,
+        "w": 120,
+        "x": 224,
+        "y": 274
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_down_5_01": {
+      "frame": {
+        "h": 40,
+        "w": 57,
+        "x": 894,
+        "y": 1060
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 40,
+        "w": 57,
+        "x": 207,
+        "y": 301
+      },
+      "trimmed": true,
+      "under": ["a1"]
+    },
+    "rogue_w0_down_5_02": {
+      "frame": {
+        "h": 46,
+        "w": 103,
+        "x": 938,
+        "y": 1006
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 46,
+        "w": 103,
+        "x": 193,
+        "y": 319
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_down_5_03": {
+      "frame": {
+        "h": 51,
+        "w": 102,
+        "x": 1488,
+        "y": 940
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 51,
+        "w": 102,
+        "x": 191,
+        "y": 327
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_down_6_00": {
+      "frame": {
+        "h": 111,
+        "w": 56,
+        "x": 592,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 111,
+        "w": 56,
+        "x": 247,
+        "y": 243
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_down_6_01": {
+      "frame": {
+        "h": 92,
+        "w": 62,
+        "x": 1604,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 92,
+        "w": 62,
+        "x": 231,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_6_02": {
+      "frame": {
+        "h": 100,
+        "w": 50,
+        "x": 1740,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 50,
+        "x": 222,
+        "y": 307
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_6_03": {
+      "frame": {
+        "h": 95,
+        "w": 53,
+        "x": 1264,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 95,
+        "w": 53,
+        "x": 225,
+        "y": 320
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_7_00": {
+      "frame": {
+        "h": 71,
+        "w": 164,
+        "x": 252,
+        "y": 792
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 71,
+        "w": 164,
+        "x": 209,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_7_01": {
+      "frame": {
+        "h": 72,
+        "w": 153,
+        "x": 1702,
+        "y": 714
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 153,
+        "x": 204,
+        "y": 307
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_7_02": {
+      "frame": {
+        "h": 85,
+        "w": 122,
+        "x": 1514,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 122,
+        "x": 212,
+        "y": 336
+      },
+      "trimmed": true
+    },
+    "rogue_w0_down_7_03": {
+      "frame": {
+        "h": 81,
+        "w": 108,
+        "x": 1036,
+        "y": 542
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 81,
+        "w": 108,
+        "x": 220,
+        "y": 350
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_0_00": {
+      "frame": {
+        "h": 25,
+        "w": 187,
+        "x": 1342,
+        "y": 1108
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 25,
+        "w": 187,
+        "x": 238,
+        "y": 316
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_0_01": {
+      "frame": {
+        "h": 23,
+        "w": 188,
+        "x": 162,
+        "y": 1148
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 23,
+        "w": 188,
+        "x": 235,
+        "y": 318
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_0_02": {
+      "frame": {
+        "h": 24,
+        "w": 191,
+        "x": 1534,
+        "y": 1108
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 24,
+        "w": 191,
+        "x": 231,
+        "y": 316
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_0_03": {
+      "frame": {
+        "h": 31,
+        "w": 189,
+        "x": 770,
+        "y": 1108
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 31,
+        "w": 189,
+        "x": 235,
+        "y": 314
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_1_00": {
+      "frame": {
+        "h": 69,
+        "w": 128,
+        "x": 1156,
+        "y": 792
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 69,
+        "w": 128,
+        "x": 302,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_1_01": {
+      "frame": {
+        "h": 63,
+        "w": 127,
+        "x": 1148,
+        "y": 868
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 63,
+        "w": 127,
+        "x": 303,
+        "y": 289
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_1_02": {
+      "frame": {
+        "h": 70,
+        "w": 128,
+        "x": 836,
+        "y": 792
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 70,
+        "w": 128,
+        "x": 300,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_1_03": {
+      "frame": {
+        "h": 78,
+        "w": 129,
+        "x": 350,
+        "y": 630
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 78,
+        "w": 129,
+        "x": 300,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_2_00": {
+      "frame": {
+        "h": 86,
+        "w": 62,
+        "x": 1264,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 62,
+        "x": 342,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_2_01": {
+      "frame": {
+        "h": 83,
+        "w": 58,
+        "x": 158,
+        "y": 542
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 83,
+        "w": 58,
+        "x": 346,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_2_02": {
+      "frame": {
+        "h": 85,
+        "w": 59,
+        "x": 1640,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 59,
+        "x": 344,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_2_03": {
+      "frame": {
+        "h": 88,
+        "w": 62,
+        "x": 884,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 62,
+        "x": 340,
+        "y": 259
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_3_00": {
+      "frame": {
+        "h": 76,
+        "w": 156,
+        "x": 1310,
+        "y": 630
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 156,
+        "x": 281,
+        "y": 248
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_3_01": {
+      "frame": {
+        "h": 73,
+        "w": 156,
+        "x": 596,
+        "y": 714
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 73,
+        "w": 156,
+        "x": 283,
+        "y": 249
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_3_02": {
+      "frame": {
+        "h": 74,
+        "w": 157,
+        "x": 1834,
+        "y": 630
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 157,
+        "x": 283,
+        "y": 249
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_3_03": {
+      "frame": {
+        "h": 78,
+        "w": 156,
+        "x": 484,
+        "y": 630
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 78,
+        "w": 156,
+        "x": 282,
+        "y": 247
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_4_00": {
+      "frame": {
+        "h": 49,
+        "w": 187,
+        "x": 2,
+        "y": 1006
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 49,
+        "w": 187,
+        "x": 215,
+        "y": 255
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_4_01": {
+      "frame": {
+        "h": 42,
+        "w": 188,
+        "x": 702,
+        "y": 1060
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 42,
+        "w": 188,
+        "x": 217,
+        "y": 250
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_4_02": {
+      "frame": {
+        "h": 38,
+        "w": 191,
+        "x": 956,
+        "y": 1060
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 38,
+        "w": 191,
+        "x": 218,
+        "y": 256
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_4_03": {
+      "frame": {
+        "h": 46,
+        "w": 188,
+        "x": 1046,
+        "y": 1006
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 46,
+        "w": 188,
+        "x": 217,
+        "y": 258
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_5_00": {
+      "frame": {
+        "h": 90,
+        "w": 128,
+        "x": 2,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 90,
+        "w": 128,
+        "x": 210,
+        "y": 243
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_5_01": {
+      "frame": {
+        "h": 100,
+        "w": 120,
+        "x": 1794,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 120,
+        "x": 210,
+        "y": 233
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_5_02": {
+      "frame": {
+        "h": 95,
+        "w": 119,
+        "x": 1322,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 95,
+        "w": 119,
+        "x": 212,
+        "y": 237
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_5_03": {
+      "frame": {
+        "h": 86,
+        "w": 115,
+        "x": 1330,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 115,
+        "x": 211,
+        "y": 245
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_6_00": {
+      "frame": {
+        "h": 110,
+        "w": 59,
+        "x": 724,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 59,
+        "x": 235,
+        "y": 256
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_6_01": {
+      "frame": {
+        "h": 119,
+        "w": 57,
+        "x": 1944,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 119,
+        "w": 57,
+        "x": 236,
+        "y": 248
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_6_02": {
+      "frame": {
+        "h": 112,
+        "w": 56,
+        "x": 532,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 56,
+        "x": 238,
+        "y": 253
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_6_03": {
+      "frame": {
+        "h": 104,
+        "w": 56,
+        "x": 1164,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 56,
+        "x": 238,
+        "y": 260
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_idle_7_00": {
+      "frame": {
+        "h": 74,
+        "w": 156,
+        "x": 2,
+        "y": 714
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 156,
+        "x": 203,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_7_01": {
+      "frame": {
+        "h": 80,
+        "w": 156,
+        "x": 1562,
+        "y": 542
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 80,
+        "w": 156,
+        "x": 201,
+        "y": 290
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_7_02": {
+      "frame": {
+        "h": 74,
+        "w": 158,
+        "x": 162,
+        "y": 714
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 158,
+        "x": 199,
+        "y": 293
+      },
+      "trimmed": true
+    },
+    "rogue_w0_idle_7_03": {
+      "frame": {
+        "h": 72,
+        "w": 157,
+        "x": 1860,
+        "y": 714
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 157,
+        "x": 202,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_0_00": {
+      "frame": {
+        "h": 61,
+        "w": 166,
+        "x": 2,
+        "y": 940
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 61,
+        "w": 166,
+        "x": 228,
+        "y": 265
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_0_01": {
+      "frame": {
+        "h": 44,
+        "w": 166,
+        "x": 1614,
+        "y": 1006
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 44,
+        "w": 166,
+        "x": 232,
+        "y": 276
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_0_02": {
+      "frame": {
+        "h": 48,
+        "w": 166,
+        "x": 576,
+        "y": 1006
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 48,
+        "w": 166,
+        "x": 240,
+        "y": 264
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_0_03": {
+      "frame": {
+        "h": 63,
+        "w": 167,
+        "x": 1280,
+        "y": 868
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 63,
+        "w": 167,
+        "x": 244,
+        "y": 257
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_0_04": {
+      "frame": {
+        "h": 61,
+        "w": 167,
+        "x": 172,
+        "y": 940
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 61,
+        "w": 167,
+        "x": 245,
+        "y": 265
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_0_05": {
+      "frame": {
+        "h": 44,
+        "w": 166,
+        "x": 1784,
+        "y": 1006
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 44,
+        "w": 166,
+        "x": 241,
+        "y": 276
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_0_06": {
+      "frame": {
+        "h": 49,
+        "w": 166,
+        "x": 194,
+        "y": 1006
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 49,
+        "w": 166,
+        "x": 234,
+        "y": 264
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_0_07": {
+      "frame": {
+        "h": 64,
+        "w": 167,
+        "x": 976,
+        "y": 868
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 64,
+        "w": 167,
+        "x": 228,
+        "y": 256
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_1_00": {
+      "frame": {
+        "h": 98,
+        "w": 116,
+        "x": 268,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 98,
+        "w": 116,
+        "x": 216,
+        "y": 250
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_1_01": {
+      "frame": {
+        "h": 78,
+        "w": 123,
+        "x": 644,
+        "y": 630
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 78,
+        "w": 123,
+        "x": 214,
+        "y": 263
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_1_02": {
+      "frame": {
+        "h": 63,
+        "w": 129,
+        "x": 1452,
+        "y": 868
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 63,
+        "w": 129,
+        "x": 211,
+        "y": 261
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_1_03": {
+      "frame": {
+        "h": 24,
+        "w": 156,
+        "x": 1730,
+        "y": 1108
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 24,
+        "w": 156,
+        "x": 211,
+        "y": 291
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_1_04": {
+      "frame": {
+        "h": 23,
+        "w": 156,
+        "x": 354,
+        "y": 1148
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 23,
+        "w": 156,
+        "x": 211,
+        "y": 297
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_1_05": {
+      "frame": {
+        "h": 69,
+        "w": 128,
+        "x": 1288,
+        "y": 792
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 69,
+        "w": 128,
+        "x": 213,
+        "y": 261
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_1_06": {
+      "frame": {
+        "h": 89,
+        "w": 124,
+        "x": 398,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 89,
+        "w": 124,
+        "x": 215,
+        "y": 247
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_1_07": {
+      "frame": {
+        "h": 101,
+        "w": 115,
+        "x": 1620,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 101,
+        "w": 115,
+        "x": 217,
+        "y": 242
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_2_00": {
+      "frame": {
+        "h": 98,
+        "w": 90,
+        "x": 388,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 98,
+        "w": 90,
+        "x": 240,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_2_01": {
+      "frame": {
+        "h": 85,
+        "w": 73,
+        "x": 1704,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 73,
+        "x": 247,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_2_02": {
+      "frame": {
+        "h": 72,
+        "w": 75,
+        "x": 2,
+        "y": 792
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 75,
+        "x": 246,
+        "y": 271
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_2_03": {
+      "frame": {
+        "h": 67,
+        "w": 84,
+        "x": 392,
+        "y": 868
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 67,
+        "w": 84,
+        "x": 240,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_2_04": {
+      "frame": {
+        "h": 71,
+        "w": 82,
+        "x": 420,
+        "y": 792
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 71,
+        "w": 82,
+        "x": 241,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_2_05": {
+      "frame": {
+        "h": 84,
+        "w": 73,
+        "x": 2,
+        "y": 542
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 84,
+        "w": 73,
+        "x": 247,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_2_06": {
+      "frame": {
+        "h": 97,
+        "w": 77,
+        "x": 776,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 97,
+        "w": 77,
+        "x": 245,
+        "y": 261
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_2_07": {
+      "frame": {
+        "h": 103,
+        "w": 90,
+        "x": 1328,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 90,
+        "x": 240,
+        "y": 259
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_3_00": {
+      "frame": {
+        "h": 78,
+        "w": 156,
+        "x": 772,
+        "y": 630
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 78,
+        "w": 156,
+        "x": 212,
+        "y": 292
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_3_01": {
+      "frame": {
+        "h": 73,
+        "w": 145,
+        "x": 756,
+        "y": 714
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 73,
+        "w": 145,
+        "x": 213,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_3_02": {
+      "frame": {
+        "h": 68,
+        "w": 131,
+        "x": 1910,
+        "y": 792
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 68,
+        "w": 131,
+        "x": 215,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_3_03": {
+      "frame": {
+        "h": 66,
+        "w": 121,
+        "x": 760,
+        "y": 868
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 66,
+        "w": 121,
+        "x": 217,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_3_04": {
+      "frame": {
+        "h": 69,
+        "w": 122,
+        "x": 1420,
+        "y": 792
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 69,
+        "w": 122,
+        "x": 217,
+        "y": 291
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_3_05": {
+      "frame": {
+        "h": 74,
+        "w": 132,
+        "x": 324,
+        "y": 714
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 132,
+        "x": 214,
+        "y": 293
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_3_06": {
+      "frame": {
+        "h": 79,
+        "w": 147,
+        "x": 1874,
+        "y": 542
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 79,
+        "w": 147,
+        "x": 212,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_3_07": {
+      "frame": {
+        "h": 81,
+        "w": 157,
+        "x": 1148,
+        "y": 542
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 81,
+        "w": 157,
+        "x": 211,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_4_00": {
+      "frame": {
+        "h": 34,
+        "w": 166,
+        "x": 600,
+        "y": 1108
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 34,
+        "w": 166,
+        "x": 246,
+        "y": 312
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_4_01": {
+      "frame": {
+        "h": 36,
+        "w": 166,
+        "x": 1666,
+        "y": 1060
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 36,
+        "w": 166,
+        "x": 242,
+        "y": 314
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_4_02": {
+      "frame": {
+        "h": 38,
+        "w": 167,
+        "x": 1152,
+        "y": 1060
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 38,
+        "w": 167,
+        "x": 234,
+        "y": 309
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_4_03": {
+      "frame": {
+        "h": 36,
+        "w": 167,
+        "x": 1836,
+        "y": 1060
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 36,
+        "w": 167,
+        "x": 229,
+        "y": 308
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_4_04": {
+      "frame": {
+        "h": 35,
+        "w": 167,
+        "x": 256,
+        "y": 1108
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 35,
+        "w": 167,
+        "x": 228,
+        "y": 312
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_4_05": {
+      "frame": {
+        "h": 37,
+        "w": 166,
+        "x": 1324,
+        "y": 1060
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 37,
+        "w": 166,
+        "x": 233,
+        "y": 314
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_4_06": {
+      "frame": {
+        "h": 37,
+        "w": 167,
+        "x": 1494,
+        "y": 1060
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 37,
+        "w": 167,
+        "x": 240,
+        "y": 309
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_4_07": {
+      "frame": {
+        "h": 35,
+        "w": 167,
+        "x": 428,
+        "y": 1108
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 35,
+        "w": 167,
+        "x": 245,
+        "y": 308
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_5_00": {
+      "frame": {
+        "h": 69,
+        "w": 121,
+        "x": 1546,
+        "y": 792
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 69,
+        "w": 121,
+        "x": 302,
+        "y": 290
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_5_01": {
+      "frame": {
+        "h": 74,
+        "w": 132,
+        "x": 460,
+        "y": 714
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 132,
+        "x": 295,
+        "y": 293
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_5_02": {
+      "frame": {
+        "h": 80,
+        "w": 147,
+        "x": 1722,
+        "y": 542
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 80,
+        "w": 147,
+        "x": 282,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_5_03": {
+      "frame": {
+        "h": 82,
+        "w": 157,
+        "x": 348,
+        "y": 542
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 82,
+        "w": 157,
+        "x": 273,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_5_04": {
+      "frame": {
+        "h": 78,
+        "w": 156,
+        "x": 932,
+        "y": 630
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 78,
+        "w": 156,
+        "x": 273,
+        "y": 292
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_5_05": {
+      "frame": {
+        "h": 73,
+        "w": 145,
+        "x": 906,
+        "y": 714
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 73,
+        "w": 145,
+        "x": 283,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_5_06": {
+      "frame": {
+        "h": 68,
+        "w": 130,
+        "x": 2,
+        "y": 868
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 68,
+        "w": 130,
+        "x": 295,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_5_07": {
+      "frame": {
+        "h": 68,
+        "w": 120,
+        "x": 136,
+        "y": 868
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 68,
+        "w": 120,
+        "x": 303,
+        "y": 284
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_6_00": {
+      "frame": {
+        "h": 72,
+        "w": 84,
+        "x": 82,
+        "y": 792
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 84,
+        "x": 315,
+        "y": 271
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_6_01": {
+      "frame": {
+        "h": 84,
+        "w": 74,
+        "x": 80,
+        "y": 542
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 84,
+        "w": 74,
+        "x": 319,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_6_02": {
+      "frame": {
+        "h": 98,
+        "w": 75,
+        "x": 482,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 98,
+        "w": 75,
+        "x": 319,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_6_03": {
+      "frame": {
+        "h": 103,
+        "w": 89,
+        "x": 1422,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 89,
+        "x": 311,
+        "y": 259
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_6_04": {
+      "frame": {
+        "h": 98,
+        "w": 89,
+        "x": 562,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 98,
+        "w": 89,
+        "x": 310,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_6_05": {
+      "frame": {
+        "h": 85,
+        "w": 73,
+        "x": 1782,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 73,
+        "x": 320,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_6_06": {
+      "frame": {
+        "h": 72,
+        "w": 77,
+        "x": 170,
+        "y": 792
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 77,
+        "x": 318,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_6_07": {
+      "frame": {
+        "h": 66,
+        "w": 86,
+        "x": 886,
+        "y": 868
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 66,
+        "w": 86,
+        "x": 314,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "rogue_w0_run_7_00": {
+      "frame": {
+        "h": 24,
+        "w": 156,
+        "x": 1890,
+        "y": 1108
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 24,
+        "w": 156,
+        "x": 272,
+        "y": 296
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_7_01": {
+      "frame": {
+        "h": 68,
+        "w": 128,
+        "x": 260,
+        "y": 868
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 68,
+        "w": 128,
+        "x": 299,
+        "y": 261
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_7_02": {
+      "frame": {
+        "h": 88,
+        "w": 124,
+        "x": 950,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 124,
+        "x": 301,
+        "y": 247
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_7_03": {
+      "frame": {
+        "h": 100,
+        "w": 115,
+        "x": 1918,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 115,
+        "x": 308,
+        "y": 242
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_7_04": {
+      "frame": {
+        "h": 98,
+        "w": 115,
+        "x": 656,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 98,
+        "w": 115,
+        "x": 308,
+        "y": 250
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_7_05": {
+      "frame": {
+        "h": 75,
+        "w": 124,
+        "x": 1706,
+        "y": 630
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 75,
+        "w": 124,
+        "x": 302,
+        "y": 266
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_7_06": {
+      "frame": {
+        "h": 63,
+        "w": 129,
+        "x": 1586,
+        "y": 868
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 63,
+        "w": 129,
+        "x": 300,
+        "y": 261
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_run_7_07": {
+      "frame": {
+        "h": 24,
+        "w": 156,
+        "x": 2,
+        "y": 1148
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 24,
+        "w": 156,
+        "x": 273,
+        "y": 290
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_0_00": {
+      "frame": {
+        "h": 192,
+        "w": 141,
+        "x": 68,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 141,
+        "x": 234,
+        "y": 171
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_0_01": {
+      "frame": {
+        "h": 89,
+        "w": 240,
+        "x": 526,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 89,
+        "w": 240,
+        "x": 170,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_0_02": {
+      "frame": {
+        "h": 82,
+        "w": 213,
+        "x": 510,
+        "y": 542
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 82,
+        "w": 213,
+        "x": 251,
+        "y": 293
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_0_03": {
+      "frame": {
+        "h": 123,
+        "w": 149,
+        "x": 1674,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 123,
+        "w": 149,
+        "x": 306,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_0_04": {
+      "frame": {
+        "h": 67,
+        "w": 120,
+        "x": 480,
+        "y": 868
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 67,
+        "w": 120,
+        "x": 293,
+        "y": 305
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_0_05": {
+      "frame": {
+        "h": 79,
+        "w": 160,
+        "x": 2,
+        "y": 630
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 79,
+        "w": 160,
+        "x": 185,
+        "y": 284
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_0_06": {
+      "frame": {
+        "h": 70,
+        "w": 184,
+        "x": 968,
+        "y": 792
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 70,
+        "w": 184,
+        "x": 180,
+        "y": 316
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_0_07": {
+      "frame": {
+        "h": 45,
+        "w": 212,
+        "x": 1238,
+        "y": 1006
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 45,
+        "w": 212,
+        "x": 222,
+        "y": 326
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_1_00": {
+      "frame": {
+        "h": 100,
+        "w": 261,
+        "x": 2,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 261,
+        "x": 191,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_1_01": {
+      "frame": {
+        "h": 36,
+        "w": 249,
+        "x": 2,
+        "y": 1108
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 36,
+        "w": 249,
+        "x": 221,
+        "y": 291
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_1_02": {
+      "frame": {
+        "h": 145,
+        "w": 110,
+        "x": 504,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 145,
+        "w": 110,
+        "x": 335,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_1_03": {
+      "frame": {
+        "h": 149,
+        "w": 69,
+        "x": 430,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 149,
+        "w": 69,
+        "x": 382,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_1_04": {
+      "frame": {
+        "h": 85,
+        "w": 111,
+        "x": 1860,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 111,
+        "x": 372,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_1_05": {
+      "frame": {
+        "h": 57,
+        "w": 197,
+        "x": 374,
+        "y": 940
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 57,
+        "w": 197,
+        "x": 219,
+        "y": 313
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_1_06": {
+      "frame": {
+        "h": 82,
+        "w": 177,
+        "x": 728,
+        "y": 542
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 82,
+        "w": 177,
+        "x": 257,
+        "y": 300
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_1_07": {
+      "frame": {
+        "h": 96,
+        "w": 154,
+        "x": 1030,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 96,
+        "w": 154,
+        "x": 299,
+        "y": 293
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_2_00": {
+      "frame": {
+        "h": 50,
+        "w": 226,
+        "x": 1636,
+        "y": 940
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 50,
+        "w": 226,
+        "x": 224,
+        "y": 243
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_2_01": {
+      "frame": {
+        "h": 133,
+        "w": 115,
+        "x": 1194,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 133,
+        "w": 115,
+        "x": 324,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_2_02": {
+      "frame": {
+        "h": 135,
+        "w": 113,
+        "x": 1076,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 135,
+        "w": 113,
+        "x": 357,
+        "y": 192
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_2_03": {
+      "frame": {
+        "h": 118,
+        "w": 156,
+        "x": 2,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 118,
+        "w": 156,
+        "x": 289,
+        "y": 190
+      },
+      "trimmed": true,
+      "under": ["a2"]
+    },
+    "rogue_w0_swing_2_04": {
+      "frame": {
+        "h": 96,
+        "w": 71,
+        "x": 1188,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 96,
+        "w": 71,
+        "x": 383,
+        "y": 231
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_2_05": {
+      "frame": {
+        "h": 110,
+        "w": 138,
+        "x": 788,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 138,
+        "x": 315,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_2_06": {
+      "frame": {
+        "h": 109,
+        "w": 116,
+        "x": 1044,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 109,
+        "w": 116,
+        "x": 347,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_2_07": {
+      "frame": {
+        "h": 137,
+        "w": 57,
+        "x": 1014,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 137,
+        "w": 57,
+        "x": 350,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_3_00": {
+      "frame": {
+        "h": 126,
+        "w": 72,
+        "x": 1598,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 126,
+        "w": 72,
+        "x": 305,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_3_01": {
+      "frame": {
+        "h": 129,
+        "w": 92,
+        "x": 1384,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 129,
+        "w": 92,
+        "x": 341,
+        "y": 196
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_3_02": {
+      "frame": {
+        "h": 76,
+        "w": 231,
+        "x": 1470,
+        "y": 630
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 231,
+        "x": 244,
+        "y": 210
+      },
+      "trimmed": true,
+      "under": ["a2"]
+    },
+    "rogue_w0_swing_3_03": {
+      "frame": {
+        "h": 49,
+        "w": 207,
+        "x": 364,
+        "y": 1006
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 49,
+        "w": 207,
+        "x": 200,
+        "y": 218
+      },
+      "trimmed": true,
+      "under": ["a2"]
+    },
+    "rogue_w0_swing_3_04": {
+      "frame": {
+        "h": 95,
+        "w": 99,
+        "x": 1446,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 95,
+        "w": 99,
+        "x": 313,
+        "y": 188
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_3_05": {
+      "frame": {
+        "h": 130,
+        "w": 65,
+        "x": 1314,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 130,
+        "w": 65,
+        "x": 381,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_3_06": {
+      "frame": {
+        "h": 103,
+        "w": 99,
+        "x": 1516,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 99,
+        "x": 351,
+        "y": 242
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_3_07": {
+      "frame": {
+        "h": 97,
+        "w": 167,
+        "x": 858,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 97,
+        "w": 167,
+        "x": 287,
+        "y": 234
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_4_00": {
+      "frame": {
+        "h": 114,
+        "w": 140,
+        "x": 316,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 114,
+        "w": 140,
+        "x": 265,
+        "y": 203
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_4_01": {
+      "frame": {
+        "h": 43,
+        "w": 241,
+        "x": 456,
+        "y": 1060
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 43,
+        "w": 241,
+        "x": 229,
+        "y": 222
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_4_02": {
+      "frame": {
+        "h": 78,
+        "w": 213,
+        "x": 1092,
+        "y": 630
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 78,
+        "w": 213,
+        "x": 174,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_4_03": {
+      "frame": {
+        "h": 67,
+        "w": 152,
+        "x": 604,
+        "y": 868
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 67,
+        "w": 152,
+        "x": 182,
+        "y": 231
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_4_04": {
+      "frame": {
+        "h": 82,
+        "w": 121,
+        "x": 910,
+        "y": 542
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 82,
+        "w": 121,
+        "x": 226,
+        "y": 199
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_4_05": {
+      "frame": {
+        "h": 92,
+        "w": 161,
+        "x": 1670,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 92,
+        "w": 161,
+        "x": 295,
+        "y": 222
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_4_06": {
+      "frame": {
+        "h": 88,
+        "w": 181,
+        "x": 1078,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 181,
+        "x": 280,
+        "y": 212
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_4_07": {
+      "frame": {
+        "h": 54,
+        "w": 216,
+        "x": 1120,
+        "y": 940
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 54,
+        "w": 216,
+        "x": 205,
+        "y": 249
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_5_00": {
+      "frame": {
+        "h": 44,
+        "w": 265,
+        "x": 2,
+        "y": 1060
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 44,
+        "w": 265,
+        "x": 187,
+        "y": 226
+      },
+      "trimmed": true,
+      "under": ["a2"]
+    },
+    "rogue_w0_swing_5_01": {
+      "frame": {
+        "h": 81,
+        "w": 247,
+        "x": 1310,
+        "y": 542
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 81,
+        "w": 247,
+        "x": 170,
+        "y": 202
+      },
+      "trimmed": true,
+      "under": ["a2"]
+    },
+    "rogue_w0_swing_5_02": {
+      "frame": {
+        "h": 145,
+        "w": 103,
+        "x": 618,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 145,
+        "w": 103,
+        "x": 193,
+        "y": 197
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_5_03": {
+      "frame": {
+        "h": 111,
+        "w": 68,
+        "x": 652,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 111,
+        "w": 68,
+        "x": 190,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_5_04": {
+      "frame": {
+        "h": 56,
+        "w": 109,
+        "x": 576,
+        "y": 940
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 56,
+        "w": 109,
+        "x": 157,
+        "y": 256
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_5_05": {
+      "frame": {
+        "h": 55,
+        "w": 197,
+        "x": 814,
+        "y": 940
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 55,
+        "w": 197,
+        "x": 224,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_5_06": {
+      "frame": {
+        "h": 79,
+        "w": 179,
+        "x": 166,
+        "y": 630
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 79,
+        "w": 179,
+        "x": 209,
+        "y": 220
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_5_07": {
+      "frame": {
+        "h": 117,
+        "w": 149,
+        "x": 162,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 117,
+        "w": 149,
+        "x": 189,
+        "y": 220
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_6_00": {
+      "frame": {
+        "h": 143,
+        "w": 226,
+        "x": 726,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 143,
+        "w": 226,
+        "x": 189,
+        "y": 178
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_6_01": {
+      "frame": {
+        "h": 177,
+        "w": 114,
+        "x": 214,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 114,
+        "x": 201,
+        "y": 175
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_6_02": {
+      "frame": {
+        "h": 129,
+        "w": 114,
+        "x": 1480,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 129,
+        "w": 114,
+        "x": 170,
+        "y": 248
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_6_03": {
+      "frame": {
+        "h": 71,
+        "w": 160,
+        "x": 506,
+        "y": 792
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 71,
+        "w": 160,
+        "x": 194,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_6_04": {
+      "frame": {
+        "h": 63,
+        "w": 72,
+        "x": 1720,
+        "y": 868
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 63,
+        "w": 72,
+        "x": 186,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_6_05": {
+      "frame": {
+        "h": 90,
+        "w": 140,
+        "x": 134,
+        "y": 448
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 90,
+        "w": 140,
+        "x": 187,
+        "y": 220
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_6_06": {
+      "frame": {
+        "h": 122,
+        "w": 111,
+        "x": 1828,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 122,
+        "w": 111,
+        "x": 177,
+        "y": 210
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_6_07": {
+      "frame": {
+        "h": 138,
+        "w": 54,
+        "x": 956,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 138,
+        "w": 54,
+        "x": 232,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_7_00": {
+      "frame": {
+        "h": 215,
+        "w": 62,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 215,
+        "w": 62,
+        "x": 262,
+        "y": 155
+      },
+      "trimmed": true,
+      "under": ["a1", "a2"]
+    },
+    "rogue_w0_swing_7_01": {
+      "frame": {
+        "h": 177,
+        "w": 93,
+        "x": 332,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 93,
+        "x": 206,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_7_02": {
+      "frame": {
+        "h": 69,
+        "w": 234,
+        "x": 1672,
+        "y": 792
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 69,
+        "w": 234,
+        "x": 164,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_7_03": {
+      "frame": {
+        "h": 73,
+        "w": 208,
+        "x": 1056,
+        "y": 714
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 73,
+        "w": 208,
+        "x": 232,
+        "y": 302
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_7_04": {
+      "frame": {
+        "h": 55,
+        "w": 99,
+        "x": 1016,
+        "y": 940
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 55,
+        "w": 99,
+        "x": 228,
+        "y": 322
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_7_05": {
+      "frame": {
+        "h": 114,
+        "w": 67,
+        "x": 460,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 114,
+        "w": 67,
+        "x": 193,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_7_06": {
+      "frame": {
+        "h": 110,
+        "w": 109,
+        "x": 930,
+        "y": 222
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 109,
+        "x": 191,
+        "y": 256
+      },
+      "trimmed": true
+    },
+    "rogue_w0_swing_7_07": {
+      "frame": {
+        "h": 92,
+        "w": 162,
+        "x": 1836,
+        "y": 344
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 92,
+        "w": 162,
+        "x": 186,
+        "y": 298
+      },
+      "trimmed": true
+    }
+  }
+}

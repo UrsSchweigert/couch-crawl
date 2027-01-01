@@ -27,7 +27,7 @@ if (mac || hasFfmpeg()) {
   const wav = join(scratch, "clip.wav");
   for (const [family, { variants }] of Object.entries(CLIP_FAMILIES)) {
     const voice =
-      /^(mudling|puffcap|boulderback|bramblet|bogbelly|stumphorn|frostling|rimespitter|snowroller|burr|bell)-|^(burrs|snuffed|relief|poisoned|confused|brace|guardian|inspire|new-dawn|fire-arrow|arrow-rain)$/;
+      /^(mudling|puffcap|boulderback|bramblet|bogbelly|stumphorn|frostling|rimespitter|snowroller|burr|bell)-|^(burrs|snuffed|relief|poisoned|confused|brace|guardian|inspire|new-dawn|fire-arrow|arrow-rain|moon-cast|pillar|moonrise|tide|beam|mark|lunge|trip|soot|quick-hands|everywhere|orb|twin-cut)(-\d)?$/;
     const boss = /^(clapper|morel|hog|finalboss)-/.test(family);
     if (!boss && !voice.test(family)) continue;
     for (let variant = 0; variant < variants; variant++) {

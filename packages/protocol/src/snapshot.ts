@@ -9,8 +9,9 @@
  *   6  u32  seq of the last input of this player the server applied
  *   10 u16  entity count
  * Entity (10 bytes):
- *   0 u8 kind (low 2 bits), bit 2: a hero's action is 16 more, bit 3: a hero who wants to take the
- *     stairs or an enemy that burns, and action (high 4 bits: what a hero is doing, 0 for nothing)
+ *   0 u8 kind (low 2 bits), bit 2: a hero's action is 16 more or an enemy is marked, bit 3: a hero who
+ *     wants to take the stairs or an enemy that burns, and action (high 4 bits: what a hero is doing, 0
+ *     for nothing)
  *   1 u16 id   3 u16 x   5 u16 y   7 u8 facing   9 u8 health
  *   8 u8 aim (enemies: their type in bits 0 to 3, bit 7: an elite, bits 4 to 6: which of its
  *     floor, for its name; projectiles: their radius)
@@ -72,6 +73,8 @@ export interface SnapshotEntity {
   slowed?: boolean;
   /** Enemies only: a burning arrow has set it on fire. */
   burning?: boolean;
+  /** Enemies only: a Battlemage has marked it, so that everybody hurts it more. */
+  marked?: boolean;
   elite?: boolean;
   /** Elites only: which one of its floor, 0 to 7. */
   nth?: number;
@@ -94,7 +97,7 @@ const FLAG_EXIT_OPEN = 1 << 1;
 const FLAG_CLEARED = 1 << 2;
 const FLAG_UP = 1 << 3;
 const KIND = 0x3;
-/** The fifth bit of a hero's action. */
+/** The fifth bit of a hero's action, or an enemy's mark. */
 const MORE = 1 << 2;
 const READY = 1 << 3;
 const ELITE = 1 << 7;
@@ -158,9 +161,10 @@ export function encodeSnapshot(snapshot: Snapshot): Uint8Array {
   for (let i = 0; i < count; i++) {
     const e = snapshot.entities[i]!;
     const at = SNAPSHOT_HEADER_BYTES + i * SNAPSHOT_ENTITY_BYTES;
-    const more = e.kind === EntityKind.Hero && e.action > 0xf ? MORE : 0;
-    const marked = e.ready || e.burning ? READY : 0;
-    view.setUint8(at, e.kind | more | marked | ((e.action & 0xf) << 4));
+    const enemy = e.kind === EntityKind.Enemy;
+    const more = (e.kind === EntityKind.Hero && e.action > 0xf) || (enemy && e.marked) ? MORE : 0;
+    const ready = e.ready || e.burning ? READY : 0;
+    view.setUint8(at, e.kind | more | ready | ((e.action & 0xf) << 4));
     view.setUint16(at + 1, e.kind === EntityKind.Hero ? heroBits(e) : e.id, true);
     view.setUint16(at + 3, fixed(e.x), true);
     view.setUint16(at + 5, fixed(e.y), true);
@@ -192,7 +196,8 @@ export function decodeSnapshot(bytes: Uint8Array): Snapshot | undefined {
     const kind = first & KIND;
     const id = view.getUint16(at + 1, true);
     const hero = kind === EntityKind.Hero;
-    if (first & MORE && !hero) return undefined;
+    const enemy = kind === EntityKind.Enemy;
+    if (first & MORE && !hero && !enemy) return undefined;
     entities.push({
       kind: kind as EntityKindValue,
       id: hero ? id & 0xf : id,
@@ -200,8 +205,8 @@ export function decodeSnapshot(bytes: Uint8Array): Snapshot | undefined {
       y: view.getUint16(at + 5, true) / 8,
       facing: (view.getUint8(at + 7) / 256) * TURN,
       aim: !hero ? 0 : (view.getUint8(at + 8) / 256) * TURN,
-      ...(kind === EntityKind.Enemy ? { variant: view.getUint8(at + 8) & TYPE } : {}),
-      ...(kind === EntityKind.Enemy && view.getUint8(at + 8) & ELITE
+      ...(enemy ? { variant: view.getUint8(at + 8) & TYPE } : {}),
+      ...(enemy && view.getUint8(at + 8) & ELITE
         ? { elite: true, nth: (view.getUint8(at + 8) >> NTH_BIT) & 7 }
         : {}),
       ...(kind === EntityKind.Projectile ? { radius: view.getUint8(at + 8) } : {}),
@@ -211,8 +216,9 @@ export function decodeSnapshot(bytes: Uint8Array): Snapshot | undefined {
       ...(hero && id & HIDDEN ? { hidden: true } : {}),
       ...(hero ? { looks: [(id >> LOOK_BITS[0]) & 3, (id >> LOOK_BITS[1]) & 3] as const } : {}),
       health: view.getUint8(at + 9),
-      action: (first >> 4) | (first & MORE ? 0x10 : 0),
-      ...(first & READY ? (kind === EntityKind.Enemy ? { burning: true } : { ready: true }) : {}),
+      action: (first >> 4) | (hero && first & MORE ? 0x10 : 0),
+      ...(enemy && first & MORE ? { marked: true } : {}),
+      ...(first & READY ? (enemy ? { burning: true } : { ready: true }) : {}),
     });
   }
   const flags = view.getUint8(1);

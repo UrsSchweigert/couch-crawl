@@ -3,7 +3,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HeroClass } from "@couch-crawl/protocol";
 import { SMALLS_PAGE, floorPages } from "../src/pages";
 
-vi.hoisted(() => vi.stubGlobal("document", { querySelector: () => null }));
+vi.hoisted(() => {
+  vi.stubGlobal("document", { querySelector: () => null });
+  vi.stubGlobal("window", { location: { search: "" } });
+});
 vi.mock("phaser", () => ({ default: {} }));
 vi.mock("../src/compressed", () => ({ COMPRESSED: false, loadingScreen: () => undefined }));
 

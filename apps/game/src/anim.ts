@@ -13,12 +13,15 @@ import {
   isBoss,
   type FiendType,
 } from "@couch-crawl/sim";
+import type { HeroFigure } from "./pages";
 
 /** Frames of every clip, as rendered (tools/art/manifest.json; a test keeps them equal). */
 export const CLIPS = {
   warrior: { idle: 4, run: 8, swing: 8, down: 4 },
   cleric: { idle: 4, run: 8, swing: 8, down: 4 },
   ranger: { idle: 4, run: 8, swing: 8, down: 4 },
+  battlemage: { idle: 4, run: 8, swing: 8, down: 4 },
+  rogue: { idle: 4, run: 8, swing: 8, down: 4 },
   mudling: { walk: 8, attack: 8, die: 4 },
   puffcap: { walk: 8, attack: 8, die: 4 },
   boulderback: { walk: 8, attack: 8, charge: 4, die: 4 },
@@ -59,6 +62,8 @@ const STRIDE: Record<Figure, number> = {
   warrior: 60,
   cleric: 60,
   ranger: 60,
+  battlemage: 60,
+  rogue: 60,
   mudling: 34,
   puffcap: 32,
   boulderback: 48,
@@ -173,6 +178,8 @@ const QUIET: readonly number[] = [
   Action.Stealth,
   Action.Brace,
   Action.Guardian,
+  Action.Soot,
+  Action.QuickHands,
 ];
 
 /**
@@ -183,7 +190,7 @@ export function heroPose(
   memory: HeroMemory,
   hero: HeroNow,
   now: number,
-  figure: "warrior" | "cleric" | "ranger" = "warrior",
+  figure: HeroFigure = "warrior",
   stride = STRIDE[figure],
 ): Pose {
   const step = walk(memory, stride, hero.x, hero.y, now);

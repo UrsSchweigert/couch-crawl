@@ -5,7 +5,7 @@
  */
 import { fromRuns, isHeroClass, toRuns, type HeroClassValue } from "@couch-crawl/protocol";
 import { POTIONS_AT_START, POTIONS_MOST } from "./abilities";
-import { catchUp, noBoons } from "./boons";
+import { BOONS_BEFORE, catchUp, noBoons, withNewBoons } from "./boons";
 import { takeChests } from "./chests";
 import { generateFloor } from "./floor";
 import { noGear, stepGear } from "./gear";
@@ -262,17 +262,23 @@ export function unpackRun(file: unknown): SavedRun | undefined {
 
 /**
  * A hero's belongings from a file, or undefined if it cannot be that. From before potions were counted
- * they have as many as at the start.
+ * they have as many as at the start, and from before the Battlemage and the Rogue none of their boons.
  */
 export function readKeptHero(value: unknown): KeptHero | undefined {
   const like: KeptHero = {
     ...{ heroClass: 0, boons: noBoons(), gear: noGear(), stats: newStats() },
     ...{ potions: 0, shrine: Shrine.None, shrineTicks: 0 },
   };
-  const now =
-    typeof value === "object" && value !== null && !Object.hasOwn(value, "potions")
-      ? { ...value, potions: POTIONS_AT_START }
-      : value;
+  let now = value;
+  if (typeof value === "object" && value !== null) {
+    const { boons } = value as { boons?: unknown };
+    const old = Array.isArray(boons) && boons.length === BOONS_BEFORE;
+    now = {
+      ...(Object.hasOwn(value, "potions") ? {} : { potions: POTIONS_AT_START }),
+      ...value,
+      ...(old ? { boons: withNewBoons(boons as number[]) } : {}),
+    };
+  }
   if (!sameShape(now, like)) return undefined;
   const { heroClass, potions } = now as KeptHero;
   const carries = Number.isInteger(potions) && potions >= 0 && potions <= POTIONS_MOST;

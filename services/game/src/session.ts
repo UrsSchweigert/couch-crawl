@@ -1693,7 +1693,12 @@ export class Session {
       own.y = at.y;
     }
     const others = this.world.heroes.filter((h): h is Hero => !!h && h.slot !== slot);
-    const given = heroClass ?? neededClass(others.map((h) => h.heroClass));
+    const given =
+      heroClass ??
+      neededClass(
+        others.map((h) => h.heroClass),
+        this.world.seed,
+      );
     setClass(this.world.heroes[slot]!, given);
     catchUp(this.world, this.world.heroes[slot]!);
     this.fallIfOver(slot);
@@ -2386,6 +2391,7 @@ export class Session {
           action: enemy.state,
           variant: enemy.type,
           burning: enemy.burnTicks > 0,
+          marked: enemy.markTicks > 0,
           elite: enemy.elite,
           nth: enemy.nth,
         }));

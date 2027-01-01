@@ -105,7 +105,7 @@ describe("the class guide", () => {
       const rows = classGuide(heroClass);
       const { attack, skills } = CLASSES[heroClass];
       expect(rows).toHaveLength(8);
-      expect(rows[0]!.text).toContain(`for ${attack.damage}.`);
+      expect(rows[0]!.text).toMatch(new RegExp(`for ${attack.damage}\\b`));
       skills.forEach((skill, i) => {
         expect(rows[i + 1]!.text).toContain(skill.cost > 0 ? `Costs ${skill.cost} ` : "Free");
       });

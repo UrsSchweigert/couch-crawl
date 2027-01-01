@@ -28,6 +28,8 @@ import {
 } from "./anim";
 import { BOSS_LOOKS, bossPose } from "./bossArt";
 import { ATLAS, FIEND_GLOW, fit, pageWith } from "./art";
+import { COLORS } from "./effectsColors";
+import { halfMoon } from "./missiles";
 import { FIGURE_PAGES } from "./pages";
 import { FONT } from "./fonts";
 import type { BellSight } from "./plight";
@@ -59,6 +61,8 @@ export interface EnemyView {
   state: number;
   /** A burning arrow has set it on fire. */
   burning: boolean;
+  /** A Battlemage's mark is on it: all damage to it is higher. */
+  marked: boolean;
 }
 
 export interface ShotView {
@@ -93,11 +97,16 @@ const ELITE_SIZE = 1.25;
 const NAME_COLOR = "#a9d4ff";
 /** The name's lower edge above the figure, in screen pixels: over the health bar. */
 const NAME_UP = 20;
+/** The sign of a marked one: its size, and how high it is over a boss's feet. */
+const MOON = 13;
+const BOSS_MOON = 200;
 /** Size of the shadow, and the height of the figure for its health bar. */
 const LOOKS: Record<Figure, { shadow: number; height: number }> = {
   warrior: { shadow: 0.6, height: 90 },
   cleric: { shadow: 0.6, height: 90 },
   ranger: { shadow: 0.6, height: 90 },
+  battlemage: { shadow: 0.6, height: 90 },
+  rogue: { shadow: 0.6, height: 90 },
   mudling: { shadow: 0.6, height: 40 },
   puffcap: { shadow: 0.55, height: 70 },
   boulderback: { shadow: 0.95, height: 84 },
@@ -511,6 +520,15 @@ export class EnemyRenderer {
       .setTint(flash ? FLASH_TINT : 0xffffff)
       .setTintMode(flash ? Phaser.TintModes.SCREEN : Phaser.TintModes.MULTIPLY)
       .setVisible(true);
+    if (enemy.marked && enemy.state !== EnemyState.Dying) {
+      // The one everybody should hit: a half moon turns over it.
+      const top = feet.y - (boss ? BOSS_MOON : look.height * size + 40 + (enemy.name ? 22 : 0));
+      const turn = isCalm() ? -0.6 : time / 420;
+      this.bars.fillStyle(COLORS.ink, 0.6);
+      this.bars.fillCircle(feet.x, top, MOON + 5);
+      halfMoon(this.bars, feet.x, top, MOON + 2.5, turn, COLORS.violet, 1);
+      halfMoon(this.bars, feet.x, top, MOON, turn, COLORS.moon, 1);
+    }
     if (enemy.carries && enemy.state !== EnemyState.Dying)
       this.plights.onElite(enemy.carries, enemy, look.height * size, depth, time, shaking);
     if (

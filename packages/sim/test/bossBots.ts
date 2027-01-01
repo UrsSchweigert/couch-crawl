@@ -1,6 +1,7 @@
 /** Simple players for the boss fights: they step out of red circles, solve the puzzle and hit. */
 import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
+  CLASSES,
   hallOf,
   FINAL_FLOOR,
   HeroWays,
@@ -72,7 +73,7 @@ export function think(world: World, hero: Hero): HeroInput {
     hero,
     world.heroes.filter((h): h is Hero => !!h && h.health === 0),
   );
-  const melee = hero.heroClass === HeroClass.Warrior;
+  const melee = !CLASSES[hero.heroClass].ranged;
   const danger = world.shots.find(
     (s) => !s.bell && s.fuse < 45 && distance(s, hero) < (s.radius ?? 40) + 14,
   );

@@ -31,7 +31,7 @@ const CONTROLS: readonly (readonly [string, string])[] = [
   ["Click a door, or {use}", "open or shut it"],
   ["Click the stairs, or {use} on them", "ready to take them"],
   ["{potion}", "drink a potion; you carry up to 3, and every camp fills them up"],
-  ["{dodge}", "dodge: it costs 20 of your yellow, blue or violet bar; with less it is only a hop"],
+  ["{dodge}", "dodge: it costs 20 of your coloured bar; with less it is only a hop"],
   ["Tab, then Enter or Space", "go to a button and press it; Esc goes back to the game"],
   ["Stand beside a fallen friend", "help them up"],
   ["Stand beside a friend with burrs or no light", "take it off them"],

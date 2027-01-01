@@ -84,13 +84,15 @@ export async function fetchAhead(key: string, signal: AbortSignal): Promise<void
 
 /**
  * Adds the page unless `wanted` says no by the time it is here. Rejects if it cannot be loaded.
- * `half`: the original page at half its size, as every page is on a phone.
+ * `half`: the original page at half its size, as every page is on a phone. `anew`: in place of the one
+ * that is there.
  */
 export async function loadPage(
   scene: Phaser.Scene,
   key: string,
   wanted: () => boolean,
   half = false,
+  anew = false,
 ): Promise<void> {
   if (COMPRESSED) {
     try {
@@ -108,7 +110,10 @@ export async function loadPage(
     get(atlasURL).then((response) => response.json() as Promise<object>),
   ]);
   const pictures = [color, normal];
-  if (wanted() && !scene.textures.exists(key)) {
+  const there = scene.textures.exists(key);
+  if (wanted() && (anew || !there)) {
+    // Both in one go, so that no frame is drawn without it.
+    if (there) scene.textures.remove(key);
     const [source, dataSource] = pictures.map(
       ({ image, bitmap }) => (bitmap ?? image) as HTMLImageElement,
     );

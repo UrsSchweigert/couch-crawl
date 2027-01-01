@@ -28,6 +28,12 @@ export const Boon = {
   FullQuiver: 10,
   StrongNet: 11,
   KeenArrows: 12,
+  HeavyOrb: 13,
+  WideMoon: 14,
+  LongMark: 15,
+  LongLunge: 16,
+  LongStumble: 17,
+  SoftSpot: 18,
 } as const;
 export type BoonValue = (typeof Boon)[keyof typeof Boon];
 export const BOON_COUNT = Object.keys(Boon).length;
@@ -37,6 +43,8 @@ const OF_CLASS: Record<HeroClassValue, readonly number[]> = {
   [HeroClass.Warrior]: [Boon.WideSwing, Boon.IronShout, Boon.ThickSkin],
   [HeroClass.Cleric]: [Boon.WarmLight, Boon.BroadCircle, Boon.BrightBolt],
   [HeroClass.Ranger]: [Boon.FullQuiver, Boon.StrongNet, Boon.KeenArrows],
+  [HeroClass.Battlemage]: [Boon.HeavyOrb, Boon.WideMoon, Boon.LongMark],
+  [HeroClass.Rogue]: [Boon.LongLunge, Boon.LongStumble, Boon.SoftSpot],
 };
 /** Nobody is offered a boon they already have this often. */
 export const BOON_STACKS = 3;
@@ -44,6 +52,11 @@ export const OFFER_SIZE = 3;
 export const CAMP_TICKS = 30 * TICK_RATE;
 
 export const noBoons = (): number[] => new Array<number>(BOON_COUNT).fill(0);
+
+/** How many there were before the Battlemage and the Rogue, and a hero's from back then. */
+export const BOONS_BEFORE = 13;
+export const withNewBoons = (boons: readonly number[]): number[] =>
+  noBoons().map((none, boon) => boons[boon] ?? none);
 
 /** Three different cards in any order, at least one of the hero's own class. */
 export function rollOffer(hero: Pick<Hero, "heroClass" | "boons">, rng: Rng): number[] {

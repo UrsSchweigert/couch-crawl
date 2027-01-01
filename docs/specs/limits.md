@@ -60,11 +60,11 @@ Measured on 2026-12-26 on a t4g.small of its own, credit mode "standard" as the 
 
 ## Atlas pages
 
-The game always has `atlas` (what every floor uses), `living` (small plants and critters) and the heroes that are played (on floor 0 all three). On top come, with compressed pages, those of three floors: the one the party is on, the one before and the next one, also across places. The last hall is the exception (owner, 2026-12-23, #72): it is not loaded ahead, so floor 9 keeps floors 8 and 9, and floor 10 only its own, since nobody goes back up. Its files are fetched into the browser's cache on floor 9, not decoded. With the original pages it is only the floor the party is on ("Original pages" below). All else is freed. Lists: `apps/game/src/pages.ts`. `tools/art/test/atlas.test.ts` checks:
+The game always has `atlas` (what every floor uses), `living` (small plants and critters) and the heroes of the classes that somebody plays, on floor 0 and in the start download too since there are five (#168, "Five classes" below). On top come, with compressed pages, those of three floors: the one the party is on, the one before and the next one, also across places. The last hall is the exception (owner, 2026-12-23, #72): it is not loaded ahead, so floor 9 keeps floors 8 and 9, and floor 10 only its own, since nobody goes back up. Its files are fetched into the browser's cache on floor 9, not decoded. With the original pages it is only the floor the party is on ("Original pages" below). All else is freed. Lists: `apps/game/src/pages.ts`. `tools/art/test/atlas.test.ts` checks:
 
 | Limit | Value | Now |
 | --- | --- | --- |
-| Download at the start (with `surface` and the plain weapons) | under 10 MB | 8.3 MB |
+| Download at the start: `surface`, one's own class with its plain weapon, and the Cleric for the healers who come along; of the others when somebody joins with one | under 10 MB | 6.2 MB (Warrior or Battlemage with Clerics); 8.3 while all three came at once |
 | Download a floor adds to the one before | under 7 MB | 6.6 MB (floor 9), 6.3 (floor 6), 6.0 (floor 10) |
 | The floors kept and all three heroes, counted in original pages; compressed it is a quarter | under 480 MiB (600 until #72) | 470 MiB (floor 7, where two places meet; 479.1 with the pages of quest, the King's Staff, host, holiday, shrines and secrets), 462 (floors 8 and 9); 594 (floors 9 and 10) while the last hall was loaded ahead |
 | Graphics memory with the original pages: one floor and all three heroes | under 480 MiB | 462 MiB (floor 9) |
@@ -116,8 +116,27 @@ Weapons and armour of the heroes (`warrior_w1` and so on, #65): only the looks s
 | Warrior, compressed | 15.2 | 2.2 | 2.9 | 3.9 | 4.9 | 29 |
 | Cleric, compressed | 13.7 | 4.0 | 4.7 | 1.4 | 2.2 | 26 |
 | Ranger, compressed | 10.2 | 2.8 | 3.6 | 1.9 | 2.6 | 21 |
+| Battlemage, compressed | 17.7 | 5.3 | 5.4 | 1.9 | 2.4 | 33 |
+| Rogue, compressed | 12.3 | 4.3 | 5.1 | 1.6 | 2.3 | 25 |
 
-All looks of all classes worn at once, the worst case, add 37 MiB compressed (39 to 76) and 9 MiB of download, Brotli-packed. With the original pages they add 148 MiB, so floor 9 can then reach 612 MiB. That needs a party of six or more in the best and second-best looks, seen on a computer without BC7 or with `?original`; online play on AWS otherwise uses the compressed pages, and one player alone adds at most 31 MiB.
+All looks of the three older classes worn at once, the worst case for them, add 37 MiB compressed (39 to 76) and 9 MiB of download, Brotli-packed. With the original pages they add 148 MiB, so floor 9 can then reach 612 MiB. That needs a party of six or more in the best and second-best looks, seen on a computer without BC7 or with `?original`; online play on AWS otherwise uses the compressed pages, and one player alone adds at most 31 MiB.
+
+### Five classes
+
+Limits of their own for parties with a Battlemage or a Rogue (owner, 2027-01-01: "Raise them"), only for computers with compressed pages. **The three older classes keep every number above**, and so does the graphics memory with original pages, whoever plays. All are counted in original pages; compressed it is a quarter:
+
+| For a party with a new class | Limit | Now, with all five | Held in fact |
+| --- | --- | --- | --- |
+| The floors kept and the heroes played | 600 MiB (480 for the older three) | 599 (floor 7 with every extra page) | 150 |
+| The Casting Hall | 760 MiB (640) | 753 | 188 |
+| Better weapons and armour, all looks worn at once | 270 MiB (160) | 261 | 65 |
+| Download of these | 12 MB (8) | 11.3 | |
+
+Figure and plain weapon take, as original pages: Warrior 60.5 MiB, Cleric 55.0, Ranger 40.5, Battlemage 70.8, Rogue 49.0; all five 275.7.
+
+**Original pages: half the size.** `HEROES_MIB` in `pages.ts` is what floor 9 leaves for heroes, 161 MiB. A party whose figures take more is shown at half size, all of its heroes or none (`halvedHeroes`; owner, 2027-01-01: "Less sharp"). That is every party with four or five classes, and of those with three: Warrior, Cleric and either of the new ones, Warrior, Ranger and Battlemage, Warrior, Battlemage and Rogue, Cleric, Ranger and Battlemage, Cleric, Battlemage and Rogue. Warrior, Cleric and Ranger together stay as sharp as they were. Somebody who joins can change it during a run: the new pictures are loaded beside the old ones.
+
+A hero whose pictures are not there yet is drawn as a shade for a moment. Heroes nobody plays any more are freed after 10 s, as their gear is.
 
 ## Original pages
 

@@ -84,7 +84,10 @@ export type ShapeKind =
   | "swirl"
   | "claw"
   | "wave"
-  | "ring";
+  | "ring"
+  | "cuts"
+  | "ray"
+  | "column";
 
 export interface Shape {
   kind: ShapeKind;
@@ -102,6 +105,8 @@ export interface Shape {
   alpha: number;
   age: number;
   life: number;
+  /** Where a ray ends. */
+  to?: { x: number; y: number };
 }
 
 /** Others' slashes and rings are faint so the own one reads (warrior.md). */
@@ -321,7 +326,7 @@ export class EffectStore {
       this.shapes.shift();
     }
     const faint = effect.slot >= 0 && !effect.own ? OTHERS_ALPHA : 1;
-    const { x, y, angle, weapon } = effect;
+    const { x, y, angle, weapon, to } = effect;
     this.shapes.push({
       kind,
       x,
@@ -332,6 +337,7 @@ export class EffectStore {
       z,
       color,
       ...(weapon ? { weapon } : {}),
+      ...(to ? { to } : {}),
       alpha: alpha * faint,
       age: 0,
       life,

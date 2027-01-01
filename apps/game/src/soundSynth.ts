@@ -42,6 +42,19 @@ export const SOUND_NAMES = [
   "newDawn",
   "fireArrow",
   "arrowRain",
+  "orb",
+  "moonCast",
+  "pillar",
+  "moonrise",
+  "tide",
+  "beam",
+  "mark",
+  "twinCut",
+  "lunge",
+  "trip",
+  "soot",
+  "quickHands",
+  "everywhere",
 ] as const;
 export type SoundName = (typeof SOUND_NAMES)[number];
 
@@ -323,6 +336,136 @@ const RECIPES: Record<SoundName, { level: number; layers: Layer[] }> = {
       ...[0.55, 0.66, 0.74, 0.86, 0.95].map((at): Layer => ({
         ...{ wave: "noise", from: 1400, to: 300, at, seconds: 0.07, level: 0.8, decay: 6 },
       })),
+    ],
+  },
+  // A soft glassy whoosh.
+  orb: {
+    level: -23,
+    layers: [
+      { wave: "sine", from: 520, to: 760, seconds: 0.18, level: 0.9, decay: 3 },
+      { wave: "noise", from: 1400, to: 3200, seconds: 0.16, level: 0.5, decay: 3, attack: 0.02 },
+    ],
+  },
+  // Something high up begins to shine.
+  moonCast: {
+    level: -23,
+    layers: [
+      { wave: "sine", from: 660, to: 990, seconds: 0.45, level: 0.8, decay: 2, attack: 0.05 },
+      {
+        wave: "triangle",
+        from: 1320,
+        to: 1980,
+        at: 0.08,
+        seconds: 0.35,
+        level: 0.35,
+        decay: 2,
+        attack: 0.05,
+      },
+    ],
+  },
+  // Light strikes down: a bright crack over a deep thump.
+  pillar: {
+    level: -17,
+    layers: [
+      { wave: "noise", from: 6500, to: 700, seconds: 0.35, level: 0.9, decay: 4 },
+      { wave: "triangle", from: 170, to: 60, seconds: 0.35, level: 1, decay: 3 },
+      { wave: "sine", from: 1480, to: 1240, seconds: 0.4, level: 0.35, decay: 3 },
+    ],
+  },
+  // The same, much larger, and it rings.
+  moonrise: {
+    level: -14,
+    layers: [
+      { wave: "noise", from: 5200, to: 160, seconds: 0.9, level: 1, decay: 3 },
+      { wave: "triangle", from: 120, to: 38, seconds: 0.9, level: 1, decay: 2.5 },
+      { wave: "sine", from: 740, to: 700, seconds: 1.1, level: 0.45, decay: 2 },
+      { wave: "sine", from: 1110, to: 1060, at: 0.05, seconds: 1, level: 0.3, decay: 2 },
+    ],
+  },
+  // A wave rolls outwards.
+  tide: {
+    level: -18,
+    layers: [
+      { wave: "noise", from: 500, to: 2600, seconds: 0.28, level: 0.9, decay: 2, attack: 0.05 },
+      { wave: "noise", from: 2400, to: 300, at: 0.2, seconds: 0.3, level: 0.7, decay: 3 },
+      { wave: "sine", from: 220, to: 110, seconds: 0.35, level: 0.7, decay: 3 },
+    ],
+  },
+  // A thin ray: high, steady, gone.
+  beam: {
+    level: -20,
+    layers: [
+      { wave: "triangle", from: 1760, to: 1320, seconds: 0.34, level: 0.7, decay: 2 },
+      { wave: "sine", from: 880, to: 660, seconds: 0.36, level: 0.7, decay: 2 },
+      { wave: "noise", from: 7000, to: 3000, seconds: 0.25, level: 0.4, decay: 3 },
+    ],
+  },
+  // Two notes, like a small bell that points at somebody.
+  mark: {
+    level: -20,
+    layers: [
+      { wave: "sine", from: 988, to: 988, seconds: 0.25, level: 0.9, decay: 4 },
+      { wave: "sine", from: 1480, to: 1480, at: 0.12, seconds: 0.4, level: 0.9, decay: 3 },
+    ],
+  },
+  // Two short, light blades.
+  twinCut: {
+    level: -23,
+    layers: [
+      { wave: "noise", from: 5200, to: 1800, seconds: 0.07, level: 1, decay: 4 },
+      { wave: "noise", from: 6200, to: 2200, at: 0.08, seconds: 0.08, level: 1, decay: 4 },
+      { wave: "triangle", from: 2100, to: 1700, at: 0.08, seconds: 0.06, level: 0.3, decay: 5 },
+    ],
+  },
+  // Cloth and a blade, there and back.
+  lunge: {
+    level: -20,
+    layers: [
+      { wave: "noise", from: 900, to: 4200, seconds: 0.12, level: 0.9, decay: 2, attack: 0.02 },
+      { wave: "noise", from: 5200, to: 900, at: 0.11, seconds: 0.16, level: 0.8, decay: 3 },
+      { wave: "triangle", from: 1900, to: 1500, at: 0.1, seconds: 0.07, level: 0.4, decay: 5 },
+    ],
+  },
+  // A low sweep over stone, and a stumble.
+  trip: {
+    level: -20,
+    layers: [
+      { wave: "noise", from: 700, to: 1900, seconds: 0.16, level: 1, decay: 2, attack: 0.03 },
+      { wave: "triangle", from: 150, to: 80, at: 0.14, seconds: 0.14, level: 0.9, decay: 4 },
+      { wave: "triangle", from: 120, to: 65, at: 0.25, seconds: 0.14, level: 0.8, decay: 4 },
+    ],
+  },
+  // A muffled puff.
+  soot: {
+    level: -20,
+    layers: [
+      { wave: "noise", from: 1500, to: 160, seconds: 0.4, level: 1, decay: 3 },
+      { wave: "triangle", from: 190, to: 70, seconds: 0.16, level: 0.6, decay: 4 },
+    ],
+  },
+  // Two daggers ring against each other, faster and faster.
+  quickHands: {
+    level: -21,
+    layers: [
+      { wave: "triangle", from: 1900, to: 1750, seconds: 0.09, level: 0.7, decay: 5 },
+      { wave: "triangle", from: 2060, to: 1910, at: 0.1, seconds: 0.09, level: 0.7, decay: 5 },
+      { wave: "triangle", from: 2220, to: 2070, at: 0.18, seconds: 0.09, level: 0.7, decay: 5 },
+      { wave: "triangle", from: 2380, to: 2230, at: 0.24, seconds: 0.09, level: 0.7, decay: 5 },
+    ],
+  },
+  // A flurry from all sides.
+  everywhere: {
+    level: -17,
+    layers: [
+      { wave: "noise", from: 5600, to: 1500, at: 0.06, seconds: 0.1, level: 0.9, decay: 4 },
+      { wave: "noise", from: 5300, to: 1500, at: 0.18, seconds: 0.1, level: 0.9, decay: 4 },
+      { wave: "noise", from: 5000, to: 1500, at: 0.3, seconds: 0.1, level: 0.9, decay: 4 },
+      { wave: "noise", from: 5600, to: 1500, at: 0.42, seconds: 0.1, level: 0.9, decay: 4 },
+      { wave: "noise", from: 5300, to: 1500, at: 0.54, seconds: 0.1, level: 0.9, decay: 4 },
+      { wave: "noise", from: 5000, to: 1500, at: 0.66, seconds: 0.1, level: 0.9, decay: 4 },
+      { wave: "noise", from: 5600, to: 1500, at: 0.78, seconds: 0.1, level: 0.9, decay: 4 },
+      { wave: "noise", from: 5300, to: 1500, at: 0.9, seconds: 0.1, level: 0.9, decay: 4 },
+      { wave: "noise", from: 400, to: 2600, seconds: 0.5, level: 0.5, decay: 2, attack: 0.2 },
     ],
   },
   // "Hey, you!": two barks, the second one longer and falling.

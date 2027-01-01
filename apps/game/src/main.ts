@@ -107,9 +107,20 @@ import {
   eliteName,
 } from "@couch-crawl/sim";
 import { addHealers, botInputs } from "./bots";
+import { Leaps } from "./afterImages";
 import { AidView } from "./aidView";
 import { type HeroMemory, facing, frameName, heroPose, heroStride, newHero, voiceOf } from "./anim";
-import { HERO_GLOW, addStartPages, artIsLoading, fit, hasFloor, heroArt, preloadArt } from "./art";
+import {
+  ATLAS,
+  HERO_GLOW,
+  addStartPages,
+  artIsLoading,
+  fit,
+  hasFloor,
+  heroArt,
+  keepParty,
+  preloadArt,
+} from "./art";
 import { FONT, loadFonts } from "./fonts";
 import { RARITY_COLORS, gearCard } from "./gearText";
 import { gate } from "./fullGame";
@@ -369,7 +380,10 @@ let watching: Watch | undefined;
 const measuring = !wantsOnline() && wantsMeasure() ? new MeasureView() : undefined;
 
 /** What these do is seen where it lands. */
-const SHOWN: readonly number[] = [Action.FireArrow, Action.ArrowRain];
+const SHOWN: readonly number[] = [
+  ...[Action.FireArrow, Action.ArrowRain, Action.Pillar, Action.Beam, Action.Moonrise],
+  ...[Action.Lunge, Action.Everywhere],
+];
 
 /** A hero in Stealth: the party still sees where they are. */
 const HIDDEN_ALPHA = 0.45;
@@ -441,6 +455,7 @@ class GameScene extends Phaser.Scene {
   private hud!: Hud;
   private loot!: LootView;
   private missiles!: MissileRenderer;
+  private readonly leaps = new Leaps();
   private aids!: AidView;
   private guide!: GuideView;
   private heroPanel!: HeroPanel;
@@ -669,14 +684,13 @@ class GameScene extends Phaser.Scene {
     this.marks = !measuring && switchedOn(browser, MARKS_STORE);
     this.gear = new HeroGear(this, this.scenery);
     for (let slot = 0; slot < MAX_PLAYERS; slot++) {
-      const { figure, page } = heroArt(this, TOUCH ? startClass() : HeroClass.Warrior);
-      const frame = `${figure}_idle_0_00`;
-      const body = this.scenery.figure(frame, HERO_GLOW, 0.6, page).setVisible(false);
+      // Until it is known who this is, and their picture is there (drawHero).
+      const body = this.scenery.figure("shade", HERO_GLOW, 0.6, ATLAS).setVisible(false);
       this.bodies.push(body);
       this.gear.add(body);
       const color = colorOf(slot);
       this.cloths.push(
-        this.scenery.cloth(`${frame}_c`, HERO_GLOW, page).setTint(color).setVisible(false),
+        this.scenery.cloth("shade", HERO_GLOW, ATLAS).setTint(color).setVisible(false),
       );
       this.aims.push(this.oneBatch.join(this.add.graphics()));
     }
@@ -1228,7 +1242,7 @@ class GameScene extends Phaser.Scene {
 
   private addBot(): void {
     const party = this.world.heroes.flatMap((h) => (h ? [h.heroClass] : []));
-    const slot = addHero(this.world, undefined, neededClass(party));
+    const slot = addHero(this.world, undefined, neededClass(party, this.world.seed));
     if (slot === -1) return;
     catchUp(this.world, this.world.heroes[slot]!);
     this.botSlots.push(slot);
@@ -2296,6 +2310,7 @@ class GameScene extends Phaser.Scene {
           health: e.health / e.maxHealth,
           state: e.state,
           burning: e.burnTicks > 0,
+          marked: e.markTicks > 0,
         })),
         shots: this.world.shots.map((shot) => ({
           ...shot,
@@ -2319,6 +2334,7 @@ class GameScene extends Phaser.Scene {
           health: e.health / 255,
           state: e.action,
           burning: e.burning ?? false,
+          marked: e.marked ?? false,
         })),
       shots: others
         .filter((e) => e.kind === EntityKind.Projectile && isShot(e.action))
@@ -2369,7 +2385,9 @@ class GameScene extends Phaser.Scene {
         angle: facing,
         radius: radius ?? 0,
         left: health / 255,
-        ...(action === Missile.Light || action === Missile.Arrow ? { look: health } : {}),
+        ...([Missile.Light, Missile.Arrow, Missile.Orb].some((m) => m === action)
+          ? { look: health }
+          : {}),
       }));
   }
 
@@ -2385,6 +2403,10 @@ class GameScene extends Phaser.Scene {
     this.rings.clear();
     this.showProfile();
     const views = this.heroViews();
+    keepParty(
+      this,
+      views.map(({ heroClass }) => heroClass),
+    );
     const ownSlot = this.ownSlot();
     const own = views.find((view) => view.slot === ownSlot);
     this.fallenNear = views.some((hero) => {
@@ -2465,6 +2487,7 @@ class GameScene extends Phaser.Scene {
       cleared: this.cleared(),
       over: this.over(),
       bell: this.bell,
+      moons: missiles.filter((m) => m.kind === Missile.Pillar),
     });
     const blows = this.effects.frame(
       {
@@ -3133,26 +3156,10 @@ class GameScene extends Phaser.Scene {
     const moved = toScreen(hero.x - memory.x, hero.y - memory.y);
     const heading = moved.x || moved.y ? facing(moved.x, moved.y) : undefined;
     const aimed = facing(look.x, look.y);
-    const { figure, page, canvas } = heroArt(this, hero.heroClass);
-    const seen = { ...hero, aim: aimed, heading };
-    const pose = heroPose(memory, seen, time, figure, heroStride(canvas));
-    const frame = frameName(figure, pose);
-    const alpha = hero.hidden ? HIDDEN_ALPHA : 1;
-    fit(body.setTexture(page, frame))
-      .setPosition(feet.x, feet.y)
-      .setDepth(depth)
-      .setAlpha(alpha)
-      .setTint(hero.ailment === Ailment.Snuffed ? DARK_TINT : 0xffffff)
-      .setVisible(true);
-    const cloth = this.cloths[hero.slot];
-    if (cloth)
-      fit(cloth.setTexture(page, `${frame}_c`))
-        .setPosition(feet.x, feet.y)
-        .setAlpha(alpha)
-        .setDepth(depth + 0.0001)
-        // Without WebGL there is no tint, and untinted cloth would make all heroes alike.
-        .setVisible(this.scenery.possible);
-    this.gear.show(hero.slot, figure, hero.looks, pose, body);
+    const leap = this.leaps.of(hero, () => this.enemyViews().enemies, time);
+    const off = toScreen(leap.x, leap.y);
+    const at = { x: feet.x + off.x, y: feet.y + off.y, depth: depth + leap.x + leap.y };
+    this.dressHero(hero, body, { ...at, aim: aimed, heading }, time);
     const lifted = this.plights.bellShown || this.effects.hammerShown || this.hall.embersShown;
     g.setDepth(labelDepth(depth - 0.5, lifted));
     this.plights.onHero(hero.ailment, feet.x, feet.y, depth, time);
@@ -3184,6 +3191,43 @@ class GameScene extends Phaser.Scene {
       // On a phone the colours tell the healers apart; what is carried still shows beside the name.
       .setAlpha(TOUCH ? 0 : 1)
       .setVisible(true);
+  }
+
+  /** The figure with its cloth, weapon and armour; nothing of it until its picture is there. */
+  private dressHero(
+    hero: HeroView,
+    body: Phaser.GameObjects.Image,
+    at: { x: number; y: number; depth: number; aim: number; heading: number | undefined },
+    time: number,
+  ): void {
+    const art = heroArt(this, hero.heroClass);
+    const cloth = this.cloths[hero.slot];
+    if (!art) {
+      body.setVisible(false);
+      cloth?.setVisible(false);
+      this.gear.hide(hero.slot);
+      return;
+    }
+    const { figure, page, canvas } = art;
+    const { depth, aim, heading } = at;
+    const seen = { ...hero, aim, ...(heading === undefined ? {} : { heading }) };
+    const pose = heroPose(this.heroMemory[hero.slot]!, seen, time, figure, heroStride(canvas));
+    const frame = frameName(figure, pose);
+    const alpha = hero.hidden ? HIDDEN_ALPHA : 1;
+    fit(body.setTexture(page, frame))
+      .setPosition(at.x, at.y)
+      .setDepth(depth)
+      .setAlpha(alpha)
+      .setTint(hero.ailment === Ailment.Snuffed ? DARK_TINT : 0xffffff)
+      .setVisible(true);
+    if (cloth)
+      fit(cloth.setTexture(page, `${frame}_c`))
+        .setPosition(at.x, at.y)
+        .setAlpha(alpha)
+        .setDepth(depth + 0.0001)
+        // Without WebGL there is no tint, and untinted cloth would make all heroes alike.
+        .setVisible(this.scenery.possible);
+    this.gear.show(hero.slot, figure, hero.looks, pose, body);
   }
 }
 

@@ -71,11 +71,24 @@ describe("watching frames", () => {
       [Action.NewDawn, "newDawn"],
       [Action.FireArrow, "fireArrow"],
       [Action.ArrowRain, "arrowRain"],
+      [Action.Orb, "orb"],
+      [Action.Pillar, "moonCast"],
+      [Action.Tide, "tide"],
+      [Action.Beam, "beam"],
+      [Action.Mark, "mark"],
+      [Action.Moonrise, "moonCast"],
+      [Action.TwinCut, "twinCut"],
+      [Action.Lunge, "lunge"],
+      [Action.Trip, "trip"],
+      [Action.Soot, "soot"],
+      [Action.QuickHands, "quickHands"],
+      [Action.Everywhere, "everywhere"],
     ] as const;
     for (const [action, kind] of actions) {
       const heroes = [{ ...hero, action }];
       expect(after({ heroes }, { enemies: [] })).toEqual([kind]);
-      expect(after({ heroes }, { heroes })).toEqual([]);
+      // Everywhere at Once goes on striking, but it starts only once.
+      expect(after({ heroes }, { heroes })).not.toContain(kind);
     }
   });
 
@@ -439,7 +452,20 @@ describe("pools", () => {
     const fiends: EffectKind[] = ["death", "burst", "chargeEnd", "swipe"];
     const newer: EffectKind[] = ["brace", "guardian", "inspire", "newDawn", "fireArrow", "ignite"];
     const rain: EffectKind[] = ["emberTrail", "flames", "arrowRain", "rainBegins", "rainFalls"];
-    for (const kind of [...heroes, ...casts, ...rest, ...fiends, ...newer, ...rain]) {
+    const moon: EffectKind[] = [
+      "orb",
+      "orbTrail",
+      "orbBursts",
+      "moonCast",
+      "moonLaid",
+      "moonFalls",
+    ];
+    const mage: EffectKind[] = ["tide", "beam", "mark", "moonlit"];
+    const rogue: EffectKind[] = ["twinCut", "lunge", "trip", "soot", "quickHands", "quickTrail"];
+    const dance: EffectKind[] = ["everywhere", "afterImage", "stab", "tripped"];
+    store.emit({ ...effect("stab", true), blind: true }, 0x56b4e9);
+    const latest = [...moon, ...mage, ...rogue, ...dance];
+    for (const kind of [...heroes, ...casts, ...rest, ...fiends, ...newer, ...rain, ...latest]) {
       for (const look of [0, 1, 2]) {
         const weapon = weaponColors(look);
         store.emit({ ...effect(kind, true), ...(weapon ? { weapon } : {}) }, 0x56b4e9);

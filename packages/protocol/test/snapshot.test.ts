@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EntityKind,
+  HeroClass,
   MAX_SNAPSHOT_BYTES,
   MAX_SNAPSHOT_ENTITIES,
   decodeSnapshot,
@@ -93,6 +94,38 @@ describe("snapshot", () => {
     )!.entities;
     expect(seen).toMatchObject({ kind: EntityKind.Ghost, id: 10, x: 123.375, y: 456.5 });
     expect(seen!.variant).toBeUndefined();
+  });
+
+  it("tells a marked fiend, whatever else is on it", () => {
+    const entities = [
+      { ...entity(1), marked: true },
+      { ...entity(2), marked: true, burning: true, elite: true, nth: 3 },
+      { ...entity(3), burning: true },
+      entity(4),
+    ];
+    const bytes = encodeSnapshot({ tick: 1, ackSeq: 1, entities });
+    const seen = decodeSnapshot(bytes)!.entities;
+    expect(seen.map((e) => [e.id, !!e.marked, !!e.burning, !!e.elite, e.nth])).toEqual([
+      [1, true, false, false, undefined],
+      [2, true, true, true, 3],
+      [3, false, true, false, undefined],
+      [4, false, false, false, undefined],
+    ]);
+    // It costs no byte more.
+    const plain = encodeSnapshot({ tick: 1, ackSeq: 1, entities: [1, 2, 3, 4].map(entity) });
+    expect(bytes.length).toBe(plain.length);
+  });
+
+  it("carries every class and every action", () => {
+    for (const variant of Object.values(HeroClass)) {
+      for (const action of [0, 20, 31]) {
+        const hero = { ...entity(9), kind: EntityKind.Hero, variant, action };
+        const [seen] = decodeSnapshot(
+          encodeSnapshot({ tick: 1, ackSeq: 1, entities: [hero] }),
+        )!.entities;
+        expect(seen).toMatchObject({ id: 9, variant, action });
+      }
+    }
   });
 
   it("tells an elite from its followers", () => {

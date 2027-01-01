@@ -32,7 +32,7 @@ A party of 1 to 10 heroes fights through procedurally generated dungeon floors; 
 
 | System | How it works here |
 | --- | --- |
-| Classes | 5 at launch: Warrior, Ranger, Sorcerer, Cleric, Rogue. Each has a basic attack, 4 active skills, an ultimate that takes 90 seconds to come back, a dodge that costs some of the class resource, and a passive tree. Healing of others comes only from the Cleric, besides potions; the Warrior draws the enemies with a Taunt and has much health that hardly comes back by itself. Warrior, Cleric and Ranger are built; the balance is set for two tanks, two healers and two damage dealers. |
+| Classes | 5 at launch: Warrior, Cleric, Ranger, Battlemage, Rogue (`docs/specs/new-classes.md`). Each has a basic attack, 4 active skills, an ultimate that takes 90 seconds to come back, a dodge that costs some of the class resource, and a passive tree. Healing of others comes only from the Cleric, besides potions; the Warrior draws the enemies with a Taunt and has much health that hardly comes back by itself. All five are built; the balance is set for a third each of tanks, healers and damage dealers, and the Ranger, the Battlemage and the Rogue count as the last. |
 | Loot | Five rarities (common to legendary), counted in gold pips on the ground, random affixes, set items. Loot is personal, so nobody steals drops. |
 | Builds | Skill runes and item affixes combine into builds within a single run. |
 | Enemies | Packs with elite modifiers, champions, floor bosses. Count and health scale with the number of heroes near the pack, so a split party stays playable. |
@@ -94,7 +94,7 @@ The game goes on when the phone is locked or offline; only the admin controls ar
 
 ## Scope for version 1.0
 
-Owner, 2026-12-26: the content is complete for 1.0 as it is built: Warrior, Cleric and Ranger, ten floors with four bosses, the quests. A fourth and fifth class, skill trees, item affixes and sets, more enemy types, a choice of run length and a daily seeded run, described here and above, are not part of 1.0.
+Owner, 2026-12-26: the content is complete for 1.0 as it is built: Warrior, Cleric and Ranger, ten floors with four bosses, the quests. (On 2027-01-01 the owner added the fourth and fifth class, #168.) Skill trees, item affixes and sets, more enemy types, a choice of run length and a daily seeded run, described here and above, are not part of 1.0.
 
 | Item | Launch target |
 | --- | --- |

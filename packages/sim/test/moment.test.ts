@@ -54,6 +54,8 @@ import floor8f from "./fixtures/floor8-6.json";
 import floor8g from "./fixtures/floor8-7.json";
 import hallF from "./fixtures/hall-6.json";
 import hallG from "./fixtures/hall-7.json";
+import floor8h from "./fixtures/floor8-8.json";
+import hallH from "./fixtures/hall-8.json";
 import { asEver, meanings, outcome } from "./oldSaves";
 
 const EVERY_QUEST = 0b111111;
@@ -441,7 +443,7 @@ describe("a saved moment as it comes from a file", () => {
       "something more": (_, world) => Object.assign(world, { more: 1 }),
       "something less": (body) => delete body.world["gold"],
       "a hero in the wrong slot": (_, world) => world.heroes.reverse(),
-      "a class unheard of": (_, world) => Object.assign(world.heroes[0]!, { heroClass: 3 }),
+      "a class unheard of": (_, world) => Object.assign(world.heroes[0]!, { heroClass: 5 }),
       "too many boons": (_, world) => (world.heroes[0]!.boons[Boon.Sharp] = 4),
       "another boss": (_, world) => (world.enemies[0]!.type = 10),
       "a boss without his hall": (_, world) => delete world.bosses[0]!.hall,
@@ -590,8 +592,10 @@ describe("a world saved by an earlier version", () => {
     ["before the Lantern King", 5, hallE, expected["hall-5"]],
     ["on floor 8 with quests and shots", 6, floor8f, expected["floor8-6"]],
     ["before the Lantern King", 6, hallF, expected["hall-6"]],
-    ["on floor 8 with quests and shots", WORLD_FORMAT, floor8g, expected["floor8-7"]],
-    ["before the Lantern King", WORLD_FORMAT, hallG, expected["hall-7"]],
+    ["on floor 8 with quests and shots", 7, floor8g, expected["floor8-7"]],
+    ["before the Lantern King", 7, hallG, expected["hall-7"]],
+    ["on floor 8 with quests and shots", WORLD_FORMAT, floor8h, expected["floor8-8"]],
+    ["before the Lantern King", WORLD_FORMAT, hallH, expected["hall-8"]],
   ])("goes on as it did then, %s, format %i", (_, format, saved, then) => {
     expect(saved.format).toBe(format);
     expect(outcome(saved)).toEqual(then);
@@ -615,6 +619,16 @@ describe("a world saved by an earlier version", () => {
     }
   });
 
+  it("from before the Battlemage and the Rogue has nineteen boons, and none of theirs", () => {
+    for (const saved of [floor8, floor8b, floor8c, floor8d, floor8e, floor8f, floor8g]) {
+      const world = unpackWorld(saved)!;
+      for (const hero of world.heroes) {
+        if (hero) expect(hero.boons.slice(13)).toEqual([0, 0, 0, 0, 0, 0]);
+      }
+      expect(world.enemies.every((e) => e.markTicks === 0 && e.tripPause === 0)).toBe(true);
+    }
+  });
+
   it("is refused if it is of another format than it says", () => {
     expect(unpackWorld({ ...hall, format: WORLD_FORMAT })).toBeUndefined();
     expect(unpackWorld({ ...hallB, format: 1 })).toBeUndefined();
@@ -631,8 +645,11 @@ describe("a world saved by an earlier version", () => {
     for (const format of [1, 2, 3, 4, 5, WORLD_FORMAT]) {
       expect(unpackWorld({ ...hallF, format })).toBeUndefined();
     }
-    for (const format of [1, 2, 3, 4, 5, 6]) {
+    for (const format of [1, 2, 3, 4, 5, 6, WORLD_FORMAT]) {
       expect(unpackWorld({ ...hallG, format })).toBeUndefined();
+    }
+    for (const format of [1, 2, 3, 4, 5, 6, 7]) {
+      expect(unpackWorld({ ...hallH, format })).toBeUndefined();
     }
     for (const format of [0, 3, "1", null, undefined]) {
       expect(unpackWorld({ ...hall, format })).toBeUndefined();

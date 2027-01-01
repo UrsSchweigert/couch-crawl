@@ -513,7 +513,7 @@ body[data-around="none"] #party {
   width: 320px;
 }
 body[data-around="none"] #party li {
-  grid-template-columns: 12px 1fr 56px 96px;
+  grid-template-columns: 12px 1fr 66px 92px;
   margin: 0;
   padding: 1px 6px;
   background: #0c0a0dc0;
@@ -2001,7 +2001,7 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
 }
 
 /*
- * A small window, such as a phone held sideways: the hero panel shows the three classes and the
+ * A small window, such as a phone held sideways: the hero panel shows the classes and the
  * colours only, and ends above the skills. What the classes do is behind the button on the right.
  */
 @media (max-height: 560px) {
@@ -2041,12 +2041,14 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
   body[data-around="none"] #hero .classes {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     gap: 2px;
     margin: 4px 0;
   }
   /* The name of the class stays; the words about it go. */
+  /* Three and two: five are too many for one line. */
   body[data-around="none"] #hero .classes button {
-    flex: 1;
+    flex: 1 0 30%;
     padding: 3px 0;
     font-size: 0;
     text-align: center;
@@ -2085,11 +2087,12 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
   }
   body:not([data-around="none"]) #hero .classes {
     display: flex;
+    flex-wrap: wrap;
     gap: 3px;
     margin: 4px 0;
   }
   body:not([data-around="none"]) #hero .classes button {
-    flex: 1;
+    flex: 1 0 30%;
     margin: 0;
     padding: 4px 0;
     font-size: 0;

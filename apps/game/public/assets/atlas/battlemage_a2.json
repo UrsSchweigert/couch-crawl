@@ -1,0 +1,3652 @@
+{
+  "frames": {
+    "battlemage_a2_down_0_00": {
+      "frame": {
+        "h": 94,
+        "w": 129,
+        "x": 1886,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 94,
+        "w": 129,
+        "x": 255,
+        "y": 188
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_0_01": {
+      "frame": {
+        "h": 88,
+        "w": 131,
+        "x": 1068,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 131,
+        "x": 255,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_0_02": {
+      "frame": {
+        "h": 72,
+        "w": 131,
+        "x": 1678,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 72,
+        "w": 131,
+        "x": 256,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_0_03": {
+      "frame": {
+        "h": 66,
+        "w": 125,
+        "x": 1814,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 66,
+        "w": 125,
+        "x": 258,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_1_00": {
+      "frame": {
+        "h": 108,
+        "w": 90,
+        "x": 108,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 108,
+        "w": 90,
+        "x": 270,
+        "y": 186
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_1_01": {
+      "frame": {
+        "h": 105,
+        "w": 89,
+        "x": 1462,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 89,
+        "x": 278,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_1_02": {
+      "frame": {
+        "h": 91,
+        "w": 91,
+        "x": 1420,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 91,
+        "w": 91,
+        "x": 294,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_1_03": {
+      "frame": {
+        "h": 84,
+        "w": 92,
+        "x": 1790,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 84,
+        "w": 92,
+        "x": 298,
+        "y": 263
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_2_00": {
+      "frame": {
+        "h": 110,
+        "w": 45,
+        "x": 1148,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 45,
+        "x": 295,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_2_01": {
+      "frame": {
+        "h": 113,
+        "w": 52,
+        "x": 274,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 113,
+        "w": 52,
+        "x": 305,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_2_02": {
+      "frame": {
+        "h": 108,
+        "w": 60,
+        "x": 202,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 108,
+        "w": 60,
+        "x": 320,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_2_03": {
+      "frame": {
+        "h": 104,
+        "w": 59,
+        "x": 864,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 59,
+        "x": 327,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_3_00": {
+      "frame": {
+        "h": 93,
+        "w": 96,
+        "x": 162,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 93,
+        "w": 96,
+        "x": 266,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_3_01": {
+      "frame": {
+        "h": 100,
+        "w": 98,
+        "x": 1248,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 98,
+        "x": 273,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_3_02": {
+      "frame": {
+        "h": 105,
+        "w": 94,
+        "x": 1556,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 94,
+        "x": 290,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_3_03": {
+      "frame": {
+        "h": 103,
+        "w": 93,
+        "x": 1458,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 93,
+        "x": 295,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_4_00": {
+      "frame": {
+        "h": 75,
+        "w": 129,
+        "x": 1420,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 75,
+        "w": 129,
+        "x": 256,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_4_01": {
+      "frame": {
+        "h": 85,
+        "w": 131,
+        "x": 1444,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 131,
+        "x": 254,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_4_02": {
+      "frame": {
+        "h": 93,
+        "w": 131,
+        "x": 262,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 93,
+        "w": 131,
+        "x": 253,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_4_03": {
+      "frame": {
+        "h": 90,
+        "w": 126,
+        "x": 1776,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 90,
+        "w": 126,
+        "x": 257,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_5_00": {
+      "frame": {
+        "h": 99,
+        "w": 90,
+        "x": 1872,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 90,
+        "x": 280,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_5_01": {
+      "frame": {
+        "h": 105,
+        "w": 90,
+        "x": 1654,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 90,
+        "x": 273,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_5_02": {
+      "frame": {
+        "h": 107,
+        "w": 91,
+        "x": 506,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 107,
+        "w": 91,
+        "x": 255,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_5_03": {
+      "frame": {
+        "h": 105,
+        "w": 91,
+        "x": 1748,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 91,
+        "x": 250,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_6_00": {
+      "frame": {
+        "h": 112,
+        "w": 45,
+        "x": 492,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 45,
+        "x": 300,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_6_01": {
+      "frame": {
+        "h": 116,
+        "w": 51,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 116,
+        "w": 51,
+        "x": 284,
+        "y": 203
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_6_02": {
+      "frame": {
+        "h": 110,
+        "w": 60,
+        "x": 1198,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 60,
+        "x": 260,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_6_03": {
+      "frame": {
+        "h": 104,
+        "w": 59,
+        "x": 928,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 59,
+        "x": 254,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_7_00": {
+      "frame": {
+        "h": 108,
+        "w": 96,
+        "x": 266,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 108,
+        "w": 96,
+        "x": 278,
+        "y": 186
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_7_01": {
+      "frame": {
+        "h": 105,
+        "w": 96,
+        "x": 1844,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 96,
+        "x": 270,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_7_02": {
+      "frame": {
+        "h": 93,
+        "w": 94,
+        "x": 398,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 93,
+        "w": 94,
+        "x": 256,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_down_7_03": {
+      "frame": {
+        "h": 85,
+        "w": 92,
+        "x": 1580,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 92,
+        "x": 252,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_0_00": {
+      "frame": {
+        "h": 96,
+        "w": 127,
+        "x": 1144,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 96,
+        "w": 127,
+        "x": 254,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_0_01": {
+      "frame": {
+        "h": 96,
+        "w": 127,
+        "x": 1276,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 96,
+        "w": 127,
+        "x": 254,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_0_02": {
+      "frame": {
+        "h": 96,
+        "w": 127,
+        "x": 1408,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 96,
+        "w": 127,
+        "x": 254,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_0_03": {
+      "frame": {
+        "h": 96,
+        "w": 128,
+        "x": 1540,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 96,
+        "w": 128,
+        "x": 254,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_1_00": {
+      "frame": {
+        "h": 105,
+        "w": 101,
+        "x": 1944,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 101,
+        "x": 263,
+        "y": 188
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_1_01": {
+      "frame": {
+        "h": 104,
+        "w": 101,
+        "x": 992,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 101,
+        "x": 263,
+        "y": 188
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_1_02": {
+      "frame": {
+        "h": 105,
+        "w": 101,
+        "x": 2,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 101,
+        "x": 263,
+        "y": 188
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_1_03": {
+      "frame": {
+        "h": 105,
+        "w": 101,
+        "x": 108,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 101,
+        "x": 263,
+        "y": 188
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_2_00": {
+      "frame": {
+        "h": 112,
+        "w": 51,
+        "x": 542,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 51,
+        "x": 294,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_2_01": {
+      "frame": {
+        "h": 113,
+        "w": 50,
+        "x": 330,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 113,
+        "w": 50,
+        "x": 295,
+        "y": 190
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_2_02": {
+      "frame": {
+        "h": 112,
+        "w": 51,
+        "x": 598,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 51,
+        "x": 294,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_2_03": {
+      "frame": {
+        "h": 113,
+        "w": 50,
+        "x": 384,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 113,
+        "w": 50,
+        "x": 294,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_3_00": {
+      "frame": {
+        "h": 101,
+        "w": 82,
+        "x": 796,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 101,
+        "w": 82,
+        "x": 277,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_3_01": {
+      "frame": {
+        "h": 101,
+        "w": 84,
+        "x": 882,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 101,
+        "w": 84,
+        "x": 277,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_3_02": {
+      "frame": {
+        "h": 101,
+        "w": 82,
+        "x": 970,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 101,
+        "w": 82,
+        "x": 277,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_3_03": {
+      "frame": {
+        "h": 99,
+        "w": 83,
+        "x": 2,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 83,
+        "x": 276,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_4_00": {
+      "frame": {
+        "h": 80,
+        "w": 127,
+        "x": 640,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 80,
+        "w": 127,
+        "x": 259,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_4_01": {
+      "frame": {
+        "h": 82,
+        "w": 127,
+        "x": 194,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 82,
+        "w": 127,
+        "x": 259,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_4_02": {
+      "frame": {
+        "h": 80,
+        "w": 127,
+        "x": 772,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 80,
+        "w": 127,
+        "x": 259,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_4_03": {
+      "frame": {
+        "h": 79,
+        "w": 128,
+        "x": 904,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 79,
+        "w": 128,
+        "x": 258,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_5_00": {
+      "frame": {
+        "h": 92,
+        "w": 101,
+        "x": 960,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 92,
+        "w": 101,
+        "x": 276,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_5_01": {
+      "frame": {
+        "h": 93,
+        "w": 101,
+        "x": 496,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 93,
+        "w": 101,
+        "x": 276,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_5_02": {
+      "frame": {
+        "h": 92,
+        "w": 101,
+        "x": 1066,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 92,
+        "w": 101,
+        "x": 276,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_5_03": {
+      "frame": {
+        "h": 90,
+        "w": 102,
+        "x": 1906,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 90,
+        "w": 102,
+        "x": 276,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_6_00": {
+      "frame": {
+        "h": 111,
+        "w": 51,
+        "x": 874,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 111,
+        "w": 51,
+        "x": 295,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_6_01": {
+      "frame": {
+        "h": 110,
+        "w": 50,
+        "x": 1262,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 50,
+        "x": 295,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_6_02": {
+      "frame": {
+        "h": 111,
+        "w": 51,
+        "x": 930,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 111,
+        "w": 51,
+        "x": 295,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_6_03": {
+      "frame": {
+        "h": 110,
+        "w": 50,
+        "x": 1316,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 50,
+        "x": 296,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_7_00": {
+      "frame": {
+        "h": 110,
+        "w": 83,
+        "x": 1370,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 83,
+        "x": 280,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_7_01": {
+      "frame": {
+        "h": 109,
+        "w": 83,
+        "x": 1850,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 109,
+        "w": 83,
+        "x": 280,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_7_02": {
+      "frame": {
+        "h": 110,
+        "w": 83,
+        "x": 1458,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 83,
+        "x": 280,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_idle_7_03": {
+      "frame": {
+        "h": 110,
+        "w": 83,
+        "x": 1546,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 83,
+        "x": 281,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_0_00": {
+      "frame": {
+        "h": 91,
+        "w": 126,
+        "x": 1516,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 91,
+        "w": 126,
+        "x": 254,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_0_01": {
+      "frame": {
+        "h": 89,
+        "w": 128,
+        "x": 436,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 89,
+        "w": 128,
+        "x": 255,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_0_02": {
+      "frame": {
+        "h": 86,
+        "w": 129,
+        "x": 1084,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 129,
+        "x": 256,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_0_03": {
+      "frame": {
+        "h": 88,
+        "w": 130,
+        "x": 1204,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 130,
+        "x": 256,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_0_04": {
+      "frame": {
+        "h": 89,
+        "w": 129,
+        "x": 568,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 89,
+        "w": 129,
+        "x": 256,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_0_05": {
+      "frame": {
+        "h": 86,
+        "w": 130,
+        "x": 1218,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 130,
+        "x": 255,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_0_06": {
+      "frame": {
+        "h": 88,
+        "w": 129,
+        "x": 1338,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 129,
+        "x": 254,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_0_07": {
+      "frame": {
+        "h": 91,
+        "w": 126,
+        "x": 1646,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 91,
+        "w": 126,
+        "x": 254,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_1_00": {
+      "frame": {
+        "h": 105,
+        "w": 80,
+        "x": 214,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 80,
+        "x": 287,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_1_01": {
+      "frame": {
+        "h": 104,
+        "w": 88,
+        "x": 1098,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 88,
+        "x": 283,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_1_02": {
+      "frame": {
+        "h": 102,
+        "w": 98,
+        "x": 272,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 102,
+        "w": 98,
+        "x": 277,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_1_03": {
+      "frame": {
+        "h": 100,
+        "w": 107,
+        "x": 1350,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 107,
+        "x": 274,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_1_04": {
+      "frame": {
+        "h": 100,
+        "w": 108,
+        "x": 1462,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 108,
+        "x": 274,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_1_05": {
+      "frame": {
+        "h": 102,
+        "w": 98,
+        "x": 374,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 102,
+        "w": 98,
+        "x": 278,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_1_06": {
+      "frame": {
+        "h": 103,
+        "w": 88,
+        "x": 1556,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 88,
+        "x": 282,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_1_07": {
+      "frame": {
+        "h": 105,
+        "w": 81,
+        "x": 298,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 81,
+        "x": 286,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_2_00": {
+      "frame": {
+        "h": 112,
+        "w": 52,
+        "x": 654,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 52,
+        "x": 310,
+        "y": 196
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_2_01": {
+      "frame": {
+        "h": 112,
+        "w": 49,
+        "x": 710,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 49,
+        "x": 313,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_2_02": {
+      "frame": {
+        "h": 111,
+        "w": 50,
+        "x": 986,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 111,
+        "w": 50,
+        "x": 312,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_2_03": {
+      "frame": {
+        "h": 109,
+        "w": 51,
+        "x": 1938,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 109,
+        "w": 51,
+        "x": 310,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_2_04": {
+      "frame": {
+        "h": 109,
+        "w": 52,
+        "x": 1994,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 109,
+        "w": 52,
+        "x": 310,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_2_05": {
+      "frame": {
+        "h": 110,
+        "w": 49,
+        "x": 1634,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 49,
+        "x": 313,
+        "y": 196
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_2_06": {
+      "frame": {
+        "h": 112,
+        "w": 50,
+        "x": 764,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 50,
+        "x": 312,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_2_07": {
+      "frame": {
+        "h": 112,
+        "w": 52,
+        "x": 818,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 52,
+        "x": 309,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_3_00": {
+      "frame": {
+        "h": 104,
+        "w": 107,
+        "x": 1190,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 107,
+        "x": 273,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_3_01": {
+      "frame": {
+        "h": 105,
+        "w": 100,
+        "x": 384,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 100,
+        "x": 276,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_3_02": {
+      "frame": {
+        "h": 107,
+        "w": 89,
+        "x": 602,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 107,
+        "w": 89,
+        "x": 282,
+        "y": 186
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_3_03": {
+      "frame": {
+        "h": 107,
+        "w": 80,
+        "x": 696,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 107,
+        "w": 80,
+        "x": 288,
+        "y": 184
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_3_04": {
+      "frame": {
+        "h": 108,
+        "w": 80,
+        "x": 366,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 108,
+        "w": 80,
+        "x": 288,
+        "y": 188
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_3_05": {
+      "frame": {
+        "h": 106,
+        "w": 89,
+        "x": 1308,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 106,
+        "w": 89,
+        "x": 283,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_3_06": {
+      "frame": {
+        "h": 104,
+        "w": 100,
+        "x": 1302,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 100,
+        "x": 276,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_3_07": {
+      "frame": {
+        "h": 103,
+        "w": 107,
+        "x": 1648,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 107,
+        "x": 273,
+        "y": 186
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_4_00": {
+      "frame": {
+        "h": 88,
+        "w": 125,
+        "x": 1472,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 125,
+        "x": 260,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_4_01": {
+      "frame": {
+        "h": 87,
+        "w": 128,
+        "x": 248,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 128,
+        "x": 257,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_4_02": {
+      "frame": {
+        "h": 87,
+        "w": 131,
+        "x": 380,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 131,
+        "x": 254,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_4_03": {
+      "frame": {
+        "h": 88,
+        "w": 129,
+        "x": 1602,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 129,
+        "x": 255,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_4_04": {
+      "frame": {
+        "h": 87,
+        "w": 129,
+        "x": 516,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 129,
+        "x": 255,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_4_05": {
+      "frame": {
+        "h": 87,
+        "w": 130,
+        "x": 650,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 130,
+        "x": 255,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_4_06": {
+      "frame": {
+        "h": 88,
+        "w": 129,
+        "x": 1736,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 129,
+        "x": 257,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_4_07": {
+      "frame": {
+        "h": 89,
+        "w": 126,
+        "x": 702,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 89,
+        "w": 126,
+        "x": 260,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_5_00": {
+      "frame": {
+        "h": 107,
+        "w": 81,
+        "x": 780,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 107,
+        "w": 81,
+        "x": 273,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_5_01": {
+      "frame": {
+        "h": 107,
+        "w": 87,
+        "x": 866,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 107,
+        "w": 87,
+        "x": 270,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_5_02": {
+      "frame": {
+        "h": 105,
+        "w": 99,
+        "x": 488,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 99,
+        "x": 264,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_5_03": {
+      "frame": {
+        "h": 103,
+        "w": 107,
+        "x": 1760,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 107,
+        "x": 259,
+        "y": 186
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_5_04": {
+      "frame": {
+        "h": 103,
+        "w": 106,
+        "x": 1872,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 106,
+        "x": 259,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_5_05": {
+      "frame": {
+        "h": 105,
+        "w": 98,
+        "x": 592,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 98,
+        "x": 264,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_5_06": {
+      "frame": {
+        "h": 107,
+        "w": 88,
+        "x": 958,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 107,
+        "w": 88,
+        "x": 270,
+        "y": 186
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_5_07": {
+      "frame": {
+        "h": 107,
+        "w": 81,
+        "x": 1050,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 107,
+        "w": 81,
+        "x": 273,
+        "y": 184
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_6_00": {
+      "frame": {
+        "h": 108,
+        "w": 52,
+        "x": 450,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 108,
+        "w": 52,
+        "x": 278,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_6_01": {
+      "frame": {
+        "h": 111,
+        "w": 49,
+        "x": 1040,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 111,
+        "w": 49,
+        "x": 278,
+        "y": 196
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_6_02": {
+      "frame": {
+        "h": 113,
+        "w": 50,
+        "x": 438,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 113,
+        "w": 50,
+        "x": 278,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_6_03": {
+      "frame": {
+        "h": 114,
+        "w": 52,
+        "x": 114,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 114,
+        "w": 52,
+        "x": 279,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_6_04": {
+      "frame": {
+        "h": 115,
+        "w": 52,
+        "x": 58,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 115,
+        "w": 52,
+        "x": 278,
+        "y": 196
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_6_05": {
+      "frame": {
+        "h": 114,
+        "w": 50,
+        "x": 170,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 114,
+        "w": 50,
+        "x": 278,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_6_06": {
+      "frame": {
+        "h": 111,
+        "w": 50,
+        "x": 1094,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 111,
+        "w": 50,
+        "x": 278,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_6_07": {
+      "frame": {
+        "h": 109,
+        "w": 52,
+        "x": 2,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 109,
+        "w": 52,
+        "x": 279,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_7_00": {
+      "frame": {
+        "h": 97,
+        "w": 107,
+        "x": 920,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 97,
+        "w": 107,
+        "x": 260,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_7_01": {
+      "frame": {
+        "h": 100,
+        "w": 100,
+        "x": 1574,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 100,
+        "x": 264,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_7_02": {
+      "frame": {
+        "h": 102,
+        "w": 89,
+        "x": 476,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 102,
+        "w": 89,
+        "x": 269,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_7_03": {
+      "frame": {
+        "h": 105,
+        "w": 80,
+        "x": 694,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 80,
+        "x": 272,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_7_04": {
+      "frame": {
+        "h": 105,
+        "w": 81,
+        "x": 778,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 81,
+        "x": 271,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_7_05": {
+      "frame": {
+        "h": 102,
+        "w": 88,
+        "x": 570,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 102,
+        "w": 88,
+        "x": 269,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_7_06": {
+      "frame": {
+        "h": 100,
+        "w": 100,
+        "x": 1678,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 100,
+        "x": 264,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_run_7_07": {
+      "frame": {
+        "h": 98,
+        "w": 107,
+        "x": 756,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 98,
+        "w": 107,
+        "x": 260,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_0_00": {
+      "frame": {
+        "h": 102,
+        "w": 78,
+        "x": 662,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 102,
+        "w": 78,
+        "x": 293,
+        "y": 186
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_0_01": {
+      "frame": {
+        "h": 90,
+        "w": 108,
+        "x": 2,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 90,
+        "w": 108,
+        "x": 270,
+        "y": 203
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_0_02": {
+      "frame": {
+        "h": 85,
+        "w": 110,
+        "x": 1676,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 85,
+        "w": 110,
+        "x": 276,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_0_03": {
+      "frame": {
+        "h": 86,
+        "w": 88,
+        "x": 1352,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 86,
+        "w": 88,
+        "x": 288,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_0_04": {
+      "frame": {
+        "h": 87,
+        "w": 75,
+        "x": 784,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 75,
+        "x": 289,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_0_05": {
+      "frame": {
+        "h": 88,
+        "w": 88,
+        "x": 1870,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 88,
+        "x": 282,
+        "y": 222
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_0_06": {
+      "frame": {
+        "h": 92,
+        "w": 129,
+        "x": 1172,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 92,
+        "w": 129,
+        "x": 257,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_0_07": {
+      "frame": {
+        "h": 93,
+        "w": 132,
+        "x": 602,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 93,
+        "w": 132,
+        "x": 254,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_1_00": {
+      "frame": {
+        "h": 84,
+        "w": 113,
+        "x": 1886,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 84,
+        "w": 113,
+        "x": 271,
+        "y": 186
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_1_01": {
+      "frame": {
+        "h": 89,
+        "w": 105,
+        "x": 832,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 89,
+        "w": 105,
+        "x": 282,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_1_02": {
+      "frame": {
+        "h": 94,
+        "w": 66,
+        "x": 2,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 94,
+        "w": 66,
+        "x": 312,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_1_03": {
+      "frame": {
+        "h": 97,
+        "w": 48,
+        "x": 1032,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 97,
+        "w": 48,
+        "x": 330,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_1_04": {
+      "frame": {
+        "h": 98,
+        "w": 47,
+        "x": 868,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 98,
+        "w": 47,
+        "x": 331,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_1_05": {
+      "frame": {
+        "h": 99,
+        "w": 48,
+        "x": 90,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 48,
+        "x": 321,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_1_06": {
+      "frame": {
+        "h": 107,
+        "w": 71,
+        "x": 1136,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 107,
+        "w": 71,
+        "x": 294,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_1_07": {
+      "frame": {
+        "h": 107,
+        "w": 92,
+        "x": 1212,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 107,
+        "w": 92,
+        "x": 276,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_2_00": {
+      "frame": {
+        "h": 90,
+        "w": 98,
+        "x": 114,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 90,
+        "w": 98,
+        "x": 262,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_2_01": {
+      "frame": {
+        "h": 96,
+        "w": 54,
+        "x": 1672,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 96,
+        "w": 54,
+        "x": 306,
+        "y": 195
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_2_02": {
+      "frame": {
+        "h": 97,
+        "w": 56,
+        "x": 1084,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 97,
+        "w": 56,
+        "x": 322,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_2_03": {
+      "frame": {
+        "h": 99,
+        "w": 84,
+        "x": 142,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 84,
+        "x": 309,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_2_04": {
+      "frame": {
+        "h": 99,
+        "w": 95,
+        "x": 230,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 95,
+        "x": 300,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_2_05": {
+      "frame": {
+        "h": 100,
+        "w": 85,
+        "x": 1782,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 85,
+        "x": 301,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_2_06": {
+      "frame": {
+        "h": 106,
+        "w": 55,
+        "x": 1402,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 106,
+        "w": 55,
+        "x": 305,
+        "y": 196
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_2_07": {
+      "frame": {
+        "h": 109,
+        "w": 45,
+        "x": 58,
+        "y": 122
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 109,
+        "w": 45,
+        "x": 300,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_3_00": {
+      "frame": {
+        "h": 99,
+        "w": 56,
+        "x": 330,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 56,
+        "x": 276,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_3_01": {
+      "frame": {
+        "h": 95,
+        "w": 56,
+        "x": 1826,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 95,
+        "w": 56,
+        "x": 299,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_3_02": {
+      "frame": {
+        "h": 90,
+        "w": 106,
+        "x": 216,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 90,
+        "w": 106,
+        "x": 284,
+        "y": 190
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_3_03": {
+      "frame": {
+        "h": 88,
+        "w": 120,
+        "x": 2,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 120,
+        "x": 273,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_3_04": {
+      "frame": {
+        "h": 88,
+        "w": 117,
+        "x": 126,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 88,
+        "w": 117,
+        "x": 276,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_3_05": {
+      "frame": {
+        "h": 89,
+        "w": 121,
+        "x": 942,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 89,
+        "w": 121,
+        "x": 272,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_3_06": {
+      "frame": {
+        "h": 93,
+        "w": 116,
+        "x": 738,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 93,
+        "w": 116,
+        "x": 270,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_3_07": {
+      "frame": {
+        "h": 93,
+        "w": 97,
+        "x": 858,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 93,
+        "w": 97,
+        "x": 274,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_4_00": {
+      "frame": {
+        "h": 84,
+        "w": 78,
+        "x": 2,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 84,
+        "w": 78,
+        "x": 268,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_4_01": {
+      "frame": {
+        "h": 81,
+        "w": 108,
+        "x": 428,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 81,
+        "w": 108,
+        "x": 262,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_4_02": {
+      "frame": {
+        "h": 92,
+        "w": 110,
+        "x": 1306,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 92,
+        "w": 110,
+        "x": 254,
+        "y": 188
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_4_03": {
+      "frame": {
+        "h": 99,
+        "w": 88,
+        "x": 390,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 88,
+        "x": 264,
+        "y": 185
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_4_04": {
+      "frame": {
+        "h": 101,
+        "w": 75,
+        "x": 1056,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 101,
+        "w": 75,
+        "x": 276,
+        "y": 185
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_4_05": {
+      "frame": {
+        "h": 99,
+        "w": 89,
+        "x": 482,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 89,
+        "x": 270,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_4_06": {
+      "frame": {
+        "h": 87,
+        "w": 128,
+        "x": 864,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 128,
+        "x": 255,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_4_07": {
+      "frame": {
+        "h": 78,
+        "w": 132,
+        "x": 1036,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 78,
+        "w": 132,
+        "x": 254,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_5_00": {
+      "frame": {
+        "h": 63,
+        "w": 123,
+        "x": 2,
+        "y": 930
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 63,
+        "w": 123,
+        "x": 255,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_5_01": {
+      "frame": {
+        "h": 90,
+        "w": 106,
+        "x": 326,
+        "y": 656
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 90,
+        "w": 106,
+        "x": 252,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_5_02": {
+      "frame": {
+        "h": 103,
+        "w": 66,
+        "x": 2,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 66,
+        "x": 262,
+        "y": 190
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_5_03": {
+      "frame": {
+        "h": 101,
+        "w": 48,
+        "x": 1136,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 101,
+        "w": 48,
+        "x": 262,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_5_04": {
+      "frame": {
+        "h": 102,
+        "w": 47,
+        "x": 744,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 102,
+        "w": 47,
+        "x": 262,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_5_05": {
+      "frame": {
+        "h": 104,
+        "w": 48,
+        "x": 1406,
+        "y": 236
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 104,
+        "w": 48,
+        "x": 271,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_5_06": {
+      "frame": {
+        "h": 103,
+        "w": 71,
+        "x": 72,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 71,
+        "x": 275,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_5_07": {
+      "frame": {
+        "h": 96,
+        "w": 92,
+        "x": 1730,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 96,
+        "w": 92,
+        "x": 272,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_6_00": {
+      "frame": {
+        "h": 82,
+        "w": 98,
+        "x": 326,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 82,
+        "w": 98,
+        "x": 280,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_6_01": {
+      "frame": {
+        "h": 103,
+        "w": 54,
+        "x": 148,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 54,
+        "x": 280,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_6_02": {
+      "frame": {
+        "h": 101,
+        "w": 56,
+        "x": 1188,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 101,
+        "w": 56,
+        "x": 262,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_6_03": {
+      "frame": {
+        "h": 87,
+        "w": 84,
+        "x": 996,
+        "y": 750
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 87,
+        "w": 84,
+        "x": 247,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_6_04": {
+      "frame": {
+        "h": 81,
+        "w": 95,
+        "x": 540,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 81,
+        "w": 95,
+        "x": 245,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_6_05": {
+      "frame": {
+        "h": 94,
+        "w": 85,
+        "x": 72,
+        "y": 558
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 94,
+        "w": 85,
+        "x": 254,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_6_06": {
+      "frame": {
+        "h": 110,
+        "w": 55,
+        "x": 1688,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 55,
+        "x": 280,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_6_07": {
+      "frame": {
+        "h": 114,
+        "w": 45,
+        "x": 224,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 114,
+        "w": 45,
+        "x": 295,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_7_00": {
+      "frame": {
+        "h": 99,
+        "w": 56,
+        "x": 576,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 56,
+        "x": 308,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_7_01": {
+      "frame": {
+        "h": 103,
+        "w": 61,
+        "x": 206,
+        "y": 346
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 61,
+        "x": 280,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_7_02": {
+      "frame": {
+        "h": 84,
+        "w": 106,
+        "x": 84,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 84,
+        "w": 106,
+        "x": 250,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_7_03": {
+      "frame": {
+        "h": 74,
+        "w": 120,
+        "x": 1554,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 74,
+        "w": 120,
+        "x": 247,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_7_04": {
+      "frame": {
+        "h": 76,
+        "w": 117,
+        "x": 1172,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 117,
+        "x": 247,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_7_05": {
+      "frame": {
+        "h": 76,
+        "w": 121,
+        "x": 1294,
+        "y": 842
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 76,
+        "w": 121,
+        "x": 247,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_7_06": {
+      "frame": {
+        "h": 99,
+        "w": 115,
+        "x": 636,
+        "y": 454
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 99,
+        "w": 115,
+        "x": 255,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "battlemage_a2_swing_7_07": {
+      "frame": {
+        "h": 110,
+        "w": 97,
+        "x": 1748,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 97,
+        "x": 269,
+        "y": 188
+      },
+      "trimmed": true
+    }
+  }
+}

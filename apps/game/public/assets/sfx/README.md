@@ -3,7 +3,7 @@
 Two sources: the clips of the fiends (`mudling-`, `puffcap-`, `boulderback-`, `bramblet-`,
 `bogbelly-`, `stumphorn-`, `frostling-`, `rimespitter-`, `snowroller-`) and bosses (`clapper-`,
 `morel-`, `hog-`, `finalboss-`) and the `taunt-` screams,
-`burr-shake`, `burrs`, `snuffed`, `relief`, `poisoned`, `confused`, `bell-warning`, `bell-fall`, `brace`, `guardian`, `inspire`, `new-dawn`, `fire-arrow` and `arrow-rain`, generated for this game, and the rest, from another project of the owner.
+`burr-shake`, `burrs`, `snuffed`, `relief`, `poisoned`, `confused`, `bell-warning`, `bell-fall`, `brace`, `guardian`, `inspire`, `new-dawn`, `fire-arrow`, `arrow-rain` and the clips of the Battlemage and the Rogue, generated for this game, and the rest, from another project of the owner.
 
 ## Fiend and boss clips
 
@@ -31,6 +31,19 @@ Two sources: the clips of the fiends (`mudling-`, `puffcap-`, `boulderback-`, `b
 - Generated: 2026-12-31, two of each to choose from, the burning arrow four times. Chosen by their
   length, loudness and spectrum only: the agent cannot hear them, and the owner has not judged them yet.
 - Until a clip is loaded, and where it fails, the sound of the same name in `soundSynth.ts` plays.
+- Licence: confirmed by the owner, see below
+
+## The Battlemage and the Rogue
+
+- `orb-1` to `orb-3`, `twin-cut-1` to `twin-cut-3`, and one clip each: `moon-cast-1` (Pillar and Moonrise begin),
+  `pillar-1`, `moonrise-1` (they strike), `tide-1`, `beam-1`, `mark-1`, `lunge-1`, `trip-1`, `soot-1`,
+  `quick-hands-1`, `everywhere-1` (#168)
+- Generator and settings as for the fiend clips; prompts in `tools/fal/prompts.json`. Generated: 2027-01-01, two of
+  each to choose from, five of the two basic attacks.
+- Most of the moonlight came as pure hiss or as a rumble no laptop can play. So `orb`, `moon-cast`, `pillar`,
+  `moonrise`, `tide`, `beam`, `mark` and `soot` are filtered and mixed with the sound of the same name in
+  `soundSynth.ts`, and `everywhere` is put together from the cuts of `twin-cut`, one for each of its eight blows.
+- Chosen by length, loudness and spectrum only: the agent cannot hear them, and the owner has not judged them yet.
 - Licence: confirmed by the owner, see below
 
 ## Taunt screams
@@ -62,7 +75,7 @@ non-commercial only. On 2026-12-29 the owner stated: "sound and music is mine to
 ## Use in the game
 
 `apps/game/src/soundClips.ts` maps sounds to families: `sword-slash` own attack, `hero-hurt`
-own hero hurt, `heal-bloom` own hero healed, `taunt` a Warrior taunting (own or near), `brace`, `fire-arrow` and `arrow-rain` own, `guardian`, `inspire` and `new-dawn` own or near, `win-pop` floor cleared, `game-over` party down,
+own hero hurt, `heal-bloom` own hero healed, `taunt` a Warrior taunting (own or near), `brace`, `fire-arrow` and `arrow-rain` own, `guardian`, `inspire`, `new-dawn`, `mark`, `pillar` and `moonrise` own or near, the rest of the Battlemage's and the Rogue's own, `win-pop` floor cleared, `game-over` party down,
 and per fiend `-notice`, `-windup`, `-attack`, `-hit`, `-death`, plus `-charge` for the three that
 charge. Bosses have the same (`-notice`: it wakes), `morel` and `hog` also `-charge`, `finalboss` also
 `-shield` (his shield goes up again), and are louder. A blow on a boss is too small a share of its

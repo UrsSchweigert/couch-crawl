@@ -237,6 +237,68 @@ const PAINT: Record<Shape["kind"], (l: Layers, s: Shape, done: number, fade: num
     band(floor, s, { ...whole, inner: r - 1.5, outer: r }, s.color, fade, fade);
   },
 
+  /** Two thin curved cuts that cross, one after the other. */
+  cuts({ air, airLight }, s, done, fade) {
+    const { main, spark, deep } = s.weapon ?? PLAIN_BLADE;
+    for (const side of [1, -1] as const) {
+      const run = Math.min(Math.max((done - (side > 0 ? 0 : 0.28)) / 0.3, 0), 1);
+      if (run === 0) continue;
+      const half = s.half;
+      const line = (off: number): Point[] =>
+        Array.from({ length: 13 }, (_, i) => {
+          const t = (i / 12) * run;
+          const angle = s.angle + side * half * (1 - 2 * t);
+          // From high on one side to low on the other.
+          const r = s.radius * (0.62 + 0.38 * Math.sin(Math.PI * t));
+          const thick = off * Math.sin(Math.PI * (i / 12));
+          return around(s, angle, r + thick, s.z + 22 - 40 * t);
+        });
+      strip(air, line(-9), line(5), COLORS.smoke, 0, 0.6 * fade);
+      strip(air, line(-6), line(2), deep, 0.2 * fade, 0.9 * fade);
+      strip(air, line(-3), line(2), main, 0.3 * fade, fade);
+      strip(airLight, line(0), line(4), spark, 0.9 * fade, 0.2 * fade);
+    }
+  },
+
+  /** A thin line of light from the staff to where a wall stops it. */
+  ray({ air, airLight, floorLight }, s, done, fade) {
+    if (!s.to) return;
+    const reach = Math.min(0.3 + done * 6, 1);
+    const end = { x: s.x + (s.to.x - s.x) * reach, y: s.y + (s.to.y - s.y) * reach };
+    const [from, to] = [around(s, s.angle, 14, s.z), around(end, 0, 0, s.z)];
+    const thin = 1 - done * 0.7;
+    line(air, [from, to], 16 * thin, COLORS.smoke, 0.35 * fade);
+    line(airLight, [from, to], 22 * thin, COLORS.violet, 0.3 * fade);
+    line(airLight, [from, to], 10 * thin, s.color, 0.7 * fade);
+    line(airLight, [from, to], 3.5 * thin, COLORS.white, fade);
+    // What it lights up on the floor: as wide as it hits.
+    const [cos, sin] = [Math.cos(s.angle), Math.sin(s.angle)];
+    const rim = (side: number): Point[] =>
+      [s, end].map(({ x, y }) => around({ x: x - sin * side, y: y + cos * side }, 0, 0));
+    strip(floorLight, rim(-s.radius), rim(0), COLORS.violet, 0, 0.35 * fade);
+    strip(floorLight, rim(s.radius), rim(0), COLORS.violet, 0, 0.35 * fade);
+  },
+
+  /**
+   * Light that stands on a circle of the floor. It swells and is never white, because it covers much of
+   * the view: nothing that big may be there at full brightness from one frame to the next. With less
+   * motion only the circle is lit, and it stays as it is until it fades.
+   */
+  column({ floorLight, airLight }, s, done, fade) {
+    const swell = Math.min(done * 4, 1);
+    pool(floorLight, s, s.radius, COLORS.violet, 0.3 * swell * fade);
+    band(floorLight, s, { ...whole, inner: s.radius - 9, outer: s.radius }, s.color, 0, 0.7 * fade);
+    if (isCalm()) return;
+    const tall = 110 + s.radius * 0.9;
+    const narrow = 1 - 0.35 * done;
+    const rim = (share: number, lift: number): Point[] =>
+      Array.from({ length: 37 }, (_, i) =>
+        around(s, (i / 36) * TURN, s.radius * narrow * share, lift),
+      );
+    strip(airLight, rim(1, 0), rim(0.94, tall), COLORS.violet, 0.2 * swell * fade, 0);
+    strip(airLight, rim(0.6, 0), rim(0.56, tall), s.color, 0.1 * swell * fade, 0);
+  },
+
   ring({ floor }, s, done, fade) {
     const r = s.radius * (0.25 + 0.75 * Math.sqrt(done));
     band(floor, s, { ...whole, inner: r - 7, outer: r }, s.color, 0, 0.75 * fade);

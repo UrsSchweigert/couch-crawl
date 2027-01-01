@@ -25,6 +25,8 @@ A health-regeneration shrine is not proposed: it would undo "only the Cleric hea
 | Warrior | basic Swing hits all round (arc `cos` 0.5 to -1), reach +12 | "Knack: your swing hits all round for 3 minutes" |
 | Cleric | Healing Circle radius +40 (90 to 130), lasts 2 s longer | "Knack: your circle is larger for 3 minutes" |
 | Ranger | Volley +4 arrows (5 to 9) | "Knack: your volley has 4 more arrows for 3 minutes" |
+| Battlemage | the Orb bursts twice as wide (40 to 80) | "Knack: your orb bursts twice as wide for 3 minutes" |
+| Rogue | Twin Cut hits up to 5 fiends (2 to 5) | "Knack: your cuts hit up to 5 fiends for 3 minutes" |
 
 The issue draft said the Warrior's sweep goes all round; Big Sweep already does, so it is the basic Swing. Sorcerer and Rogue get theirs when they are built.
 

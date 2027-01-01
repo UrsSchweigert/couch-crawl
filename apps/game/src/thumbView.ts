@@ -25,8 +25,10 @@ import {
 } from "./thumbs";
 import { HAND_STORE } from "./stores";
 import { touchSettings } from "./touchSettings";
+import battlemageFace from "./theme/faces/battlemage.webp?no-inline";
 import clericFace from "./theme/faces/cleric.webp?no-inline";
 import rangerFace from "./theme/faces/ranger.webp?no-inline";
+import rogueFace from "./theme/faces/rogue.webp?no-inline";
 import warriorFace from "./theme/faces/warrior.webp?no-inline";
 import type { Point } from "./view";
 
@@ -52,6 +54,8 @@ const PORTRAITS: Readonly<Record<HeroClassValue, string>> = {
   [HeroClass.Warrior]: warriorFace,
   [HeroClass.Cleric]: clericFace,
   [HeroClass.Ranger]: rangerFace,
+  [HeroClass.Battlemage]: battlemageFace,
+  [HeroClass.Rogue]: rogueFace,
 };
 
 export interface ThumbState {

@@ -1,14 +1,17 @@
 /**
  * What the classes do: attacks, skills, cooldowns, potion and the class resource. The numbers are
- * in classes.ts, the rules in docs/specs/warrior.md, cleric.md and ranger.md. The dodge and the
+ * in classes.ts, the rules in docs/specs/warrior.md, cleric.md, ranger.md and new-classes.md. The dodge and the
  * course of Stealth move the hero and so live in `moveHero`.
  */
 import { Button, HeroClass, type ButtonMask } from "@couch-crawl/protocol";
 import { cure, dealt, treatable } from "./ailments";
-import { BOLT_SPEED, MAX_BOLTS, Missile, type Zone } from "./bolts";
+import { BOLT_SPEED, MAX_BOLTS, Missile, type Bolt, type Zone } from "./bolts";
 import {
   Action,
+  BEAM_SIDE,
   BRACE_TICKS,
+  DANCE_EVERY,
+  DANCE_TICKS,
   DAWN_HEAL,
   DAWN_MISSING_PERCENT,
   DAWN_PERCENT,
@@ -17,11 +20,16 @@ import {
   INSPIRE_TICKS,
   MEND_EVERY,
   MEND_TICKS,
+  MOONRISE_RADIUS,
+  MOONRISE_TICKS,
+  PILLAR_RADIUS,
+  PILLAR_TICKS,
+  QUICK_COOLDOWN,
+  QUICK_TICKS,
   RAIN_RADIUS,
   RAIN_TICKS,
   RESOURCE_MAX,
   SKILLS,
-  STEALTH_TICKS,
   VOLLEY_ON_ONE,
   VOLLEY_PAIR,
   VOLLEY_SPREAD,
@@ -32,26 +40,35 @@ import {
 } from "./classes";
 import {
   armour,
+  blindSide,
   boltDamage,
   circleSize,
   cooldownOf,
+  cutsMost,
   keenEvery,
+  markOf,
   maxHealth,
   mendAfter,
   mendHeal,
   might,
   mighty,
+  moonRadius,
   netSize,
+  orbBurst,
+  orbDamage,
   shielded,
+  skillOf,
   swingArc,
   swingReach,
   tauntTicks,
+  tripTicks,
   volleyArrows,
 } from "./strength";
 import { isBoss } from "./bosses";
+import { noKnives } from "./clear";
 import { useDoor } from "./doors";
 import { breakContainer } from "./loot";
-import { interrupt, nextId, taunt, type Enemy } from "./enemies";
+import { interrupt, nextId, taunt, trip, type Enemy } from "./enemies";
 import { feltBlow, feltHeal } from "./felt";
 import { HERO_RADIUS, CONTAINER_RADIUS } from "./constants";
 import { outOfCombat } from "./recovery";
@@ -79,6 +96,12 @@ export function tickTimers(hero: Hero): void {
   hero.inspireTicks = down(hero.inspireTicks);
   hero.guardianTicks = down(hero.guardianTicks);
   hero.actionTicks = down(hero.actionTicks);
+  hero.quickTicks = down(hero.quickTicks);
+  hero.danceTicks = down(hero.danceTicks);
+  hero.ambushTicks = down(hero.ambushTicks);
+  if (hero.health <= 0) Object.assign(hero, noKnives());
+  // A fall or the stairs have ended it.
+  if (hero.action === Action.Everywhere && hero.danceTicks === 0) hero.actionTicks = 0;
   if (hero.actionTicks === 0) hero.action = Action.None;
   hero.invulnTicks = down(hero.invulnTicks);
   hero.queuedTicks = down(hero.queuedTicks);
@@ -106,6 +129,7 @@ export function act(
     return;
   }
   const hidden = hero.stealthTicks > 0;
+  if (hero.danceTicks > 0 && hero.danceTicks % DANCE_EVERY === 0) danceBlow(world, hero);
 
   // Whoever is unseen passes doors and leaves them as they are.
   if (pressed & Button.Use && !hidden) useDoor(world, hero);
@@ -134,7 +158,7 @@ export function act(
   if ((buttons & Button.Attack || hero.attackQueued) && hero.attackCooldown === 0) {
     hero.attackQueued = false;
     const { attack, ranged } = kitOf(hero);
-    hero.attackCooldown = attack.cooldown;
+    hero.attackCooldown = hero.quickTicks > 0 ? QUICK_COOLDOWN : attack.cooldown;
     start(hero, attack.action);
     if (ranged) {
       shoot(world, hero, attack);
@@ -142,11 +166,12 @@ export function act(
     }
     const reach = swingReach(hero);
     const arc = swingArc(hero);
-    const hits = targetsHit(world, hero, reach, arc);
-    for (const target of hits)
-      damageTarget(world, target, dealt(hero, mighty(hero, attack.damage)), hero.slot);
+    const hits = nearestOf(hero, targetsHit(world, hero, reach, arc), cutsMost(hero));
+    strike(world, hero, hits, attack.damage);
     smash(world, hero, reach, arc);
-    if (hits.length > 0) hero.resource = Math.min(hero.resource + GRIT_PER_SWING, RESOURCE_MAX);
+    const grit = hero.heroClass === HeroClass.Warrior;
+    if (grit && hits.length > 0)
+      hero.resource = Math.min(hero.resource + GRIT_PER_SWING, RESOURCE_MAX);
   }
 }
 
@@ -160,9 +185,19 @@ function hasPurpose(world: World, hero: Hero, skill: Skill): boolean {
       return patient(world, hero, skill.range) !== undefined;
     case Action.Snare:
       return prey(world, hero, skill) !== undefined;
+    case Action.Mark:
+    case Action.Lunge:
+    case Action.Trip:
+    case Action.Everywhere:
+      return prey(world, hero, skill, false) !== undefined;
+    case Action.Beam:
+      return inLane(world, hero, skill).some((e) => !e.immune);
+    case Action.Pillar:
+    case Action.Moonrise:
+      return crowd(world, hero, skill, moonOf(hero, skill).radius) !== undefined;
     // Nobody should waste an ultimate, for which one waits so long.
     case Action.ArrowRain:
-      return crowd(world, hero, skill) !== undefined;
+      return crowd(world, hero, skill, RAIN_RADIUS) !== undefined;
     case Action.Guardian:
       return !outOfCombat(world, hero);
     // Somebody has fallen, or misses a good part of their health: a scratch is no reason.
@@ -178,7 +213,7 @@ function hasPurpose(world: World, hero: Hero, skill: Skill): boolean {
 function skillIsDue(world: World, hero: Hero): boolean {
   if (hero.queuedSkill === 0) return false;
   const index = hero.queuedSkill - 1;
-  const skill = kitOf(hero).skills[index]!;
+  const skill = skillOf(hero, index);
   if (hero.skillCooldown[index]! >= ACTION_TICKS || hero.resource < skill.cost) return false;
   // With nobody to hear it a Taunt only waits; it must not stop the swinging meanwhile.
   return hasPurpose(world, hero, skill);
@@ -244,31 +279,85 @@ function patient(world: World, healer: Hero, range: number): Hero | undefined {
   return worst;
 }
 
-/** The nearest enemy roughly ahead: the net is thrown over it. */
-function prey(world: World, hero: Hero, skill: Skill): Enemy | undefined {
+/** The nearest enemy roughly ahead: the net is thrown over it. `immune`: also one that nothing hurts. */
+function prey(world: World, hero: Hero, skill: Skill, immune = true): Enemy | undefined {
   let best: Enemy | undefined;
   let nearest = Infinity;
   for (const enemy of targetsHit(world, hero, skill.range, skill.cos)) {
+    if (enemy.immune && !immune) continue;
     const distance = Math.hypot(enemy.x - hero.x, enemy.y - hero.y);
     if (distance < nearest) [best, nearest] = [enemy, distance];
   }
   return best;
 }
 
-/** Where the arrows rain: on the fiend ahead with the most others around it, the nearest of several. */
-function crowd(world: World, hero: Hero, skill: Skill): Enemy | undefined {
+/**
+ * Where the arrows rain or the moon shines: on the fiend ahead with the most others around it, the
+ * nearest of several.
+ */
+function crowd(world: World, hero: Hero, skill: Skill, radius: number): Enemy | undefined {
   let best: Enemy | undefined;
   let [most, nearest] = [0, Infinity];
   for (const enemy of targetsHit(world, hero, skill.range, skill.cos)) {
     if (enemy.immune) continue;
     const around = world.enemies.filter(
-      (e) => e.health > 0 && Math.hypot(e.x - enemy.x, e.y - enemy.y) <= RAIN_RADIUS,
+      (e) => e.health > 0 && Math.hypot(e.x - enemy.x, e.y - enemy.y) <= radius,
     ).length;
     const away = Math.hypot(enemy.x - hero.x, enemy.y - hero.y);
     if (around < most || (around === most && away >= nearest)) continue;
     [best, most, nearest] = [enemy, around, away];
   }
   return best;
+}
+
+/** The circle of a Pillar or a Moonrise, and how long it takes to strike. */
+const moonOf = (hero: Hero, { action }: Skill): { radius: number; ticks: number } =>
+  action === Action.Moonrise
+    ? { radius: moonRadius(hero, MOONRISE_RADIUS), ticks: MOONRISE_TICKS }
+    : { radius: moonRadius(hero, PILLAR_RADIUS), ticks: PILLAR_TICKS };
+
+/** Everybody whom a Beam along the aim touches before a wall stops it. */
+function inLane(world: World, hero: Hero, { range }: Skill): Enemy[] {
+  const { room } = world;
+  return world.enemies.filter((enemy) => {
+    const [dx, dy] = [enemy.x - hero.x, enemy.y - hero.y];
+    const along = dx * hero.aimX + dy * hero.aimY;
+    if (enemy.health <= 0 || along < -enemy.radius || along > range + enemy.radius) return false;
+    if (Math.abs(dx * hero.aimY - dy * hero.aimX) > BEAM_SIDE + enemy.radius) return false;
+    const reached = Math.min(Math.max(along, 0), range);
+    const at = { x: hero.x + hero.aimX * reached, y: hero.y + hero.aimY * reached };
+    return lineOfSight(room, hero, at) && lineOfSight(room, hero, enemy);
+  });
+}
+
+/** The nearest `most` of them; whoever cannot be hurt takes nobody's place. */
+function nearestOf(hero: Hero, targets: Enemy[], most: number): Enemy[] {
+  if (targets.length <= most) return targets;
+  const away = (e: Enemy): number => Math.hypot(e.x - hero.x, e.y - hero.y);
+  return targets
+    .sort((a, b) => Number(a.immune) - Number(b.immune) || away(a) - away(b) || a.id - b.id)
+    .slice(0, most);
+}
+
+/** A blow by hand on each of them, with what a Rogue adds from the blind side and out of the Soot. */
+function strike(world: World, hero: Hero, targets: readonly Enemy[], damage: number): void {
+  const times = hero.ambushTicks > 0 ? 2 : 1;
+  for (const target of targets) {
+    const amount = dealt(hero, mighty(hero, damage, blindSide(hero, target)));
+    damageTarget(world, target, amount * times, hero.slot);
+  }
+  if (targets.some((target) => !target.immune)) hero.ambushTicks = 0;
+}
+
+/** One blow of Everywhere at Once: each goes to the next one within reach, and round again. */
+function danceBlow(world: World, hero: Hero): void {
+  const skill = skillOf(hero, 4);
+  const away = (e: Enemy): number => Math.hypot(e.x - hero.x, e.y - hero.y);
+  const all = targetsHit(world, hero, skill.range, skill.cos)
+    .filter((e) => !e.immune)
+    .sort((a, b) => away(a) - away(b) || a.id - b.id);
+  const blow = (DANCE_TICKS - hero.danceTicks) / DANCE_EVERY;
+  if (all.length > 0) strike(world, hero, [all[blow % all.length]!], skill.damage);
 }
 
 /** Everybody within reach, standing or not, the hero included; walls do not matter. */
@@ -304,12 +393,22 @@ export const aidOf = (hero: Hero): number =>
 
 /** Left of what the hero's own fourth ability and ultimate do to themselves; 0 where they do nothing. */
 export function runningOf(hero: Hero): [fourth: number, ultimate: number] {
-  const fourth = hero.heroClass === HeroClass.Cleric ? hero.inspireTicks : hero.braceTicks;
+  const { Cleric, Rogue } = HeroClass;
+  const fourth = { [Cleric]: hero.inspireTicks, [Rogue]: hero.quickTicks }[
+    hero.heroClass as number
+  ];
   // Another Cleric's is not the own.
-  return [hero.skillCooldown[3]! > 0 ? fourth : 0, hero.guardianTicks];
+  const own = hero.skillCooldown[3]! > 0 ? (fourth ?? hero.braceTicks) : 0;
+  return [own, hero.heroClass === Rogue ? hero.danceTicks : hero.guardianTicks];
 }
 
-/** Sends an arrow or a bolt of light along the aim, turned by `turn`. */
+const KINDS: Partial<Record<ActionValue, Bolt["kind"]>> = {
+  [Action.Bolt]: Missile.Light,
+  [Action.FireArrow]: Missile.FireArrow,
+  [Action.Orb]: Missile.Orb,
+};
+
+/** Sends an arrow, an orb or a bolt of light along the aim, turned by `turn`. */
 function shoot(world: World, hero: Hero, { action, range, damage }: Attack, turn = 0): void {
   if (world.bolts.length >= MAX_BOLTS) return;
   const angle = Math.atan2(hero.aimY, hero.aimX) + turn;
@@ -317,13 +416,15 @@ function shoot(world: World, hero: Hero, { action, range, damage }: Attack, turn
   const fire = action === Action.FireArrow;
   const keen = keenEvery(hero);
   // The burning arrow is none of those that a boon counts.
-  const plain = !light && !fire;
+  const orb = action === Action.Orb;
+  const plain = !light && !fire && !orb;
   if (plain) hero.arrows++;
   const double = plain && keen > 0 && hero.arrows % keen === 0;
-  const each = dealt(hero, light ? boltDamage(hero, damage) : mighty(hero, damage));
+  const own = light ? boltDamage : orb ? orbDamage : mighty;
+  const each = dealt(hero, own(hero, damage));
   world.bolts.push({
     id: nextId(world),
-    kind: light ? Missile.Light : fire ? Missile.FireArrow : Missile.Arrow,
+    kind: KINDS[action] ?? Missile.Arrow,
     x: hero.x,
     y: hero.y,
     dx: Math.cos(angle),
@@ -332,6 +433,7 @@ function shoot(world: World, hero: Hero, { action, range, damage }: Attack, turn
     damage: each * (double ? 2 : 1),
     owner: hero.slot,
     ...(fire ? { burn: each } : {}),
+    ...(orb ? { burst: orbBurst(hero) } : {}),
   });
 }
 
@@ -379,7 +481,7 @@ function lay(world: World, hero: Hero, kind: Zone["kind"], at: Point): void {
 
 /** True when the skill went off. */
 function cast(world: World, hero: Hero, index: number): boolean {
-  const skill = kitOf(hero).skills[index]!;
+  const skill = skillOf(hero, index);
   if (hero.skillCooldown[index]! > 0 || hero.resource < skill.cost) return false;
   if (!hasPurpose(world, hero, skill)) return false;
   switch (skill.action) {
@@ -408,7 +510,8 @@ function cast(world: World, hero: Hero, index: number): boolean {
       break;
     }
     case Action.Stealth:
-      hero.stealthTicks = STEALTH_TICKS;
+    case Action.Soot:
+      hero.stealthTicks = kitOf(hero).stealth?.ticks ?? 0;
       break;
     case Action.FireArrow:
       shoot(world, hero, skill);
@@ -438,15 +541,55 @@ function cast(world: World, hero: Hero, index: number): boolean {
       }
       break;
     case Action.ArrowRain: {
-      const { x, y } = crowd(world, hero, skill)!;
+      const { x, y } = crowd(world, hero, skill, RAIN_RADIUS)!;
       world.zones.push({
         ...{ id: nextId(world), kind: Missile.Rain, x, y, ticks: RAIN_TICKS, total: RAIN_TICKS },
         ...{ radius: RAIN_RADIUS, might: dealt(hero, might(hero)), owner: hero.slot },
       });
       break;
     }
+    case Action.Pillar:
+    case Action.Moonrise: {
+      const { radius, ticks } = moonOf(hero, skill);
+      const { x, y } = crowd(world, hero, skill, radius)!;
+      world.zones.push({
+        ...{ id: nextId(world), kind: Missile.Pillar, x, y, ticks, total: ticks, radius },
+        ...{ might: dealt(hero, might(hero)), owner: hero.slot, damage: skill.damage },
+      });
+      break;
+    }
+    case Action.Beam:
+      for (const target of inLane(world, hero, skill)) {
+        damageTarget(world, target, dealt(hero, mighty(hero, skill.damage)), hero.slot);
+      }
+      break;
+    case Action.Mark: {
+      const { percent, ticks } = markOf(hero);
+      const target = prey(world, hero, skill, false)!;
+      target.markPercent = Math.max(target.markPercent, percent);
+      target.markTicks = Math.max(target.markTicks, ticks);
+      break;
+    }
+    case Action.Lunge:
+      strike(world, hero, [prey(world, hero, skill, false)!], skill.damage);
+      break;
+    case Action.Trip: {
+      const targets = targetsHit(world, hero, skill.range, skill.cos);
+      strike(world, hero, targets, skill.damage);
+      for (const target of targets) if (target.health > 0) trip(target, tripTicks(hero));
+      smash(world, hero, skill.range, skill.cos);
+      break;
+    }
+    case Action.QuickHands:
+      hero.quickTicks = QUICK_TICKS;
+      break;
+    case Action.Everywhere:
+      hero.danceTicks = DANCE_TICKS;
+      hero.invulnTicks = Math.max(hero.invulnTicks, DANCE_TICKS);
+      danceBlow(world, hero);
+      break;
     default:
-      // Big Sweep, Back Off and Flash: the last two also shove.
+      // Big Sweep, Back Off, Flash and Tide: all but the first also shove.
       smash(world, hero, skill.range, skill.cos);
       for (const target of targetsHit(world, hero, skill.range, skill.cos)) {
         damageTarget(world, target, dealt(hero, mighty(hero, skill.damage)), hero.slot);
@@ -461,6 +604,8 @@ function cast(world: World, hero: Hero, index: number): boolean {
   hero.queuedSkill = 0;
   hero.queuedTicks = 0;
   start(hero, skill.action);
+  // So everybody sees her at it, and she starts nothing else.
+  if (hero.danceTicks > 0) hero.actionTicks = hero.danceTicks;
   return true;
 }
 
@@ -492,8 +637,11 @@ function targetsHit(world: World, hero: Hero, range: number, cos: number): Enemy
 export function damageTarget(world: World, target: Enemy, amount: number, by: number): void {
   target.hitBy = by;
   if (target.immune) return;
-  const health = Math.max(target.health - amount, Math.min(target.least, target.health));
-  if (health < target.health) feltBlow(world, by, target, amount);
+  // A Battlemage's mark counts for everybody.
+  const more = target.markTicks > 0 ? target.markPercent : 0;
+  const blow = more ? Math.round((amount * (100 + more)) / 100) : amount;
+  const health = Math.max(target.health - blow, Math.min(target.least, target.health));
+  if (health < target.health) feltBlow(world, by, target, blow);
   target.health = health;
 }
 

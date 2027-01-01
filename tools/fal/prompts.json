@@ -526,6 +526,97 @@
         "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
       },
       {
+        "name": "orb",
+        "seconds": 0.8,
+        "variants": 5,
+        "prompt": "A small ball of cold moonlight leaves a wizard's staff: a soft glassy whoosh, airy and quiet, with a faint crystal hum.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "moon-cast",
+        "seconds": 1.0,
+        "variants": 2,
+        "prompt": "High overhead moonlight begins to gather: a quiet, rising, shimmering crystal tone, expectant, then it stays in the air.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "pillar",
+        "seconds": 1.2,
+        "variants": 2,
+        "prompt": "A column of moonlight strikes down on stone: one bright crack with a deep thump under it, a few glassy splinters of light fading.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "moonrise",
+        "seconds": 2.2,
+        "variants": 2,
+        "prompt": "An enormous column of moonlight crashes down on a stone floor: a huge deep boom with a bright crystal burst, then a long silver ringing tail.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "tide",
+        "seconds": 1.0,
+        "variants": 2,
+        "prompt": "A ring of light and air bursts outwards and pushes everything away: one round, heavy wave of wind with a watery silver sweep.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "beam",
+        "seconds": 0.9,
+        "variants": 2,
+        "prompt": "A thin ray of cold light shoots across a hall: one steady bright high crystal hum with a sharp start, cut off cleanly.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "mark",
+        "seconds": 0.9,
+        "variants": 2,
+        "prompt": "A silver sign appears over an enemy: two clear small chime notes, the second higher, short and pointed like a signal to friends.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "twin-cut",
+        "seconds": 0.5,
+        "variants": 5,
+        "prompt": "Two very fast light dagger cuts one right after the other: two short thin steel swishes through the air, quick and crisp.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "lunge",
+        "seconds": 0.8,
+        "variants": 2,
+        "prompt": "Somebody quick darts forward, stabs once and is back: a fast rush of cloth and air, a short thin blade ring, a light landing.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "trip",
+        "seconds": 0.9,
+        "variants": 2,
+        "prompt": "A low leg sweep over dusty stone: a scraping leather boot swish, then a few heavy bodies stumble and lose their footing.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "soot",
+        "seconds": 1.0,
+        "variants": 2,
+        "prompt": "A small bag of soot bursts on the floor: one soft muffled puff of powder, then a dull hush as somebody vanishes in it.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "quick-hands",
+        "seconds": 0.8,
+        "variants": 2,
+        "prompt": "Two daggers spin in quick hands and ring against each other, faster and faster, light bright steel, ending ready.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
+        "name": "everywhere",
+        "seconds": 1.8,
+        "variants": 2,
+        "prompt": "A very fast fighter strikes from all sides at once: a flurry of eight light dagger slashes and darting whooshes circling around, speeding up, one last ringing cut.",
+        "style": "Stylised heroic fantasy game, warm and weighty. One single sound, starts at once, dry close-up, no music, no words, no voices, no gore."
+      },
+      {
         "name": "bed-crypt",
         "seconds": 12,
         "variants": 1,

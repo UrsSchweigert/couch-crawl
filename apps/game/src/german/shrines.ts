@@ -16,6 +16,8 @@ export const SHRINES_DE: Words<typeof SHRINE_WORDS> = {
     [HeroClass.Warrior]: "dein Hieb trifft rundum",
     [HeroClass.Cleric]: "dein Heilkreis ist größer",
     [HeroClass.Ranger]: "Volley schießt 4 Pfeile mehr",
+    [HeroClass.Battlemage]: "deine Mondkugel platzt doppelt so weit",
+    [HeroClass.Rogue]: "deine Stiche treffen bis zu 5 Gegner",
   },
   near: "Schrein „{name}“: {offer}, 3 Minuten lang. Drück {use} oder klick",
   replaces: "Ersetzt {name} (noch {left})",

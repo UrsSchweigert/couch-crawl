@@ -70,6 +70,8 @@ A card above the skill bar, only on the own screen, one step at a time. An actio
 | Warrior | Press 1: you spin and hit everything around you. | Press 2: you shove fiends away. | Press 3: you shout, and fiends near you come for you instead of your friends. |
 | Cleric | Press 1: heal a hurt friend. If nobody is hurt, nothing happens. | Press 2: a healing circle, for when friends are hurt. | Press 3: a flash of light pushes fiends away. |
 | Ranger | Press 1: a fan of arrows. | Press 2: a net that slows fiends. It waits until there is one. | Press 3: fiends cannot see you, until you attack. |
+| Battlemage | Press 1: moonlight falls on a group. | Press 2: a wave pushes fiends away. | Press 3: a ray through everybody in a line. |
+| Rogue | Press 1: you leap at a fiend and back. | Press 2: fiends in front of you stumble. | Press 3: fiends cannot see you, and your next hit counts double. |
 
 Under `skill1`, small: "A right click uses it too; Help can give it another."
 

@@ -45,7 +45,7 @@ def rooms():
 
 
 def heroes():
-    for hero in ("warrior", "cleric", "ranger"):
+    for hero in ("warrior", "cleric", "ranger", "battlemage", "rogue"):
         figure, weapon = page(hero), page(f"{hero}_w0")
         for pose, key in POSES.items():
             cloth = frame(figure, f"{hero}_{key}_c")

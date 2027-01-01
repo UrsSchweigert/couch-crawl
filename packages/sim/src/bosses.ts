@@ -152,13 +152,15 @@ const KING = 13;
 
 /**
  * Percent of its damage, and of that of the fiends it calls, when it is made for one hero alone
- * (`Boss.scaledFor`), by class (Warrior, Cleric, Ranger) and boss. One number for all would let one
+ * (`Boss.scaledFor`), by class (in the order of `HeroClass`) and boss. One number for all would let one
  * class win asleep and another never.
  */
 export const BOSS_ALONE = [
   [1000, 90, 75, 100],
   [1200, 1000, 750, 1000],
   [140, 210, 170, 600],
+  [120, 180, 150, 500],
+  [900, 225, 180, 300],
 ];
 
 /**

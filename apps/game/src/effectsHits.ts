@@ -6,6 +6,7 @@
 import type { HeroClassValue } from "@couch-crawl/protocol";
 import {
   Action,
+  BEAM_SIDE,
   BOSSES,
   CLASSES,
   ENEMY_KINDS,
@@ -39,22 +40,30 @@ const MELEE: Record<number, EffectKind> = {
   [Action.BigSweep]: "crush",
   [Action.BackOff]: "shove",
   [Action.Flash]: "burn",
+  [Action.Tide]: "moonlit",
+  [Action.Beam]: "moonlit",
+  [Action.TwinCut]: "stab",
+  [Action.Lunge]: "stab",
+  [Action.Trip]: "tripped",
 };
 const RANGED: Record<number, EffectKind> = {
   [Action.Bolt]: "zap",
   [Action.Shot]: "pierce",
   [Action.Volley]: "pierce",
   [Action.FireArrow]: "ignite",
+  [Action.Orb]: "orbBursts",
 };
 /** What a shot looks like in flight; every other one is a plain arrow. */
 const SENDS: Record<number, number> = {
   [Action.Bolt]: Missile.Light,
   [Action.FireArrow]: Missile.FireArrow,
+  [Action.Orb]: Missile.Orb,
 };
 /** What a missile looks like where it hits. */
 const LANDS: Record<number, EffectKind> = {
   [Missile.Light]: "zap",
   [Missile.FireArrow]: "ignite",
+  [Missile.Orb]: "orbBursts",
 };
 
 /** What anybody's blow looks like, bare hands to arrow. */
@@ -94,13 +103,13 @@ export const radiusOf = (enemy: EffectEnemy): number =>
     : (ENEMY_KINDS[enemy.type as FiendType]?.radius ?? 12);
 
 /** Blows and bolts do something to it: not to a sleeping boss, nor to the King's shield. */
-const open = (enemy: EffectEnemy): boolean =>
+export const open = (enemy: EffectEnemy): boolean =>
   enemy.state !== EnemyState.Dying &&
   enemy.state !== EnemyState.Asleep &&
   (enemy.boss !== EnemyType.King || enemy.state === EnemyState.Dazed);
 
 /** The side of the enemy that the blow comes from. */
-function edge(enemy: EffectEnemy, angle: number): { x: number; y: number } {
+export function edge(enemy: EffectEnemy, angle: number): { x: number; y: number } {
   const back = radiusOf(enemy) * 0.6;
   return { x: enemy.x - Math.cos(angle) * back, y: enemy.y - Math.sin(angle) * back };
 }
@@ -172,6 +181,15 @@ export class HitFinder {
     return this.owners.get(missile.id) ?? -1;
   }
 
+  /** What lies on the floor belongs to whoever laid it, too. */
+  own({ id }: EffectMissile, slot: number): void {
+    this.owners.set(id, slot);
+  }
+
+  forget({ id }: EffectMissile): void {
+    this.owners.delete(id);
+  }
+
   /** A missile has appeared: it belongs to the nearest hero who has just shot one like it. */
   claim(missile: EffectMissile, now: number): void {
     if (this.owners.has(missile.id)) return;
@@ -226,6 +244,13 @@ function reaches(strike: Strike, enemy: EffectEnemy): boolean {
   const distance = Math.hypot(dx, dy);
   const radius = radiusOf(enemy);
   if (distance > range + radius + SLACK) return false;
+  if (strike.action === Action.Beam) {
+    const [along, aside] = [
+      dx * strike.aimX + dy * strike.aimY,
+      dx * strike.aimY - dy * strike.aimX,
+    ];
+    return along > -radius && Math.abs(aside) <= BEAM_SIDE + radius + SLACK;
+  }
   if (distance <= radius + SLACK * 2) return true;
   return (dx * strike.aimX + dy * strike.aimY) / distance >= cos - 0.2;
 }

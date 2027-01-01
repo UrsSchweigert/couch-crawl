@@ -1,6 +1,6 @@
 /**
- * The heroes' arrows and light on their way, and what they lay on the floor: the healing circle
- * the snare's net and the rain of arrows. Bright shapes that need no light of the room to be seen.
+ * The heroes' arrows and light on their way, and what they lay on the floor: the healing circle,
+ * the snare's net, the rain of arrows and the moonlight. Bright shapes that need no light of the room to be seen.
  */
 import { isCalm } from "./calm";
 import Phaser from "phaser";
@@ -101,6 +101,8 @@ export class MissileRenderer {
       if (missile.kind === Missile.Arrow) this.arrow(missile);
       else if (missile.kind === Missile.FireArrow) this.fire(missile, time);
       else if (missile.kind === Missile.Light) this.lightning(missile, time);
+      else if (missile.kind === Missile.Orb) this.orb(missile, time);
+      else if (missile.kind === Missile.Pillar) this.moon(missile, time);
       else if (missile.kind === Missile.Rain) this.rain(missile, time);
       else if (missile.kind === Missile.Circle) this.circle(missile, time);
       else if (missile.kind === Missile.Net) this.net(missile);
@@ -250,6 +252,41 @@ export class MissileRenderer {
     }
   }
 
+  /** A ball of violet light with the edge of a moon, which turns as it flies. */
+  private orb(m: MissileView, time: number): void {
+    const staff = weaponColors(m.look);
+    const at = this.behind(m, 0);
+    const main = staff?.main ?? COLORS.violet;
+    for (let i = 1; i <= 5; i++) {
+      const tail = this.behind(m, i * 7);
+      this.glow.fillStyle(main, 0.3 - i * 0.045);
+      this.glow.fillCircle(tail.x, tail.y, 13 - i * 1.7);
+    }
+    this.air.fillStyle(COLORS.smoke, 0.5);
+    this.air.fillCircle(at.x, at.y, 13);
+    this.glow.fillStyle(staff?.deep ?? 0x5b3fd0, 0.55);
+    this.glow.fillCircle(at.x, at.y, 17);
+    this.glow.fillStyle(main, 0.85);
+    this.glow.fillCircle(at.x, at.y, 9);
+    halfMoon(this.glow, at.x, at.y, 13, isCalm() ? 0.5 : time / 130 + m.id, COLORS.moon, 1);
+  }
+
+  /** Where moonlight is about to strike: silver, there at once, and full when it does. */
+  private moon(m: MissileView, time: number): void {
+    const done = 1 - m.left;
+    this.floor.fillStyle(COLORS.smoke, 0.3);
+    this.floor.fillPoints(ring(m, m.radius), true);
+    this.cast.fillStyle(COLORS.moon, 0.1 + 0.16 * done);
+    this.cast.fillPoints(ring(m, m.radius * Math.sqrt(done)), true);
+    this.cast.lineStyle(9, COLORS.violet, 0.4);
+    this.cast.strokePoints(ring(m, m.radius - 4), true, true);
+    this.floor.lineStyle(3, COLORS.moon, 0.95);
+    this.floor.strokePoints(ring(m, m.radius), true, true);
+    const middle = toScreen(m.x, m.y);
+    const turn = isCalm() ? -0.6 : time / 500;
+    halfMoon(this.cast, middle.x, middle.y, m.radius * 0.22, turn, COLORS.moon, 0.85);
+  }
+
   /** A church window's light on the floor. Fades in its last fifth: nobody should rely on it then. */
   private circle(m: MissileView, time: number): void {
     const alpha = Math.min(m.left * 5, 1);
@@ -352,6 +389,33 @@ export class MissileRenderer {
     this.floor.lineStyle(2.5, COLORS.iron, alpha);
     this.floor.strokePoints(shape, false);
   }
+}
+
+/** A crescent, its horns the way of `turn`. */
+export function halfMoon(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  radius: number,
+  turn: number,
+  color: number,
+  alpha: number,
+): void {
+  const steps = 14;
+  const at = (angle: number, r: number, off: number): Phaser.Math.Vector2 =>
+    new Phaser.Math.Vector2(
+      x + Math.cos(turn) * off + Math.cos(turn + angle) * r,
+      y + Math.sin(turn) * off + Math.sin(turn + angle) * r,
+    );
+  // The back of the outer circle, and the smaller one that is cut out of it.
+  const outer = Array.from({ length: steps + 1 }, (_, i) =>
+    at(0.9 + ((Math.PI * 2 - 1.8) * i) / steps, radius, 0),
+  );
+  const inner = Array.from({ length: steps + 1 }, (_, i) =>
+    at(1.3 + ((Math.PI * 2 - 2.6) * i) / steps, radius * 0.78, radius * 0.41),
+  );
+  g.fillStyle(color, alpha);
+  g.fillPoints([...outer, ...inner.reverse()], true);
 }
 
 function point(x: number, y: number): Phaser.Math.Vector2 {

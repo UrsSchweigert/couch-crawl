@@ -55,23 +55,31 @@
     "loaded": 2240152942,
     "played": 663346235
   },
+  "floor8-8": {
+    "loaded": 3135530744,
+    "played": 572768533
+  },
+  "hall-8": {
+    "loaded": 2770891918,
+    "played": 3960432894
+  },
   "meanings": {
     "units": {
       "TICK_RATE": 60,
       "TILE_SIZE": 40
     },
     "names": {
-      "Action": "0 None, 1 Swing, 2 BigSweep, 3 BackOff, 4 Taunt, 5 Dodge, 6 Bolt, 7 Mend, 8 HealingCircle, 9 Flash, 10 Shot, 11 Volley, 12 Snare, 13 Stealth, 14 Brace, 15 Inspire, 16 FireArrow, 17 Guardian, 18 NewDawn, 19 ArrowRain",
+      "Action": "0 None, 1 Swing, 2 BigSweep, 3 BackOff, 4 Taunt, 5 Dodge, 6 Bolt, 7 Mend, 8 HealingCircle, 9 Flash, 10 Shot, 11 Volley, 12 Snare, 13 Stealth, 14 Brace, 15 Inspire, 16 FireArrow, 17 Guardian, 18 NewDawn, 19 ArrowRain, 20 Orb, 21 Pillar, 22 Tide, 23 Beam, 24 Mark, 25 Moonrise, 26 TwinCut, 27 Lunge, 28 Trip, 29 Soot, 30 QuickHands, 31 Everywhere",
       "Ailment": "0 None, 1 Burrs, 2 Snuffed, 3 Confused, 4 Poisoned",
-      "Boon": "0 Hearty, 1 Sharp, 2 Fleet, 3 HelpingHands, 4 WideSwing, 5 IronShout, 6 ThickSkin, 7 WarmLight, 8 BroadCircle, 9 BrightBolt, 10 FullQuiver, 11 StrongNet, 12 KeenArrows",
+      "Boon": "0 Hearty, 1 Sharp, 2 Fleet, 3 HelpingHands, 4 WideSwing, 5 IronShout, 6 ThickSkin, 7 WarmLight, 8 BroadCircle, 9 BrightBolt, 10 FullQuiver, 11 StrongNet, 12 KeenArrows, 13 HeavyOrb, 14 WideMoon, 15 LongMark, 16 LongLunge, 17 LongStumble, 18 SoftSpot",
       "Button": "1 Attack, 2 Skill1, 4 Skill2, 8 Skill3, 16 Dodge, 32 Potion, 64 Talk, 128 Use, 256 Skill4, 512 Skill5",
       "DropKind": "0 Potion, 1 Gold, 2 Gear",
       "EnemyState": "0 Walk, 1 Spawning, 2 Windup, 3 Charge, 4 Recover, 5 Dying, 6 Asleep, 7 Dazed, 8 Cast",
       "EnemyType": "0 Dummy, 1 Mudling, 2 Puffcap, 3 Boulderback, 4 Bramblet, 5 Bogbelly, 6 Stumphorn, 7 Frostling, 8 RimeSpitter, 9 Snowroller, 10 Clapper, 11 Morel, 12 Hog, 13 King",
       "GearSlot": "0 Weapon, 1 Armour, 2 Charm",
       "Hazard": "1 Burrs, 2 Snuffed, 4 Bell, 8 Poison, 16 Confuse",
-      "HeroClass": "0 Warrior, 1 Cleric, 2 Ranger",
-      "Missile": "0 Spore, 1 Light, 2 Arrow, 3 Circle, 4 Net, 5 Patch, 11 FireArrow, 12 Rain",
+      "HeroClass": "0 Warrior, 1 Cleric, 2 Ranger, 3 Battlemage, 4 Rogue",
+      "Missile": "0 Spore, 1 Light, 2 Arrow, 3 Circle, 4 Net, 5 Patch, 11 FireArrow, 12 Rain, 13 Orb, 14 Pillar",
       "PlateLook": "0 Dark, 1 Glowing, 2 Done",
       "Puzzle": "1 Echo, 2 Together, 3 Callings, 4 Embers, 5 Hammer",
       "Quest": "0 Fifty, 1 Doors, 2 Afternoons, 3 Table, 4 Race, 5 Card",

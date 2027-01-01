@@ -9,6 +9,7 @@
  * formats stay as long as such saves are still read.
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { HeroClass } from "@couch-crawl/protocol";
 import {
   FINAL_FLOOR,
   KEYS_PER_PLACE,
@@ -29,12 +30,15 @@ import { asEver, meanings, outcome } from "../../packages/sim/test/oldSaves";
 import { FloorPlan, PROFILES, guard, newBot } from "./bots";
 
 const PLAYERS = 4;
+/** Those whom no older world knows, and two to keep them alive. */
+const { Warrior, Cleric, Battlemage, Rogue } = HeroClass;
+const CLASSES_THERE = [Warrior, Cleric, Battlemage, Rogue] as const;
 
 function start(level: number, puzzle = 0): World {
   const world = createWorld(20 + level, generateFloor(20 + level, level));
   Object.assign(world, { spawnPacks: true, quests: 0b111111, puzzle, gold: 60, cageKeys: 2 });
   for (let slot = 0; slot < PLAYERS; slot++) {
-    addHero(world, slot, (slot % 3) as 0 | 1 | 2);
+    addHero(world, slot, CLASSES_THERE[slot]);
     catchUp(world, world.heroes[slot]!);
   }
   // Not left to chance: a shrine's boon that is running, and the two keys that fit floor 8's door.
@@ -57,6 +61,9 @@ function variety(world: World): number {
     2 * kinds(world.bolts.map((b) => b.kind)) +
     2 * kinds(world.drops.map((d) => d.kind)) +
     2 * kinds(world.traps.map((t) => t.phase)) +
+    3 * heroes.filter((h) => h.quickTicks + h.danceTicks + h.ambushTicks > 0).length +
+    4 * Math.min(world.enemies.filter((e) => e.markTicks > 0 && e.health > 0).length, 1) +
+    4 * Math.min(world.enemies.filter((e) => e.tripPause > 0 && e.health > 0).length, 1) +
     6 * Math.min(world.questWork.filter((ticks) => ticks > 0).length, 2) +
     2 * Math.min(held, 2) +
     4 * Math.min(world.shots.length, 2) +

@@ -13,7 +13,7 @@ The mock scenes are composed outside the game, and their torch light is simulate
 
 ## Painted key art
 
-[`keyart/`](keyart/README.md): the three classes as paintings made with AI models, for the website and advertising, not for the game.
+[`keyart/`](keyart/README.md): the five classes as paintings made with AI models, for the website and advertising, not for the game.
 
 ## Backgrounds of the lead's phone app
 

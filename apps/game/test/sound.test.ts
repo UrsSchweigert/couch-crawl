@@ -192,6 +192,26 @@ describe("sound events", () => {
     expect(new Set(all).size).toBe(8);
   });
 
+  it("has a sound for all that a Battlemage and a Rogue do", () => {
+    const own = (action: number) => heard({ heroes: [{ ...hero, action }, mate] });
+    const all = Array.from({ length: 12 }, (_, i) => own(Action.Orb + i));
+    expect(all.every((cues) => cues.length === 1)).toBe(true);
+    // Pillar and Moonrise begin alike: what tells them apart is how they strike.
+    expect(new Set(all.flat()).size).toBe(11);
+    // Everybody is told of a Mark.
+    expect(heard({ heroes: [hero, { ...mate, action: Action.Mark }] })).toEqual(["mark"]);
+    expect(heard({ heroes: [hero, { ...mate, action: Action.Orb }] })).toEqual([]);
+  });
+
+  it("hears moonlight strike when its time is up, and not when it has left the view", () => {
+    const moon = { id: 5, x: 0, y: 0, radius: 80, left: 0.05 };
+    expect(heard({ moons: [] }, { moons: [moon] })).toEqual(["pillar"]);
+    expect(heard({ moons: [] }, { moons: [{ ...moon, radius: 140 }] })).toEqual(["moonrise"]);
+    expect(heard({ moons: [] }, { moons: [{ ...moon, left: 0.6 }] })).toEqual([]);
+    expect(heard({ moons: [{ ...moon, left: 0.01 }] }, { moons: [moon] })).toEqual([]);
+    expect(heard({ moons: [] }, { moons: [{ ...moon, x: 5000 }] })).toEqual([]);
+  });
+
   it("has a sound of its own for every fourth ability and ultimate", () => {
     const { Brace, Guardian, Inspire, NewDawn, FireArrow, ArrowRain } = Action;
     const all = [Brace, Guardian, Inspire, NewDawn, FireArrow, ArrowRain].flatMap((action) =>

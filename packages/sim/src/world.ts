@@ -25,7 +25,7 @@ import { bringGhost, moveGhost, type Ghost } from "./ghost";
 import { stepExplore } from "./explore";
 import type { Felt } from "./felt";
 import { passOnChests, stepChests, takeChests, type Chest } from "./chests";
-import { noBoons, startCamp, stepCamp } from "./boons";
+import { Boon, noBoons, startCamp, stepCamp } from "./boons";
 import { barred, type Boss } from "./bosses";
 import type { Conductor } from "./conductor";
 import { noGear, stepGear } from "./gear";
@@ -76,15 +76,8 @@ import {
 } from "./constants";
 import { stepEnemies, type Enemy, type Shot } from "./enemies";
 import { POTIONS_AT_START, act, stepGuard, tickTimers } from "./abilities";
-import { stepBolts, stepBurns, stepZones, type Bolt, type Zone } from "./bolts";
-import {
-  Action,
-  CLASSES,
-  RESOURCE_MAX,
-  STEALTH_COOLDOWN,
-  kitOf,
-  type ActionValue,
-} from "./classes";
+import { stepBolts, stepBurns, stepMarks, stepZones, type Bolt, type Zone } from "./bolts";
+import { Action, CLASSES, RESOURCE_MAX, kitOf, type ActionValue } from "./classes";
 
 export interface Hero {
   slot: number;
@@ -152,6 +145,13 @@ export interface Hero {
   inspireTicks: number;
   guardianTicks: number;
   guarded: boolean;
+  /**
+   * A Rogue's: left of Quick Hands and of Everywhere at Once, and how long the next blow deals double
+   * after the Soot.
+   */
+  quickTicks: number;
+  danceTicks: number;
+  ambushTicks: number;
   /** The shrine whose boon is running, and how long it still does (shrines.ts). */
   shrine: ShrineValue;
   shrineTicks: number;
@@ -606,8 +606,7 @@ export function step(world: World, inputs: Inputs): void {
     moveHero(hero, input, world.room);
     // Nothing heard from the player is not a key let go: it would count as pressed anew later.
     if (!given) hero.strikesHeld = strikesHeld;
-    if (hidden && hero.stealthTicks === 0)
-      hero.skillCooldown[2] = cooldownOf(hero, STEALTH_COOLDOWN);
+    if (hidden && hero.stealthTicks === 0) unveil(hero);
     applyAim(hero, input, world.enemies, world.room);
     confirmStairs(world, hero, input.buttons);
     stepShrine(world, hero, input.buttons);
@@ -615,6 +614,7 @@ export function step(world: World, inputs: Inputs): void {
   }
   stepGuard(world);
   stepBolts(world);
+  stepMarks(world);
   stepZones(world);
   stepBurns(world);
   stepDoors(world, (hero, to) => {
@@ -640,6 +640,15 @@ export function step(world: World, inputs: Inputs): void {
   });
   stepExit(world);
   world.tick++;
+}
+
+/** Stealth or Soot has ended: now its wait begins, and a Rogue's chance to strike from nowhere. */
+function unveil(hero: Hero): void {
+  const { stealth } = kitOf(hero);
+  if (!stealth) return;
+  const { cooldown, ambush = 0 } = stealth;
+  hero.skillCooldown[2] = cooldownOf(hero, cooldown);
+  hero.ambushTicks = hero.health > 0 ? ambush : 0;
 }
 
 const awaitsLoading = (world: World): boolean =>
@@ -787,7 +796,7 @@ export function resetRoom(world: World): void {
   for (const hero of world.heroes) {
     if (!hero) continue;
     // The stairs end Stealth like anything else does: with its wait.
-    if (hero.stealthTicks > 0) hero.skillCooldown[2] = cooldownOf(hero, STEALTH_COOLDOWN);
+    if (hero.stealthTicks > 0) unveil(hero);
     Object.assign(hero, spawnPoint(world), {
       health: maxHealth(hero),
       ...noDodge(),
@@ -950,7 +959,12 @@ export function hashWorld(world: World): number {
     mix(hero.windTicks);
     mix(hero.secondWindUsed ? 1 : 0);
     for (const value of Object.values(hero.stats)) mix(value);
-    for (const list of [hero.boons, hero.gear, hero.offer]) for (const value of list) mix(value);
+    // The boons of the new classes only where there is one, or the hashes of older runs would change.
+    hero.boons.forEach((value, boon) => {
+      if (boon <= Boon.KeenArrows) mix(value);
+      else if (value) mix(boon * 4 + value);
+    });
+    for (const list of [hero.gear, hero.offer]) for (const value of list) mix(value);
     mix(hero.picked);
     mix((hero.shopped ? 1 : 0) | (hero.soup ? 2 : 0));
     mix(hero.mendTicks);
@@ -960,6 +974,10 @@ export function hashWorld(world: World): number {
     mix(hero.inspireTicks);
     mix(hero.guardianTicks);
     mix(hero.guarded ? 1 : 0);
+    // Only where there is something, so that the hashes of older runs stay what they were.
+    [hero.quickTicks, hero.danceTicks, hero.ambushTicks].forEach((value, i) => {
+      if (value) mix(value * 4 + i);
+    });
     mix(hero.shrine);
     mix(hero.shrineTicks);
     mix(hero.shoutTicks);
@@ -994,6 +1012,9 @@ export function hashWorld(world: World): number {
     mix(enemy.burnTicks);
     mix(enemy.burnDamage);
     mix(enemy.burnBy);
+    [enemy.markTicks, enemy.markPercent, enemy.tripPause].forEach((value, i) => {
+      if (value) mix(value * 4 + i);
+    });
   }
   for (const shot of world.shots) {
     mix(shot.id);
@@ -1020,6 +1041,7 @@ export function hashWorld(world: World): number {
     mix(bolt.damage);
     mix(bolt.owner);
     mix(bolt.burn ?? 0);
+    if (bolt.burst) mix(bolt.burst);
   }
   for (const zone of world.zones) {
     mix(zone.id);
@@ -1030,6 +1052,7 @@ export function hashWorld(world: World): number {
     mix(zone.owner);
     mix(zone.radius);
     mix(zone.might);
+    if (zone.damage) mix(zone.damage);
   }
   mix(world.nextId);
   mix(world.spawnPacks ? 1 : 0);

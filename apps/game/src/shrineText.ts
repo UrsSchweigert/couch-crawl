@@ -29,6 +29,8 @@ export const SHRINE_WORDS = {
     [HeroClass.Warrior]: "your swing hits all round",
     [HeroClass.Cleric]: "your circle is larger",
     [HeroClass.Ranger]: "your volley has 4 more arrows",
+    [HeroClass.Battlemage]: "your orb bursts twice as wide",
+    [HeroClass.Rogue]: "your cuts hit up to 5 fiends",
   },
   near: "{name} shrine: {offer} for 3 minutes. Press {use} or click",
   replaces: "Replaces {name} ({left} left)",

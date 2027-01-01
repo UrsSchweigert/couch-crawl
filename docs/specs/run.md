@@ -84,6 +84,8 @@ The boss sleeps in its arena and wakes when more than half of the standing, stee
   | Warrior | 1000 | 90 | 75 | 100 |
   | Cleric | 1200 | 1000 | 750 | 1000 |
   | Ranger | 140 | 210 | 170 | 600 |
+  | Battlemage | 120 | 180 | 150 | 500 |
+  | Rogue | 900 | 225 | 180 | 300 |
 
   Their charges stay at what they do to anybody, or below.
 - **The King** does not recover at all from the only hero left in the run.
@@ -199,6 +201,12 @@ Three cards, pick with 1, 2, 3 or a click: at least 1 of the own class, no dupli
 | Ranger | Full Quiver | Volley +2 arrows |
 | Ranger | Strong Net | Tangle net 1 s longer, +15 radius |
 | Ranger | Keen Arrows | every 4th arrow deals double |
+| Battlemage | Heavy Orb | Orb +3 damage, its burst half of that |
+| Battlemage | Wide Moon | Pillar and Moonrise radius +10 |
+| Battlemage | Long Mark | Mark +3%, 1 s longer |
+| Rogue | Long Lunge | Lunge range +20, +6 damage |
+| Rogue | Long Stumble | Trip 20 ticks longer, reach +10 |
+| Rogue | Soft Spot | blind side +6% |
 
 Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of movement prediction, so the client gets it in `self`.
 

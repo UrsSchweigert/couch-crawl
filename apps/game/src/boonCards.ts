@@ -43,6 +43,24 @@ export const CAMP_WORDS = {
     [Boon.FullQuiver]: { name: "Full Quiver", text: "Volley shoots 2 more arrows" },
     [Boon.StrongNet]: { name: "Strong Net", text: "Your net is wider and lasts 1 s longer" },
     [Boon.KeenArrows]: { name: "Keen Arrows", text: "Every 4th arrow deals double damage" },
+    [Boon.HeavyOrb]: {
+      name: "Heavy Orb",
+      text: "Your orb deals 3 more damage, and half of that around it",
+    },
+    [Boon.WideMoon]: { name: "Wide Moon", text: "Pillar and Moonrise are wider" },
+    [Boon.LongMark]: { name: "Long Mark", text: "Mark adds 3% more damage and lasts 1 s longer" },
+    [Boon.LongLunge]: {
+      name: "Long Lunge",
+      text: "Lunge reaches further and deals 6 more damage",
+    },
+    [Boon.LongStumble]: {
+      name: "Long Stumble",
+      text: "Trip reaches further, and fiends stumble for longer",
+    },
+    [Boon.SoftSpot]: {
+      name: "Soft Spot",
+      text: "You deal 6% more damage to fiends that are after your friends",
+    },
   },
   /** Keen Arrows count down to every 3rd and 2nd arrow. */
   keener: ["Every 3rd arrow deals double damage", "Every 2nd arrow deals double damage"],

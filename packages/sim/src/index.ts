@@ -41,6 +41,8 @@ export {
 } from "./abilities";
 export {
   Action,
+  BEAM_SIDE,
+  BLIND_SIDE_PERCENT,
   BRACE_PERCENT,
   BRACE_TICKS,
   BURN_EVERY,
@@ -48,11 +50,25 @@ export {
   DAWN_HEAL,
   DAWN_MISSING_PERCENT,
   DAWN_PERCENT,
+  DANCE_EVERY,
+  DANCE_TICKS,
   GUARDIAN_PERCENT,
   GUARDIAN_TICKS,
   INSPIRE_ARMOUR,
   INSPIRE_MIGHT,
   INSPIRE_TICKS,
+  MARK_PERCENT,
+  MARK_TICKS,
+  MOONRISE_RADIUS,
+  MOONRISE_TICKS,
+  ORB_BURST,
+  ORB_BURST_PERCENT,
+  PILLAR_RADIUS,
+  PILLAR_TICKS,
+  QUICK_COOLDOWN,
+  QUICK_TICKS,
+  TRIP_PAUSE_TICKS,
+  TRIP_TICKS,
   RAIN_DAMAGE,
   RAIN_EVERY,
   RAIN_RADIUS,
@@ -80,6 +96,7 @@ export {
   type ActionValue,
   type ClassKit,
 } from "./classes";
+export { battlemageSkill, lyingLow, rogueSkill, rogueTarget } from "./choices";
 export { feltBy, takeFelt, type Felt } from "./felt";
 export { addGhost, moveGhost, removeGhost, type Ghost } from "./ghost";
 export { Marked, Missile, type Bolt, type MissileValue, type Zone } from "./bolts";

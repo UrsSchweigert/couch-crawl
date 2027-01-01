@@ -2,10 +2,12 @@
  * `?watch`: six bots play the run and whoever opens the page looks on. On the dev server only:
  * main.ts loads this file there and nowhere else, so neither it nor the bots are in the built
  * game. `&safe` keeps the party from being wiped, `&bots=strong` (or `new`) takes other bots than
- * the casual ones, `&seed=7` plays the same run again, and `&floor=`, `&puzzle=` and `&quests=` work as ever.
+ * the casual ones, `&seed=7` plays the same run again,
+ * `&party=wcrbd` takes other classes by their letters (b Battlemage, d Rogue), and `&floor=`, `&puzzle=` and `&quests=` work as ever.
  */
+import { MAX_PLAYERS, type HeroClassValue } from "@couch-crawl/protocol";
 import { RunResult, type Point, type World } from "@couch-crawl/sim";
-import { PROFILES } from "../../../tools/playtest/bots";
+import { PROFILES, partyOf } from "../../../tools/playtest/bots";
 import { BotParty, WATCHED, watchedWorld } from "../../../tools/playtest/party";
 
 const SPEEDS = [1, 2, 4, 8] as const;
@@ -85,6 +87,7 @@ export class Watch {
   private camera: Point | undefined;
   private readonly profile;
   private readonly safe: boolean;
+  private readonly classes: readonly HeroClassValue[];
   private readonly note = document.createElement("p");
   private readonly buttons: { button: HTMLButtonElement; on: () => boolean }[] = [];
 
@@ -96,13 +99,15 @@ export class Watch {
     const name = wanted === "strong" ? "practised" : wanted;
     this.profile = PROFILES[name] ?? PROFILES["casual"]!;
     this.safe = params.has("safe");
+    const party = params.get("party");
+    this.classes = party ? partyOf(party).slice(0, MAX_PLAYERS) : WATCHED;
     this.panel();
     // To look at from the console, as main.ts does with the scene.
     Object.assign(window, { couchWatch: this });
   }
 
   newWorld(level: number, puzzle: number, quests: number): World {
-    return watchedWorld(this.seed, level, puzzle, quests);
+    return watchedWorld(this.seed, level, puzzle, quests, this.classes);
   }
 
   /** How often the bots of this run had to be set down where they were going, and where. */
@@ -138,7 +143,7 @@ export class Watch {
   key(event: KeyboardEvent): boolean {
     const { code, repeat, shiftKey } = event;
     const digit = /^(?:Digit|Numpad)(\d)$/.exec(code)?.[1];
-    const count = WATCHED.length;
+    const count = this.classes.length;
     if (code === "Tab") this.follow((this.slot + (shiftKey ? count - 1 : 1)) % count);
     else if (digit === "0") this.showParty();
     else if (digit && Number(digit) <= count) this.follow(Number(digit) - 1);

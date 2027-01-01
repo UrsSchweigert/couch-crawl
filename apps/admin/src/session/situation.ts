@@ -50,6 +50,8 @@ export const CLASS_NAMES: Record<number, string> = {
   [HeroClass.Warrior]: "Warrior",
   [HeroClass.Cleric]: "Cleric",
   [HeroClass.Ranger]: "Ranger",
+  [HeroClass.Battlemage]: "Battlemage",
+  [HeroClass.Rogue]: "Rogue",
 };
 
 /** The row the server sends of a hero, by name. */

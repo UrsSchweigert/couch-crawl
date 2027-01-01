@@ -38,10 +38,10 @@
 import { fork, type ChildProcess } from "node:child_process";
 import { readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { HeroClassValue } from "@couch-crawl/protocol";
+import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { ALL_HAZARDS, Hazard, PRISONERS, questMask, type DifficultyValue } from "@couch-crawl/sim";
 import { median, playRun, sum, type Run } from "./balance";
-import { PROFILES } from "./bots";
+import { LETTERS, PROFILES, partyOf } from "./bots";
 import { setNumbers } from "./numbers";
 import { measured, mergeShards, shardOf, type ShardFile } from "./shards";
 
@@ -70,7 +70,7 @@ interface Job {
 const simulate = (job: Job): Run[] =>
   playRun({
     players: job.size,
-    party: [...job.party].map((letter) => "wcr".indexOf(letter) as HeroClassValue),
+    party: partyOf(job.party),
     floor: job.seed,
     profile: PROFILES[job.profile]!,
     route: job.route,
@@ -151,7 +151,7 @@ function report(
   size: number,
   runs: Run[][],
   brief: boolean,
-  warriors: number,
+  members: readonly HeroClassValue[],
   last: number,
 ): void {
   const through = (r: Run[]): boolean => r.length === last && r[last - 1]!.outcome === "cleared";
@@ -176,8 +176,14 @@ function report(
   if (sum(staff.map(([steps]) => steps!)) > 0) {
     console.log(`King's Staff, steps/favours by run: ${staff.map((s) => s.join("/")).join(" ")}`);
   }
+  const falls = [...LETTERS].flatMap((letter, c) => {
+    const fell = sum(runs.flat().map((f) => f.fell[c]!));
+    const heroes = runs.length * members.filter((heroClass) => heroClass === c).length;
+    return heroes ? [`${letter} ${(fell / heroes).toFixed(1)}`] : [];
+  });
+  console.log(`falls of one hero in a run, by class: ${falls.join(", ")}`);
   reportEnd(runs);
-  reportFalls(runs, warriors);
+  reportFalls(runs, members.filter((c) => c === HeroClass.Warrior).length);
   if (brief) return;
   console.table(
     Array.from({ length: 10 }, (_, i) => {
@@ -189,7 +195,7 @@ function report(
         floor: i + 1,
         reached: here.length,
         wiped: here.filter((f) => f.outcome === "wiped").length,
-        "downs W/C/R": [0, 1, 2].map((c) => each((f) => f.fell[c]!)).join(" / "),
+        "downs W/C/R/B/D": [...LETTERS].map((_, c) => each((f) => f.fell[c]!)).join(" / "),
         downs: each((f) => f.downs),
         "with downs %": Math.round(
           (100 * here.filter((f) => f.downs > 0).length) / Math.max(here.length, 1),
@@ -301,7 +307,7 @@ function plan(args: string[]): Job[][] {
   for (const profile of arg("profiles", "casual").split(",")) {
     if (!PROFILES[profile]) throw new Error(`unknown profile ${profile}`);
     for (const party of arg("party", "wcr").split(",")) {
-      if (!/^[wcr]+$/.test(party)) throw new Error(`unknown party ${party}`);
+      partyOf(party);
       for (const size of arg("sizes", "6").split(",").map(Number)) {
         if (!Number.isInteger(size) || size < 1 || size > 10)
           throw new Error("--sizes takes 1 to 10");
@@ -391,9 +397,9 @@ function print(args: string[], groups: Job[][], results: Map<Job, Run[]>): void 
       console.log(`\n${title}: ONLY ${runs.length} OF ${group.length} RUNS FINISHED`);
       if (runs.length === 0) continue;
     }
-    const warriors = Array.from({ length: size }, (_, i) => party[i % party.length]);
-    const fighters = warriors.filter((c) => c === "w").length;
-    report(title, size, runs, args.includes("--brief"), fighters, group[0]!.floors);
+    const classes = partyOf(party);
+    const members = Array.from({ length: size }, (_, i) => classes[i % classes.length]!);
+    report(title, size, runs, args.includes("--brief"), members, group[0]!.floors);
   }
 }
 

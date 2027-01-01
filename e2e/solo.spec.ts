@@ -174,6 +174,8 @@ for (const [name, heroClass, floor, place] of [
   ["Cleric", HeroClass.Cleric, 4, "The Mossworks"],
   ["Ranger", HeroClass.Ranger, 9, "The Icehouse"],
   ["Warrior", HeroClass.Warrior, 10, "The Last Hall"],
+  ["Battlemage", HeroClass.Battlemage, 2, "The Crypt"],
+  ["Rogue", HeroClass.Rogue, 7, "The Icehouse"],
   ["Ranger", HeroClass.Ranger, 13, "The Casting Hall"],
 ] as const) {
   test(`a ${name} plays on floor ${floor} without a network`, async ({ page }) => {
@@ -569,7 +571,7 @@ test("a new run has no choice of the floor, and leads back to the title", async 
   await page.goto(`${APP}/?floor=7`);
   await tapIn(page, "#title", "New run");
   const start = page.locator("#phone-start");
-  await expect(start.locator("input[name=class]")).toHaveCount(3);
+  await expect(start.locator("input[name=class]")).toHaveCount(5);
   await expect(start.locator("input[name=healers]")).toHaveCount(5);
   await expect(start.locator("input[name=floor]")).toHaveCount(0);
   // Each card has a painting of its own, which is there.
@@ -585,7 +587,7 @@ test("a new run has no choice of the floor, and leads back to the title", async 
       }),
     ),
   );
-  expect(new Set(paintings.map(([url]) => url)).size).toBe(3);
+  expect(new Set(paintings.map(([url]) => url)).size).toBe(5);
   for (const [, width] of paintings) expect(width).toBeGreaterThan(400);
   await tapIn(page, "#phone-start", "Back");
   await expect(page.locator("#title")).toBeVisible();

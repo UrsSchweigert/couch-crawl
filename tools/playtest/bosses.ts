@@ -17,7 +17,6 @@
  * has beaten the King. It also says how often a rule of the hall was broken (hallRules.ts).
  */
 import { fork } from "node:child_process";
-import type { HeroClassValue } from "@couch-crawl/protocol";
 import {
   ALL_SECRETS,
   BOSSES,
@@ -41,7 +40,7 @@ import {
   step,
 } from "@couch-crawl/sim";
 import { median, sum } from "./balance";
-import { FloorPlan, PROFILES, botPicks, newBot } from "./bots";
+import { FloorPlan, PROFILES, botPicks, newBot, partyOf } from "./bots";
 import { HallWatch, type HallCount } from "./hallRules";
 import { setNumbers } from "./numbers";
 
@@ -77,8 +76,8 @@ export function bossFight(options: FightOptions): Fight {
   world.packsSpawned.fill(true);
   const { x, y } = world.room.arena!;
   const camps = Math.min(floor, CASTING_HALL - 2);
-  const bots = [...party].map((letter, i) => {
-    addHero(world, i, "wcr".indexOf(letter) as HeroClassValue);
+  const bots = partyOf(party).map((heroClass, i) => {
+    addHero(world, i, heroClass);
     const hero = world.heroes[i]!;
     for (let camp = 1; options.damage && camp < camps; camp++) {
       hero.offer = rollOffer(hero, world.rng);

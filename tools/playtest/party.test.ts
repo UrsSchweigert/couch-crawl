@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FINAL_FLOOR, Quest, RunResult, STAFF, generateFloor, step } from "@couch-crawl/sim";
-import { PROFILES, guard } from "./bots";
+import { PROFILES, guard, partyOf } from "./bots";
 import { BotParty, STUCK_TICKS, WATCHED, watchedWorld } from "./party";
 
 const SECOND = 60;
@@ -23,6 +23,15 @@ describe("the party of bots to be watched", () => {
     for (const hero of world.heroes.slice(0, WATCHED.length)) {
       expect(hero!.boons.reduce((a, b) => a + b)).toBe(1);
     }
+  });
+
+  it("plays floor 1 with the Battlemage and the Rogue in it too", { timeout: 60_000 }, () => {
+    const world = watchedWorld(5, 1, 0, 0, partyOf("wcbd"));
+    const party = new BotParty(world, { profile: PROFILES["practised"]!, safe: true });
+    for (let t = 0; t < 900 * SECOND && world.room.level! < 2; t++) party.step();
+    expect(world.room.level).toBe(2);
+    expect(party.helped).toEqual([]);
+    for (const hero of world.heroes.slice(0, 4)) expect(hero!.stats.kills).toBeGreaterThan(0);
   });
 
   it("opens cages when the run has that quest", { timeout: 60_000 }, () => {

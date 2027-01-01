@@ -1,6 +1,10 @@
 /** The players as they look in the game, each in a window of coloured glass. */
 import { HeroClass, PLAYER_COLORS } from "@couch-crawl/protocol";
 import { element } from "../look";
+import battlemageCloth from "./art/battlemage_idle_c.webp?inline";
+import battlemageDownCloth from "./art/battlemage_down_c.webp?inline";
+import battlemageDown from "./art/battlemage_down.webp";
+import battlemage from "./art/battlemage_idle.webp";
 import clericCloth from "./art/cleric_idle_c.webp?inline";
 import clericDownCloth from "./art/cleric_down_c.webp?inline";
 import clericDown from "./art/cleric_down.webp";
@@ -9,6 +13,10 @@ import rangerCloth from "./art/ranger_idle_c.webp?inline";
 import rangerDownCloth from "./art/ranger_down_c.webp?inline";
 import rangerDown from "./art/ranger_down.webp";
 import ranger from "./art/ranger_idle.webp";
+import rogueCloth from "./art/rogue_idle_c.webp?inline";
+import rogueDownCloth from "./art/rogue_down_c.webp?inline";
+import rogueDown from "./art/rogue_down.webp";
+import rogue from "./art/rogue_idle.webp";
 import warriorCloth from "./art/warrior_idle_c.webp?inline";
 import warriorDownCloth from "./art/warrior_down_c.webp?inline";
 import warriorDown from "./art/warrior_down.webp";
@@ -25,6 +33,11 @@ const LOOKS: Record<number, { idle: Look; down: Look }> = {
   [HeroClass.Warrior]: { idle: [warrior, warriorCloth], down: [warriorDown, warriorDownCloth] },
   [HeroClass.Cleric]: { idle: [cleric, clericCloth], down: [clericDown, clericDownCloth] },
   [HeroClass.Ranger]: { idle: [ranger, rangerCloth], down: [rangerDown, rangerDownCloth] },
+  [HeroClass.Battlemage]: {
+    idle: [battlemage, battlemageCloth],
+    down: [battlemageDown, battlemageDownCloth],
+  },
+  [HeroClass.Rogue]: { idle: [rogue, rogueCloth], down: [rogueDown, rogueDownCloth] },
 };
 
 export const colorOf = (color: number): string =>
