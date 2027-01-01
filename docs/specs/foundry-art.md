@@ -57,6 +57,9 @@ with its stone and 357 with the first three heroes, under the limit of 480; 72 f
 
 ## Rendering
 
+Rendered on 2027-01-01, run 53138904901 of "Render on AWS": artifact `frames` (150 MB, 2061 files), which GitHub
+deletes on 2027-04-01. Wire and pack before then, or download it; a second render costs again.
+
 Measured with four threads on 2027-01-01, with these entries and the real `render.py`: a floor 9 to 12 seconds, a
 wall 4, a thing 3 to 5, a frame of a fiend about 3. That is 195 pictures of stone and things (117 for
 `foundry`, 78 for `casting`) and 832 frames of fiends. On one spot c7i.8xlarge about 25 minutes and 0.35 USD,
