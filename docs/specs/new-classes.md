@@ -112,7 +112,7 @@ Both count as damage dealers: the aim stays a third each of Warriors, Clerics an
 
 - **Knack shrine:** "your orb bursts twice as wide" (40 to 80); "your cuts hit up to 5 fiends".
 - **Gear** works as it is: weapon, armour and charm have one number each for all classes. The three weapon looks are modelled.
-- **`BOSS_ALONE`** needs a row each, or the game breaks at the first boss. To start from: Battlemage 120, 180, 150, 500; Rogue 200, 150, 120, 300. Measured afterwards like the others.
+- **`BOSS_ALONE`** needs a row each, or the game breaks at the first boss. Battlemage 120, 180, 150, 500; Rogue 900, 225, 180, 300 (measured; the table with all classes is in `run.md`).
 - **The Lantern King's Callings** take every class in the party; two more names and colours on the plates.
 
 ## Controls
@@ -129,7 +129,7 @@ Both count as damage dealers: the aim stays a third each of Warriors, Clerics an
 | `HeroClass` | `Battlemage: 3`, `Rogue: 4` (fits the 3 bits) |
 | `Action` | 20 to 31, six per class: **all 5 bits are then used up** |
 | `Missile` | `Orb: 13`, `Pillar: 14` (Moonrise is the same with a larger radius); only 15 is left |
-| `ClassKit` | `stealth?: { ticks, cooldown }` (Ranger 1800, 7200; Rogue 240, 1200), `most?` (targets of the basic attack) |
+| `ClassKit` | `stealth?: { ticks, cooldown }` (Ranger 1800, 7200; Rogue 240, 900), `most?` (targets of the basic attack) |
 | `Hero` | `quickTicks`, `danceTicks`, `ambushTicks`; cleared by a fall and by `noAid` |
 | `Enemy` | `markTicks`, `markPercent`, `tripPause` |
 | `Bolt`, `Zone` | `burst?` (radius); a zone that strikes once when its time is up, with `damage` |

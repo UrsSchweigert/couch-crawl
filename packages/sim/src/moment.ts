@@ -53,6 +53,7 @@ import type { Hero, Movable, World } from "./world";
  * 6. Five skills instead of three, the potions a hero carries, and what the new skills leave on heroes
  *    and fiends.
  * 7. Which heroes are the computer's own (`helper`).
+ * 8. The Battlemage and the Rogue: what they leave on heroes and fiends, and their boons.
  */
 export const WORLD_FORMAT = 8;
 

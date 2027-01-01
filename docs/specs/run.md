@@ -84,6 +84,8 @@ The boss sleeps in its arena and wakes when more than half of the standing, stee
   | Warrior | 1000 | 90 | 75 | 100 |
   | Cleric | 1200 | 1000 | 750 | 1000 |
   | Ranger | 140 | 210 | 170 | 600 |
+  | Battlemage | 120 | 180 | 150 | 500 |
+  | Rogue | 900 | 225 | 180 | 300 |
 
   Their charges stay at what they do to anybody, or below.
 - **The King** does not recover at all from the only hero left in the run.
