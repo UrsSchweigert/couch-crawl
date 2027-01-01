@@ -52,6 +52,9 @@ test.afterEach(async () => {
 
 /** Checked for who cannot see or click well, and for its width; to look at them: `SHOTS=<folder>`. */
 async function shot(page: Page, name: string): Promise<void> {
+  // The panel's bar stays on top. Scrolled so that a field lies half under it, as WebKit leaves the
+  // page after typing further down, the checker calls that field too small: look from the top.
+  await page.evaluate(() => scrollTo(0, 0));
   await accessible(page, name);
   await reachable(page, name);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
