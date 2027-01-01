@@ -104,9 +104,9 @@ export class KeeperView {
       .setVisible(false);
   }
 
-  /** His panel is there. */
-  get open(): boolean {
-    return !this.box.hidden;
+  /** The own hero stands by him, and his panel is there. */
+  get talking(): boolean {
+    return this.near && !this.box.hidden;
   }
 
   /** The map that the key and the button with words of a phone are for: this floor's goes first. */

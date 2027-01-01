@@ -101,6 +101,11 @@ describe("what is free", () => {
     expect(gate.holds(run(FREE_FLOORS + 1))).toBe(true);
     expect(gate.holds(run(FREE_FLOORS))).toBe(false);
   });
+
+  it("is what the floorkeeper has maps of, and in a browser he has all", () => {
+    expect([FREE_FLOORS, FREE_FLOORS + 1].map(gate.locks)).toEqual([false, true]);
+    expect(inBrowser.gate.locks(FINAL_FLOOR)).toBe(false);
+  });
 });
 
 /** A store that knows nobody and has the game for sale, unless `answers` says otherwise. */

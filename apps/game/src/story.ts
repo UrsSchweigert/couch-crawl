@@ -15,6 +15,8 @@ export interface StoryState {
   practising: boolean;
   /** Nothing can be read now, so no time runs: camp, end screen, help. */
   covered: boolean;
+  /** The own hero stands by the floorkeeper, whose panel is where captions are: only a boss's come. */
+  atKeeper: boolean;
   enemies: readonly { type: number; state: number }[];
   exitOpen: boolean;
   /** The party has done the boss of this floor its favour. */
@@ -72,6 +74,11 @@ const BOSSES: Partial<
   10: { type: EnemyType.King, wakes: "king", favoured: "kingCard" },
 };
 
+/** They are about what has just happened, and would be lost when the party goes down. */
+const BOSS_LINES: ReadonlySet<StoryKey | undefined> = new Set(
+  Object.values(BOSSES).flatMap((b) => (b ? [b.wakes, b.favoured, b.falls, b.calm] : [])),
+);
+
 /**
  * No frame takes more than this from a caption. While pages load, or on a computer that draws a
  * frame a second, a caption would otherwise be gone before anybody could read or close it.
@@ -116,8 +123,11 @@ export class Story {
     if (state.lobby) this.waited = true;
     if (state.level !== this.level) this.enter(state);
     const fight = this.fighting(state, ms);
-    const hidden = state.covered || (fight && isPlace(this.current?.key));
-    if (this.current && !hidden) {
+    const hidden = (): boolean =>
+      state.covered ||
+      (fight && isPlace(this.current?.key)) ||
+      (state.atKeeper && !BOSS_LINES.has(this.current?.key));
+    if (this.current && !hidden()) {
       this.current.left -= Math.min(ms, MAX_FRAME_MS);
       if (this.current.left <= 0) this.close();
     }
@@ -126,11 +136,12 @@ export class Story {
     // Only when nothing else is said; and further down it would no longer be true.
     if (!practising && !this.current && level <= 1 && this.shown.has("yard1")) this.say("yard2");
     const yard = level === 1 && this.shown.has("yard1") && !this.shown.has("yard2");
-    if (this.place && !this.current && !state.covered && !fight && !yard && !state.news) {
+    const free = !state.covered && !state.atKeeper;
+    if (this.place && !this.current && free && !fight && !yard && !state.news) {
       this.say(this.place);
       this.place = undefined;
     }
-    return this.current && !hidden ? storyLine(this.current.key) : undefined;
+    return this.current && !hidden() ? storyLine(this.current.key) : undefined;
   }
 
   /** The reader is done with it. */

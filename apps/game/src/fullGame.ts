@@ -11,6 +11,8 @@ export interface Gate {
   ways: { shuts: () => void; leave: () => boolean } | undefined;
   /** The next tick of this run has to be bought first. */
   holds: (world: World) => boolean;
+  /** This floor has to be bought first. */
+  locks: (level: number) => boolean;
   /** Once per drawn frame: comes and goes. */
   follow: (world: World) => void;
 }
@@ -18,6 +20,7 @@ export const gate: Gate = {
   shut: false,
   ways: undefined,
   holds: () => false,
+  locks: () => false,
   follow: () => {},
 };
 

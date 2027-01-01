@@ -91,6 +91,7 @@ import {
   type World,
   stairsHinted,
   KEEPER_RADIUS,
+  Ware,
   hasFloorMap,
   keeperSpot,
   whatIsLeft,
@@ -1537,7 +1538,11 @@ class GameScene extends Phaser.Scene {
     if (!this.online) {
       const { gold, heroes } = this.world;
       const party = heroes.flatMap((h) => (h ? [h.slot] : []));
-      return { shop: shopState(this.world), gold, own: watching?.slot ?? 0, party, nameOf };
+      const shop = shopState(this.world);
+      // Nobody pays for the map of a floor that has to be bought first.
+      if (SOLO_APP && gate.locks((this.room().level ?? 0) + 1))
+        shop.offers = shop.offers.filter(([ware]) => ware !== Ware.NextMap);
+      return { shop, gold, own: watching?.slot ?? 0, party, nameOf };
     }
     const { floor, slot, roster } = this.net ?? {};
     if (!floor || slot === undefined) return undefined;
@@ -2157,8 +2162,8 @@ class GameScene extends Phaser.Scene {
             run: seed - level,
             level,
             lobby: this.online && this.net?.phase === "lobby",
-            // Over the floorkeeper's panel a caption would push it down onto the sign at the stairs.
-            covered: this.covered || this.over() || this.welcome.open || this.floorkeeper.open,
+            covered: this.covered || this.over() || this.welcome.open,
+            atKeeper: this.floorkeeper.talking,
             // Only a boss has something to say.
             enemies: room.arena ? this.enemyViews().enemies : [],
             exitOpen: this.exitOpen(),

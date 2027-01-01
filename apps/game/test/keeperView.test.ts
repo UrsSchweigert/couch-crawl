@@ -254,10 +254,14 @@ describe("two maps", () => {
     expect([acts, wares]).toEqual([["no"], [Ware.NextMap]]);
   });
 
-  it("says whether the panel is there, for the captions that wait meanwhile", () => {
+  it("says whether the hero stands by him, for the captions that wait meanwhile", () => {
     draw({ shop: both() });
-    expect(view.open).toBe(true);
+    expect(view.talking).toBe(true);
     draw({ near: false, shop: both() });
-    expect(view.open).toBe(false);
+    expect(view.talking).toBe(false);
+    // Asked from elsewhere about a vote.
+    const proposals: ShopState["proposals"] = [[Ware.NextMap, 1, EVERYBODY, 2]];
+    draw({ near: false, shop: { ...both(), proposals, needed: 2 } });
+    expect([box.hidden, view.talking]).toEqual([false, false]);
   });
 });

@@ -853,17 +853,19 @@ test("the purchase fits on small and large screens, also with larger text", asyn
   }
 });
 
-test("the floorkeeper sells his maps, and the saved run keeps it", async ({ page }) => {
+/** A run on floor 2, by the floorkeeper, with 95 gold. */
+function atKeepers(): string {
   const world = createWorld(11, generateFloor(11, 2));
   addHero(world, 0, HeroClass.Warrior);
   catchUp(world, world.heroes[0]!);
   const { x, y } = keeperSpot(world.room)!;
   Object.assign(world.heroes[0]!, { x: x + 30, y: y + 20, health: 5000 });
   Object.assign(world, { gold: 95, spawnPacks: true });
-  const { lacking, errors } = await openWith(
-    page,
-    JSON.stringify({ floor: 1, world: packWorld(world) }),
-  );
+  return JSON.stringify({ floor: 1, world: packWorld(world) });
+}
+
+test("the floorkeeper sells his maps, and the saved run keeps it", async ({ page }) => {
+  const { lacking, errors } = await openWith(page, atKeepers());
   await goOn(page);
   await tapIn(page, "#help", "Go on");
   await expect(page.locator("#keeper")).toContainText("It costs 10 gold.");
@@ -882,6 +884,21 @@ test("the floorkeeper sells his maps, and the saved run keeps it", async ({ page
   expect([gold, floorMaps]).toEqual([76, (1 << 2) | (1 << 3)]);
   expect(lacking).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test("the floorkeeper has no map of a floor that is not bought yet", async ({ page }) => {
+  await openWith(page, atKeepers(), FOR_SALE);
+  await goOn(page);
+  await tapIn(page, "#help", "Go on");
+  const panel = page.locator("#keeper");
+  await expect(panel).toContainText("It costs 10 gold.");
+  await expect(panel).not.toContainText("next");
+  await page.waitForTimeout(1200);
+  await page.locator("#use").tap();
+  await expect(panel).toContainText("It is all on your map.");
+  await expect(panel).not.toContainText("next");
+  await expect(page.locator("#use")).toBeHidden();
+  await page.screenshot({ path: test.info().outputPath("free.png") });
 });
 
 test("the map opens in large, and the game waits meanwhile", async ({ page }) => {

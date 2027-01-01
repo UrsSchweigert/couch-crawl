@@ -289,6 +289,7 @@ describe("the language of a player", () => {
     const state: StoryState = {
       ...{ run: 7, level: 0, lobby: false, practising: true, covered: false },
       ...{ enemies: [], exitOpen: false, favoured: false, news: false, attacked: () => false },
+      atKeeper: false,
     };
     const story = new Story();
     expect(story.frame(state, 16)).toBe(STORY.yard1);

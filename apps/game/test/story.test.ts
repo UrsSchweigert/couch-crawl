@@ -17,6 +17,7 @@ const state = (change: Partial<StoryState> = {}): StoryState => ({
   lobby: false,
   practising: true,
   covered: false,
+  atKeeper: false,
   enemies: [],
   exitOpen: false,
   favoured: false,
@@ -171,6 +172,26 @@ describe("captions", () => {
     expect(story.frame(state({ level: 3, enemies, exitOpen: true }), 16)).toBe(STORY.clapperDown);
   });
 
+  it("wait for who stands by the floorkeeper, with their time, and go on after that", () => {
+    const story = new Story();
+    expect(story.frame(state(), 16)).toBe(STORY.yard1);
+    expect(long(story, state({ atKeeper: true }))).toBeUndefined();
+    expect(story.frame(state(), 16)).toBe(STORY.yard1);
+  });
+
+  it("of a boss come also there, and are not lost when the party goes down", () => {
+    const story = new Story();
+    const at = (boss: number, exitOpen = false): StoryState =>
+      state({
+        ...{ level: 3, atKeeper: true, exitOpen },
+        enemies: [{ type: EnemyType.Clapper, state: boss }],
+      });
+    story.frame(at(EnemyState.Asleep), 16);
+    expect(story.frame(at(EnemyState.Recover), 16)).toBe(STORY.clapper);
+    expect(story.frame(at(EnemyState.Dying, true), 16)).toBe(STORY.clapperDown);
+    expect(long(story, at(EnemyState.Dying, true))).toBeUndefined();
+  });
+
   it("say nothing about open stairs without a boss", () => {
     const story = new Story();
     long(story, state({ level: 3 }));
@@ -205,6 +226,12 @@ describe("the caption of a place", () => {
     expect(story.frame(known({ level }), 16)).toBeUndefined();
     expect(story.frame(known({ level: level + 1 }), 16)).toBeUndefined();
     expect(story.frame(known({ level }), 16)).toBeUndefined();
+  });
+
+  it("waits until the hero has left the floorkeeper", () => {
+    const story = on(3);
+    expect(long(story, known({ level: 4, atKeeper: true }))).toBeUndefined();
+    expect(story.frame(known({ level: 4 }), 16)).toBe(STORY.placeMoss);
   });
 
   it("comes on no other floor", () => {

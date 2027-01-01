@@ -168,6 +168,7 @@ export const gate: Game.Gate = {
   shut: false,
   ways: undefined,
   holds: (world) => !full.owned && beyondFree(world),
+  locks: (level) => !full.owned && level > FREE_FLOORS,
   follow(world) {
     const { ways } = this;
     const shut = this.holds(world);
