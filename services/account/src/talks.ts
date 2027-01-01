@@ -98,15 +98,15 @@ export interface Arrived {
   at: number;
   from: string;
   doubt?: TalkMail["doubt"];
-  /** A program's: an answer such as out of office, or something that it sent of its own accord. */
-  auto?: "reply" | "program";
+  /** A program's answer, such as out of office. Not what a program sends of its own accord. */
+  auto?: true;
 }
 
 /** An answer of ours that came back. */
 export interface Returned {
+  id: string;
   to: string;
   talk: string;
-  why: string;
 }
 
 /** Plain characters only, so that it can go into the head of an answer as it is. */
@@ -167,19 +167,17 @@ export class Talks {
           )
         : undefined) ??
       ({ id: randomBytes(8).toString("hex"), subject: mail.subject, mails: [] } satisfies Talk);
-    // A program's first mail may be a notice for the operator; in a conversation it only answers.
-    const quiet = auto === "reply" || (auto === "program" && talk.mails.length > 0);
     const mails: TalkMail[] = [
       ...talk.mails,
       {
         ...{ id, at, with: from },
         ...(own ? { ref: printOf(own) } : {}),
         ...(doubt ? { doubt } : {}),
-        ...(quiet ? { auto: true as const } : {}),
+        ...(auto ? { auto } : {}),
       },
     ];
     mails.sort((a, b) => a.at - b.at);
-    tx.putTalk({ ...talk, mails, ...(quiet ? {} : { waits: true as const }) });
+    tx.putTalk({ ...talk, mails, ...(auto ? {} : { waits: true as const }) });
     return talk.id;
   }
 
@@ -199,37 +197,41 @@ export class Talks {
   }
 
   /**
-   * Marks the answer that a mail server sent back, and the conversation as waiting again. Nothing if
-   * the report is about none of ours, or about one that is marked already.
+   * Marks the answer that a report is about, and its conversation as waiting again. Nothing if it is
+   * about none of ours or, unless `again`, about one that is marked already.
    */
-  async returned({ ids, recipients, why }: Report): Promise<Returned | undefined> {
-    const { database, files, now } = this.options;
+  returned(tx: Tx, { ids, recipients }: Report, again: boolean): Returned | undefined {
     const refs = new Set(messageIds(ids).map(printOf));
-    const back = await database.atomically((tx) => {
-      const ours = tx
-        .talks()
-        .flatMap((talk) => talk.mails.filter((m) => m.ours).map((mail) => ({ talk, mail })))
-        .sort((a, b) => b.mail.at - a.mail.at);
-      const found =
-        ours.find(({ mail }) => mail.ref !== undefined && refs.has(mail.ref)) ??
-        // Some servers do not say which mail it was: then the last one to that address.
-        ours.find(({ mail }) => recipients.includes(mail.with) && mail.at > now() - RETURNED_MS);
-      if (!found || found.mail.returned) return undefined;
-      this.change(tx, found.mail.id, (mail, talk) => {
+    const since = this.options.now() - RETURNED_MS;
+    const ours = tx
+      .talks()
+      .flatMap((talk) => talk.mails.filter((m) => m.ours).map((mail) => ({ talk, mail })))
+      .sort((a, b) => b.mail.at - a.mail.at);
+    const found =
+      ours.find(({ mail }) => mail.ref !== undefined && refs.has(mail.ref)) ??
+      // Only if the one or the other has no Message-ID: else it is about another mail.
+      ours.find(
+        ({ mail }) =>
+          (refs.size === 0 || mail.ref === undefined) &&
+          recipients.includes(mail.with) &&
+          mail.at > since,
+      );
+    if (!found || (found.mail.returned && !again)) return undefined;
+    const { id, with: to } = found.mail;
+    if (!found.mail.returned) {
+      this.change(tx, id, (mail, talk) => {
         delete mail.unsure;
         mail.returned = true;
         talk.waits = true;
       });
-      return { id: found.mail.id, to: found.mail.with, talk: found.talk.id };
-    });
-    if (!back) return undefined;
-    const text = why && files ? await this.textOf(back.id) : undefined;
-    if (text && files) {
-      await this.write(files, back.id, { ...text, why }).catch(() => {
-        console.error("account: why an answer came back could not be kept");
-      });
     }
-    return { to: back.to, talk: back.talk, why };
+    return { id, to, talk: found.talk.id };
+  }
+
+  /** What the other server said about an answer that came back, for the panel. */
+  async keepWhy(files: MailFiles, id: string, why: string): Promise<void> {
+    const text = why ? await this.textOf(id) : undefined;
+    if (text) await this.write(files, id, { ...text, why });
   }
 
   markForwarded(tx: Tx, mail: string): void {
@@ -308,8 +310,8 @@ export class Talks {
   /**
    * Answers one mail of a conversation. `id` is the page's, a new one for each answer: the same once
    * more sends nothing. What was refused leaves nothing behind; what may have gone out stays. Where
-   * the checks speak against the sender the page has to say `sure`, and nothing of theirs is quoted:
-   * else anybody could have us send their words to an address that is not theirs.
+   * the checks speak against the sender the page has to say `sure`. Where there is any doubt nothing
+   * of theirs goes out: else anybody could have us send their words to an address that is not theirs.
    */
   async answer(asked: Record<string, unknown>): Promise<void> {
     const { database, files, address, answering, now } = this.options;
@@ -330,8 +332,8 @@ export class Talks {
       if (!mail.with || isOurs(mail.with, this.options.ownDomains)) {
         throw new Refusal(409, "no-sender");
       }
-      const doubtful = mail.doubt === "fails";
-      if (doubtful && sure !== true) throw new Refusal(409, "doubtful-sender");
+      const doubtful = mail.doubt !== undefined;
+      if (mail.doubt === "fails" && sure !== true) throw new Refusal(409, "doubtful-sender");
       if (!source) throw new Refusal(503, "text-missing");
       const { operators } = this.options;
       // Whoever gets the answer may see their own.

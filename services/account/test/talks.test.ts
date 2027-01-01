@@ -340,6 +340,7 @@ describe("mails to the public address in the panel", () => {
       {
         ...{ From: "MAILER-DAEMON@eu-central-1.amazonses.com", Subject: "Delivery Status" },
         "Content-Type": 'multipart/report; report-type=delivery-status; boundary="b"',
+        "Authentication-Results": PASSED("amazonses.com"),
         ...more,
       },
       body,
@@ -372,6 +373,10 @@ describe("mails to the public address in the panel", () => {
     expect(notices()).toMatchObject([{ address: OPERATOR }]);
     expect(notices()[0]!.mail.text).toContain(`Your answer to ${KIM} from the operator panel`);
     expect(notices()[0]!.mail.text).toContain(`#mails/${talk!.id}`);
+    // The code, and nothing else of what the report says.
+    expect(notices()[0]!.mail.text).toContain("Code of the mail server: 5.1.1\n");
+    expect(notices()[0]!.mail.text).not.toMatch(/550|unknown|occurred/);
+    expect(notices()[0]!.mail.attachments).toBeUndefined();
     // The same once more changes and says nothing.
     await bounce(report("x@example.test", ["Message-ID: <ses-1@eu-central-1.amazonses.com>"]));
     expect(notices()).toHaveLength(1);
@@ -382,9 +387,9 @@ describe("mails to the public address in the panel", () => {
   it("that come back without a name are found by the address, and only lately", async () => {
     await write({ Subject: "A question" });
     await answer();
-    // From nobody, and marked as spam: it is looked at first of all.
+    // Marked as spam: it is looked at first of all.
     await bounce(report(KIM.toUpperCase(), ["Subject: Re: A question"]), {
-      ...{ From: "<>", "X-SES-Spam-Verdict": "FAIL" },
+      ...{ "X-SES-Spam-Verdict": "FAIL" },
     });
     expect(await talks()).toMatchObject([{ waits: true, returned: true }]);
     await answer("Once more.");
@@ -404,14 +409,86 @@ describe("mails to the public address in the panel", () => {
     expect(copies()).toHaveLength(1);
   });
 
-  it("still come back where the notice of it cannot be sent", async () => {
+  const cameBack = () => service.mails.filter(({ mail }) => /came back/.test(mail.subject));
+  const inbox = () => [...service.received.files.keys()].filter((key) => !key.startsWith(TALKS));
+
+  it("are told of later where the notice cannot be sent at once", async () => {
     await write({ Subject: "A question" });
     await answer();
     service.mailDown = true;
     await bounce(report(KIM, []));
     service.mailDown = false;
     expect(await talks()).toMatchObject([{ waits: true, returned: true }]);
-    expect([...service.received.files.keys()].every((key) => key.startsWith(TALKS))).toBe(true);
+    expect(cameBack()).toEqual([]);
+    expect(inbox()).toHaveLength(1);
+    service.time += HOUR;
+    await service.sweep();
+    expect(cameBack()).toHaveLength(1);
+    expect(inbox()).toEqual([]);
+  });
+
+  it("are not marked by a report that anybody else wrote, and nobody is told", async () => {
+    await write({ Subject: "A question" });
+    service.messageId = "<ses-1@eu-central-1.amazonses.com>";
+    await answer();
+    service.messageId = undefined;
+    const theirs = report(KIM, ["Message-ID: <ses-1@eu-central-1.amazonses.com>"]);
+    const daemon = "MAILER-DAEMON@eu-central-1.amazonses.com";
+    for (const headers of [
+      // Another sender, with checks that pass for it.
+      { From: KIM, "Authentication-Results": PASSED() },
+      { From: "x@notamazonses.com", "Authentication-Results": PASSED("notamazonses.com") },
+      { From: "x@amazonses.com.example.test", "Authentication-Results": PASSED() },
+      // The right one, forged: the checks say no, pass for somebody else, or say nothing.
+      {
+        "Authentication-Results": "amazonses.com; spf=pass; dmarc=fail header.from=amazonses.com;",
+      },
+      { "Authentication-Results": PASSED() },
+      { "Authentication-Results": "amazonses.com; dkim=pass header.i=@example.test; dmarc=none;" },
+      { "Authentication-Results": "" },
+      // Two senders, of which the check may mean the other.
+      { from: KIM, "Authentication-Results": "amazonses.com; dkim=pass header.i=@amazonses.com;" },
+    ] as Record<string, string>[]) {
+      await bounce(theirs, headers);
+      expect(await talks(), JSON.stringify(headers)).toMatchObject([{ mails: 2, waits: false }]);
+    }
+    expect(cameBack()).toEqual([]);
+    expect(copies()).toHaveLength(1);
+    expect(inbox()).toEqual([]);
+    expect(service.logged()).toContain("a delivery report that is not from the mail service");
+    // By DKIM alone, for the domain above it, it is the mail service's.
+    await bounce(theirs, {
+      ...{ From: `Mail Delivery <${daemon}>` },
+      "Authentication-Results": "amazonses.com; dkim=pass header.i=@amazonses.com; dmarc=none;",
+    });
+    expect(cameBack()).toHaveLength(1);
+  });
+
+  it("are found by the address only where a Message-ID is missing", async () => {
+    await write({ Subject: "A question" });
+    service.messageId = "<ses-1@eu-central-1.amazonses.com>";
+    await answer();
+    service.messageId = undefined;
+    const other = report(KIM, ["Message-ID: <ses-2@eu-central-1.amazonses.com>"]);
+    // Both have one, and they differ: it is about another mail.
+    await bounce(other);
+    expect(await waiting()).toBe(0);
+    expect(service.logged()).toContain("a delivery report with nothing to do");
+    await bounce(report(KIM, []));
+    expect(await waiting()).toBe(1);
+    // Of this answer none is known.
+    await answer("Once more.");
+    await bounce(other);
+    expect(await waiting()).toBe(1);
+    expect(cameBack()).toHaveLength(2);
+  });
+
+  it("leave out text and subject of a sender for whom nothing speaks", async () => {
+    await write({ Subject: "Buy this", "Authentication-Results": "" }, "Their advertisement.");
+    expect((await answer("Who are you?")).status).toBe(204);
+    expect(sent()).toMatchObject([
+      { address: KIM, mail: { subject: "Re: Your mail to Wickwardens", text: "Who are you?\n" } },
+    ]);
   });
 
   it("to a sender whom the checks speak against need a second word, and quote nothing", async () => {
@@ -429,7 +506,7 @@ describe("mails to the public address in the panel", () => {
     expect((await mailsOf((await talks())[0]!.id))[1]!.quoted).toBeUndefined();
   });
 
-  it("do not wait because a program answers, but do for what it sends first", async () => {
+  it("do not wait because a program answers, but do for what it sends by itself", async () => {
     await service.open();
     const token = await service.signIn(LEAD);
     await service.confirmed(token, { kind: "trial", start: at(DAY) });
@@ -443,7 +520,6 @@ describe("mails to the public address in the panel", () => {
     expect(await waiting()).toBe(0);
     for (const headers of [
       { "Auto-Submitted": "auto-replied" },
-      { "Auto-Submitted": "auto-generated" },
       { Precedence: "auto_reply" },
       { "X-Autoreply": "yes" },
     ] as Record<string, string>[]) {
@@ -451,9 +527,11 @@ describe("mails to the public address in the panel", () => {
       expect(await waiting(), JSON.stringify(headers)).toBe(0);
     }
     const all = await mailsOf((await talks())[0]!.id);
-    expect(all.filter(({ auto }) => auto)).toHaveLength(5);
-    await write({ Subject: "Your account", "Auto-Submitted": "auto-generated" });
+    expect(all.filter(({ auto }) => auto)).toHaveLength(4);
+    await write({ ...away, "Auto-Submitted": "auto-generated" }, "Your ticket is closed.");
     expect(await waiting()).toBe(1);
+    await write({ Subject: "Your account", "Auto-Submitted": "auto-generated" });
+    expect(await waiting()).toBe(2);
   });
 
   it("without a usable sender, or from one of ours, cannot be answered", async () => {

@@ -66,6 +66,16 @@ export function cautions(mail: TalkMail, first: TalkMail | undefined): string[] 
   ];
 }
 
+/** What goes out with an answer. Words of somebody who may not be the sender do not. */
+export function fromText(address: string, doubt?: TalkMail["doubt"]): string {
+  if (!doubt) return `It goes out from ${address}, as text, with the mail it answers quoted below.`;
+  const why =
+    doubt === "fails"
+      ? "because the checks speak against its sender: it may have been written by somebody else"
+      : "because nothing proves that it comes from this address";
+  return `It goes out from ${address}, as text. The mail and its subject are left out, ${why}.`;
+}
+
 /** The mail that an answer goes to, if nobody has chosen one. */
 export function newestOf(mails: readonly TalkMail[]): TalkMail | undefined {
   const theirs = mails.filter(({ ours }) => !ours);
@@ -186,13 +196,8 @@ export function talkPanel(api: OperatorApi, panel: Panel) {
     if (target) {
       byId("talk-to").textContent = `To ${target.with}, about the mail of ${whenText(target.at)}`;
     }
-    const doubtful = target?.doubt === "fails";
-    if (state) {
-      byId("talk-from").textContent = doubtful
-        ? `It goes out from ${state.address}, as text. The mail is not quoted, because the checks speak against its sender: it may have been written by somebody else.`
-        : `It goes out from ${state.address}, as text, with the mail it answers quoted below.`;
-    }
-    if (doubtful) {
+    if (state) byId("talk-from").textContent = fromText(state.address, target?.doubt);
+    if (target?.doubt === "fails") {
       send.type = "button";
       const ask = "although the checks speak against the sender";
       confirm.twice(send, `answer:${target.id}`, SEND, () => form.requestSubmit(), ask);

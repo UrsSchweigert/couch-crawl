@@ -145,7 +145,10 @@ for (const [size, viewport] of [
     const status = ["Action: failed", "Final-Recipient: rfc822; sales@offers.example"];
     const reason = "Diagnostic-Code: smtp; 550 5.1.1 user unknown";
     await write(
-      { From: "MAILER-DAEMON@mail.test", "Content-Type": report },
+      {
+        ...{ From: "MAILER-DAEMON@eu-central-1.amazonses.com", "Content-Type": report },
+        "Authentication-Results": "amazonses.com; dmarc=pass header.from=amazonses.com;",
+      },
       ["--b", "Content-Type: message/delivery-status", "", ...status, reason, "--b--"].join("\r\n"),
     );
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));

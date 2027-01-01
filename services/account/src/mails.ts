@@ -33,7 +33,7 @@ import { guidesNote } from "./guides";
 import { readMail, readReport, type ReadMail } from "./mime";
 import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
-import type { Returned, Talks } from "./talks";
+import type { Talks } from "./talks";
 import { withParagraph } from "./templates";
 import { isLive } from "./times";
 
@@ -342,12 +342,9 @@ export class CustomerMails {
     const unscanned = !infected && scan !== "" && !/^PASS/i.test(scan);
     const from = inviteAddress(mail.from)?.toLowerCase() ?? "";
     const id = createHash("sha256").update(key).digest("hex").slice(0, 16);
-    // First of all: such a report has an odd sender, or none, and is a program's.
-    const report = key.startsWith(PUBLIC_INBOX) ? readReport(raw) : undefined;
-    const back = report && (await talks.returned(report));
-    if (back) {
-      await files.remove([key]);
-      return this.tellReturned(back);
+    // First of all: such a report has an odd sender, and is a program's.
+    if (key.startsWith(PUBLIC_INBOX) && isReport(mail)) {
+      return this.takeReport(files, key, raw, mail);
     }
     const found = await database.atomically((tx) => {
       const { booking, guessed } = this.bookingOf(tx, mail, from);
@@ -370,8 +367,7 @@ export class CustomerMails {
           ? talks.join(tx, mail, {
               ...{ id, at, from },
               ...(doubt ? { doubt } : {}),
-              ...(isAutomatic(mail) ? { auto: "reply" as const } : {}),
-              ...(isProgram(mail) ? { auto: "program" as const } : {}),
+              ...(isAutomatic(mail) ? { auto: true as const } : {}),
             })
           : undefined;
         if (booking) {
@@ -426,23 +422,50 @@ export class CustomerMails {
     });
   }
 
-  /** The panel shows it in any case, so a notice that cannot be sent is not sent again. */
-  private async tellReturned({ to, talk, why }: Returned): Promise<void> {
-    const { database, mail, panel } = this.options;
-    const replyTo = await database.atomically((tx) => tx.settings()?.replyTo);
+  /**
+   * A report on a mail of ours. Only the mail service's own counts, as it tells the sender of every
+   * answer that does not arrive: from anybody else it would be their words under our name.
+   */
+  private async takeReport(
+    files: MailFiles,
+    key: string,
+    raw: Buffer,
+    mail: ReadMail,
+  ): Promise<void> {
+    const { database, now, talks, panel } = this.options;
+    const drop = (what: string): Promise<void> => {
+      console.log(`account: a received mail was dropped: ${what}`);
+      return files.remove([key]);
+    };
+    const from = inviteAddress(mail.from)?.toLowerCase() ?? "";
+    if (!isOfMailService(mail, from)) {
+      return drop("an automatic answer, a delivery report that is not from the mail service");
+    }
+    const report = readReport(raw);
+    const back =
+      report &&
+      (await database.atomically((tx) => {
+        const tried = tx.counter(triesOf(key))?.times ?? [];
+        // Marked already, but the operator was not told: only then once more.
+        const found = talks.returned(tx, report, tried.length > 0);
+        if (!found) return undefined;
+        tx.putCounter(triesOf(key), { times: [...tried, now()], expires: now() + TRIED_MS });
+        return { ...found, replyTo: tx.settings()?.replyTo };
+      }));
+    if (!back) return drop("an automatic answer, a delivery report with nothing to do");
+    await talks.keepWhy(files, back.id, report!.why);
+    // In nobody's words but ours. What the other server says is in the panel only.
     const notice: Mail = {
       subject: "Wickwardens: an answer came back",
       text:
-        `Your answer to ${to} from the operator panel came back: it was not delivered.\n` +
-        (panel ? `${panel}#mails/${talk}\n` : "") +
-        (why ? `\nThe mail server says: ${why}\n` : ""),
+        `Your answer to ${back.to} from the operator panel came back: it was not delivered.\n` +
+        (report!.status ? `Code of the mail server: ${report!.status}\n` : "") +
+        (panel ? `${panel}#mails/${back.talk}\n` : ""),
       headers: FORWARDED,
     };
-    try {
-      for (const inbox of this.inboxes(replyTo)) await mail.send(inbox, notice);
-    } catch {
-      console.error("account: the notice of an answer that came back could not be sent");
-    }
+    for (const inbox of this.inboxes(back.replyTo)) await this.options.mail.send(inbox, notice);
+    await files.remove([key]);
+    await database.atomically((tx) => tx.deleteCounter(triesOf(key)));
   }
 
   /** What a mail counts against. */
@@ -628,11 +651,24 @@ const isAutomatic = (mail: ReadMail): boolean =>
   /^auto-replied\b/i.test(mail.header("auto-submitted")[0] ?? "") ||
   /^auto_reply\b/i.test(mail.header("precedence")[0] ?? "") ||
   [...mail.header("x-autoreply"), ...mail.header("x-autorespond")].length > 0 ||
+  isReport(mail);
+
+/** "Could not be delivered", or that it is late. */
+const isReport = (mail: ReadMail): boolean =>
   /^multipart\/report\b.*\bdelivery-status\b/i.test(mail.header("content-type")[0] ?? "");
 
-/** What a program sends of its own accord: a notice, or "we have received your mail". */
-const isProgram = (mail: ReadMail): boolean =>
-  /^auto-generated\b/i.test(mail.header("auto-submitted")[0] ?? "");
+/** Where the mail service writes its own reports from. */
+const MAIL_SERVICE = ["amazonses.com"];
+
+/**
+ * Whether the mail service itself wrote this. Anybody can write a report that looks like one. Two
+ * senders are none: a check may be about the one and the page show the other.
+ */
+const isOfMailService = (mail: ReadMail, from: string): boolean =>
+  mail.header("from").length === 1 &&
+  isOurs(from, MAIL_SERVICE) &&
+  !checksFail(mail) &&
+  isProven(mail, from);
 
 const textWithNote = ({ text, cut }: ReadMail): string =>
   cut ? `${text}\n\n[The rest is cut off here.]` : text || "[No text.]";

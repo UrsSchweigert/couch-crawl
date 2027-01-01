@@ -159,14 +159,19 @@ export interface Report {
   ids: string[];
   /** Whom that was for, in small letters. */
   recipients: string[];
-  /** The server's own words, if it gave any. */
+  /** Such as `5.1.1`; empty if it gave none. */
+  status: string;
+  /** The words of whichever server refused it, if it gave any: a stranger's, as all in a mail. */
   why: string;
 }
 
 const MAX_REPORT = 200_000;
 const MAX_WHY = 300;
 
-/** Nothing if it is no such report, or says that the mail is only late or has arrived. */
+/**
+ * Who wrote it is for the caller to find out. Nothing if it is no such report, or says that the mail
+ * is only late or has arrived.
+ */
 export function readReport(raw: Buffer): Report | undefined {
   const text = raw.toString("latin1", 0, MAX_REPORT).replace(/\r\n/g, "\n");
   const [headers, body] = split(text);
@@ -186,6 +191,7 @@ export function readReport(raw: Buffer): Report | undefined {
     recipients: all(/^(final|original)-recipient$/i)
       .slice(0, 20)
       .map((field) => value(field).replace(/^<|>$/g, "").toLowerCase()),
+    status: /^[245]\.\d{1,3}\.\d{1,3}\b/.exec(all(/^status$/i)[0] ?? "")?.[0] ?? "",
     why: oneLine(headerWords(value(all(/^diagnostic-code$/i)[0] ?? "")), MAX_WHY),
   };
 }

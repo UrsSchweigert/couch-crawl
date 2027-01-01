@@ -3,6 +3,7 @@ import type { TalkMail } from "../src/operator/api";
 import {
   cautions,
   droppedText,
+  fromText,
   inMails,
   missingText,
   newestOf,
@@ -62,6 +63,14 @@ describe("mails to the public address", () => {
       "The mail server says: 550 user unknown",
     ]);
     expect(cautions(mail({ auto: true }), mail())).toEqual(["An automatic answer."]);
+  });
+
+  it("say what goes out with an answer", () => {
+    expect(fromText("info@x.test")).toContain("with the mail it answers quoted below");
+    for (const doubt of ["fails", "unproven"] as const) {
+      expect(fromText("info@x.test", doubt)).toContain("The mail and its subject are left out");
+    }
+    expect(fromText("info@x.test", "unproven")).not.toContain("speak against");
   });
 
   it("say once some went for lack of room", () => {
