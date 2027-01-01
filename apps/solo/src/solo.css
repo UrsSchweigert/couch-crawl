@@ -316,56 +316,43 @@ body[data-around="none"] :is(#plight, #deed),
 }
 #phone-start .class {
   flex: 1;
-  gap: 12px;
+  gap: clamp(6px, 1.4vw, 12px);
 }
+/* Five narrow cards: the face above, the words below it. */
 #phone-start .class label {
-  container-type: inline-size;
+  container-type: size;
   isolation: isolate;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   place-content: normal;
   align-items: start;
+  width: auto;
   height: 100%;
   min-height: 170px;
   max-height: 540px;
   align-self: center;
   box-sizing: border-box;
-  padding: 10px 12px;
+  padding: 8px clamp(7px, 0.9vw, 12px);
   text-align: left;
   border: 2px solid #7d6036;
   background: #120e13;
-  /* Of the painting: how wide it is, what is cut off above and at the left, where it begins. */
-  --left: 0px;
-  --shift: 0px;
-  --from: 0px;
-  --fade: 6cqw;
-}
-/* A higher card has the words above the figure. */
-@media (min-width: 600px) and (min-height: 600px) {
-  #phone-start .class label {
-    --from: 22cqw;
-    --fade: 14cqw;
-  }
 }
 #phone-start .class label::before {
+  /* The painting is as wide as it takes to cover the card with the face (--x, --y of it) in the upper middle. */
+  --zoom: max(165cqw, 74cqh);
   content: "";
   position: absolute;
   z-index: -1;
   inset: 0;
   background-image:
-    linear-gradient(0deg, #120e13e0 4%, #120e1300 45%),
-    linear-gradient(#120e13 var(--from), #120e1300 calc(var(--from) + var(--fade))),
-    linear-gradient(90deg, #120e13 var(--shift), #120e1300 calc(var(--shift) + 48cqw)),
+    linear-gradient(0deg, #120e13f5 min(74px, 30cqh), #120e13a0 min(120px, 48cqh), #120e1300 66cqh),
     var(--painting);
   background-position:
     0 0,
-    0 0,
-    0 0,
-    calc(var(--shift) - var(--left)) calc(var(--from) - var(--top));
+    max(100cqw - var(--zoom), 50cqw - var(--x) * var(--zoom))
+      calc(24cqh - var(--y) * 1.5 * var(--zoom));
   background-size:
-    auto,
-    auto,
     auto,
     var(--zoom) auto;
   background-repeat: no-repeat;
@@ -379,37 +366,46 @@ body[data-around="none"] :is(#plight, #deed),
 }
 #phone-start .class label[data-value="warrior"] {
   --painting: url("../../site/img/key-warrior-800.webp");
-  --zoom: 161cqw;
-  --top: 29cqw;
+  --x: 0.4;
+  --y: 0.27;
 }
 #phone-start .class label[data-value="cleric"] {
   --painting: url("../../site/img/key-cleric-800.webp");
-  --zoom: 161cqw;
-  --top: 69cqw;
-  --left: 47cqw;
+  --x: 0.69;
+  --y: 0.33;
 }
 #phone-start .class label[data-value="ranger"] {
   --painting: url("../../site/img/key-ranger-800.webp");
-  --zoom: 179cqw;
-  --top: 74cqw;
-  --shift: 12cqw;
+  --x: 0.31;
+  --y: 0.31;
+}
+#phone-start .class label[data-value="battlemage"] {
+  --painting: url("../../site/img/key-battlemage-800.webp");
+  --x: 0.31;
+  --y: 0.29;
+}
+#phone-start .class label[data-value="rogue"] {
+  --painting: url("../../site/img/key-rogue-800.webp");
+  --x: 0.66;
+  --y: 0.27;
 }
 #phone-start .class b {
+  margin-top: auto;
   font: var(--title);
-  font-size: calc(24px * var(--device));
+  font-size: min(calc(24px * var(--device)), 19cqw);
   line-height: 1.1;
   text-shadow: var(--outline);
 }
 #phone-start .class span {
-  max-width: 48%;
-  font-size: calc(14px * var(--device));
-  line-height: 1.2;
+  font-size: min(calc(14px * var(--device)), 13.5cqw);
+  line-height: 1.15;
   text-shadow: var(--outline);
 }
 #phone-start .class i {
+  align-self: stretch;
   display: flex;
-  gap: 4px;
-  margin-top: auto;
+  gap: 3px;
+  margin-top: 6px;
 }
 #phone-start .class i img {
   /* Five of them: smaller where the card is narrow. */
