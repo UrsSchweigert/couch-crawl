@@ -34,6 +34,17 @@ describe("the short page on entering", () => {
     expect([welcome.frame(4, false), welcome.frame(5, false)]).toEqual([false, false]);
   });
 
+  it("is still due if the party went down while the intro was there", () => {
+    const { welcome } = page();
+    expect([welcome.frame(0, true, true), welcome.open]).toEqual([false, false]);
+    expect(welcome.frame(1, false)).toBe(false);
+    // In the next run, or back in the yard.
+    expect(welcome.frame(0, true)).toBe(true);
+    const after = page().welcome;
+    after.frame(0, true, true);
+    expect(after.frame(0, true)).toBe(true);
+  });
+
   it("can be had again on any floor", () => {
     const { welcome } = page(false);
     welcome.frame(4, false);

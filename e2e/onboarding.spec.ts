@@ -105,15 +105,28 @@ test("without motion the intro stands still, is scrolled by hand, and speaks Ger
   await page.waitForTimeout(1000);
   expect((await mission.boundingBox())!.y).toBe(top);
   await expect(mission).not.toBeInViewport();
+  // The hero can walk while it is there.
+  const at = (): Promise<number> =>
+    page.evaluate(() => {
+      const { couchScene } = window as unknown as {
+        couchScene: { world: { heroes: { x: number; y: number }[] } };
+      };
+      const { x, y } = couchScene.world.heroes[0]!;
+      return Math.hypot(x, y);
+    });
+  const before = await at();
+  await page.keyboard.down("d");
+  await expect.poll(async () => Math.abs((await at()) - before)).toBeGreaterThan(10);
+  await page.keyboard.up("d");
+  await expect(intro).toBeVisible();
   await intro.locator(".body").hover();
   await page.mouse.wheel(0, 2000);
   await expect(mission).toBeInViewport();
   await intro.getByRole("button", { name: "Weiter (X)" }).click();
   await expect(intro).toBeHidden();
-  // It has told how it began, so no caption says it again.
+  // Closed so soon it has not been read, so the caption says it in short.
   await expect(page.locator("#welcome")).toBeVisible();
   await page.keyboard.press("x");
   await expect(page.locator("#practice")).toBeVisible();
-  await page.waitForTimeout(500);
-  await expect(page.locator("#story")).toBeHidden();
+  await expect(page.locator("#story")).toContainText("In der ganzen Stadt sind die Lampen aus.");
 });

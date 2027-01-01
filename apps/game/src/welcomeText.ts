@@ -30,12 +30,15 @@ export class Welcome {
     this.due = due;
   }
 
-  /** Once per drawn frame; `begins`: a run begins on this floor. */
-  frame(level: number | undefined, begins: boolean): boolean {
+  /**
+   * Once per drawn frame; `begins`: a run begins on this floor. `later`: the intro is there, and
+   * this waits for it. It is due until it has been seen.
+   */
+  frame(level: number | undefined, begins: boolean, later = false): boolean {
     if (level === undefined) return false;
-    if (this.due) {
+    if (this.due && begins && !later) {
       this.due = false;
-      if (begins) this.floor = level;
+      this.floor = level;
     }
     if (this.floor !== level) this.floor = undefined;
     return this.open;

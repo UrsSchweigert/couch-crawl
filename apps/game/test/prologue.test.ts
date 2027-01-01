@@ -3,6 +3,7 @@ import { speak } from "../src/language";
 import {
   PROLOGUE,
   Prologue,
+  READ_MS,
   REST_MS,
   SCROLL_MS,
   prologueWords,
@@ -21,6 +22,7 @@ const yard: PrologueState = {
   begins: true,
   covered: false,
   calm: false,
+  waits: false,
 };
 const below: PrologueState = { ...yard, level: 1, begins: false };
 
@@ -41,7 +43,9 @@ describe("the intro", () => {
     const { prologue, run } = intro();
     expect(prologue.frame(undefined, 16)).toBeUndefined();
     expect(prologue.open).toBe(false);
-    expect(prologue.frame(yard, 0)).toEqual({ still: false, share: 0, opacity: 1 });
+    expect(prologue.frame(yard, 0)).toEqual({
+      ...{ still: false, share: 0, opacity: 1, done: false },
+    });
     expect(run(SCROLL_MS / 2)!.share).toBeCloseTo(0.5);
     expect(run(SCROLL_MS / 2)).toMatchObject({ share: 1, opacity: 1 });
     expect(run(REST_MS - 500)!.opacity).toBeCloseTo(0.5);
@@ -123,9 +127,39 @@ describe("the intro", () => {
   it("does not move where less motion is wished, and stays until it is closed", () => {
     const { prologue, run } = intro();
     const calm = { ...yard, calm: true };
-    expect(run(10 * SCROLL_MS, calm)).toEqual({ still: true, share: 0, opacity: 1 });
+    expect(run(10 * SCROLL_MS, calm)).toEqual({
+      ...{ still: true, share: 0, opacity: 1, done: true },
+    });
     expect(prologue.close()).toBe(true);
     expect([prologue.told, run(100, calm)]).toEqual([true, undefined]);
+  });
+
+  it("was not read by who closes the still page at once", () => {
+    for (const [ms, told] of [
+      [1000, false],
+      [READ_MS, true],
+    ] as const) {
+      const { prologue, run } = intro();
+      run(ms, { ...yard, calm: true });
+      prologue.close();
+      expect(prologue.told).toBe(told);
+    }
+  });
+
+  it("waits at its end for a press where the game waits for it", () => {
+    const { prologue, run } = intro();
+    const phone = { ...yard, waits: true };
+    expect(run(SCROLL_MS - 1000, phone)).toMatchObject({ done: false });
+    expect(run(10 * SCROLL_MS, phone)).toEqual({ still: false, share: 1, opacity: 1, done: true });
+    expect([prologue.close(), prologue.told]).toEqual([true, true]);
+  });
+
+  it("is not closed while something covers it, and comes back after that", () => {
+    const { prologue, run } = intro();
+    run(1000, { ...yard, covered: true });
+    expect([prologue.open, prologue.shown, prologue.close()]).toEqual([true, false, false]);
+    expect(run(1000)).toBeDefined();
+    expect([prologue.shown, prologue.close(), prologue.shown]).toEqual([true, true, false]);
   });
 
   it("can be had again on any floor, and stands still then", () => {

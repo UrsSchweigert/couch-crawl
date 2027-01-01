@@ -19,7 +19,7 @@ export const PROLOGUE = {
   ],
   /** While it scrolls. */
   skip: "Skip",
-  /** While it stands still. */
+  /** While it stands still, and once it waits at its end. */
   done: "Go on",
 } as const;
 export const prologueWords = inLanguage(PROLOGUE, PROLOGUE_DE);
@@ -29,6 +29,8 @@ export const SCROLL_MS = 40_000;
 /** So long the last line stays, and fades at the end of it. */
 export const REST_MS = 5_000;
 const FADE_MS = 1_000;
+/** Who closes the still page sooner has not read it. */
+export const READ_MS = 15_000;
 
 export interface PrologueState {
   /** The same on all floors of a run, another one for every run. */
@@ -42,6 +44,8 @@ export interface PrologueState {
   covered: boolean;
   /** The system asks for less motion. */
   calm: boolean;
+  /** At its end it waits for a press: where the game waits for it, a run never starts by itself. */
+  waits: boolean;
 }
 
 export interface PrologueSight {
@@ -51,6 +55,8 @@ export interface PrologueSight {
   share: number;
   /** 1, and less as it goes. */
   opacity: number;
+  /** There is nothing to skip: it stands still, or waits at its end. */
+  done: boolean;
 }
 
 /** What is kept of a run whose intro was read to its end, behind the run. */
@@ -64,8 +70,10 @@ export class Prologue {
   private waited = false;
   /** The first run to come has been played before. */
   private goesOn = false;
-  private now: { ms: number; asked: boolean } | undefined;
-  private calm = false;
+  /** `ms`: how far it has scrolled; `stood`: how long it has been there without that. */
+  private now: { ms: number; stood: number; asked: boolean } | undefined;
+  /** It was there in the last frame. */
+  private visible = false;
 
   /** `kept`: what `keep` was last given in this tab, so that a reload does not bring it again. */
   constructor(
@@ -80,9 +88,9 @@ export class Prologue {
 
   /** Once per drawn frame, with the time since the last one; no state: the floor is not known. */
   frame(state: PrologueState | undefined, ms: number): PrologueSight | undefined {
+    this.visible = false;
     if (!state) return undefined;
-    const { run, level, lobby, begins, covered, calm } = state;
-    this.calm = calm;
+    const { run, level, lobby, begins, covered, calm, waits } = state;
     if (run !== this.run) {
       if (this.waited && this.seen) this.remember(run, this.told);
       else {
@@ -97,11 +105,14 @@ export class Prologue {
     this.level = level;
     if (begins && !this.seen) {
       this.remember(run, false);
-      this.now = { ms: 0, asked: false };
+      this.now = { ms: 0, stood: 0, asked: false };
     }
     if (!this.now || covered) return undefined;
+    this.visible = true;
     const still = calm || this.now.asked;
-    if (!still) this.now.ms += Math.min(ms, MAX_FRAME_MS);
+    const passed = Math.min(ms, MAX_FRAME_MS);
+    if (still) this.now.stood += passed;
+    else this.now.ms = Math.min(this.now.ms + passed, waits ? SCROLL_MS : Infinity);
     const left = SCROLL_MS + REST_MS - this.now.ms;
     if (left <= 0) {
       this.close();
@@ -111,12 +122,18 @@ export class Prologue {
       still,
       share: Math.min(this.now.ms / SCROLL_MS, 1),
       opacity: still ? 1 : Math.min(left / FADE_MS, 1),
+      done: still || (waits && this.now.ms >= SCROLL_MS),
     };
   }
 
   /** It is there, or waits behind something that covers it. */
   get open(): boolean {
     return this.now !== undefined;
+  }
+
+  /** It can be seen, and nothing covers it. */
+  get shown(): boolean {
+    return this.open && this.visible;
   }
 
   /** It has been read to its end in this run: nobody has to be told in short how that began. */
@@ -126,13 +143,13 @@ export class Prologue {
 
   /** From the help: it stands still then, as somebody wants to look something up. */
   again(): void {
-    this.now = { ms: 0, asked: true };
+    this.now = { ms: 0, stood: 0, asked: true };
   }
 
-  /** The button, or the key that closes what is open; false if it was not there. */
+  /** The button, or the key that closes what is open; false if it was not there to be seen. */
   close(): boolean {
-    if (!this.now) return false;
-    const whole = this.calm || this.now.asked || this.now.ms >= SCROLL_MS;
+    if (!this.now || !this.visible) return false;
+    const whole = this.now.ms >= SCROLL_MS || this.now.stood >= READ_MS;
     this.now = undefined;
     if (whole && this.run !== undefined) this.remember(this.run, true);
     return true;

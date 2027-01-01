@@ -1318,8 +1318,9 @@ class GameScene extends Phaser.Scene {
         case "help":
           return this.help.toggle();
         case "close":
-          if (!this.prologue.close() && !this.quests.closeBox() && !this.welcome.close())
-            this.onboarding.skip();
+          // Only what can be seen: what waits behind the help or a film is not meant.
+          if (this.prologue.close() || this.quests.closeBox()) return;
+          if (!this.welcomeView.shown || !this.welcome.close()) this.onboarding.skip();
           return;
         case "lights":
           return this.toggleLights();
@@ -1392,7 +1393,9 @@ class GameScene extends Phaser.Scene {
     const passed = measuring ? this.game.loop.rawDelta : deltaMs;
     this.accumulator = Math.min(this.accumulator + (passed / 1000) * pace, 0.25 * pace);
     // Alone on a phone the game waits: while it is held upright, behind the help and the first page.
-    if (upright() || (TOUCH && (this.help.open || this.reading))) this.accumulator = 0;
+    // Not while the intro itself waits for something in the game, which then would never end.
+    const reads = this.prologue.open ? this.prologue.shown : this.welcome.open;
+    if (upright() || (TOUCH && (this.help.open || reads))) this.accumulator = 0;
     const begun = performance.now();
     while (this.accumulator >= TICK_SECONDS) {
       // The one way to every tick, so nothing of what has to be bought is played before that.
@@ -2169,10 +2172,14 @@ class GameScene extends Phaser.Scene {
 
   /** Something lies over the middle of the game. */
   private get covered(): boolean {
+    return this.hides || (TOUCH && this.reading);
+  }
+
+  /** The same but for what is read where a run begins, which waits for it too. */
+  private get hides(): boolean {
     const beside = page.cramped && (this.chat.open || this.guide.open);
     const waiting = this.campState() !== undefined || this.introState() !== undefined;
-    const first = TOUCH && this.reading;
-    return this.help.open || beside || waiting || first || (SOLO_APP && gate.shut);
+    return this.help.open || beside || waiting || (SOLO_APP && gate.shut);
   }
 
   /** What the own input means for the guided first minute. */
@@ -2206,16 +2213,16 @@ class GameScene extends Phaser.Scene {
     const plays = known && !this.net?.isHost;
     const lobby = this.online && this.net?.phase === "lobby";
     const run = level !== undefined && seed !== undefined ? seed - level : undefined;
-    const hidden = this.help.open || this.over();
+    const covered = this.hides || this.over() || upright();
     const prologue = this.prologue.frame(
       plays && !watching && run !== undefined
-        ? { run, level: level!, lobby, begins, covered: hidden || upright(), calm: isCalm() }
+        ? { run, level: level!, lobby, begins, covered, calm: isCalm(), waits: TOUCH }
         : undefined,
       this.game.loop.rawDelta,
     );
     this.prologueView.show(prologue);
-    const first = this.welcome.frame(plays ? level : undefined, begins);
-    this.welcomeView.show(first && !this.prologue.open && !hidden);
+    const first = this.welcome.frame(plays ? level : undefined, begins, this.prologue.open);
+    this.welcomeView.show(first && !this.prologue.open && !this.help.open && !this.over());
     const own = this.ownPlace();
     const state =
       known && level !== undefined && run !== undefined

@@ -36,14 +36,17 @@ export class PrologueView {
   /** Once per drawn frame. */
   show(sight: PrologueSight | undefined): void {
     if (!sight) return hide(this.panel, true);
-    const { still, share, opacity } = sight;
+    const { still, share, opacity, done } = sight;
     if (this.written !== language()) {
       this.written = language();
       this.text.replaceChildren(...prologueParts());
       this.button.lang = language();
     }
-    const { skip, done } = prologueWords();
-    write(this.button, (still ? done : skip) + (TOUCH ? "" : ` (${keyMap.name("close")})`));
+    const words = prologueWords();
+    write(
+      this.button,
+      (done ? words.done : words.skip) + (TOUCH ? "" : ` (${keyMap.name("close")})`),
+    );
     if (this.panel.classList.contains("still") !== still) {
       this.panel.classList.toggle("still", still);
       // Only what can be scrolled by hand is a stop for the Tab key.

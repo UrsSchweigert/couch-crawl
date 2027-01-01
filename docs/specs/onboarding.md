@@ -56,18 +56,18 @@ The owner, 2027-01-01 (#171): "have a slowly scrolling intro text into the world
 It says what the story quest is about (`story.md`: the bosses are not wicked, only forgotten), and nothing of favours, which a team lead can switch off. That nobody ever said thank you is left for the players to find out. Words in `apps/game/src/prologueText.ts` and `german/prologue.ts`, the rules there too, drawn by `prologueView.ts` (`#prologue`). Not `intro.ts`: that is the films of the bosses.
 
 - **When:** where a run begins: in the yard, and where one plays alone with thumbs on the first floor of the run. Once a run: the tab remembers the run (`cc.prologue`), so neither a reload nor the way back up brings it again. What was read before the lead started the run counts for that run. The next run has it again. Not for who joins further down, goes on with a saved run or is the host.
-- **How:** a dark strip down the middle of the game, over 40 s from the title to the last line, which stays for 5 s; then it goes by itself. At most 116 words in either language. It loses at most 100 ms to a frame, as a caption does, so a slow computer shows it longer. Time stands still behind the help.
-- **Skip:** the button, or the key that closes a caption (X); B on a controller.
+- **How:** a dark strip down the middle of the game, over 40 s from the title to the last line, which stays for 5 s; then it goes by itself. On the phone page and in the app, where the game waits for it, it rests there until "Go on" is pressed, so that a run never starts by itself. At most 116 words in either language. It loses at most 100 ms to a frame, as a caption does, so a slow computer shows it longer. It hides and its time stands still behind what hides the captions too: the help, a camp, the film of a boss, the end screen, the app's purchase, and in a cramped window the open chat or class guide. Alone with thumbs the game goes on meanwhile.
+- **Skip:** the button, or the key that closes a caption (X), which closes only what can be seen; B on a controller.
 - **Nobody waits for it.** With mouse and keys the game goes on under it: one can walk, change the class, chat and use the help, and the strip takes no clicks but on its button. The sign at the stairs stands over it. It goes when the party goes down. Whoever plays alone with thumbs reads it while the game waits.
-- **Never two texts at once.** The page below, the practice card, the captions and the lines of the quests wait for it. Whoever has read it to the end does not get `yard1`, `yard2` or `late` any more, which say the same in short; whoever skips it does.
-- **Less motion:** it stands still as a page, is scrolled by hand where it does not fit, and stays until "Go on".
+- **Never two texts at once.** The page below, the practice card, the captions and the lines of the quests wait for it. Whoever has read it to the end does not get `yard1`, `yard2` or `late` any more, which say the same in short; whoever skips it does. The page below is still due if the party went down meanwhile: it comes where the next run begins.
+- **Less motion:** it stands still as a page, is scrolled by hand where it does not fit, and stays until "Go on". Closed within 15 s it does not count as read.
 - **Again:** "How it all began" in the help panel, standing still; on a phone and in the app it is at the end of "How to play".
 
 ## The page on entering
 
 The owner's first players went down without asking anybody in the yard (#165). So a short page comes after the intro, over the game, and says what to do in four lines: staying together and helping up, the secrets, gear and gold, red on the floor. The words are in `apps/game/src/welcomeText.ts` and `german/welcome.ts`, the rules there too, drawn by `welcomeView.ts`.
 
-- It comes by itself where a run begins (the yard; where one plays alone with thumbs, the first floor of the run) and until "Got it" has been pressed once in this browser (`cc.welcome`). Whoever joins further down, or goes on with a saved run, does not get it.
+- It comes by itself where a run begins (the yard; where one plays alone with thumbs, the first floor of the run) and until "Got it" has been pressed once in this browser (`cc.welcome`). Whoever joins further down, or goes on with a saved run, does not get it in that run.
 - With mouse and keys the game goes on under it: one can walk, only the button takes a click, and the key that closes a caption closes it. It goes by itself when the party goes down. Whoever plays alone with thumbs reads it while the game waits.
 - The practice card and the first caption come after it.
 - Again: "What to do" in the help panel; on a phone and in the app the same lines are at the top of "How to play".

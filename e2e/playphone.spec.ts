@@ -332,6 +332,33 @@ test("a button works while the stick is held, and the game waits while upright",
   await expect.poll(() => world(page, (w) => w.tick)).toBeGreaterThan(tick);
 });
 
+test("the game waits for the intro, and the intro for a boss's film", async ({ page }) => {
+  await page.goto(`${GAME}/playphone.html?healers=0`);
+  await ready(page, "#phone-start");
+  await page.getByRole("button", { name: "Start" }).tap();
+  const intro = page.locator("#prologue");
+  await expect(intro).toBeVisible();
+  const tick = (): Promise<number> => world(page, (w) => w.tick);
+  const before = await tick();
+  await page.waitForTimeout(1000);
+  expect(await tick()).toBe(before);
+  // Whether there is a film is asked of the scene. It takes ticks, so the game has to go on.
+  await page.evaluate(() => {
+    const scene = (window as unknown as { couchScene: Record<string, unknown> }).couchScene;
+    scene.introState = () => ({ boss: 0, left: 1, paused: false });
+  });
+  await expect(intro).toBeHidden();
+  await expect.poll(tick).toBeGreaterThan(before);
+  await page.evaluate(() => {
+    const scene = (window as unknown as { couchScene: Record<string, unknown> }).couchScene;
+    delete scene.introState;
+  });
+  await expect(intro).toBeVisible();
+  const after = await tick();
+  await page.waitForTimeout(1000);
+  expect(await tick()).toBe(after);
+});
+
 test("a phone turned upright while the art loads has its map where it is tapped", async ({
   page,
 }) => {
