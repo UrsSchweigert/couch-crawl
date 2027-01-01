@@ -16,6 +16,7 @@ import {
   SKILLS,
   SWING,
 } from "@couch-crawl/sim";
+import { isCalm } from "./calm";
 import { BOSS_COLORS, COLORS } from "./effectsColors";
 import type { Effect, EffectKind } from "./effectsEvents";
 import type { EffectStore } from "./effectsParticles";
@@ -533,14 +534,14 @@ export function look(s: EffectStore, e: Effect, color: number): void {
     case "moonFalls": {
       const radius = e.radius || PILLAR_RADIUS;
       const big = !!e.big;
+      // No flash: it covers much of the view (effectsShapes.ts, "column").
       s.shape(e, "column", radius, Math.PI, 0, COLORS.moon, big ? 0.9 : 0.55);
-      s.shape(e, "wave", radius * (big ? 1.15 : 1.05), Math.PI, 0, COLORS.moon, big ? 0.6 : 0.4);
-      s.flash(e, COLORS.moon, radius * 4, 20, big ? 0.35 : 0.24);
-      s.flash(e, COLORS.violet, radius * 5, 50, big ? 0.5 : 0.3);
-      s.beams(e, COLORS.moon, big ? 14 : 6, radius * 0.8, big ? 200 : 130);
-      s.dust(e, big ? 12 : 6, radius, 26, radius * 0.6);
-      s.sparks(e, COLORS.moon, big ? 16 : 8, { ring: radius * 0.6, speed: 130, up: 130, z: 4 });
       s.mark(e, "branch", radius * (big ? 0.8 : 0.6), DARK, big ? 3 : 1.8, 0.6);
+      s.dust(e, big ? 12 : 6, radius, 26, radius * 0.6);
+      if (isCalm()) break;
+      s.shape(e, "wave", radius * (big ? 1.15 : 1.05), Math.PI, 0, COLORS.moon, big ? 0.6 : 0.4);
+      s.beams(e, COLORS.violet, big ? 8 : 4, radius * 0.8, big ? 150 : 110);
+      s.sparks(e, COLORS.moon, big ? 16 : 8, { ring: radius * 0.6, speed: 130, up: 130, z: 4 });
       break;
     }
     case "tide": {
@@ -566,7 +567,7 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       break;
     }
     case "beam":
-      s.shape(e, "ray", BEAM_SIDE, Math.PI, 44, COLORS.moon, 0.42);
+      s.shape(e, "ray", BEAM_SIDE, Math.PI, 32, COLORS.moon, 0.42);
       s.flash({ ...e, ...ahead(e, 14) }, main(COLORS.moon), 170, 48, 0.24);
       if (e.to) {
         const end = { ...e, x: e.to.x, y: e.to.y };
@@ -579,7 +580,6 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       s.motes(e, COLORS.violet, 4, 10, 54);
       break;
     case "moonlit":
-      s.flash(e, COLORS.moon, 120, chest, 0.2);
       s.sparks(e, COLORS.moon, 6, { z: chest, speed: 190, up: 70 });
       s.motes(e, COLORS.violet, 2, 8, chest);
       break;

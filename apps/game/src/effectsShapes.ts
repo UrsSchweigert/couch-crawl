@@ -279,22 +279,24 @@ const PAINT: Record<Shape["kind"], (l: Layers, s: Shape, done: number, fade: num
     strip(floorLight, rim(s.radius), rim(0), COLORS.violet, 0, 0.35 * fade);
   },
 
-  /** Light that stands on a circle of the floor, brightest at its foot. */
+  /**
+   * Light that stands on a circle of the floor. It swells and is never white, because it covers much of
+   * the view: nothing that big may be there at full brightness from one frame to the next. With less
+   * motion only the circle is lit, and it stays as it is until it fades.
+   */
   column({ floorLight, airLight }, s, done, fade) {
-    const grown = Math.min(done * 7, 1);
-    const tall = 130 + s.radius * 1.3;
-    // It comes down, stays for a moment and thins out.
+    const swell = Math.min(done * 4, 1);
+    pool(floorLight, s, s.radius, COLORS.violet, 0.3 * swell * fade);
+    band(floorLight, s, { ...whole, inner: s.radius - 9, outer: s.radius }, s.color, 0, 0.7 * fade);
+    if (isCalm()) return;
+    const tall = 110 + s.radius * 0.9;
     const narrow = 1 - 0.35 * done;
     const rim = (share: number, lift: number): Point[] =>
       Array.from({ length: 37 }, (_, i) =>
         around(s, (i / 36) * TURN, s.radius * narrow * share, lift),
       );
-    pool(floorLight, s, s.radius, COLORS.moon, 0.75 * fade);
-    const low = tall * (1 - grown);
-    strip(airLight, rim(1, low), rim(0.94, tall), COLORS.violet, 0.34 * fade, 0);
-    strip(airLight, rim(0.62, low), rim(0.58, tall), s.color, 0.4 * fade, 0);
-    strip(airLight, rim(0.25, low), rim(0.22, tall * 1.1), COLORS.white, 0.5 * fade, 0);
-    band(floorLight, s, { ...whole, inner: s.radius - 9, outer: s.radius }, s.color, 0, fade);
+    strip(airLight, rim(1, 0), rim(0.94, tall), COLORS.violet, 0.2 * swell * fade, 0);
+    strip(airLight, rim(0.6, 0), rim(0.56, tall), s.color, 0.1 * swell * fade, 0);
   },
 
   ring({ floor }, s, done, fade) {

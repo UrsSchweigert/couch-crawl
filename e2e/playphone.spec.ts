@@ -479,6 +479,8 @@ for (const [heroClass, skill] of [
   ["warrior", 2],
   ["cleric", 3],
   ["ranger", 1],
+  ["battlemage", 2],
+  ["rogue", 1],
 ] as const) {
   test(`a ${heroClass} walks, attacks, casts and dodges at once, and beats a pack alone`, async ({
     page,
@@ -559,7 +561,7 @@ for (const [heroClass, skill] of [
         const long = Math.hypot(way.x, way.y) || 1;
         return { ...now, next: { way: { x: way.x / long, y: way.y / long }, far: near.far } };
       });
-    const reach = heroClass === "warrior" ? 40 : 150;
+    const reach = heroClass === "warrior" || heroClass === "rogue" ? 40 : 150;
     let now = await look();
     const end = now.tick + FIGHT_TICKS;
     // When it last went on: the way to the next one changed, or somebody was hit.

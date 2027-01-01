@@ -1,10 +1,14 @@
 /** What the page makes of a Battlemage's and a Rogue's actions, from what it sees. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Action, EnemyState, EnemyType, Missile, QUICK_TICKS } from "@couch-crawl/sim";
 import { type Effect, type EffectFrame, EffectWatcher, leapTo } from "../src/effectsEvents";
 import { blowsOnBoss } from "../src/effectsHits";
 import { look } from "../src/effectsLooks";
 import { EffectStore, OTHERS_ALPHA } from "../src/effectsParticles";
+
+/** Whether the system asks for less motion. */
+const wish = vi.hoisted(() => ({ calm: false }));
+vi.mock("../src/calm", () => ({ isCalm: () => wish.calm }));
 
 const hero = { slot: 0, x: 0, y: 0, aimX: 1, aimY: 0, action: 0, health: 60, revive: 0 };
 const fiend = {
@@ -177,4 +181,31 @@ it("draws what others do faintly", () => {
     expect(store.shapes.length, kind).toBeGreaterThan(0);
     expect(Math.max(...store.shapes.map((s) => s.alpha)), kind).toBeLessThanOrEqual(OTHERS_ALPHA);
   }
+});
+
+describe("moonlight that falls, which covers much of the view", () => {
+  const seen = (radius: number, big?: true): EffectStore => {
+    const store = new EffectStore();
+    const at = { x: 0, y: 0, angle: 0, slot: 0, type: 0, own: true };
+    look(store, { kind: "moonFalls", ...at, radius, ...(big && { big }) }, 0x56b4e9);
+    return store;
+  };
+  const glows = ({ particles, count }: EffectStore): number =>
+    particles.slice(0, count).filter((p) => p.sprite === "glow").length;
+
+  it("is no flash", () => {
+    expect(glows(seen(80))).toBe(0);
+    expect(glows(seen(140, true))).toBe(0);
+  });
+
+  it("is a still circle with less motion", () => {
+    expect(seen(140, true).shapes.map((s) => s.kind)).toEqual(["column", "wave"]);
+    wish.calm = true;
+    const still = seen(140, true);
+    wish.calm = false;
+    expect(still.shapes.map((s) => s.kind)).toEqual(["column"]);
+    const moving = still.particles.slice(0, still.count).map((p) => p.sprite);
+    expect(moving).not.toContain("beam");
+    expect(moving).not.toContain("streak");
+  });
 });
