@@ -14,6 +14,7 @@ import {
   HOUR,
   HELD_NOTICES,
   MAILS_FROM_STRANGERS,
+  MAILS_TO_PUBLIC,
   MAILS_PER_ACCOUNT,
   MAILS_UNCONFIRMED,
   MAX_RAW_MAIL,
@@ -342,7 +343,7 @@ export class CustomerMails {
       }
       const tried = tx.counter(triesOf(key))?.times ?? [];
       if (tried.length === 0) {
-        if (!countWithin(tx, now(), this.limitsFor(tx, booking))) {
+        if (!countWithin(tx, now(), this.limitsFor(tx, booking, key))) {
           const tell = countWithin(tx, now(), [["mails held, told", HELD_NOTICES]]);
           return { held: true as const, tell, replyTo: tx.settings()?.replyTo };
         }
@@ -394,8 +395,12 @@ export class CustomerMails {
   }
 
   /** What a mail counts against. */
-  private limitsFor(tx: Tx, booking: Booking | undefined): [string, Rule[]][] {
-    if (!booking) return [["mails from strangers", MAILS_FROM_STRANGERS]];
+  private limitsFor(tx: Tx, booking: Booking | undefined, key: string): [string, Rule[]][] {
+    if (!booking) {
+      return key.startsWith(PUBLIC_INBOX)
+        ? [["mails to the public address", MAILS_TO_PUBLIC]]
+        : [["mails from strangers", MAILS_FROM_STRANGERS]];
+    }
     const account = createHmac("sha256", this.options.key).update(`mails\n${booking.email}`);
     const own: [string, Rule[]] = [
       `mails of ${account.digest("hex").slice(0, 20)}`,

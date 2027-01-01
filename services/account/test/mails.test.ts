@@ -427,11 +427,16 @@ describe("mails received from a team lead", () => {
     await service.open();
     const { id, replyTo } = await booked();
     for (let i = 0; i < 45; i++) {
-      await service.arrives(written({ From: OTHER, To: INFO, Subject: `${i}` }));
+      await service.arrives(written({ From: OTHER, To: INFO }), `public-${i}`, PUBLIC_INBOX);
     }
     expect(forwarded()).toHaveLength(40);
+    // Strangers at the address for answers have a count of their own.
+    for (let i = 0; i < 25; i++) {
+      await service.arrives(written({ From: OTHER, To: `x@${REPLY_DOMAIN}` }));
+    }
+    expect(forwarded()).toHaveLength(60);
     for (let i = 0; i < 35; i++) await service.arrives(written({ From: EMAIL, To: replyTo }));
-    expect(forwarded()).toHaveLength(70);
+    expect(forwarded()).toHaveLength(90);
     expect((await mailsOf(id)).filter(({ received }) => received)).toHaveLength(30);
     expect([...service.received.files.keys()].filter((key) => key.startsWith(INBOX))).toEqual([]);
   });
