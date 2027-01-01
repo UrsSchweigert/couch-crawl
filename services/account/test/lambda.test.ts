@@ -121,7 +121,7 @@ function setup() {
 describe("the function", () => {
   it("tells a deploy whether a session is running or due, and nothing about it", async () => {
     const s = setup();
-    const free = { busy: false, release: "", protocol: PROTOCOL_VERSION };
+    const free = { busy: false, release: "", protocol: PROTOCOL_VERSION, publicMail: true };
     const start = Date.parse("2027-01-06T10:00:00Z");
     expect(await s.call("GET", "/release")).toEqual({ status: 200, body: free });
     const operator = await s.signIn(OPERATOR);
@@ -563,8 +563,8 @@ describe("the timer and Stripe", () => {
     const order: string[] = [];
     const database = new MemoryDatabase();
     const mails = new MemoryMails();
-    vi.spyOn(mails, "list").mockImplementation(async () => {
-      order.push("mails");
+    vi.spyOn(mails, "list").mockImplementation(async (folder) => {
+      order.push(folder);
       return [];
     });
     vi.spyOn(Payments.prototype, "tick").mockImplementation(async () => {
@@ -580,7 +580,7 @@ describe("the timer and Stripe", () => {
       wake: async () => {},
     });
     await handler({ source: "aws.events" });
-    expect(order).toEqual(["mails", "stripe"]);
+    expect(order).toEqual(["inbox/", "contact/", "stripe"]);
     vi.restoreAllMocks();
   });
 });

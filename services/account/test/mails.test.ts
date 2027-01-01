@@ -5,11 +5,13 @@ import { encodeData, emptyData, over } from "../src/database";
 import { DynamoDatabase, type Stored, type Table } from "../src/dynamo";
 import { GUIDES } from "../src/guides";
 import { DEFAULT_SETTINGS } from "../src/invoices";
-import { HELD, INBOX, KEPT, type MailView } from "../src/mails";
+import { HELD, INBOX, KEPT, PUBLIC_INBOX, type MailView } from "../src/mails";
 import { BILLING, DAY, HOUR, OPERATOR, REPLY_DOMAIN, at, testService } from "./helpers";
 
 const EMAIL = "lead@example.test";
 const OTHER = "other@example.test";
+const SITE = "game.example.test";
+const INFO = `info@${SITE}`;
 const GUIDES_SENT = [GUIDES.lead, GUIDES.player];
 
 function calls(service: ReturnType<typeof testService>) {
@@ -216,6 +218,11 @@ describe("mails received from a team lead", () => {
       ...{ ...entered, replyTo: mine },
     });
     expect(status).toBe(400);
+    // Nor to any other of the website's own, which only this service receives.
+    const info = await service.asOperator("PUT", "/operator/settings", {
+      ...{ ...entered, replyTo: INFO },
+    });
+    expect(info).toMatchObject({ status: 400, body: { error: "own-address" } });
     // One that was entered before answers arrived here.
     await service.database.atomically((tx) =>
       tx.putSettings({ ...DEFAULT_SETTINGS, ...entered, replyTo: mine }),
@@ -229,8 +236,8 @@ describe("mails received from a team lead", () => {
   it("from a flood of one kind are held back, and those of a customer still arrive", async () => {
     await service.open();
     const { replyTo } = await booked();
-    for (let i = 0; i < 30; i++) {
-      await service.arrives(written({ From: OTHER, To: `x@${REPLY_DOMAIN}` }), `flood-${i}`);
+    for (let i = 0; i < 50; i++) {
+      await service.arrives(written({ From: OTHER, To: INFO }), `flood-${i}`, PUBLIC_INBOX);
     }
     const held = [...service.received.files.keys()].filter((key) => key.startsWith(HELD));
     expect(held).toHaveLength(10);
@@ -251,6 +258,7 @@ describe("mails received from a team lead", () => {
     );
     expect((await mailsOf(id))[0]).toMatchObject({ guessed: true, doubtful: true });
     expect(forwarded()[0]!.mail.text).toContain("not certain");
+    expect(forwarded()[0]!.mail.text).toContain("no check confirms this sender");
   });
 
   it("are guessed by the sender's address, and doubted where the checks fail", async () => {
@@ -266,18 +274,111 @@ describe("mails received from a team lead", () => {
     expect(forwarded()[0]!.mail.text).toContain("the checks speak against this sender");
   });
 
-  it("of strangers are handed on and not kept; spam and mails without a sender are dropped", async () => {
+  it("come first, however many wait at the public address", async () => {
+    await service.open();
+    const { replyTo } = await booked();
+    for (let i = 0; i < 1500; i++) {
+      const raw = Buffer.from(written({ From: OTHER, To: INFO, Subject: `${i}` }));
+      await service.received.put(`${PUBLIC_INBOX}${i}`, raw);
+    }
+    service.time += HOUR;
+    await service.arrives(written({ From: EMAIL, To: replyTo, Subject: "Cancel" }), "zz");
+    expect(forwarded()[0]!.mail.subject).toBe("Fwd: Cancel");
+    // The public ones get what is left of the same look.
+    expect(forwarded()).toHaveLength(20);
+    const waiting = [...service.received.files.keys()].filter((k) => k.startsWith(PUBLIC_INBOX));
+    expect(waiting).toHaveLength(1500 - 19);
+  });
+
+  it("of strangers are handed on and not kept; spam and unusable senders are set aside", async () => {
     await service.open();
     await service.arrives(written({ From: OTHER, To: `x@${REPLY_DOMAIN}`, Subject: "Offer" }));
     expect(forwarded()[0]!.mail.text).toContain("none was found for this sender");
     const spam = { "X-SES-Spam-Verdict": "FAIL", From: OTHER, To: `x@${REPLY_DOMAIN}` };
-    await service.arrives(written(spam));
-    await service.arrives(written({ From: "<>", To: `x@${REPLY_DOMAIN}` }));
+    await service.arrives(written(spam), "one", PUBLIC_INBOX);
+    await service.arrives(written({ From: "<>", To: `x@${REPLY_DOMAIN}` }), "two");
     await service.arrives("", "empty");
     await service.arrives("a note", "AMAZON_SES_SETUP_NOTIFICATION");
     expect(forwarded()).toHaveLength(1);
+    // As they came, for a look by hand; nobody is told.
+    expect([...service.received.files.keys()]).toEqual([`${HELD}spam/one`, `${HELD}sender/two`]);
+    expect(service.received.files.get(`${HELD}spam/one`)!.data.toString()).toBe(written(spam));
+    expect(service.mails.some(({ mail }) => mail.subject.includes("held back"))).toBe(false);
+    expect(service.database.dump()).not.toContain(OTHER);
+  });
+
+  it("say in the copy whether anything vouches for a stranger's own domain", async () => {
+    await service.open();
+    const said = async (results: string, from = "x@victim.test"): Promise<string> => {
+      const headers = { "Authentication-Results": `amazonses.com; ${results}` };
+      await service.arrives(written({ ...headers, From: from, To: INFO }));
+      return /^From: \S+ ?(.*)$/m.exec(forwarded().at(-1)!.mail.text)![1]!;
+    };
+    const spf = (address: string) =>
+      `spf=pass (spfCheck: domain of x designates 192.0.2.1 as permitted sender) client-ip=192.0.2.1; envelope-from=${address}; helo=mail.test;`;
+    const UNPROVEN = "(no check confirms this sender)";
+    for (const [results, words] of [
+      [`${spf("x@victim.test")} dmarc=none header.from=victim.test;`, ""],
+      [`${spf("b@bounce.victim.test")} dmarc=none header.from=victim.test;`, ""],
+      ["spf=none; dkim=pass header.i=@victim.test; dmarc=none header.from=victim.test;", ""],
+      ["spf=none; dkim=none; dmarc=pass header.from=victim.test;", ""],
+      // A pass for somebody else.
+      [`${spf("x@evil.test")} dkim=pass header.i=@evil.test; dmarc=none;`, UNPROVEN],
+      [`${spf("x@notvictim.test")} dmarc=none;`, UNPROVEN],
+      ["dmarc=pass header.from=evil.test;", UNPROVEN],
+      // What the sender chose reads like a result.
+      [`${spf('"a; dmarc=pass header.from=victim.test; b"@evil.test')} dmarc=none;`, UNPROVEN],
+      [`${spf('"a; dkim=pass header.i=@victim.test; b"@evil.test')} dmarc=none;`, UNPROVEN],
+      ["spf=fail (dmarc=pass header.from=victim.test); dmarc=none;", UNPROVEN],
+      ["spf=none; dmarc=pass header.from=victim.test; dmarc=none;", UNPROVEN],
+      ['spf=none; helo="; dmarc=pass header.from=victim.test;', UNPROVEN],
+      [`${spf("x@victim.test")} dmarc=fail;`, "(the checks speak against this sender)"],
+    ] as const) {
+      expect(await said(results), results).toBe(words);
+    }
+  });
+
+  it("to the public address reach the operator, who sees who wrote and can answer", async () => {
+    await service.open();
+    await service.asOperator("PUT", "/operator/settings", {
+      ...{ replyTo: "inbox@example.test", country: "DE", paymentDays: 14, smallBusiness: true },
+    });
+    expect(service.mails.every(({ mail }) => !mail.headers)).toBe(true);
+    const PASSED = "amazonses.com; spf=pass; dkim=pass; dmarc=pass header.from=example.test;";
+    const raw = written({ "Authentication-Results": PASSED, From: `Kim <${OTHER}>`, To: INFO });
+    await service.arrives(raw, "one", PUBLIC_INBOX);
+    const [copy, ...more] = forwarded();
+    expect(more).toEqual([]);
+    expect(copy).toMatchObject({ address: "inbox@example.test", mail: { replyTo: OTHER } });
+    expect(copy!.mail.text).toContain(`From: ${OTHER}\n`);
+    // Else whoever wrote would get the operator's out-of-office notice.
+    expect(copy!.mail.headers).toEqual({
+      ...{ "Auto-Submitted": "auto-forwarded", "X-Auto-Response-Suppress": "All" },
+    });
+    expect(copy!.mail.attachments![0]!.data.toString()).toBe(raw);
     expect(service.received.files.size).toBe(0);
     expect(service.database.dump()).not.toContain(OTHER);
+  });
+
+  it("do not go round in circles: our own and automatic answers are dropped", async () => {
+    await service.open();
+    for (const headers of [
+      { From: `Wickwardens <invite@${SITE}>`, Subject: "Fwd: Offer" },
+      { From: `x@${REPLY_DOMAIN}` },
+      { From: `x@mail.${SITE}` },
+      { From: OTHER, "Auto-Submitted": "auto-replied (vacation)" },
+      { From: OTHER, "Content-Type": "multipart/report; report-type=delivery-status; boundary=b" },
+    ] as Record<string, string>[]) {
+      await service.arrives(written({ To: INFO, ...headers }));
+    }
+    expect(forwarded()).toEqual([]);
+    expect(service.received.files.size).toBe(0);
+    expect(service.logged()).toContain("dropped: from our own address");
+    expect(service.logged()).toContain("dropped: an automatic answer");
+    // What a program sends by itself is for the operator, as is a name that only looks like ours.
+    await service.arrives(written({ From: OTHER, To: INFO, "Auto-Submitted": "auto-generated" }));
+    await service.arrives(written({ From: `x@not${SITE}`, To: INFO }));
+    expect(forwarded()).toHaveLength(2);
   });
 
   it("with a virus are handed on without the original", async () => {
@@ -325,12 +426,17 @@ describe("mails received from a team lead", () => {
   it("are limited in number, so that nobody can fill the operator's inbox", async () => {
     await service.open();
     const { id, replyTo } = await booked();
-    for (let i = 0; i < 25; i++) {
-      await service.arrives(written({ From: OTHER, To: `x@${REPLY_DOMAIN}`, Subject: `${i}` }));
+    for (let i = 0; i < 45; i++) {
+      await service.arrives(written({ From: OTHER, To: INFO }), `public-${i}`, PUBLIC_INBOX);
     }
-    expect(forwarded()).toHaveLength(20);
+    expect(forwarded()).toHaveLength(40);
+    // Strangers at the address for answers have a count of their own.
+    for (let i = 0; i < 25; i++) {
+      await service.arrives(written({ From: OTHER, To: `x@${REPLY_DOMAIN}` }));
+    }
+    expect(forwarded()).toHaveLength(60);
     for (let i = 0; i < 35; i++) await service.arrives(written({ From: EMAIL, To: replyTo }));
-    expect(forwarded()).toHaveLength(50);
+    expect(forwarded()).toHaveLength(90);
     expect((await mailsOf(id)).filter(({ received }) => received)).toHaveLength(30);
     expect([...service.received.files.keys()].filter((key) => key.startsWith(INBOX))).toEqual([]);
   });
@@ -360,6 +466,24 @@ describe("mails received from a team lead", () => {
     service.time = Math.ceil(service.time / HOUR) * HOUR;
     await service.sweep();
     expect(service.received.files.size).toBe(0);
+  });
+
+  it("of the discount ask for answers here, not at the operator's own mailbox", async () => {
+    await service.open();
+    await service.asOperator("PUT", "/operator/settings", {
+      ...{ replyTo: "inbox@example.test", country: "DE", paymentDays: 14, smallBusiness: true },
+    });
+    const { id, token } = await booked();
+    await service.database.atomically((tx) => {
+      const found = tx.bookings().find((b) => b.id === id)!;
+      tx.putBooking({ ...found, thanked: service.time });
+    });
+    await service.ask("POST", "/feedback", { testimonial: "Fun." }, token);
+    expect((await service.ask("POST", "/gift", { email: EMAIL }, token)).status).toBe(200);
+    const { replyTo } = service.mails.at(-1)!.mail;
+    expect(replyTo).toBe(`Wickwardens <answers@${REPLY_DOMAIN}>`);
+    await service.arrives(written({ From: EMAIL, To: replyTo!, Subject: "Thanks" }));
+    expect(forwarded().map(({ address }) => address)).toEqual(["inbox@example.test"]);
   });
 
   it("let the thank-you mail go without an address of the operator's own", async () => {

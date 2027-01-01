@@ -803,6 +803,7 @@ describe("a booking through Stripe", () => {
       const own = new Invoicing({
         ...{ database: service.database, fonts: loadFonts(), now: () => service.time },
         mails: { send: async () => undefined } as never,
+        ownDomains: [],
       });
       await own.issue(id, undefined, false);
       stripe().invoices.clear();

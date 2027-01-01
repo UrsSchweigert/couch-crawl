@@ -34,7 +34,7 @@ export function headerText(text: string): string {
   return words.map((word) => `=?UTF-8?B?${Buffer.from(word).toString("base64")}?=`).join("\r\n ");
 }
 
-/** A mail with files, as SES takes it raw. The addresses are checked before. */
+/** A mail with files or headers of its own, as SES takes it raw. The addresses are checked before. */
 export function rawMail(from: string, to: string, mail: Mail): string {
   const boundary = `part-${randomBytes(16).toString("hex")}`;
   return [
@@ -42,6 +42,7 @@ export function rawMail(from: string, to: string, mail: Mail): string {
     `To: ${to}`,
     ...(mail.replyTo ? [`Reply-To: ${mail.replyTo}`] : []),
     `Subject: ${headerText(mail.subject)}`,
+    ...Object.entries(mail.headers ?? {}).map(([name, value]) => `${name}: ${value}`),
     "MIME-Version: 1.0",
     `Content-Type: multipart/mixed; boundary="${boundary}"`,
     "",
@@ -70,8 +71,8 @@ export function sesSender(options: SesSenderOptions): MailSender {
   const text = (data: string) => ({ Data: data, Charset: "UTF-8" });
   return {
     async send(address, mail) {
-      const { attachments = [], replyTo } = mail;
-      const raw = attachments.length > 0;
+      const { attachments = [], replyTo, headers: own } = mail;
+      const raw = attachments.length > 0 || !!own;
       const body = JSON.stringify({
         FromEmailAddress: from,
         Destination: { ToAddresses: [address] },
@@ -83,7 +84,9 @@ export function sesSender(options: SesSenderOptions): MailSender {
       });
       const date = new Date(now()).toISOString().replace(/[-:]|\.\d+/g, "");
       const headers = signedHeaders(url, body, date, region, credentials());
-      const signal = AbortSignal.timeout(mail.within ?? (raw ? RAW_MS : SIMPLE_MS));
+      const signal = AbortSignal.timeout(
+        mail.within ?? (attachments.length > 0 ? RAW_MS : SIMPLE_MS),
+      );
       const response = await ask(url, { method: "POST", headers, body, signal });
       if (response.ok) return;
       // Only the kind of error: its message repeats the address.

@@ -6,7 +6,7 @@ Wickwardens for one player on iPhone and iPad, sold in the Apple App Store (D20,
 
 - **Decided:** one player with healer bots, fully offline, for iPhone and iPad, through the Apple App Store. A joystick on the screen and buttons for attack and abilities. No chat and no player list.
 - All five classes, all ten floors, bosses, quests, secrets, merchant and story of the team product, in English and German as there.
-- **Not in it:** sessions, accounts, voice, chat, the list of players, pictures of a session, reports of failures, ads, tracking, links to the website, any word of the team sessions or their prices.
+- **Not in it:** sessions, accounts, voice, chat, the list of players, pictures of a session, reports of failures, ads, tracking, links to the website but for the two pages that Apple asks for (see "Privacy and contact"), any word of the team sessions or their prices.
 - **Later multiplayer (decided):** at most 3 players. Whether it comes is decided after the app has sold.
 - **Names (decided):** the game is "Wickwardens" (`com.wickwardens.game`), in the App Store "Wickwardens: Dungeon Run" because "Wickwardens" alone is taken there (2026-12-30), the team lead's app "Wickwardens Lead" (`com.wickwardens.lead`).
 
@@ -178,6 +178,17 @@ Built with S1-09. The smallest screen is 568x320 points: an iPhone SE with "Larg
 | `MrPolywhirl` | Not reached: jsfiddle.net (`/MrPolywhirl/NH42z/`) |
 | `article1199` | Not reached: www.gamedev.net. A formula for a rotation about an axis |
 
+## Privacy and contact
+
+Built with S1-14. Apple wants the privacy text and a way to reach us within the app (5.1.1(i), 1.5), and a privacy and a support address in the store.
+
+- **In the app:** "Privacy and contact" in the settings on the title. The whole text is in the app and reads without a network, in the language of the story; `info@wickwardens.com` opens the mail app, and two links open the browser: the imprint and the same text on the website. The app itself still connects to nothing. The test of the built app allows these addresses (the text has one for each language) and no other.
+- **On the website:** `apps/site/app-support.html` and `app-privacy.html`, and both under `de/`. The help page gives `info@wickwardens.com` (owner, 2027-01-01). They stand apart from the team's pages: no link to those, no word of them. `noindex`, and not in the sitemap, until the app is in the store.
+- **One text:** `apps/game/src/appPrivacy.ts`; `apps/solo/test/privacy.test.ts` compares it with the website word for word. It is a legal text: changed only with the owner, and not checked by a lawyer yet.
+- **The privacy file** (`PrivacyInfo.xcprivacy`) names no data and no reasons, as neither our Swift nor Capacitor's uses a system function for which Apple wants one. `projects.test.ts` looks through all of it, also after an update of Capacitor. Whether Apple accepts it, only an upload says.
+
+**For people who see, hear or move less.** What is there: buttons for the left hand, in three sizes and places, larger text, automatic aim, a game controller, less motion when the system asks for it (`access.md`), red circles that can be seen without sound. The screens before a game have names for everything, tell a screen reader where it is, and hide the game's button that lies under them; "How to play" begins with the warning of flashes. Checked with axe-core on 2027-01-01: settings, "Privacy and contact" and "How to play" have one finding, that the page cannot be zoomed, which is on purpose (two thumbs would zoom the game) and why there is larger text. Not possible: playing without seeing the screen. Not tried: VoiceOver, Voice Control and Switch Control on a device. What may be ticked in the store for it: `apps/solo/store/README.md`.
+
 ## Settings
 
 Kept on the device (`touchSettings.ts`, key `cc.touch`; the left hand, sound and picture have the keys of the game). In the pause and, in the app, on the title.
@@ -229,11 +240,11 @@ As read on 2026-12-29 on developer.apple.com, for the report on prices and for t
 | 2.3.2, 2.3.7 | The store page says what costs money; no price in name, subtitle or pictures |
 | 4.3(a) | Two apps of ours: the notes for the reviewers say that one is the game and the other the team lead's remote control |
 | Age rating | 13+ is to be expected (frequent fantasy violence) |
-| Privacy | "Data not collected", as nothing is sent. The privacy file names the reasons for the system functions used |
+| Privacy | "Data not collected", as nothing is sent. The privacy file would name the reasons for certain system functions; none is used. The policy is linked in the store and in the app |
 | Seller in the EU | Name, address, phone and email of the owner are shown in the store |
 | Window sizes | An app built with the iOS 27 tools can be resized on iPad and iPhone even if it asks for the full screen (`UIRequiresFullScreen` no longer prevents it, technical note TN3192). It is resized in one step. See "iPad and windows" |
 
-Art, sound and text made by AI need no label by Apple's rules; the store page says it in one sentence all the same.
+Art, sound and text made by AI need no label by Apple's rules, and the store page has none, as on the website (owner).
 
 ## Tasks
 

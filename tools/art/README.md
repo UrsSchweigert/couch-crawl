@@ -6,6 +6,8 @@ Sprites are rendered from Blender by script (`tools/blender/`), listed in `manif
 - Outputs go to `apps/game/public/assets/` with one atlas JSON per sheet (`atlas`, one for each place, hero, fiend and boss).
 - Every paid batch is recorded in `ops/SPEND.md`.
 
+`waiting.json` lists, in the same shape, what may be rendered before the game can load it. `tools/blender/render.py` and `infra/aws/render.py` read both lists (`entries.py`); `pack.py` and the atlas tests only the manifest. An entry moves to the manifest together with the game's wiring and is never in both (`test/waiting.test.ts`). `python3 infra/aws/render.py <ids> --plan` prints what a render server would render, for nothing.
+
 Manifest entry shape, in the order the milestones need them:
 
 ```json

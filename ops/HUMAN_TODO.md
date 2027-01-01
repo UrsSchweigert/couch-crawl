@@ -77,6 +77,23 @@ You said yes to both on 2026-12-26. About 0.40 USD a month (`infra/aws/README.md
 - [x] 2026-12-26: subscription confirmed, the sample alarm arrived
 - [x] 2026-12-26: the panel's sample mail tried. Still worth a read: `docs/operator-alerts.md`
 
+## Needed for info@wickwardens.com (your word of 2027-01-01)
+
+In this order. Service, the app's pages and the privacy sentence go live with **one** release; the script comes right after it, and all of it before the app is submitted to Apple.
+
+- [x] Before the release: the privacy sentences about mails to the address, your yes of 2027-01-01, word for word as in `ops/log/2027-01-01.md`. They are on the website (both languages), on the account page, in the app and on its web page, and go live with this release
+- [ ] Have the lawyer look at them with the others
+- [ ] Publish that release, at a time when you have half an hour for the next steps, and wait until "Deploy to AWS" is green. From then on the app's help page names the address; until the script is done, mails to it do not arrive
+- [ ] Operator panel, wheel, "Invoice details": "Replies to mails go to" is the mailbox you want the mails in
+- [ ] AWS CloudShell, as admin: the four lines in `infra/aws/README.md`, "info@wickwardens.com". The last one says "arrives". Below 0.05 USD a month
+- [ ] Write to the address from **another** mailbox than that one, wait five minutes, look in the junk folder too, and answer the mail: the answer goes to who wrote
+
+Good to know:
+
+- Your answers show the address of the mailbox you write them from. If strangers should not see it, give the mails a mailbox for this purpose
+- Spam that gets through: **delete it, never report it as junk.** It comes from our own address, so a report counts against Wickwardens, and then sign-in codes and invitations may end up in junk folders, or Amazon stops our mails
+- Somebody says you never answered: their mail may be among those held back (`infra/aws/README.md`, same place), for 14 days
+
 ## Needed for Stripe (#90, test mode first: no real money)
 
 In this order. Switch it on only while no real customer has to pay: they would get test invoices.
@@ -187,6 +204,12 @@ What it is: `docs/specs/solo-app.md`. Only you can do these; nothing here is nee
 - [ ] EU trader details in App Store Connect: name, address or P.O. box, phone and email, which the store shows to everybody
 - [ ] Ask the tax adviser how Apple's payouts fit with § 19 UStG
 - [ ] Confirm the limits after 90 days on sale (`docs/04-monetization.md`, "The app for gamers") and whether later campaigns belong to the 6.99 EUR
+- [ ] **Before you publish the next release of the website:** read the four pages of the app, `apps/site/app-support.html` and `app-privacy.html`, both in `de/` too. That release makes them public; no page links to them and search engines are told to leave them out, but anybody with the address can read them
+- [ ] Before the app is submitted: read its screen "Privacy and contact" (the same text as the privacy page) and the store texts (`apps/solo/store`)
+- [ ] Have a lawyer check the app's privacy text (`apps/site/app-privacy.html`, `de/`): above all what Apple shows us, how long mails to us are kept, which must be what you really do, whether the text has to name the mail provider behind `info@wickwardens.com`, and the line about refunds on the help page
+- [x] Say which address stands on the app's help page: `info@wickwardens.com` (2027-01-01)
+- [ ] **Right after the website release with the app's pages, and before the app is submitted to Apple:** `info@wickwardens.com` must receive mail and forward it to you: "Needed for info@wickwardens.com", above, in that order. It cannot come before that release, which has the service for it. Until it is done whoever writes to us is not heard, and Apple may try the address
+- [ ] App Store Connect: paste the texts, "Data Not Collected", the age rating and the note for the reviewers from `apps/solo/store/README.md`; give your own phone and email for the review there, never in the repository. Only after a release of the website has the two pages
 - [ ] Have two or three gamers play it before the release, then press "Submit"
 
 ## Sessions that failed through our fault (#129)

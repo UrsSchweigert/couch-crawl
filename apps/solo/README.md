@@ -10,6 +10,7 @@ There is no game in here. The program and the art are those of `apps/game`, so a
 - `index.html`: the parts of the game's page that are not of a session, and the screens before a game
 - `src/solo.css`: how those look, and what of the paintings is seen
 - `licences`: notices that come in no file of their own
+- `store`: the texts for the App Store and the answers to Apple's questions
 - `ios`: the project for Xcode; `tools/pictures.mjs`: its icon and launch screen
 
 ## Commands
@@ -46,7 +47,7 @@ In App Store Connect, once:
 1. Business: sign the **Paid Apps Agreement** and fill in bank and tax data until it says "Active". Before that Apple hands out no product, also not in TestFlight, and the app says that the store does not have it for sale.
 2. The app, Monetization, In-App Purchases, "+": type **Non-Consumable**, reference name "Full game", product id `com.wickwardens.game.full`. The id can never be changed or used again.
 3. Price: 4.99 EUR (6.99 later, `docs/specs/solo-app.md`), all countries. The app shows whatever stands here.
-4. Localizations: English "Full game", "All floors, bosses and the end of the story"; German "Ganzes Spiel", "Alle Ebenen, Bosse und das Ende der Geschichte". Family Sharing stays off: it cannot be switched off again.
+4. Localizations: English "Full game", "All floors, bosses and the end of the story"; German "Ganzes Spiel", "Alle Ebenen, alle Bosse und das Finale" (45 characters at most). Family Sharing stays off: it cannot be switched off again.
 5. Review information: a screenshot of the purchase screen, and the note "Settings on the title screen, Unlock the full game". Then it says "Ready to Submit", which is enough for TestFlight; it may take an hour to arrive there.
 6. With the first release: choose the purchase on the page of the app's version, so that both go to review together.
 
@@ -57,6 +58,10 @@ To test it:
 - "Restore purchase": delete the app, install it again. It should be unlocked at the start already; if not, the button does it.
 
 The menus are described from Apple's documentation, as for the team lead's app, and may be named a little differently.
+
+### The store page
+
+The texts for App Store Connect, the answers to Apple's questions and the note for the reviewers are in `store/`, to be pasted by hand; `store/README.md` says what is still open. The support and the privacy address work once a release of the website has the two pages.
 
 ## What only a Mac or a phone shows
 

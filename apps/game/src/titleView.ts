@@ -3,11 +3,13 @@
  * begin a new one, and what can be read or set before a game. Each of the latter fills the screen
  * (`#leaf`) and leads back.
  */
+import { appPrivacy, FLASHES } from "./appPrivacy";
 import { ATTACK_PICTURES } from "./controlIcons";
 import { pictureOf } from "./effectsIcons";
 import { fullGameRows } from "./fullGame";
 import { howToPlay } from "./howToPlay";
 import { LOOKS } from "./hudState";
+import { language } from "./language";
 import { licences } from "./licences";
 import { placeName } from "./placeText";
 import { savedRun, type SavedRun } from "./savedRun";
@@ -37,10 +39,12 @@ function text(tag: string, words: string, className = ""): HTMLElement {
 /** One screen of its own over the title; `back` leads where it was opened from. */
 function leaf(title: string, inside: readonly Node[], back: () => void): void {
   const panel = document.querySelector<HTMLElement>("#leaf")!;
-  panel.querySelector("h1")!.textContent = title;
+  const head = panel.querySelector("h1")!;
+  head.textContent = panel.ariaLabel = title;
   const body = panel.querySelector<HTMLElement>(".body")!;
   body.replaceChildren(...inside);
-  body.scrollTop = 0;
+  // A keyboard scrolls only what it can reach.
+  body.tabIndex = 0;
   panel.querySelector<HTMLButtonElement>(".leads-back")!.onclick = () => {
     panel.hidden = true;
     back();
@@ -48,6 +52,11 @@ function leaf(title: string, inside: readonly Node[], back: () => void): void {
   // Hidden and shown again it is a panel that has only just opened (freshPanels.ts).
   panel.hidden = true;
   panel.hidden = false;
+  // Not before: what is hidden does not scroll, and comes back where the last screen was left.
+  body.scrollTop = 0;
+  // The button that led here is gone, and whoever hears the screen would be told nothing of this one.
+  head.tabIndex = -1;
+  head.focus({ preventScroll: true });
 }
 
 function showLicences(back: () => void): void {
@@ -82,8 +91,35 @@ function showLicences(back: () => void): void {
   );
 }
 
+/** Apple wants both within the app: what becomes of the data, and how to reach us. */
+function showPrivacy(back: () => void): void {
+  const { says, controller, links } = appPrivacy();
+  const box = document.createElement("div");
+  box.lang = language();
+  const ways = document.createElement("p");
+  ways.className = "links";
+  ways.append(
+    ...links.map(({ words, to }) => {
+      const link = document.createElement("a");
+      link.textContent = words;
+      link.href = to;
+      // Out of the app: Capacitor hands it to the system, which opens the browser or the mail app. Not
+      // as a new window: that takes a finger, and a press on the controller (gamepad.ts) is none.
+      return link;
+    }),
+  );
+  box.append(...says.map((words) => text("p", words)), text("p", controller), ways);
+  leaf("Privacy and contact", [box], back);
+}
+
 function showSettings(back: () => void): void {
-  const more = button("Licences", () => showLicences(() => showSettings(back)), "licences");
+  const again = (): void => showSettings(back);
+  const more = document.createElement("div");
+  more.className = "more";
+  more.append(
+    button("Privacy and contact", () => showPrivacy(again)),
+    button("Licences", () => showLicences(again)),
+  );
   leaf(
     "Settings",
     [
@@ -91,7 +127,7 @@ function showSettings(back: () => void): void {
       rowList(controlRows()).box,
       text("h2", "Sound and picture"),
       rowList(pictureRows()).box,
-      ...fullGameRows(() => showSettings(back)),
+      ...fullGameRows(again),
       more,
     ],
     back,
@@ -120,7 +156,7 @@ export function showTitle(on: FromTitle): void {
     ),
     button(
       "How to play",
-      leave(() => leaf("How to play", howToPlay(), back)),
+      leave(() => leaf("How to play", [text("p", FLASHES, "flashes"), ...howToPlay()], back)),
       "half",
     ),
   ];

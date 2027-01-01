@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Renders figures of tools/art/manifest.json on a rented spot server, which ends itself.
+"""Renders figures of tools/art/manifest.json and waiting.json on a rented spot server, which ends itself.
 Costs money (ops/SPEND.md: AWS render, 5 EUR a month). Needs setup_render.py once.
 
     python3 infra/aws/render.py <id> [<id> ...] [--type c7i.8xlarge] [--hours 3] [--only <expression>]
 
 Figures with layers of gear (`layers` in the manifest) are split between processes, one for each
 direction; the pictures of a film (`shares`) likewise. --draft is a quick, coarse look at a scene.
---only renders just the frames whose names match, for a look before the whole.
+--only renders just the frames whose names match, for a look before the whole. --plan prints what the
+server would be told to render and stops: no server, no cost.
 
 The frames arrive in tools/blender/out/<id>/, as after a local render. Then, as always:
 python3 tools/blender/pack.py
@@ -23,6 +24,9 @@ import sys
 import tarfile
 import tempfile
 import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "art"))
+from entries import renderable  # noqa: E402
 
 PROFILE = "crawl-agent"
 REGION = "eu-central-1"
@@ -104,12 +108,12 @@ def main():
     parser.add_argument("--only", default="", help="regular expression of the frames to render")
     parser.add_argument("--draft", action="store_true", help="scenes at half size with a quarter of the samples")
     parser.add_argument("--double", action="store_true", help="two pixels a side for one, to a folder of its own")
+    parser.add_argument("--plan", action="store_true", help="only print the jobs of the server, one a line")
     parser.add_argument("--out", default=os.path.join(ROOT, "tools/blender/out"))
     args = parser.parse_args()
     if not 0.1 <= args.hours <= MAX_HOURS:
         sys.exit(f"--hours is between 0.1 and {MAX_HOURS}")
-    manifest = json.load(open(os.path.join(ROOT, "tools/art/manifest.json")))
-    known = {entry["id"]: entry for entry in manifest["assets"]}
+    known = {entry["id"]: entry for entry in renderable()}
     for name in args.ids:
         if name not in known or not re.fullmatch(r"\w+", name):
             sys.exit(f"no asset called {name}")
@@ -121,6 +125,9 @@ def main():
         return range(entry["directions"]) if entry.get("layers") else range(entry.get("shares", 0)) or ("",)
 
     tasks = [f"{name}:{share}" for name in args.ids for share in shares(known[name])]
+    if args.plan:
+        print("\n".join(tasks))
+        return
     style = json.load(open(os.path.join(ROOT, "tools/art/style.json")))
     if args.double:
         if args.out == os.path.join(ROOT, "tools/blender/out"):

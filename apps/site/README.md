@@ -27,6 +27,10 @@ Look at it with `npx vite apps/site --port 5290`. Two pages: the home page (`ind
 - **Small pictures for phones** (`small-hero`, 1440 px wide, quality 72; `small-window`, 800, 76; `small-story-village`, 1240, 68): scaled down from the large files of the same name and shown up to 560 px. After changing a large one, make its small one again. Measured on 2026-12-29 (390 px, 1.6 Mbit/s, 150 ms, processor slowed four times): main picture after 1.8 s on the home pages and 2.2 s on the story, no jumping.
 - **Phones** (up to 560 px wide) show the film and the King from edge to edge, the King cut to 7:4 from the left, or the Ranger would be lost. After changing a picture, look at the page at 360 by 740 as well.
 
+## The pages of the app
+
+`app-support.html`, `app-privacy.html`, both in `de/` too, and `app.css`: help and privacy for the game on iPhone and iPad, whose app and store page lead to them (`docs/specs/solo-app.md`, "Privacy and contact"). They neither link nor name the team product, and no page of it links to them; a test holds that. German says "du" here, as the game does. The privacy text stands in the app as well, word for word: change both. When the app is in the store, take out `noindex` and put the four into `sitemap.xml`.
+
 ## The story and the quests (`story.html`)
 
 - **Built as** a cut through the ground: the village in daylight, then the four places one below the other, each with its boss; then the quests, what else is found, and the way to a trial. The home page only links to it, from the bar, from its second step and from the King.
