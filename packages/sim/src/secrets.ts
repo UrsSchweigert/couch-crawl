@@ -6,7 +6,7 @@ import type { SecretProgress } from "@couch-crawl/protocol";
 import { reward } from "./chests";
 import { TICK_RATE } from "./constants";
 import { floorTicks } from "./hints";
-import { hasFloorMap } from "./keeper";
+import { hasFloorMap, secretDone } from "./keeper";
 import { Rng, shuffled } from "./rng";
 import { FINAL_FLOOR } from "./run";
 import { openSecret, type Point, type Secret, type SecretKind } from "./room";
@@ -85,8 +85,7 @@ const LAST_BOSS = 13;
 export const ALL_SECRETS = (1 << (FINAL_FLOOR - 1)) - 1;
 
 /** The floor's secret has been found, in this visit or an earlier one. */
-export const secretFound = (world: World): boolean =>
-  !!world.room.secret && (world.found & bit(world.room.level!)) !== 0;
+export const secretFound = (world: World): boolean => secretDone(world.room, world.found);
 
 export const foundCount = (found: number): number => {
   let count = 0;

@@ -78,7 +78,7 @@
       "RunResult": "0 None, 1 Won, 2 Wiped",
       "Shrine": "0 None, 1 Hare, 2 Lantern, 3 Ember, 4 Tortoise, 5 Knack",
       "TrapPhase": "0 Armed, 1 Warning, 2 Up, 3 Resting",
-      "Ware": "0 Soup, 1 Wick, 2 Polish, 3 ChalkNote, 4 CageKey, 5 DoorRubbing, 6 FloorMap"
+      "Ware": "0 Soup, 1 Wick, 2 Polish, 3 ChalkNote, 4 CageKey, 5 DoorRubbing, 6 FloorMap, 7 NextMap"
     },
     "questSpots": [
       "0.0.0 at 3370 1450, 0.1.0 at 1130 2730, 0.1.1 at 1250 2730, 1.4.0 at 3370 170, 2.0.0 at 2730 1770, 5.0.0 at 810 810",

@@ -53,6 +53,10 @@ export const SHOP_DE: Words<typeof SHOP_WORDS> = {
       name: "Karte der Ebene",
       text: "Zeigt, was auf dieser Ebene noch ist.",
     },
+    [Ware.NextMap]: {
+      name: "Karte der nächsten Ebene",
+      text: "Zeigt, was auf der nächsten Ebene wartet.",
+    },
   },
   short: "Es fehlen noch {more} Gold",
   price: "{price} Gold",

@@ -1,16 +1,19 @@
 /**
  * The floorkeeper by the stairs down (docs/specs/floorkeeper.md): where they stand, what they know
- * is still on the floor, and the map that marks all of it. It is bought like a ware of the camp
- * merchant (merchant.ts). Pure, and shared by server and client: a client knows as much of its floor.
+ * is still on the floor, the map that marks all of it, and the one of the floor below. Both are
+ * bought like a ware of the camp merchant (merchant.ts). Pure, and shared by server and client: a
+ * client knows as much of its floor.
  */
 import type { QuestState } from "@couch-crawl/protocol";
 import { DOOR_REACH, HERO_RADIUS, STAIR_ARRIVAL } from "./constants";
+import { generateFloor } from "./floor";
 import { DropKind, type Drop } from "./loot";
 import {
   FIRST_KEY,
   KEYS_PER_PLACE,
   KEY_LIES,
   Quest,
+  elitesWithKeys,
   favourLate,
   nodeOf,
   questSpots,
@@ -18,8 +21,9 @@ import {
   type QuestSpot,
 } from "./quests";
 import { collide, lineOfSight, type Point, type Room } from "./room";
-import { FINAL_FLOOR } from "./run";
-import type { World } from "./world";
+import { FINAL_FLOOR, LAST_FLOOR } from "./run";
+import { shrinesFor } from "./shrines";
+import { heroCount, type World } from "./world";
 
 /** So close to them one hears what they know, and can put the map up for the vote. */
 export const KEEPER_RADIUS = 70;
@@ -90,7 +94,20 @@ export const openSpots = (
     return nodeOf(spot).kind !== "key" || keyHolder[node - FIRST_KEY] === KEY_LIES;
   });
 
-/** Those of them the map shows: after the merchant's rubbing only the keys that fit. */
+/**
+ * The places where the party has done what there was to do: cages, doors and steps, one spot for each.
+ * Not keys: a key is a thing, it comes and goes, and its door says when it is done.
+ */
+export const doneSpots = (room: Room, { active, done }: QuestState): QuestSpot[] =>
+  questSpots(room).filter(
+    (spot) =>
+      spot.part === 0 &&
+      nodeOf(spot).kind !== "key" &&
+      (active & (1 << spot.quest)) !== 0 &&
+      (done[spot.quest]! & (1 << spot.node)) !== 0,
+  );
+
+/** Those still of use that the map shows: after the merchant's rubbing only the keys that fit. */
 export function markedSpots(room: Room, quest: QuestState, beaten: number): QuestSpot[] {
   const place = Math.floor(((room.level ?? 1) - 1) / 3);
   const told = (quest.rubbed & (1 << place)) !== 0;
@@ -100,6 +117,10 @@ export function markedSpots(room: Room, quest: QuestState, beaten: number): Ques
     (s) => !told || s.quest !== Quest.Doors || s.node < FIRST_KEY || fits(s.node - FIRST_KEY),
   );
 }
+
+/** Its secret has been found, in this visit or an earlier one. */
+export const secretDone = ({ secret, level = 0 }: Room, found: number): boolean =>
+  !!secret && (found & (1 << (level - 1))) !== 0;
 
 /** What is known of a floor, by whoever runs it and by every client. */
 export interface FloorSight {
@@ -133,7 +154,7 @@ export function whatIsLeft({ room, found, quest, beaten, shrines, drops }: Floor
   let waiting = 0;
   for (let i = 0; i < shrines.count; i++) if ((shrines.used & (1 << i)) === 0) waiting++;
   return {
-    secrets: room.secret && (found & (1 << (room.level! - 1))) === 0 ? 1 : 0,
+    secrets: room.secret && !secretDone(room, found) ? 1 : 0,
     quests: new Set(things).size + quest.elitesAhead.length,
     shrines: waiting,
     loot: drops.filter(staysLying).length,
@@ -149,13 +170,51 @@ const leftIn = (world: World): Left =>
     shrines: { count: world.shrineCount, used: world.shrineUsed[world.room.level ?? 0] ?? 0 },
   });
 
+/** The floor below never changes, and making it takes some milliseconds. */
+const beneath = new WeakMap<Room, Room>();
+
+/** The dungeon floor below this one: under the last there is only the hall, with nothing to look for. */
+function floorBelow(room: Room): Room | undefined {
+  const { seed, level = 0 } = room;
+  if (seed === undefined || level < 1 || level >= LAST_FLOOR) return undefined;
+  let below = beneath.get(room);
+  if (!below) beneath.set(room, (below = generateFloor((seed + 1) >>> 0, level + 1)));
+  return below;
+}
+
+/**
+ * What the party would find on the floor below if it went down now. Nothing lies there: loot comes
+ * with fights and barrels, and what was left there is gone. The shrines are as many as stand for a
+ * party of this size, and elites come back only on the lowest floor there has been.
+ */
+function leftBelow(world: World): Left | undefined {
+  const room = floorBelow(world.room);
+  if (!room) return undefined;
+  const level = room.level!;
+  const beaten = level < world.deepest;
+  return whatIsLeft({
+    ...{ room, found: world.found, beaten: world.bossesBeaten, drops: [] },
+    quest: {
+      ...questState(world),
+      elitesAhead: beaten ? [] : elitesWithKeys(world, room, []),
+    },
+    shrines: {
+      count: Math.max(world.shrineStood[level] ?? 0, shrinesFor(heroCount(world))),
+      used: world.shrineUsed[level] ?? 0,
+    },
+  });
+}
+
 /** A tenth of the party's gold, and never nothing. */
 export const mapPrice = (gold: number): number => Math.max(Math.ceil(gold / 10), 1);
 
-const bit = (world: World): number => 1 << (world.room.level ?? 0);
-/** The party has the map of this floor, from this visit or an earlier one. */
-export const hasFloorMap = (world: World): boolean => (world.floorMaps & bit(world)) !== 0;
-export const takeFloorMap = (world: World): void => void (world.floorMaps |= bit(world));
+const levelOf = (world: World): number => world.room.level ?? 0;
+/** The party has the map of this floor, or of that level, from this visit, an earlier one or above. */
+export const hasFloorMap = (world: World, level = levelOf(world)): boolean =>
+  (world.floorMaps & (1 << level)) !== 0;
+export const takeFloorMap = (world: World): void => void (world.floorMaps |= 1 << levelOf(world));
+export const takeNextMap = (world: World): void =>
+  void (world.floorMaps |= 1 << (levelOf(world) + 1));
 
 /** Whether this hero, or anybody, is at the floorkeeper's, who waits until a boss is beaten. */
 export function atKeeper(world: World, slot?: number): boolean {
@@ -175,3 +234,10 @@ export function atKeeper(world: World, slot?: number): boolean {
 /** Once for each floor, to a party that is there, and only if there is something to mark. */
 export const canSellMap = (world: World): boolean =>
   !hasFloorMap(world) && atKeeper(world) && anyLeft(leftIn(world));
+
+/** The same for the map of the floor below. Who buys it here is not sold it again down there. */
+export function canSellNextMap(world: World): boolean {
+  if (hasFloorMap(world, levelOf(world) + 1) || !atKeeper(world)) return false;
+  const left = leftBelow(world);
+  return !!left && anyLeft(left);
+}

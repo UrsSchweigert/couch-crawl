@@ -43,6 +43,7 @@ export const WARES = [
   "Spare Cage Key",
   "Door Rubbing",
   "Floor Map",
+  "Next Floor's Map",
 ] as const;
 
 export const CLASS_NAMES: Record<number, string> = {

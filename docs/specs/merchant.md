@@ -4,7 +4,7 @@ At every camp Mrs. Tallow is there with her barrow. Anybody can point at a ware 
 
 Built on 2026-12-22; wares 4 and 5 came with the quests (#49), ware 3 waits for #43. What differs from the first draft is under "As built".
 
-The floorkeeper by the stairs down sells his map with the same vote, but on the floor: `floorkeeper.md`.
+The floorkeeper by the stairs down sells his maps, of this floor and of the next, with the same vote, but on the floor: `floorkeeper.md`.
 
 Extends `run.md` (camp, gold). Units: ticks (60 per second). Gold stays **one shared pot**, as today.
 

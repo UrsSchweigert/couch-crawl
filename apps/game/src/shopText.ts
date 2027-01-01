@@ -33,6 +33,7 @@ export const SHOP_WORDS = {
     [Ware.DoorRubbing]: { name: "Door Rubbing", text: "Shows which keys the door wants." },
     // The floorkeeper's (keeperText.ts), never on her barrow: here for the receipt.
     [Ware.FloorMap]: { name: "Floor Map", text: "Marks what is still on this floor." },
+    [Ware.NextMap]: { name: "Next Floor's Map", text: "Marks what waits on the next floor." },
   },
   short: "The pot needs {more} more",
   price: "{price} gold",

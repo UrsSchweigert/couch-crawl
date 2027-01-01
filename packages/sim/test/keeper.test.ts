@@ -7,6 +7,7 @@ import {
   FINAL_FLOOR,
   HERO_RADIUS,
   KEEPER_RADIUS,
+  KEY_USED,
   Quest,
   SHOP_TICKS,
   STAIR_ARRIVAL,
@@ -18,6 +19,7 @@ import {
   collide,
   createWorld,
   distanceMap,
+  doneSpots,
   generateFloor,
   hasFloorMap,
   hashWorld,
@@ -32,6 +34,7 @@ import {
   removeHero,
   resumeRun,
   saveRun,
+  secretDone,
   secretHinted,
   secretProgress,
   shopState,
@@ -44,7 +47,7 @@ import {
   type World,
 } from "../src/index";
 
-const { FloorMap } = Ware;
+const { FloorMap, NextMap } = Ware;
 const run = (world: World, ticks: number): void => {
   for (let t = 0; t < ticks; t++) step(world, new Map());
 };
@@ -72,8 +75,15 @@ const left = (world: World) =>
     beaten: world.bossesBeaten,
     shrines: { count: world.shrineCount, used: world.shrineUsed[world.room.level!] ?? 0 },
   });
-const offer = (world: World): number | undefined =>
-  shopState(world).offers.find(([ware]) => ware === FloorMap)?.[2];
+const offer = (world: World, map: number = FloorMap): number | undefined =>
+  shopState(world).offers.find(([ware]) => ware === map)?.[2];
+/** By the stairs, without the fights and the camp. */
+const travel = (world: World, to: 1 | -1): void => {
+  Object.assign(world, { travel: to, clearedTicks: 1 });
+  run(world, STAIR_TICKS);
+  world.campTicks = 0;
+  world.packsSpawned = world.packsSpawned.map(() => true);
+};
 
 describe("the floorkeeper", () => {
   it("stands clear beside the stairs down on floors 1 to 9, and nowhere else", () => {
@@ -178,7 +188,7 @@ describe("the floorkeeper's map", () => {
     go(world, 0, keeperSpot(world.room)!);
     expect(offer(world)).toBe(10);
     // Nothing of the barrow is sold here.
-    expect(shopState(world).offers).toHaveLength(1);
+    expect(shopState(world).offers.map(([ware]) => ware)).toEqual([FloorMap, NextMap]);
     for (const ware of [Ware.Soup, Ware.Wick]) {
       expect(propose(world, 0, ware, EVERYBODY)).toBe(false);
     }
@@ -223,14 +233,9 @@ describe("the floorkeeper's map", () => {
     run(world, 5);
     expect([world.gold, offer(world)]).toEqual([90, undefined]);
 
-    const travel = (to: 1 | -1): void => {
-      Object.assign(world, { travel: to, clearedTicks: 1 });
-      run(world, STAIR_TICKS);
-      world.campTicks = 0;
-    };
-    travel(1);
+    travel(world, 1);
     expect([world.room.level, hasFloorMap(world), world.bought]).toEqual([2, false, []]);
-    travel(-1);
+    travel(world, -1);
     expect([world.room.level, hasFloorMap(world)]).toEqual([1, true]);
     const { gold } = world;
     go(world, 0, keeperSpot(world.room)!);
@@ -295,5 +300,127 @@ describe("the floorkeeper's map", () => {
     const below = resumeRun(saved, world, []);
     expect([below.room.level, below.floorMaps]).toEqual([2, world.floorMaps]);
     expect(hasFloorMap(below)).toBe(false);
+  });
+});
+
+describe("the map of the next floor", () => {
+  const found = (world: World) => [questsHinted(world), secretHinted(world)];
+
+  it("is bought beside them by the vote, and marks everything on arrival", () => {
+    const world = atKeepers(3);
+    expect(offer(world, NextMap)).toBe(10);
+    expect(propose(world, 1, NextMap, EVERYBODY)).toBe(false);
+    expect(propose(world, 0, NextMap, EVERYBODY)).toBe(true);
+    expect([world.gold, world.floorMaps]).toEqual([100, 0]);
+    expect(vote(world, 2, NextMap, EVERYBODY, true)).toBe(true);
+    expect([world.gold, hasFloorMap(world), hasFloorMap(world, 2)]).toEqual([90, false, true]);
+    // Nothing of this floor is given away, and its own map is still for sale.
+    expect(found(world)).toEqual([false, false]);
+    expect([offer(world), offer(world, NextMap)]).toEqual([9, undefined]);
+    expect(propose(world, 0, NextMap, EVERYBODY)).toBe(false);
+    travel(world, 1);
+    expect([world.room.level, hasFloorMap(world), ...found(world)]).toEqual([2, true, true, true]);
+    // Down there that one is not sold again, but the next is.
+    go(world, 0, keeperSpot(world.room)!);
+    expect([offer(world), offer(world, NextMap)]).toEqual([undefined, 9]);
+  });
+
+  it("can be up for the vote together with this floor's, each with its own yes", () => {
+    const world = atKeepers(2);
+    propose(world, 0, FloorMap, EVERYBODY);
+    propose(world, 0, NextMap, EVERYBODY);
+    expect(world.proposals).toHaveLength(2);
+    vote(world, 1, NextMap, EVERYBODY, true);
+    expect([world.gold, world.floorMaps]).toEqual([90, 0b100]);
+    vote(world, 1, FloorMap, EVERYBODY, true);
+    expect([world.gold, world.floorMaps]).toEqual([81, 0b110]);
+    // Out of reach of the keeper nothing stays up for the vote.
+    const other = atKeepers(2);
+    propose(other, 0, NextMap, EVERYBODY);
+    go(other, 0, other.room.spawn);
+    run(other, 1);
+    expect(other.proposals).toEqual([]);
+  });
+
+  it("is sold on floors 1 to 8: below the last there is only the hall", () => {
+    for (let level = 1; level <= 9; level++) {
+      const world = floor(1, level);
+      world.bossesBeaten = Math.floor(level / 3);
+      run(world, 1);
+      go(world, 0, keeperSpot(world.room)!);
+      expect(offer(world, NextMap) !== undefined, `floor ${level}`).toBe(level < 9);
+    }
+  });
+
+  it("counts what is known of a floor the party has been on, and is not sold for nothing", () => {
+    const world = atKeepers(1);
+    world.quests = 1 << Quest.Fifty;
+    travel(world, 1);
+    travel(world, -1);
+    go(world, 0, keeperSpot(world.room)!);
+    expect(offer(world, NextMap)).toBe(10);
+    // The secret is found and the shrine used, but there are cages, and elites with keys.
+    Object.assign(world, { found: 0b10 });
+    world.shrineUsed[2] = 0b11111;
+    expect(offer(world, NextMap)).toBe(10);
+    // Both cages of floor 2 are open.
+    world.questDone[Quest.Fifty] = 0b1100;
+    expect(offer(world, NextMap)).toBe(10);
+    // Once the party has been further down, no elites come back there.
+    world.deepest = 3;
+    expect(offer(world, NextMap)).toBeUndefined();
+    expect(propose(world, 0, NextMap, EVERYBODY)).toBe(false);
+    world.shrineUsed[2] = 0;
+    expect(offer(world, NextMap)).toBe(10);
+  });
+
+  it("is made of the floor that the stairs lead to, and does not change the run", () => {
+    const world = atKeepers(1);
+    const before = hashWorld(world);
+    offer(world, NextMap);
+    expect(hashWorld(world)).toBe(before);
+    travel(world, 1);
+    const spots = questSpots(world.room);
+    expect(spots).toEqual(questSpots(generateFloor(4, 2)));
+  });
+
+  it("is not on the barrow in a camp, and is kept with the run", () => {
+    const world = atKeepers(2);
+    propose(world, 0, NextMap, EVERYBODY);
+    const open = unpackWorld(JSON.parse(JSON.stringify(packWorld(world))))!;
+    expect([open.proposals, hashWorld(open)]).toEqual([world.proposals, hashWorld(world)]);
+    vote(world, 1, NextMap, EVERYBODY, true);
+    const saved = unpackRun(JSON.parse(JSON.stringify(packRun(saveRun(world)))))!;
+    const below = resumeRun(saved, world, []);
+    expect([below.room.level, hasFloorMap(below)]).toEqual([2, true]);
+    world.campTicks = SHOP_TICKS;
+    world.floorMaps = 0;
+    expect(offer(world, NextMap)).toBeUndefined();
+    expect(propose(world, 0, NextMap, EVERYBODY)).toBe(false);
+  });
+});
+
+describe("the places that are done", () => {
+  it("are cages, doors and steps of the quests that are on, one for each, and no keys", () => {
+    const world = floor(1, 2);
+    world.quests = (1 << Quest.Fifty) | (1 << Quest.Doors);
+    const done = () => doneSpots(world.room, questState(world));
+    expect(done()).toEqual([]);
+    world.questDone[Quest.Fifty] = 0b1100;
+    world.questDone[Quest.Doors] = 0b1;
+    world.keyHolder = world.keyHolder.map(() => KEY_USED);
+    expect(done().map(({ quest, node, part }) => [quest, node, part])).toEqual([
+      [Quest.Fifty, 2, 0],
+      [Quest.Fifty, 3, 0],
+      [Quest.Doors, 0, 0],
+    ]);
+    world.quests = 1 << Quest.Doors;
+    expect(done()).toHaveLength(1);
+  });
+
+  it("have the secret from the tick it is found", () => {
+    const room = generateFloor(3, 2);
+    expect([secretDone(room, 0b101), secretDone(room, 0b010)]).toEqual([false, true]);
+    expect(secretDone(generateFloor(3, FINAL_FLOOR), 0xffff)).toBe(false);
   });
 });

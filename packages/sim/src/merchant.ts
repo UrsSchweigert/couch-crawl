@@ -1,13 +1,20 @@
 /**
  * The camp merchant: what Mrs. Tallow has on her barrow, what it costs and what it does. Anybody
  * proposes, and more than half of those at the controls have to agree; it is paid from the
- * party's gold. The floorkeeper's map (keeper.ts) is sold the same way, on the floor instead of in
- * the camp. The design is in docs/specs/merchant.md, the words are in apps/game.
+ * party's gold. The floorkeeper's maps (keeper.ts) are sold the same way, on the floor instead of
+ * in the camp. The design is in docs/specs/merchant.md, the words are in apps/game.
  */
 import type { ShopState } from "@couch-crawl/protocol";
 import { TICK_RATE } from "./constants";
 import { MOST_RARITY, lowestSlot } from "./gear";
-import { atKeeper, canSellMap, mapPrice, takeFloorMap } from "./keeper";
+import {
+  atKeeper,
+  canSellMap,
+  canSellNextMap,
+  mapPrice,
+  takeFloorMap,
+  takeNextMap,
+} from "./keeper";
 import { buyRubbing, canBuyKey, canBuyRubbing } from "./quests";
 import { maxHealth } from "./strength";
 import type { Hero, World } from "./world";
@@ -20,10 +27,14 @@ export const Ware = {
   ChalkNote: 3,
   CageKey: 4,
   DoorRubbing: 5,
-  /** The floorkeeper's, not hers. */
+  /** The floorkeeper's, not hers: of his floor, and of the one below. */
   FloorMap: 6,
+  NextMap: 7,
 } as const;
 export type WareValue = (typeof Ware)[keyof typeof Ware];
+
+/** Sold on the floor, by the floorkeeper, and never on the barrow. */
+const isMap = (ware: number): boolean => ware === Ware.FloorMap || ware === Ware.NextMap;
 
 /** The target of a ware that is for the whole party. */
 export const EVERYBODY = -1;
@@ -107,6 +118,11 @@ export const WARES: Record<WareValue, WareKind> = {
     available: (world, target) => target === EVERYBODY && canSellMap(world),
     apply: takeFloorMap,
   },
+  [Ware.NextMap]: {
+    price: (world) => mapPrice(world.gold),
+    available: (world, target) => target === EVERYBODY && canSellNextMap(world),
+    apply: takeNextMap,
+  },
 };
 const NUMBERS = Object.values(Ware);
 
@@ -124,7 +140,7 @@ const sold = (world: World, ware: number, target: number): boolean =>
 /** On the barrow in this camp, or at the floorkeeper's on the floor, whatever is in the pot. */
 function offered(world: World, ware: number, target: number): boolean {
   const kind = WARES[ware as WareValue] as WareKind | undefined;
-  const here = world.campTicks > 0 === (ware !== Ware.FloorMap);
+  const here = world.campTicks > 0 !== isMap(ware);
   return here && !!kind?.available(world, target) && !sold(world, ware, target);
 }
 
@@ -184,7 +200,7 @@ export function stepShop(world: World): void {
 export function propose(world: World, slot: number, ware: number, target: number): boolean {
   if (!world.heroes[slot] || !buyable(world, ware, target)) return false;
   // One goes to the floorkeeper for it; the others can agree from where they are.
-  if (ware === Ware.FloorMap && !atKeeper(world, slot)) return false;
+  if (isMap(ware) && !atKeeper(world, slot)) return false;
   const old = world.proposals.find((p) => p.ware === ware);
   if (old?.target === target) return vote(world, slot, ware, target, true);
   world.proposals = world.proposals.filter((p) => p !== old);

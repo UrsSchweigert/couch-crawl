@@ -479,6 +479,14 @@ export function questResults(world: World): [quest: number, done: number, total:
   return results;
 }
 
+/** The elites of a floor that still have a key with them, by index of its packs. */
+export const elitesWithKeys = (
+  world: World,
+  { packs }: Room,
+  spawned: readonly boolean[],
+): number[] =>
+  keysWanted(world) ? packs.flatMap((p, i) => (p.elite && !spawned[i] ? [i] : [])) : [];
+
 /** What the players are shown of all this; the server sends it. */
 export function questState(world: World): QuestState {
   if (!world.quests) return NO_QUESTS;
@@ -497,9 +505,7 @@ export function questState(world: World): QuestState {
     }),
     cageKeys: world.cageKeys,
     keyHolder: runs(world, Quest.Doors) ? [...world.keyHolder] : [],
-    elitesAhead: keysWanted(world)
-      ? world.room.packs.flatMap((p, i) => (p.elite && !world.packsSpawned[i] ? [i] : []))
-      : [],
+    elitesAhead: elitesWithKeys(world, world.room, world.packsSpawned),
     gift: world.giftGold,
     rubbed: world.rubbed,
   };

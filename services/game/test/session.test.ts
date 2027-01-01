@@ -1117,8 +1117,8 @@ describe("the floorkeeper in a session", () => {
       for (let t = 0; t < ticks; t++) s.tick();
       network.advance(1);
     };
-    const send = (from: typeof a, act: "propose" | "yes"): void => {
-      const message = { type: "shop", act, ware: Ware.FloorMap, target: -1 } as const;
+    const send = (from: typeof a, act: "propose" | "yes", ware: number = Ware.FloorMap): void => {
+      const message = { type: "shop", act, ware, target: -1 } as const;
       from.client.sendReliable(encodeMessage(message));
       network.advance(1);
       run(3);
@@ -1131,7 +1131,13 @@ describe("the floorkeeper in a session", () => {
     expect(s.world.proposals).toEqual([]);
     Object.assign(s.world.heroes[0]!, keeperSpot(s.world.room));
     run(3);
-    expect(told().shop).toMatchObject({ offers: [[Ware.FloorMap, -1, 10, -1, 0]], needed: 2 });
+    expect(told().shop).toMatchObject({
+      offers: [
+        [Ware.FloorMap, -1, 10, -1, 0],
+        [Ware.NextMap, -1, 10, -1, 0],
+      ],
+      needed: 2,
+    });
     send(a, "propose");
     expect(told()).toMatchObject({
       ...{ gold: 95, floorMap: false },
@@ -1142,7 +1148,20 @@ describe("the floorkeeper in a session", () => {
     send(a, "propose");
     expect(told()).toMatchObject({
       ...{ gold: 85, floorMap: true, questMarks: true, secret: { hint: true } },
-      shop: { offers: [], proposals: [], bought: [[Ware.FloorMap, -1, 10]] },
+      shop: {
+        offers: [[Ware.NextMap, -1, 9, -1, 0]],
+        ...{ proposals: [], bought: [[Ware.FloorMap, -1, 10]] },
+      },
+    });
+    // The next floor's by a vote of its own, and there its marks are told from the start.
+    send(a, "propose", Ware.NextMap);
+    send(c, "yes", Ware.NextMap);
+    send(c, "yes", Ware.NextMap);
+    expect(told()).toMatchObject({ gold: 76, shop: { offers: [], proposals: [] } });
+    Object.assign(s.world, { travel: 1, clearedTicks: 1 });
+    run(3);
+    expect(told()).toMatchObject({
+      ...{ level: 2, floorMap: true, questMarks: true, secret: { hint: true } },
     });
   });
 });
