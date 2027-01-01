@@ -197,6 +197,12 @@ What it is: `docs/specs/solo-app.md`. Only you can do these; nothing here is nee
 - [ ] EU trader details in App Store Connect: name, address or P.O. box, phone and email, which the store shows to everybody
 - [ ] Ask the tax adviser how Apple's payouts fit with § 19 UStG
 - [ ] Confirm the limits after 90 days on sale (`docs/04-monetization.md`, "The app for gamers") and whether later campaigns belong to the 6.99 EUR
+- [ ] **Before you publish the next release of the website:** read the four pages of the app, `apps/site/app-support.html` and `app-privacy.html`, both in `de/` too. That release makes them public; no page links to them and search engines are told to leave them out, but anybody with the address can read them
+- [ ] Before the app is submitted: read its screen "Privacy and contact" (the same text as the privacy page) and the store texts (`apps/solo/store`)
+- [ ] Have a lawyer check the app's privacy text (`apps/site/app-privacy.html`, `de/`): above all what Apple shows us, how long mails to us are kept, which must be what you really do, whether the text has to name the mail provider behind `info@wickwardens.com`, and the line about refunds on the help page
+- [x] Say which address stands on the app's help page: `info@wickwardens.com` (2027-01-01)
+- [ ] **Before the website release with the app's pages, and before the app is submitted to Apple:** `info@wickwardens.com` must receive mail and forward it to you. Send it a mail from another address and see it arrive. Until then whoever writes to us is not heard, and Apple may try the address
+- [ ] App Store Connect: paste the texts, "Data Not Collected", the age rating and the note for the reviewers from `apps/solo/store/README.md`; give your own phone and email for the review there, never in the repository. Only after a release of the website has the two pages
 - [ ] Have two or three gamers play it before the release, then press "Submit"
 
 ## Sessions that failed through our fault (#129)
