@@ -24,10 +24,9 @@ describe.each(Object.keys(LANGUAGES) as Language[])("the privacy text in %s", (l
     speak(language);
     const { says, controller } = appPrivacy();
     // The website's page has one more, about itself.
-    expect(paragraphs.filter((text) => !/Amazon Web Services/.test(text))).toEqual([
-      ...says,
-      controller,
-    ]);
+    const ITSELF = /^(These pages are served by|Diese Seiten werden von) Amazon Web Services/;
+    expect(paragraphs.filter((text) => ITSELF.test(text))).toHaveLength(1);
+    expect(paragraphs.filter((text) => !ITSELF.test(text))).toEqual([...says, controller]);
   });
 
   it("leads to our address, the imprint and that page", () => {

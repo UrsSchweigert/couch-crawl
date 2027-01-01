@@ -17,7 +17,7 @@ export const appPrivacy = inLanguage(
       "Your saved run and your settings are kept on your device. They are gone when you delete the app. A backup of your device may hold a copy.",
       "The full game is sold through Apple, which takes the payment. From Apple the app only learns, on your device, the price and whether the full game is yours. We do not get your name, your address or your payment details.",
       "Apple shows us how often the app was downloaded and bought. If you share such data with app developers in the settings of your device, Apple also shows us how the app is used and when it crashes. None of this tells us who you are.",
-      "If you write to us, we use your address and your message to answer you, and keep them for as long as that takes (Art. 6(1)(f) GDPR, our interest in answering you).",
+      "If you write to us, we use your address and your message to answer you, and keep them for as long as that takes (Art. 6(1)(f) GDPR, our interest in answering you). Amazon Web Services receives your mail for us and checks it for spam and viruses.",
       "You may ask for access, correction, deletion, restriction or a copy of your data, object to its use, and complain to a supervisory authority. For us that is the Bavarian State Office for Data Protection Supervision (BayLDA).",
     ],
     controller:
@@ -34,7 +34,7 @@ export const appPrivacy = inLanguage(
       "Dein gespeicherter Durchgang und deine Einstellungen liegen auf deinem Gerät. Sie sind weg, wenn du die App löschst. Eine Sicherung deines Geräts kann eine Kopie enthalten.",
       "Das ganze Spiel wird über Apple verkauft, und Apple nimmt die Zahlung entgegen. Von Apple erfährt die App nur, auf deinem Gerät, den Preis und ob dir das ganze Spiel gehört. Wir bekommen weder deinen Namen noch deine Anschrift oder deine Zahlungsdaten.",
       "Apple zeigt uns, wie oft die App geladen und gekauft wurde. Wenn du solche Daten in den Einstellungen deines Geräts mit App-Entwicklern teilst, zeigt Apple uns auch, wie die App benutzt wird und wann sie abstürzt. Nichts davon sagt uns, wer du bist.",
-      "Wenn du uns schreibst, verwenden wir deine Adresse und deine Nachricht, um dir zu antworten, und bewahren sie so lange auf, wie das dauert (Art. 6 Abs. 1 Buchst. f DSGVO, unser Interesse, dir zu antworten).",
+      "Wenn du uns schreibst, verwenden wir deine Adresse und deine Nachricht, um dir zu antworten, und bewahren sie so lange auf, wie das dauert (Art. 6 Abs. 1 Buchst. f DSGVO, unser Interesse, dir zu antworten). Amazon Web Services nimmt deine E-Mail für uns entgegen und prüft sie auf Spam und Viren.",
       "Du kannst Auskunft, Berichtigung, Löschung, Einschränkung oder eine Kopie deiner Daten verlangen, der Verwendung widersprechen und dich bei einer Aufsichtsbehörde beschweren. Für uns ist das das Bayerische Landesamt für Datenschutzaufsicht (BayLDA).",
     ],
     controller:

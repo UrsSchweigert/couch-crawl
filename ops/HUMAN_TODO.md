@@ -81,7 +81,8 @@ You said yes to both on 2026-12-26. About 0.40 USD a month (`infra/aws/README.md
 
 In this order. Service, the app's pages and the privacy sentence go live with **one** release; the script comes right after it, and all of it before the app is submitted to Apple.
 
-- [ ] Before the release: read the proposed privacy sentences in `ops/log/2027-01-01.md` ("Mails to info@wickwardens.com") and say yes or change them. Nothing on the website and the account page covers mails from somebody without a booking yet; the agent puts your words in, and they go live with this release. Have the lawyer look at them with the others
+- [x] Before the release: the privacy sentences about mails to the address, your yes of 2027-01-01, word for word as in `ops/log/2027-01-01.md`. They are on the website (both languages), on the account page, in the app and on its web page, and go live with this release
+- [ ] Have the lawyer look at them with the others
 - [ ] Publish that release, at a time when you have half an hour for the next steps, and wait until "Deploy to AWS" is green. From then on the app's help page names the address; until the script is done, mails to it do not arrive
 - [ ] Operator panel, wheel, "Invoice details": "Replies to mails go to" is the mailbox you want the mails in
 - [ ] AWS CloudShell, as admin: the four lines in `infra/aws/README.md`, "info@wickwardens.com". The last one says "arrives". Below 0.05 USD a month
