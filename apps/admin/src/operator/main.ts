@@ -25,6 +25,7 @@ import { lookPanel } from "./looks";
 import { refundPanel } from "./refunds";
 import { reportPanel } from "./reports";
 import { stripePanel } from "./stripe";
+import { MAILS, inMails, talkPanel } from "./talks";
 import { templatePanel } from "./templates";
 import { testPanel } from "./tests";
 import { thanksPanel } from "./thanks";
@@ -41,6 +42,7 @@ const problem = byId("problem");
 const notice = byId("notice");
 const wheel = byId("wheel");
 const toReports = byId("to-reports");
+const toMails = byId("to-mails");
 
 let busy = 0;
 /** A sign-out makes every answer on its way old. */
@@ -72,6 +74,7 @@ const tests = testPanel(api, panel, loadBookings);
 const refunds = refundPanel(api, panel, loadBookings);
 const looks = lookPanel(api, panel, loadBookings);
 const aside = asidePanel();
+const talks = talkPanel(api, panel);
 const stripe = stripePanel(api, panel, loadBookings);
 const table = bookingTable(api, panel, {
   stripe,
@@ -80,6 +83,7 @@ const table = bookingTable(api, panel, {
   refunds: refunds.show,
   looks: looks.show,
   aside: aside.show,
+  talks: talks.show,
   invoicing,
   pictures: thanks.open,
   credits: (email) => {
@@ -105,17 +109,22 @@ function show(id: View): void {
   byId("tools").hidden = id !== "operator";
 }
 
-/** The table, the reports, or what is behind the wheel. */
+/** The table, the mails, the reports, or what is behind the wheel. */
 function showPart(): void {
   const settings = location.hash === SETTINGS;
   const reporting = location.hash === REPORTS;
+  const mailing = inMails(location.hash);
   byId("settings-view").hidden = !settings;
   byId("reports-view").hidden = !reporting;
-  byId("bookings-view").hidden = byId("find").hidden = settings || reporting;
+  byId("mails-view").hidden = !mailing;
+  byId("bookings-view").hidden = byId("find").hidden = settings || reporting || mailing;
   wheel.setAttribute("aria-expanded", String(settings));
   toReports.setAttribute("aria-expanded", String(reporting));
+  toMails.setAttribute("aria-expanded", String(mailing));
   // Asked for when somebody looks: nothing else needs them.
-  if (reporting && !byId("operator").hidden) reports.open();
+  if (byId("operator").hidden) return;
+  if (reporting) reports.open();
+  if (mailing) talks.open(location.hash);
 }
 /** To a part, or from it back to the bookings. */
 function goTo(part: string): void {
@@ -125,7 +134,10 @@ function goTo(part: string): void {
 }
 wheel.onclick = () => goTo(SETTINGS);
 toReports.onclick = () => goTo(REPORTS);
+toMails.onclick = () => goTo(inMails(location.hash) ? location.hash : MAILS);
 byId("to-bookings").onclick = byId("from-reports").onclick = () => goTo("");
+byId("from-mails").onclick = () => goTo("");
+byId("to-talks").onclick = () => goTo(MAILS);
 /** To the part of the first page that the address names, if it is there. */
 function goToPlace(): void {
   if (!PLACES.includes(location.hash) || byId("operator").hidden) return;
@@ -156,6 +168,7 @@ function forget(): void {
   refunds.forget();
   looks.forget();
   aside.forget();
+  talks.forget();
   reports.forget();
   stripe.forget();
 }
@@ -267,7 +280,7 @@ byId("sign-out").onclick = byId("sign-out-refused").onclick = signOut;
 /** Bookings only: the opening times may be half edited. */
 function refresh(): void {
   if (loadings > 0 || document.hidden || busy) return;
-  if (table.busy || tests.busy || refunds.busy || looks.busy) return;
+  if (table.busy || tests.busy || refunds.busy || looks.busy || talks.busy) return;
   if (byId("operator").hidden) {
     // Also gets the page going if its first answer never came.
     if (localStorage.getItem(TOKEN_KEY) && byId("refused").hidden) {

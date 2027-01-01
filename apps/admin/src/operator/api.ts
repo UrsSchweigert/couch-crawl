@@ -229,6 +229,47 @@ export interface KeptMail {
   doubtful?: boolean;
   /** The operator's own inbox has a copy. */
   forwarded?: boolean;
+  /** It was written to the public address, and is answered there. */
+  talk?: string;
+}
+
+/** What the service can do with mails to its public address. */
+export interface TalksState {
+  address: string;
+  receiving: boolean;
+  answering: boolean;
+}
+
+/** A conversation at the public address, as the list shows it. */
+export interface TalkLine {
+  id: string;
+  subject: string;
+  /** Who wrote last. */
+  with: string;
+  at: string;
+  mails: number;
+  /** Not answered yet. */
+  waits: boolean;
+}
+
+export interface TalkMail {
+  id: string;
+  at: string;
+  /** Who wrote it, or whom our answer went to; empty: it came without a usable address. */
+  with: string;
+  ours: boolean;
+  /** Missing if it is not there any more. */
+  text?: string;
+  /** Of ours: what went out below it. */
+  quoted?: string;
+  /** Names only. */
+  files: string[];
+  /** Of ours: it is not known whether it went out. */
+  unsure?: boolean;
+  /** The mail service's checks speak against the sender, or nothing speaks for them. */
+  doubt?: "fails" | "unproven";
+  /** The operator's own inbox has a copy. */
+  forwarded?: boolean;
 }
 
 export interface Settings {
@@ -296,8 +337,9 @@ export class OperatorApi extends AccountApi {
 
   /**
    * `receiving`: whether mails from team leads arrive at the service. `tests`: missing where the
-   * service knows of no test sessions yet, as `refunds` and `alerts` are where it knows of none. `aside`: only
-   * while payments are, or were last, live.
+   * service knows of no test sessions yet, as `refunds` and `alerts` are where it knows of none, and
+   * `talks`, how many mails to the public address wait. `aside`: only while payments are, or were
+   * last, live.
    */
   bookings(): Promise<{
     bookings: OperatorBooking[];
@@ -305,9 +347,36 @@ export class OperatorApi extends AccountApi {
     tests?: TestSession[];
     refunds?: Refund[];
     alerts?: Alert[];
+    talks?: { waiting: number };
     aside?: Aside;
   }> {
     return this.call("GET", "/operator/bookings");
+  }
+
+  talks(): Promise<TalksState & { talks: TalkLine[] }> {
+    return this.call("GET", "/operator/talks");
+  }
+
+  talk(id: string): Promise<{ id: string; subject: string; mails: TalkMail[] }> {
+    return this.call("GET", `/operator/talks/${encodeURIComponent(id)}`);
+  }
+
+  /** The answer waits for the mail service. The same `id` again sends nothing more. */
+  async answerTalk(answer: {
+    talk: string;
+    mail: string;
+    id: string;
+    text: string;
+  }): Promise<void> {
+    await this.call("POST", "/operator/talks", answer, 25_000);
+  }
+
+  async settleTalk(talk: string): Promise<void> {
+    await this.call("PUT", "/operator/talks", { talk });
+  }
+
+  async deleteTalk(id: string): Promise<void> {
+    await this.call("DELETE", `/operator/talks/${encodeURIComponent(id)}`);
   }
 
   /** `server` is missing where the service cannot ask it. Asking never starts it. */

@@ -10,7 +10,7 @@ The server gives the creator of a session an admin key and obeys only connection
 
 `check.html` (`src/check/`) is the connection test (#124): `docs/specs/connection-test.md`.
 
-`operator.html` (`src/operator/`) is the operator panel, made for a desktop: a table of all bookings with their actions, invoices and mails (`bookings.ts`, order and search in `table.ts`, `mails.ts`, payments in `stripe.ts`), test sessions on the live server (`tests.ts`), and behind the wheel opening times, closed dates, capacity, credits, texts and invoice details. Same sign-in; the account service refuses every address that is not in `OPERATOR_EMAILS`.
+`operator.html` (`src/operator/`) is the operator panel, made for a desktop: a table of all bookings with their actions, invoices and mails (`bookings.ts`, order and search in `table.ts`, `mails.ts`, payments in `stripe.ts`), mails to the public address (`talks.ts`), test sessions on the live server (`tests.ts`), and behind the wheel opening times, closed dates, capacity, credits, texts and invoice details. Same sign-in; the account service refuses every address that is not in `OPERATOR_EMAILS`.
 
 `overview.html` (`src/operator/overview/`) is the operator's overview for a phone: what goes on now and each table in short, read-only. Words and sums are in `summary.ts`, without DOM. `docs/specs/accounts-booking.md`, "As built: the overview".
 

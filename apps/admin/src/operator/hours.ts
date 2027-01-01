@@ -161,6 +161,18 @@ const OPERATOR_PROBLEMS: Record<string, string> = {
   "no-mail": "The mail could not be sent. Try again; an invoice is kept and has Send again.",
   "mail-unknown":
     "The mail service did not answer: it is not known whether the mail went out. It is not sent again.",
+  "answering-off":
+    "Answering from here is not set up yet: run infra/aws/setup_replies.py --answer once. Nothing was sent.",
+  "no-talk": "These mails are no longer there.",
+  "no-sender": "That mail has no address that can be answered.",
+  "empty-answer": "Write your answer first.",
+  "long-answer": "That is too long: an answer has up to 10,000 characters.",
+  "own-mailbox":
+    "Your own mailbox address is in the text. Take it out: answers from here do not show it. Nothing was sent.",
+  "text-missing":
+    "The mail could not be read, so it cannot be quoted. Nothing was sent. Try again.",
+  "answer-refused": "The answer did not go out. Your text is still here: try again in a minute.",
+  "answers-used": "That is enough answers for one day. Try again tomorrow.",
   thanked: "That thank-you mail has been sent already, or may have been. It goes only once.",
   "no-reply-address":
     'The mail asks for a reply: enter in the settings, under "Invoice details", where replies go, then try again.',

@@ -46,6 +46,8 @@ export interface TableParts {
   alerts(found: Alert[] | undefined): void;
   /** All of them: some need a look (`looks.ts`). */
   looks(bookings: OperatorBooking[]): void;
+  /** So does how many mails to the public address wait. */
+  talks(found: { waiting: number } | undefined): void;
   /** What is left of the test mode (`aside.ts`). */
   aside(bookings: OperatorBooking[], aside: Aside | undefined): void;
 }
@@ -563,6 +565,7 @@ export function bookingTable(api: OperatorApi, panel: Panel, parts: TableParts) 
       parts.looks(bookings);
       parts.aside(bookings, found.aside);
       parts.alerts(found.alerts);
+      parts.talks(found.talks);
     }
     return bookings;
   }
