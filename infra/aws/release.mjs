@@ -35,11 +35,14 @@ const LOOK_AGAIN_MS = 20_000;
 /** The server switches itself off after 1800 seconds without players: one so near to that may be off. */
 const SLEEPY_S = 1700;
 
+/** As in README.md, "Going back". */
+export const GO_BACK =
+  'To go back, run this workflow with the tag of the release before; that older program must be able to read the data as it is stored now. It waits for sessions like any deploy: if a session is running or due and cannot be played, or the account service does not answer, tick "during_session".';
 /** What to do about a release that was held. */
 const ONCE_IT_IS_OVER =
-  'Nothing is deployed. Run the workflow again with this tag once the session is over: it may take longer than this can wait. Or end a test session, or decline an open request, in the operator panel. Only in an emergency: tick "during_session".';
+  'Nothing is deployed. Run the workflow again with this tag once the session is over: it may take longer than this can wait. Or end a test session, or decline an open request, in the operator panel. Only in an emergency, such as a session that cannot be played: tick "during_session".';
 const ONCE_IT_ANSWERS =
-  'Nothing is deployed, because a team could be playing. See whether you can sign in to the operator panel, and run the workflow again with this tag once you can. If you cannot, and you know that no session is running or due, tick "during_session".';
+  'Nothing is deployed, because a team could be playing. See whether you can sign in to the operator panel, and run the workflow again with this tag once you can. If the account service stays silent, tick "during_session": to go back to an earlier release if that repairs it, or for this release if you know that no session is running or due.';
 
 /**
  * @typedef {{ status: number, body: Record<string, unknown> }} Answer
@@ -164,7 +167,7 @@ export async function waitUntilFits(commit, { account, ask, sleep, now, say }) {
           "The game server is off. The program of this release has not been started yet: that happens at its next start.";
       } else if (late && silent !== 1) {
         wrong.push(
-          "The game server does not answer any more: its new program may be broken. If it stays so, go back: run this workflow with the tag of the release before.",
+          `The game server does not answer any more: its new program may be broken. If it stays so, go back. ${GO_BACK}`,
         );
       }
     }

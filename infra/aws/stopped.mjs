@@ -13,10 +13,11 @@ import { execFile } from "node:child_process";
 import console from "node:console";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
+import { GO_BACK } from "./release.mjs";
 
 /**
- * `outputs.ci`, `outputs.publish`: how those steps ended, empty if the run did not get so far.
- * `outputs.why`: what release.mjs said when it stopped the run.
+ * `outputs.ci`, `outputs.publish`: how those steps ended: "success", "failure", "cancelled" (also at
+ * the time limit) or "skipped". `outputs.why`: what release.mjs said when it stopped the run.
  * @typedef {{ result?: string, outputs?: Record<string, string> }} Job
  * @typedef {{ tag: string, run: string, needs: { check?: Job, deploy?: Job } }} Stop
  * @typedef {(path: string, body?: object) => Promise<any>} Github
@@ -25,25 +26,27 @@ import { pathToFileURL } from "node:url";
 /** @param {Stop} stop */
 export function note({ tag, run, needs }) {
   const { check, deploy } = needs;
-  const published = deploy?.outputs?.publish;
   const why = deploy?.outputs?.why || check?.outputs?.why;
-  let title = `${tag} is not live`;
-  let text = why || "The deploy stopped before anything was uploaded. The run says why.";
-  if (check?.outputs?.ci === "failure") {
-    text =
-      "CI has not succeeded for this release, so nothing of it is deployed. Repair what failed and publish the next release.";
-  } else if (published === "success") {
+  const publish = deploy?.outputs?.publish;
+  let title = `${tag} may be live only in part`;
+  let text = `The deploy stopped while it built or uploaded the release, or does not say how far it came. Run the workflow again with this tag. ${GO_BACK}`;
+  let close = "once the game opens and the run is green";
+  if (publish === "success") {
     title = `${tag} is live, but needs a look`;
-    text = why || "The release was uploaded, but the run failed after that. The run says why.";
-  } else if (published === "failure") {
-    title = `${tag} may be live only in part`;
-    text =
-      "Building or uploading the release failed. Run the workflow again with this tag, or with the tag of the release before to go back.";
+    text = why || "The release was uploaded, but the run stopped after that. The run says why.";
+  } else if (publish === "skipped" || deploy?.result === "skipped") {
+    title = `${tag} is not live`;
+    text = why || "The deploy stopped before anything was uploaded. The run says why.";
+    close = "once a release is live";
+    if (check?.outputs?.ci === "failure") {
+      text =
+        "CI has not succeeded for this release, so nothing of it is deployed. If CI failed by chance, was cancelled or did not finish, run it again for this commit (the run below links to it) and then this workflow with the same tag. Otherwise repair what failed and publish the next release.";
+    }
   }
   const body = [
     text,
     `The run: ${run}`,
-    `To run it again: Actions, "Deploy to AWS", "Run workflow", and the tag. What each message means is in \`infra/aws/README.md\`, "Deploy and render from GitHub". Close this issue once a release is live.`,
+    `To run it again: Actions, "Deploy to AWS", "Run workflow", and the tag. What each message means is in \`infra/aws/README.md\`, "Deploy and render from GitHub". Close this issue ${close}.`,
   ].join("\n\n");
   return { title, body };
 }

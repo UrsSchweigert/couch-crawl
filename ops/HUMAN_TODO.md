@@ -133,9 +133,9 @@ In this order. Switch it on only while no real customer has to pay: they would g
 
 ## Needed once: going back to an earlier release (#130)
 
-No new permission and no setup script. The rest of #130 is live since v0.1.36. At a time without a session within the next two hours, about 20 minutes:
+No new permission and no setup script. The rest of #130 is live since v0.1.36. At a time without a session within the next three hours (the two deploys take about 20 minutes, and each waits if a session is due within two hours):
 
-- [ ] GitHub, Actions, "Deploy to AWS", "Run workflow", the tag of the release before the newest (v0.1.62 while v0.1.63 is the newest), no boxes ticked. Wait until it is green, open the game and your account page. Then run it again with the newest tag and wait until it is green. Write in #130 that it worked; it can be closed then
+- [ ] GitHub, Actions, "Deploy to AWS", "Run workflow", the tag before the newest, no boxes ticked. Wait until it is green, open the game and your account page. Then run it again with the newest tag and wait until it is green. Write in #130 that it worked; it can be closed then
 
 ## Needed for human gates
 

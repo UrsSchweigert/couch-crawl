@@ -1,3 +1,8 @@
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { WAIT_AGAIN_MS, WAIT_MS, askOver, waitUntilFits, waitUntilFree } from "./release.mjs";
 
@@ -114,6 +119,7 @@ describe("before a deploy", () => {
       // What to do about it is not to wait for the end of a session.
       expect(outcome).toContain("sign in to the operator panel");
       expect(outcome).not.toContain("session is over");
+      expect(outcome).toContain("to go back to an earlier release");
       expect(minutes).toBe(6);
     }
     const blip = await run("again", (m) => ({ account: m < 3 ? undefined : quiet, server: empty }));
@@ -168,6 +174,8 @@ describe("after a deploy", () => {
         ...{ pages, account, server: m < 1 ? empty : broken },
       }));
       expect(crashed.outcome).toContain("go back");
+      expect(crashed.outcome).toContain('tick "during_session"');
+      expect(crashed.outcome).toContain("able to read the data");
       expect(crashed.minutes).toBe(6);
     }
     // From the first look on.
@@ -229,5 +237,52 @@ describe("asking", () => {
     expect(silent).toBeUndefined();
     const proxy = async () => new Response("", { status: 502 });
     expect(await askOver("https://x.test", proxy, 0)).toEqual({ status: 502, body: {} });
+  });
+});
+
+describe("as the workflow runs it", () => {
+  /** Nothing real is asked, and waiting takes no time. */
+  const world = (account: object, server: object) => `
+    import timers from "node:timers";
+    import { syncBuiltinESMExports } from "node:module";
+    const wait = timers.setTimeout;
+    let now = 0;
+    Date.now = () => now;
+    timers.setTimeout = (then, ms) => ((now += ms), wait(then, 0));
+    syncBuiltinESMExports();
+    globalThis.fetch = async (url) =>
+      new Response(JSON.stringify(url.endsWith("/health") ? ${JSON.stringify(server)} : ${JSON.stringify(account)}));
+  `;
+  const start = (args: string[], account: object, server: object) => {
+    const dir = mkdtempSync(join(tmpdir(), "release-"));
+    const output = join(dir, "output");
+    const preload = `data:text/javascript,${encodeURIComponent(world(account, server))}`;
+    const script = fileURLToPath(new URL("./release.mjs", import.meta.url));
+    const { status, stderr } = spawnSync("node", ["--import", preload, script, ...args], {
+      encoding: "utf8",
+      env: { PATH: process.env.PATH, ACCOUNT_URL: ACCOUNT, GITHUB_OUTPUT: output },
+    });
+    let written = "";
+    try {
+      written = readFileSync(output, "utf8");
+    } catch {
+      // It had nothing to hand on.
+    }
+    rmSync(dir, { recursive: true });
+    return { status, stderr, written };
+  };
+
+  it("hands on why it stopped, in one line", () => {
+    const held = start(["again"], busy.body, empty.body);
+    expect(held.status).toBe(1);
+    expect(held.written).toMatch(/^why=A session is running or due within two hours\. .+\n$/);
+    expect(held.stderr).toContain(`::error::${held.written.slice("why=".length)}`);
+    const unfit = start(["fits", NEW], quiet.body, empty.body);
+    expect(unfit.status).toBe(1);
+    expect(unfit.written).toMatch(/^why=The release is live, but not all of it fits .+\n$/);
+  });
+
+  it("hands on nothing when nobody is disturbed", () => {
+    expect(start(["wait"], quiet.body, empty.body)).toMatchObject({ status: 0, written: "" });
   });
 });
