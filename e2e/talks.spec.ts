@@ -23,7 +23,9 @@ test.beforeEach(({}, info) => {
   ports = info.config.metadata as typeof ports;
   mails.length = 0;
   mailDown = false;
-  received = new MemoryMails();
+  // Each mail arrives after the one before it. Two of one millisecond would be listed in either order.
+  let arrived = 0;
+  received = new MemoryMails(() => (arrived = Math.max(Date.now(), arrived + 1)));
 });
 test.afterEach(() => accounts?.close());
 
