@@ -34,8 +34,9 @@ describe("progress on the lead's page", () => {
   });
 
   it("says where the party is, also below the last hall", () => {
-    expect([0, 4, 10, 13].map(placeOnTheWay)).toEqual([
-      ...["Not below yet", "Floor 4 of 10", "Floor 10 of 10", "The Casting Hall"],
+    expect([0, 4, 10, 11, 12, 13].map(placeOnTheWay)).toEqual([
+      ...["Not below yet", "Floor 4 of 10", "Floor 10 of 10", "Floor 11, the Old Foundry"],
+      ...["Floor 12, the Old Foundry", "The Casting Hall"],
     ]);
   });
 
@@ -57,6 +58,18 @@ describe("progress on the lead's page", () => {
     expect(line(0)).toBe("The King is beaten, and that win stands. Now all four bosses at once.");
     expect(line(1)).toBe("The run is won, and all four bosses at once are beaten too.");
     expect(line(2)).toMatch(/win stands\. .*down\. Restart from the Casting Hall, or/);
+  });
+
+  it("knows the two floors between him and that hall", () => {
+    expect(aboutRetry(11)).toMatch(/^Restart from floor 11: .*The win over the King stands/);
+    const line = (floor: number, result = 0) =>
+      paceLine({ ...at(floor, result), retry: floor }, minutes(200));
+    expect(line(11)).toBe(
+      "The King is beaten, and that win stands. " +
+        "Now two floors of the Old Foundry, then all four bosses at once.",
+    );
+    expect(line(12)).toMatch(/Now the second floor of the Old Foundry, then all four/);
+    expect(line(12, 2)).toMatch(/win stands\. .*down\. Restart from floor 12, or/);
   });
 
   it("says how the vote stands", () => {

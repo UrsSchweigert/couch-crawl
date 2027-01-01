@@ -176,6 +176,8 @@ for (const [name, heroClass, floor, place] of [
   ["Warrior", HeroClass.Warrior, 10, "The Last Hall"],
   ["Battlemage", HeroClass.Battlemage, 2, "The Crypt"],
   ["Rogue", HeroClass.Rogue, 7, "The Icehouse"],
+  ["Cleric", HeroClass.Cleric, 11, "The Old Foundry"],
+  ["Battlemage", HeroClass.Battlemage, 12, "The Old Foundry"],
   ["Ranger", HeroClass.Ranger, 13, "The Casting Hall"],
 ] as const) {
   test(`a ${name} plays on floor ${floor} without a network`, async ({ page }) => {
@@ -1579,13 +1581,16 @@ test("after the King one goes down to all four, and may try that again", async (
   await shot(page, "8-app-offer");
   await tapIn(page, "#summary", "Go down");
   await expect(summary).toBeHidden();
-  await expect(page.locator("#place b")).toContainText("The Casting Hall");
+  await expect(page.locator("#place b")).toContainText("The Old Foundry, floor 11");
   const floorOf = (run: Saved | null): unknown => run?.world.body.world.deepest;
-  await expect.poll(async () => floorOf(await saved(page))).toBe(CASTING_HALL);
+  await expect.poll(async () => floorOf(await saved(page))).toBe(FINAL_FLOOR + 1);
 
   // Later, at the end of a fight down there.
   const below = new Below();
   below.go(world);
+  below.step(
+    Object.assign(surrounded(CASTING_HALL - 1, HeroClass.Warrior), { travel: 1, clearedTicks: 1 }),
+  );
   const lost = surrounded(CASTING_HALL, HeroClass.Warrior);
   Object.assign(lost, { bossesBeaten: 4, deepest: CASTING_HALL });
   Object.assign(lost.heroes[0]!, { health: 1, secondWindUsed: true });

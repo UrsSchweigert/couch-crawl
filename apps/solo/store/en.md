@@ -40,7 +40,7 @@ WHAT WAITS BELOW
 - Four bosses: Old Clapper, Mother Morel, the Hoarfrost Hog and the Lantern King
 - Six quests, a hidden secret on every floor above the last hall, shrines and a merchant
 - One of three upgrades to choose on every new floor, and gear that puts itself on
-- For whoever beats the King: the Casting Hall, with all four bosses at once
+- For whoever beats the King: two very hard floors through the Old Foundry, then the Casting Hall, with all four bosses at once
 
 MADE FOR IPHONE AND IPAD
 - A stick and large buttons, for the right or the left hand, in the size and place that suit you
@@ -49,7 +49,7 @@ MADE FOR IPHONE AND IPAD
 - A whole run takes about 90 to 120 minutes. Stop whenever you like: the game saves by itself
 
 FREE TO TRY
-Floors 1 and 2 are free, with every class. One purchase in the app opens the rest for good: floors 3 to 10, all bosses, the end of the story and the Casting Hall. There is nothing else to buy.
+Floors 1 and 2 are free, with every class. One purchase in the app opens the rest for good: floors 3 to 10, all bosses and the end of the story, then the Old Foundry and the Casting Hall. There is nothing else to buy.
 
 GOOD TO KNOW
 - Story, quests, upgrades, gear and the merchant are in English or German. Buttons and menus are in English.

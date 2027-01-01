@@ -10,6 +10,7 @@ export type Row = [name: string, value: string];
 export function floorWords(floor: number): string {
   if (floor === 0) return "The surface";
   if (floor === CASTING_HALL) return "The Casting Hall";
+  if (floor > LAST_HALL) return `Floor ${floor}, the Old Foundry`;
   return floor === LAST_HALL ? "The Last Hall" : `Floor ${floor} of ${LAST_HALL - 1}`;
 }
 

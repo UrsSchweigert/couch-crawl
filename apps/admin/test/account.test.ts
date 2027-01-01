@@ -569,6 +569,9 @@ describe("how far the team got", () => {
     expect(below).toContainEqual(["Deepest floor", "The Casting Hall"]);
     expect(below).toContainEqual(["Bosses beaten", "4 of 4"]);
     expect(below).toContainEqual(["All four bosses at once", "Not this time"]);
+    const foundry = resultRows({ ...result, floor: 11, won: true, bosses: 4 });
+    expect(foundry).toContainEqual(["Deepest floor", "Floor 11, the Old Foundry"]);
+    expect(foundry.map(([name]) => name)).not.toContain("All four bosses at once");
     const old = resultRows({ floor: 10, won: true, minutes: 0, players: 2 });
     expect(old.map(([name]) => name)).not.toContain("Bosses beaten");
     expect(old).toContainEqual(["Deepest floor", "The Last Hall"]);

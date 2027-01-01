@@ -5,6 +5,7 @@
 import {
   CASTING_HALL,
   HeroClass,
+  LAST_HALL,
   type AdminCommand,
   type LeadHero,
   type LeadState,
@@ -24,7 +25,7 @@ import {
 } from "../progress";
 import type { IconName } from "./icons";
 
-/** Three floors each, then the last hall; a test holds them to packages/sim and the game. */
+/** Three floors each, then the last hall, whose picture stands for all below it too; a test holds them to packages/sim and the game. */
 const ROOMS: readonly Room[] = ["crypt", "moss", "ice", "hall"];
 export const PLACE_NAMES = ["The Crypt", "The Mossworks", "The Icehouse", "The Last Hall"] as const;
 const placeOf = (floor: number): number =>
@@ -32,7 +33,11 @@ const placeOf = (floor: number): number =>
 
 /** As the game calls it; floor 0 has a title of its own. */
 const placeAt = (floor: number): string =>
-  floor === CASTING_HALL ? "The Casting Hall" : PLACE_NAMES[placeOf(floor)]!;
+  floor === CASTING_HALL
+    ? "The Casting Hall"
+    : floor > LAST_HALL
+      ? "The Old Foundry"
+      : PLACE_NAMES[placeOf(floor)]!;
 
 /** By the number of the ware, as in the game's shop. */
 export const WARES = [
@@ -199,14 +204,14 @@ export function situation(known: Known): Situation {
     };
   }
 
-  const below = floor === CASTING_HALL;
+  const below = floor > LAST_HALL;
   if (phase === "over" && lead?.vote) {
     return {
       ...{ kind: "vote", room, title: "The King is beaten. One more shift?" },
       sub: `${voteLine(lead.vote)} · ${seconds(lead.vote.seconds)} left`,
       main: {
         ...PAUSE,
-        sub: "Your players vote on the fight with all four bosses. Holds the vote",
+        sub: "Your players vote on going down to all four bosses. Holds the vote",
       },
       others: [CHRONICLE, NEW_RUN],
     };
@@ -268,7 +273,7 @@ export function situation(known: Known): Situation {
   if (lead && lead.camp > 0) {
     return {
       ...{ kind: "camp", room, title: lead.shop ? "The merchant" : "Choosing boons" },
-      sub: `Down to ${below ? "the Casting Hall" : `floor ${floor}`} in ${seconds(lead.camp)} at the latest`,
+      sub: `Down to ${floor === CASTING_HALL ? "the Casting Hall" : `floor ${floor}`} in ${seconds(lead.camp)} at the latest`,
       main: { ...PAUSE, sub: "Holds the countdown" },
       others: [],
     };

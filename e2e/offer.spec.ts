@@ -108,8 +108,12 @@ test("the team is asked, goes down, falls, tries again and wins", async ({ brows
 
     // Down there, and everybody falls.
     await expect(ada.locator("#summary")).toBeHidden();
-    await expect.poll(() => session.world.room.level).toBe(13);
+    await expect.poll(() => session.world.room.level).toBe(11);
     await settle();
+    await expect(ada.locator("#place b")).toContainText("The Old Foundry, floor 11");
+    await expect(lead.getByText("Now two floors of the Old Foundry").first()).toBeVisible();
+    await shot(ada, "5-foundry");
+    await shot(lead, "5-lead-foundry");
     const wipe = (): void => {
       for (const hero of session.world.heroes) {
         if (hero) Object.assign(hero, { health: 0, secondWindUsed: true });
@@ -117,6 +121,18 @@ test("the team is asked, goes down, falls, tries again and wins", async ({ brows
     };
     wipe();
     const title = ada.locator("#summary h1");
+    await expect(title).toHaveText("You fell in the Old Foundry. Your win stands.");
+    await expect(ada.locator("#summary")).toContainText("restart from the Old Foundry");
+    await shot(ada, "5-fell-in-the-foundry");
+    await lead.getByRole("button", { name: "Restart from floor 11" }).click();
+    await lead.getByRole("button", { name: /^Confirm: restart/ }).click();
+    await expect.poll(() => session.phase).toBe("running");
+    expect(session.world.room.level).toBe(11);
+    await settle();
+    await expect(ada.locator("#summary")).toBeHidden();
+    for (const level of [12, 13]) await downTo(level);
+    await settle();
+    wipe();
     await expect(title).toHaveText("You fell in the Casting Hall. Your win stands.");
     await expect(ada.locator("#summary")).toContainText("restart from the Casting Hall");
     await expect(offer).toBeHidden();

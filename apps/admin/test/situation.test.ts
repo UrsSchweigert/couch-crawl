@@ -156,6 +156,19 @@ describe("what the lead's first screen offers", () => {
       sub: "The King, then all four at once, in 1:38",
     });
     expect(below(0, {}, "running")).toMatchObject({ kind: "exploring", title: "The Casting Hall" });
+    const foundry = (result: number, phase: Known["phase"], more: Partial<LeadState> = {}) =>
+      situation(
+        at({
+          ...{ phase, progress: progress({ result, floor: 11, retry: 11 }) },
+          lead: lead({ level: 11, ...more }),
+        }),
+      );
+    expect(foundry(2, "over")).toMatchObject({
+      ...{ kind: "wiped", sub: "The win over the King stands. 2:00 of your session left" },
+      main: { command: "retry", words: "Restart from floor 11" },
+    });
+    expect(foundry(0, "running")).toMatchObject({ kind: "exploring", title: "The Old Foundry" });
+    expect(foundry(0, "running", { camp: 42 }).sub).toMatch(/^Down to floor 11 in 0:42/);
     expect(below(0, { camp: 42 }, "running").sub).toMatch(/^Down to the Casting Hall in 0:42/);
   });
 

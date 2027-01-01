@@ -40,7 +40,7 @@ WAS UNTEN WARTET
 - Vier Bosse: Old Clapper, Mother Morel, der Hoarfrost Hog und der Lantern King
 - Sechs Quests, ein verstecktes Geheimnis auf jeder Ebene über der letzten Halle, Schreine und eine Händlerin
 - Auf jeder neuen Ebene eine von drei Gaben zur Wahl, und Ausrüstung, die sich von selbst anlegt
-- Für alle, die den König besiegen: die Casting Hall mit allen vier Bossen auf einmal
+- Für alle, die den König besiegen: zwei sehr schwere Ebenen durch die Old Foundry, dann die Casting Hall mit allen vier Bossen auf einmal
 
 GEMACHT FÜR IPHONE UND IPAD
 - Ein Stick und große Knöpfe, für die rechte oder die linke Hand, so groß und dort, wie es dir passt
@@ -49,7 +49,7 @@ GEMACHT FÜR IPHONE UND IPAD
 - Ein ganzer Durchgang dauert etwa 90 bis 120 Minuten. Hör auf, wann du willst: Das Spiel speichert von selbst
 
 KOSTENLOS AUSPROBIEREN
-Die Ebenen 1 und 2 sind kostenlos, mit jeder Klasse. Ein einziger Kauf in der App öffnet den Rest für immer: die Ebenen 3 bis 10, alle Bosse, das Ende der Geschichte und die Casting Hall. Sonst gibt es nichts zu kaufen.
+Die Ebenen 1 und 2 sind kostenlos, mit jeder Klasse. Ein einziger Kauf in der App öffnet den Rest für immer: die Ebenen 3 bis 10, alle Bosse und das Ende der Geschichte, dann die Old Foundry und die Casting Hall. Sonst gibt es nichts zu kaufen.
 
 GUT ZU WISSEN
 - Geschichte, Quests, Gaben, Ausrüstung und die Händlerin gibt es auf Deutsch oder Englisch. Knöpfe und Menüs sind auf Englisch.

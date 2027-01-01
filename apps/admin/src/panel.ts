@@ -206,7 +206,12 @@ export function mountControls(
     if (back > 0) body.append(about(aboutRetry(back)));
     if (vote) {
       const left = `${seconds(vote.seconds)} left`;
-      body.append(about(`Your players vote on the Casting Hall: ${voteLine(vote)}, ${left}.`));
+      body.append(
+        about(
+          `Your players vote on two more floors and the Casting Hall, about 50 minutes: ` +
+            `${voteLine(vote)}, ${left}.`,
+        ),
+      );
     }
     if (ending) body.append(endQuestion());
     if (progress) {

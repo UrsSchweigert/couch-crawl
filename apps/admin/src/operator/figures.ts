@@ -6,7 +6,6 @@ import {
   HOSTS,
   HOST_HOURS,
   KICKOFF_MINUTES,
-  LAST_HALL,
   LEAD_DAYS,
   PRODUCTS,
   SLOW_LOAD_SECONDS,
@@ -348,7 +347,7 @@ export const playedTable = (
     ]),
 });
 
-export const FLOORS = [...Array.from({ length: LAST_HALL + 1 }, (_, floor) => floor), CASTING_HALL];
+export const FLOORS = Array.from({ length: CASTING_HALL + 1 }, (_, floor) => floor);
 const floorName = (floor: number): string =>
   floor === 0 ? "Surface" : floor === CASTING_HALL ? "Casting Hall" : `Floor ${floor}`;
 

@@ -4,13 +4,14 @@
  * here but the way back to them. Each screen is a step in the browser's history (`route.ts`).
  * Everything from the server goes in as text.
  */
-import { HOST_SLOT, type Invitee, type RosterEntry } from "@couch-crawl/protocol";
+import { CASTING_HALL, HOST_SLOT, type Invitee, type RosterEntry } from "@couch-crawl/protocol";
 import { afterEnding } from "../ending";
 import { mountInvitations, type InviteAnswer } from "../invitations";
 import { box, element, line, plaque, rule, setRoom, tapped, type Room } from "../look";
 import { brazier } from "../loading";
 import { COME_BACK, WEBSITE_ABOUT, connect, leadParts, lostWords, type Press } from "../parts";
 import {
+  BOSS_FLOORS,
   FLOORS,
   aboutRetry,
   clock,
@@ -66,7 +67,6 @@ const TABS: readonly [screen: string, name: string, icon: IconName][] = [
   ["chronicle", "Chronicle", "book"],
   ["setup", "Setup", "key"],
 ];
-const BOSS_FLOORS = [3, 6, 9, 10];
 const NO_ANSWER =
   "It may be starting, which can take a few minutes, or your own connection is down. " +
   "Leave this page open: the controls appear by themselves.";
@@ -80,12 +80,12 @@ function lanterns(floor: number): HTMLElement {
   const path = element("div", "", "path");
   path.setAttribute("role", "img");
   path.setAttribute("aria-label", placeOnTheWay(floor));
-  // The hall with all four has a lantern only once the party is there: nobody has to go.
-  const all = Array.from({ length: FLOORS }, (_, i) => i + 1);
-  for (const at of floor > FLOORS ? [...all, floor] : all) {
+  // The three below the King have a lantern only once the party is there: nobody has to go.
+  const last = floor > FLOORS ? CASTING_HALL : FLOORS;
+  for (let at = 1; at <= last; at++) {
     const lit = at <= floor;
     const classes = [
-      (BOSS_FLOORS.includes(at) || at > FLOORS) && "boss",
+      (BOSS_FLOORS.includes(at) || at === CASTING_HALL) && "boss",
       lit && "lit",
       at === floor && "here",
     ];

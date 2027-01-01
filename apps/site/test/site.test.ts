@@ -587,7 +587,7 @@ describe.each([...german, ...appPages.filter(isGerman)])(
           (_, one: string, two?: string) => `Art. 6 1 letter-${one} ${two ? `letter-${two}` : ""}`,
         )
         .match(
-          /letter-\w|\d+|%|\bEUR\b|§|UStG|\bStripe\b|Amazon SES|Amazon Web Services|Frankfurt|Dublin|\bUSA\b|BayLDA|iPhone|iPadOS|iPad|iOS|Dungeon Run|Casting Hall|Firefox|Safari|Chrome\b|Chromium|Edge|WebGL|HTTPS|WebSockets|UDP|TCP|on\.aws|DerSchweigert|Warrior|Cleric|Ranger|\bCrypt\b|Mossworks|Icehouse|Old Clapper|Mother Morel|Hoarfrost Hog|Lantern King/gi,
+          /letter-\w|\d+|%|\bEUR\b|§|UStG|\bStripe\b|Amazon SES|Amazon Web Services|Frankfurt|Dublin|\bUSA\b|BayLDA|iPhone|iPadOS|iPad|iOS|Dungeon Run|Casting Hall|Old Foundry|Firefox|Safari|Chrome\b|Chromium|Edge|WebGL|HTTPS|WebSockets|UDP|TCP|on\.aws|DerSchweigert|Warrior|Cleric|Ranger|\bCrypt\b|Mossworks|Icehouse|Old Clapper|Mother Morel|Hoarfrost Hog|Lantern King/gi,
         )
         ?.map((fact) => fact.toLowerCase())
         .sort() ?? [];

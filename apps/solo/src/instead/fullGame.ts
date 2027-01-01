@@ -140,7 +140,7 @@ function showUnlock(note: string, words: string, back: () => void, then: () => v
   const said = panel.querySelector<HTMLElement>(".said")!;
   write(
     panel.querySelector(".what")!,
-    `Floors ${FREE_FLOORS + 1} to ${FINAL_FLOOR}, their bosses, the end of the story and the Casting Hall. ` +
+    `Floors ${FREE_FLOORS + 1} to ${FINAL_FLOOR}, their bosses and the end of the story, then the Old Foundry and the Casting Hall. ` +
       `You pay once, and it is yours for good.${note}`,
   );
   write(out, words);

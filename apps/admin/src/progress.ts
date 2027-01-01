@@ -2,7 +2,7 @@
  * The run against the session's time, as the team lead reads it. No DOM here but in
  * `progressView`, so the words are tested in Node.
  */
-import { CASTING_HALL, type ProgressState, type VoteCount } from "@couch-crawl/protocol";
+import { CASTING_HALL, LAST_HALL, type ProgressState, type VoteCount } from "@couch-crawl/protocol";
 
 /** As in packages/sim (`BOSSES`), which this app does not load; a test holds them together. */
 const BOSS_NAMES: Record<number, string> = {
@@ -16,7 +16,8 @@ const BOSS_NAMES: Record<number, string> = {
 export const ALL_BOSSES = 14;
 export const bossName = (boss: number): string => BOSS_NAMES[boss] ?? "the boss";
 
-export const FLOORS = 10;
+/** Those of a run; the three below are only for who has won it. */
+export const FLOORS = LAST_HALL;
 
 /** "Restart from floor 4", as the button for it says. */
 export const retryWords = (floor: number): string =>
@@ -24,9 +25,9 @@ export const retryWords = (floor: number): string =>
 
 /** What going back to the floor below the last boss beaten brings. */
 export const aboutRetry = (floor: number): string =>
-  floor === CASTING_HALL ? ABOUT_HALL : aboutFloor(floor);
-const ABOUT_HALL =
-  "Restart from the Casting Hall: everybody has the class, gear and boons, and the party the gold, " +
+  floor > FLOORS ? aboutBelow(floor) : aboutFloor(floor);
+const aboutBelow = (floor: number): string =>
+  `${retryWords(floor)}: everybody has the class, gear and boons, and the party the gold, ` +
   "from when it went down there. The win over the King stands. The session's time goes on.";
 const aboutFloor = (floor: number): string =>
   `Restart from floor ${floor}: everybody has the class, gear and boons, and the party the gold, ` +
@@ -34,7 +35,7 @@ const aboutFloor = (floor: number): string =>
   `from when ${floor === FLOORS ? "it left floor 9 or, before that, from when " : ""}` +
   `${bossName(9 + (floor - 1) / 3)} fell. The session's time goes on.`;
 
-const BOSS_FLOORS = [3, 6, 9, 10];
+export const BOSS_FLOORS: readonly number[] = [3, 6, 9, LAST_HALL];
 /** What a whole run is planned to take, from and to. In seconds. */
 export const PLANNED = { from: 90 * 60, to: 120 * 60 } as const;
 const PLAN = "90 to 120 minutes";
@@ -57,14 +58,20 @@ export const timeOfDay = (iso: string): string =>
 export const clock = (seconds: number): string =>
   `${Math.floor(seconds / 3600)}:${String(Math.floor(seconds / 60) % 60).padStart(2, "0")}`;
 
+/** What is still between the party and all four bosses. */
+const BELOW: Readonly<Record<number, string>> = {
+  11: "two floors of the Old Foundry, then ",
+  12: "the second floor of the Old Foundry, then ",
+};
+
 export function paceLine(progress: ProgressState, used: number): string {
   const { floor, result, limit, since } = progress;
   // The run itself is won: what is down there comes on top, and there is no pace to it.
-  if (floor === CASTING_HALL) {
+  if (floor > FLOORS) {
     if (result === 1) return "The run is won, and all four bosses at once are beaten too.";
     const next =
       result === 0
-        ? "Now all four bosses at once."
+        ? `Now ${BELOW[floor] ?? ""}all four bosses at once.`
         : `The whole party is down. ${retryWords(floor)}, or start a new run.`;
     return `The King is beaten, and that win stands. ${next}`;
   }
@@ -96,10 +103,12 @@ export function paceLine(progress: ProgressState, used: number): string {
 export const voteLine = ({ yes, voters, needed }: VoteCount): string =>
   `${yes} of ${voters} ${yes === 1 ? "wants" : "want"} to go down, ${needed} needed`;
 
-/** Below the last floor there is one hall more. */
+/** Below the last floor are two more, and one hall. */
 export const placeOnTheWay = (floor: number): string =>
   floor > FLOORS
-    ? "The Casting Hall"
+    ? floor === CASTING_HALL
+      ? "The Casting Hall"
+      : `Floor ${floor}, the Old Foundry`
     : floor === 0
       ? "Not below yet"
       : `Floor ${floor} of ${FLOORS}`;
@@ -128,7 +137,11 @@ export function progressView(progress: ProgressState, used: number): HTMLElement
     return node;
   };
   const { floor, bosses, result, limit } = progress;
-  const done = result === 1 ? FLOORS : Math.min(Math.max(floor - 1, 0), FLOORS);
+  // The way below the King is on the bar only once the party is there: nobody has to go.
+  const below = floor > FLOORS;
+  const all = below ? CASTING_HALL : FLOORS;
+  const marks = below ? [...BOSS_FLOORS, CASTING_HALL] : BOSS_FLOORS;
+  const done = result === 1 ? all : Math.max(floor - 1, 0);
   const where = placeOnTheWay(floor);
   // A trial is over before that.
   const planned = limit >= PLANNED.to;
@@ -140,8 +153,8 @@ export function progressView(progress: ProgressState, used: number): HTMLElement
     ),
     bar(
       "floors",
-      share(done, FLOORS),
-      BOSS_FLOORS.map((at, i) => [share(at, FLOORS), i < bosses ? "boss beaten" : "boss"]),
+      share(done, all),
+      marks.map((at, i) => [share(at, all), i < bosses ? "boss beaten" : "boss"]),
     ),
     div("label", `Time used ${clock(used)} of ${clock(limit)}`),
     bar(
