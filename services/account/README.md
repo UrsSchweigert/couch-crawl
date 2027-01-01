@@ -12,5 +12,5 @@ npm run dev -w @couch-crawl/account    # http://127.0.0.1:8788
 - The API is listed at the top of `src/server.ts`. Database, mail, sign-in, store, clock and code generation are interfaces, so that AWS can take their place later.
 - Payments through Stripe (`docs/specs/stripe.md`, `src/stripe/`) are off on one computer. On AWS `STRIPE_MODE` says `test` or `live`. `STRIPE=fake npm run dev:account` tries them with a stand-in.
 - Pictures of sessions (`docs/specs/pictures.md`, `src/pictures.ts`) are kept in memory here and in a private S3 bucket on AWS.
-- Mails with team leads are kept with their booking for 90 days (`src/mails.ts`). Received ones (`src/mime.ts` reads them) come from a private S3 bucket on AWS, once `infra/aws/setup_replies.py` has run; with its `--contact` also those to info@wickwardens.com. Locally none arrive.
+- Mails with team leads are kept with their booking for 90 days (`src/mails.ts`). Received ones (`src/mime.ts` reads them) come from a private S3 bucket on AWS, once `infra/aws/setup_replies.py` has run; with its `--contact` also those to info@wickwardens.com, which are kept as conversations (`src/talks.ts`) and, after its `--answer`, answered in the panel. Locally none arrive.
 - It may log no address and no code; only the console mail of local mode shows them.

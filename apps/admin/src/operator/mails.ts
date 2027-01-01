@@ -7,6 +7,7 @@ import { timeRange } from "../account/words";
 import type { KeptMail, OperatorApi, OperatorBooking } from "./api";
 import type { Panel } from "./panel";
 import { shortDay } from "./table";
+import { MAILS } from "./talks";
 
 export type MailKind = "sent" | "received";
 
@@ -75,6 +76,11 @@ export function mailPanel(api: OperatorApi, panel: Panel) {
     const text = element("pre", mail.text ?? "The text is not there any more.");
     text.dir = "auto";
     row.append(summary, text);
+    if (mail.talk) {
+      const answer = element("a", 'Answer it under "Mails"');
+      answer.href = `${MAILS}/${mail.talk}`;
+      row.append(answer);
+    }
     return row;
   }
 

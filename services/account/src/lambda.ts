@@ -427,6 +427,8 @@ async function fromEnvironment() {
     // the operator's own inbox, and the panel says that it receives none.
     ...(process.env.MAIL_BUCKET ? { received: await mailBucket(process.env.MAIL_BUCKET) } : {}),
     ...(process.env.REPLY_DOMAIN ? { replyDomain: process.env.REPLY_DOMAIN } : {}),
+    // Not set until the owner has run it with --answer, which gives the right to write as it.
+    ...(process.env.ANSWER_FROM ? { answerFrom: process.env.ANSWER_FROM } : {}),
     publishInvitation: await invitationObject(need("DEPLOY_BUCKET")),
     async wake() {
       const response = await fetch(startUrl, {

@@ -706,6 +706,154 @@ summary {
   }
 }
 
+/* Mails to the public address: the list, and beside it what is chosen. */
+#mails-view {
+  margin-top: 12px;
+}
+#mails-view h2 {
+  margin: 0 12px 0 0;
+  overflow-wrap: anywhere;
+}
+#mails-view .check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#mails-view .check input {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+#mails-view .about {
+  max-width: 90ch;
+  margin: 4px 0;
+  color: var(--dim);
+}
+:is(#mails-missing, #mails-dropped) {
+  max-width: 90ch;
+  margin: 4px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--gold);
+}
+:is(#mails-missing, #mails-dropped):empty,
+#no-talk:empty {
+  display: none;
+}
+#to-mails[aria-expanded="true"] {
+  color: var(--ink);
+  background: var(--gold);
+}
+#to-mails.waits:not([aria-expanded="true"]) {
+  color: var(--gold);
+}
+.talks {
+  display: grid;
+  grid-template-columns: minmax(280px, 2fr) 5fr;
+  gap: 20px;
+  align-items: start;
+  margin-top: 12px;
+}
+.talks section {
+  min-width: 0;
+  margin: 0;
+}
+#talk-list a {
+  display: block;
+  padding: 8px 12px;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid var(--edge);
+  border-bottom-width: 0;
+  overflow-wrap: anywhere;
+}
+#talk-list li:last-child a {
+  border-bottom-width: 1px;
+}
+#talk-list a:hover {
+  background: #ffffff0a;
+}
+#talk-list a[aria-current] {
+  background: var(--stone);
+  box-shadow: inset 3px 0 var(--gold);
+}
+#talk-list .head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+#talk-list :is(b, .who) {
+  display: block;
+}
+#talk-list :is(time, .who),
+#talk-mails time {
+  color: var(--dim);
+}
+#talk-list .tag {
+  padding: 0 8px;
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 2px;
+  font-size: 0.85em;
+}
+#to-talks {
+  display: none;
+}
+#talk-subject {
+  margin: 0 0 8px;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+#talk-subject:focus {
+  outline: none;
+}
+#talk-mails li {
+  margin-bottom: 12px;
+}
+#talk-mails .ours {
+  margin-left: 32px;
+}
+#talk-mails p {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+#talk-mails .head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+#talk-mails pre {
+  max-height: 60vh;
+  margin: 4px 0;
+  overflow-y: auto;
+}
+#talk-form {
+  margin: 16px 0 8px;
+}
+#talk-form label {
+  font-weight: 700;
+}
+#talk-form p {
+  margin: 2px 0 6px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .talks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #mails-view.one #talks,
+  #mails-view:not(.one) #talk {
+    display: none;
+  }
+  #to-talks {
+    display: block;
+    margin-bottom: 12px;
+  }
+  #talk-mails .ours {
+    margin-left: 16px;
+  }
+}
+
 /*
  * Reports. The colours of the marks are those of the dataviz reference palette, checked for colour
  * blindness on this dark ground and, for print, on white.

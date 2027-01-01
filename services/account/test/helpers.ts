@@ -65,12 +65,14 @@ export interface Reply {
  * test nothing personal may have been logged.
  */
 /** `receiving`: mails from team leads arrive, as once the owner has set that up. */
+/** `answering`: the service may also write as the public address. */
 /** `stripe`: payments go through a stand-in for Stripe, whose events wait until they are sent. */
 /** `old`: bookings on the conditions of before 2026-12-26 (#100). */
 export function testService({
   shop = true,
   pictures = true,
   receiving = false,
+  answering = false,
   stripe = false,
   old = false,
 } = {}) {
@@ -86,6 +88,8 @@ export function testService({
     mailDown: false,
     /** It takes them, but its answer does not arrive. */
     mailSilent: false,
+    /** What it answers: the Message-ID it has put on the mail. */
+    messageId: undefined as string | undefined,
     pictures: new MemoryPictures(),
     received: new MemoryMails(),
     /** What the browser of `signIn` has kept. */
@@ -197,6 +201,7 @@ export function testService({
       if (service.mailDown) throw new MailRefused(`cannot send to ${address}`);
       service.mails.push({ address, mail: sent });
       if (service.mailSilent) throw new Error(`no answer about ${address}`);
+      return service.messageId;
     },
   };
 
@@ -211,6 +216,7 @@ export function testService({
       ...(shop && !stripe ? { store: { pay: (...args) => service.store.pay(...args) } } : {}),
       ...(pictures ? { pictures: service.pictures } : {}),
       ...(receiving ? { received: service.received, replyDomain: REPLY_DOMAIN } : {}),
+      ...(answering ? { answerFrom: "info@game.example.test" } : {}),
       key: "test key",
       operators: [OPERATOR],
       // All of a test comes from one computer.
@@ -234,6 +240,7 @@ export function testService({
     service.mails = [];
     service.mailDown = false;
     service.mailSilent = false;
+    service.messageId = undefined;
     service.pictures = new MemoryPictures();
     service.received = new MemoryMails(() => service.time);
     service.store = fakeStore;
