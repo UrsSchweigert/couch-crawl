@@ -267,4 +267,6 @@ Done and approved by the owner from a screenshot: large by default, the party ab
 
 **Meaner fiends (2026-12-27):** the nine fiend models are remodelled (owner: "fiends should not feel so cute"), the Rime Spitter as a frost vulture. Rendered, trimmed to the graphics memory limit and in the atlases (2026-12-28); waits for a release.
 
-**info@wickwardens.com (2027-01-01):** built, not released and not switched on: one release with the app's pages and the privacy sentence, then at once `infra/aws/setup_replies.py --contact`, run by the owner (`ops/HUMAN_TODO.md`). Tried with a stand-in for AWS only. The privacy sentences are in (owner's yes, 2027-01-01), not yet checked by a lawyer.
+**info@wickwardens.com (2027-01-01):** live: the owner has run `infra/aws/setup_replies.py --contact`, and a mail to the address arrived. The privacy sentences are in (owner's yes, 2027-01-01), not yet checked by a lawyer.
+
+**Answering mails to info@ in the operator panel (#173, 2027-01-01):** built on the branch `inbox`, not on `main`, not released. It waits for the owner's yes to the changed privacy sentences (`ops/log/2027-01-01.md`): they have to go live with the same release, because from then on mails are kept for 90 days after the last one. After the release the owner runs `setup_replies.py --answer`; until then the panel shows the mails and says that answering is not set up. Tried with a stand-in for AWS only.
