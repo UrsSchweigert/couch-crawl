@@ -87,6 +87,8 @@ if name == "route53 change-resource-record-sets":
             fail("InvalidChangeBatch")
         zone["records"].append(r)
     done({}, True)
+if name == "sesv2 get-email-identity" and "replies" in s and o["email-identity"] == "wickwardens.com":
+    done(s["replies"]["site"]) if s["replies"]["site"] else fail("NotFoundException")
 if name == "sesv2 get-email-identity":
     done(s["identity"]) if s["identity"] else fail("NotFoundException")
 if name == "sesv2 get-configuration-set":
@@ -322,7 +324,11 @@ if "replies" in s:
         to = json.loads(o["destination"])["ToAddresses"][0]
         host = to.split("@")[1]
         there = any(x["Type"] == "MX" and x["Name"] == f"{host}." for z in s["zones"].values() for x in z["records"])
-        if r["delivers"] and there and any(host in x["Recipients"] for x in r["sets"].get(r["active"], [])):
+        taken = any(host in x["Recipients"] or to in x["Recipients"] for x in r["sets"].get(r["active"], []))
+        if r["delivers"] and there and taken and r["quick"] > 0:
+            # The service has picked it up before anybody looked.
+            r["quick"] -= 1
+        elif r["delivers"] and there and taken:
             subject = json.loads(o["content"])["Simple"]["Subject"]["Data"]
             bucket["objects"]["inbox/probe"] = f"To: {to}\r\nSubject: {subject}\r\n\r\n"
         done({"MessageId": "m"}, True)

@@ -6,9 +6,9 @@ by the owner or on the owner's instruction, after the release that knows about t
     python3 -I infra/aws/setup_replies.py             set it up, try it, then switch it on
     python3 -I infra/aws/setup_replies.py --off       answers go straight to the operator's inbox again
 
-It uses the profile `default`; `--profile <name>` takes another. It takes 5 to 20 minutes, mostly
-waiting. Whatever stops it, run it again: it goes on where it was, and until its last step nothing
-changes for anybody. It does not matter whether wickwardens.com is already the address of the site
+It uses the login that the AWS CLI finds by itself (the profile `default`, or that of AWS CloudShell);
+`--profile <name>` takes another. It takes 5 to 20 minutes, mostly waiting. Whatever stops it, run it
+again: it goes on where it was, and until its last step nothing changes for anybody. It does not matter whether wickwardens.com is already the address of the site
 (setup_domain.py): it needs only the zone, and uses a name of its own in it, reply.wickwardens.com.
 
 It adds, beside what is there:
@@ -25,6 +25,16 @@ Then it sends itself a mail and waits until it has arrived in the bucket.
 Only then it switches on: MAIL_BUCKET and REPLY_DOMAIN in the settings of the account service, and
 the parameter /crawl/reply-domain, from which create.py knows them.
 
+**info@wickwardens.com**, the public address, is a part of its own, for after all of the above:
+
+    python3 -I infra/aws/setup_replies.py --contact          mails to it arrive too, and go on to
+                                                             "Replies to mails go to" of the panel
+    python3 -I infra/aws/setup_replies.py --contact --off    it is refused again; answers still arrive
+
+It adds the address to the rule `crawl-replies` and, only if wickwardens.com has none, the MX record
+of that name; then it sends a test mail (1 to 15 minutes). Everything else at wickwardens.com is refused by SES, so its
+sender hears of it. No setting of the service changes: it takes whatever is in the bucket.
+
 No account id, resource id or address of a person is stored in the repository.
 """
 
@@ -37,10 +47,13 @@ import tempfile
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 REGION = "eu-central-1"
 ZONE = "wickwardens.com."
-REPLIES = "reply.wickwardens.com"
+SITE = "wickwardens.com"
+REPLIES = f"reply.{SITE}"
+CONTACT = f"info@{SITE}"
 BUCKET = "crawl-mail-couchcrawl"
 INBOX, KEPT, HELD = "inbox/", "kept/", "held/"
 # Less than the 20 days for which the service remembers its tries; as long as limits.ts keeps mails.
@@ -54,17 +67,21 @@ TAG = {"Key": "Project", "Value": "crawl"}
 # Seconds between two looks; the tests do not wait.
 POLL = float(os.environ.get("CRAWL_POLL", "15"))
 
-profile = "default"
+profile = None
 
 
 class Failed(Exception):
     pass
 
 
+class NotArrived(Failed):
+    """What was waited for did not come."""
+
+
 def aws(*args, missing=None):
     """Runs one CLI command. With `missing`, an error with one of these words returns None."""
     run = subprocess.run(
-        ["aws", *args, "--profile", profile, "--region", REGION, "--output", "json"],
+        ["aws", *args, *(["--profile", profile] if profile else []), "--region", REGION, "--output", "json"],
         capture_output=True, text=True,
     )
     if run.returncode:
@@ -117,8 +134,8 @@ def is_there(zone, wanted):
     return True
 
 
-def identity():
-    return aws("sesv2", "get-email-identity", "--email-identity", REPLIES, missing=["NotFoundException"])
+def identity(name=REPLIES):
+    return aws("sesv2", "get-email-identity", "--email-identity", name, missing=["NotFoundException"])
 
 
 def dkim_records():
@@ -126,8 +143,8 @@ def dkim_records():
     return [record(f"{t}._domainkey.{REPLIES}", "CNAME", f"{t}.dkim.amazonses.com") for t in tokens]
 
 
-def mx_record():
-    return record(REPLIES, "MX", MX)
+def mx_record(name=REPLIES):
+    return record(name, "MX", MX)
 
 
 def bucket_is_ours(account):
@@ -147,15 +164,25 @@ def active_set():
     return found.get("Metadata", {}).get("Name"), found.get("Rules", [])
 
 
-def wanted_rule():
+def our_rule(rules):
+    return next((r for r in rules if r["Name"] == RULE), None)
+
+
+def has_contact(rule):
+    return CONTACT in (rule or {}).get("Recipients", [])
+
+
+def wanted_rule(contact):
     return {
-        "Name": RULE, "Enabled": True, "TlsPolicy": "Optional", "Recipients": [REPLIES],
+        "Name": RULE, "Enabled": True, "TlsPolicy": "Optional",
+        "Recipients": [REPLIES, *([CONTACT] if contact else [])],
         "Actions": [{"S3Action": {"BucketName": BUCKET, "ObjectKeyPrefix": INBOX}}], "ScanEnabled": True,
     }
 
 
 def rule_as_wanted(rule):
-    return all(rule.get(key) == value for key, value in wanted_rule().items())
+    """With the public address or without it: only --contact changes that."""
+    return all(rule.get(key) == value for key, value in wanted_rule(has_contact(rule)).items())
 
 
 def role_policy():
@@ -205,7 +232,7 @@ def check():
         name, found = active_set()
         if not name:
             return "no set of rules is active"
-        ours = next((r for r in found if r["Name"] == RULE), None)
+        ours = our_rule(found)
         state = "missing" if not ours else "there" if rule_as_wanted(ours) else "there, but changed"
         return f"{state}, in the active set {name}"
 
@@ -214,6 +241,14 @@ def check():
         if found.get("REPLY_DOMAIN") == REPLIES and found.get("MAIL_BUCKET") == BUCKET:
             return "yes"
         return "no" + (", but answers to earlier mails still arrive" if found.get("MAIL_BUCKET") else "")
+
+    def contact():
+        rule, mx = has_contact(our_rule(active_set()[1])), is_there(zone_id(), mx_record(SITE))
+        if rule and mx:
+            return "arrives"
+        if mx:
+            return "refused, no rule takes it"
+        return "not set up" + (", its MX record is missing" if rule else "")
 
     def waiting():
         who = account()
@@ -229,7 +264,7 @@ def check():
         ("permission", lambda: "there" if role_policy() == wanted_policy() else "missing"),
         ("receipt rule", rules), ("mails to be picked up", waiting),
         ("remembered for create.py", lambda: parameter() or "nothing yet"),
-        ("switched on", switched),
+        ("switched on", switched), (f"mail to {CONTACT}", contact),
     ):
         try:
             print(f"{label}: {look()}")
@@ -262,6 +297,37 @@ def preflight(shared):
     return caller["Account"], zone, name or RULE_SET
 
 
+def contact_preflight(shared):
+    """Everything that could stop the public address, before anything is changed."""
+    caller = aws("sts", "get-caller-identity")
+    if caller["Arn"].endswith(":user/crawl-agent"):
+        raise Failed("this needs an admin session, not crawl-agent")
+    account, zone, found = caller["Account"], zone_id(), settings()
+    if not bucket_is_ours(account) or found.get("MAIL_BUCKET") != BUCKET:
+        raise Failed("answers to mails are not set up yet: run this without --contact first")
+    # The service knows its own addresses, which it never hands a mail on to, by the site's.
+    if urlsplit(found.get("SITE_URL", "")).hostname != SITE:
+        raise Failed(f"the site is not at {SITE} yet: run setup_domain.py first")
+    name = identity(SITE)
+    if not name or not name.get("VerifiedForSendingStatus"):
+        raise Failed(f"SES has not confirmed {SITE}: run setup_domain.py first")
+    if TAG not in name.get("Tags", []):
+        raise Failed(f"the SES identity {SITE} exists without the project tag")
+    is_there(zone, mx_record(SITE))
+    return account, zone, contact_rule_set(shared)
+
+
+def contact_rule_set(shared):
+    """The active set, if our rule is in it and nobody else's set would be touched unasked."""
+    name, rules = active_set()
+    if not our_rule(rules):
+        raise Failed("the receipt rule is not active: run this without --contact first")
+    if name != RULE_SET and not shared:
+        raise Failed(f"the set of receipt rules {name} is not ours. If it is fine to change the rule {RULE} "
+                     "in it, run this with --shared-rule-set")
+    return name
+
+
 def add_records(zone, records):
     # CREATE, not UPSERT: Route 53 itself then refuses to change a record that exists.
     changes = [{"Action": "CREATE", "ResourceRecordSet": r} for r in records if not is_there(zone, r)]
@@ -278,7 +344,7 @@ def wait_for(what, look, minutes, otherwise):
         if found:
             return found
         time.sleep(POLL)
-    raise Failed(otherwise)
+    raise NotArrived(otherwise)
 
 
 def mail_bucket(account, rule_set):
@@ -326,23 +392,23 @@ def receipt_rule(rule_set):
     if not name:
         aws("ses", "create-receipt-rule-set", "--rule-set-name", rule_set, missing=["AlreadyExists"])
         rules = aws("ses", "describe-receipt-rule-set", "--rule-set-name", rule_set).get("Rules", [])
-    ours = next((r for r in rules if r["Name"] == RULE), None)
+    ours = our_rule(rules)
     if not ours or not rule_as_wanted(ours):
         # SES tries here whether it may write into the bucket.
         aws("ses", "update-receipt-rule" if ours else "create-receipt-rule",
-            "--rule-set-name", rule_set, "--rule", js(wanted_rule()))
+            "--rule-set-name", rule_set, "--rule", js(wanted_rule(has_contact(ours))))
     if not name:
         aws("ses", "set-active-receipt-rule-set", "--rule-set-name", rule_set)
     print(f"receipt rule ready, in the set {rule_set}")
 
 
-def try_it(account):
-    """A mail from the new name to itself has to arrive in the bucket."""
+def try_it(account, to=None, minutes=10):
+    """A mail from the new name, to itself or to `to`, has to arrive in the bucket."""
     mark = f"setup-{uuid.uuid4().hex}"
     probe = f"{mark}@{REPLIES}"
     text = {"Data": "Sent by setup_replies.py to see whether mails arrive."}
     sent = aws("sesv2", "send-email", "--from-email-address", probe,
-               "--destination", js({"ToAddresses": [probe]}),
+               "--destination", js({"ToAddresses": [to or probe]}),
                "--content", js({"Simple": {"Subject": {"Data": mark}, "Body": {"Text": text}}}))
     if not sent.get("MessageId"):
         raise Failed("SES did not take the test mail; run again")
@@ -359,7 +425,7 @@ def try_it(account):
                     return item["Key"]
         return None
 
-    key = wait_for("the test mail", arrived, 10,
+    key = wait_for("the test mail", arrived, minutes,
                    "the test mail has not arrived; nothing has changed for anybody. DNS may need more "
                    "time: run again later")
     s3(account, "delete-object", "--key", key)
@@ -400,12 +466,52 @@ def off(files):
           "still arrive in the panel and are handed on.")
 
 
+def contact_rule(rule_set, contact):
+    ours = our_rule(active_set()[1])
+    if not rule_as_wanted(ours):
+        raise Failed("the receipt rule was changed by hand: run this without --contact first")
+    if has_contact(ours) != contact:
+        aws("ses", "update-receipt-rule", "--rule-set-name", rule_set, "--rule", js(wanted_rule(contact)))
+
+
+def contact_on(shared):
+    account, zone, rule_set = contact_preflight(shared)
+    # The rule first: with the MX record alone SES would refuse the mails.
+    contact_rule(rule_set, True)
+    add_records(zone, [mx_record(SITE)])
+    print(f"rule and MX record ready for {CONTACT}")
+    # The service already looks into the bucket every five minutes, and drops a mail of our own: it can
+    # be quicker than this script. Then the next one is seen.
+    for left in (2, 1, 0):
+        try:
+            try_it(account, CONTACT, 4)
+            break
+        except NotArrived:
+            if not left:
+                raise Failed(f"no test mail has arrived at {CONTACT}. Rule and MX record are there, so mails "
+                             "may arrive soon: DNS can need an hour. Run this again then") from None
+            print("not yet: sending another one")
+    print(f"""
+Done. Mails to {CONTACT} go on within five minutes to the address "Replies to mails go to" of
+the invoice details in the operator panel, or to the operators if none is entered there. Try it:
+write to it from a mailbox that is not the one they go to, and look in the junk folder too.""")
+
+
+def contact_off(shared):
+    # The MX record stays: with it SES refuses a mail at once, and the sender hears of it.
+    if has_contact(our_rule(active_set()[1])):
+        contact_rule(contact_rule_set(shared), False)
+    print(f"Mails to {CONTACT} are refused from now on, and their senders are told. Answers to our mails "
+          "still arrive.")
+
+
 def main():
     global profile
     options = argparse.ArgumentParser(description="See the top of this file.")
-    options.add_argument("--profile", default="default")
+    options.add_argument("--profile", help="of the AWS CLI; else the login it finds by itself")
+    options.add_argument("--contact", action="store_true", help=f"only {CONTACT}: on, or with --off off")
     options.add_argument("--shared-rule-set", action="store_true",
-                         help="add the rule to the set of another project that is active")
+                         help="add or change our rule in the set of another project that is active")
     what = options.add_mutually_exclusive_group()
     what.add_argument("--check", action="store_true", help="look only, change nothing")
     what.add_argument("--off", action="store_true", help="answers go straight to the operator again")
@@ -413,6 +519,8 @@ def main():
     profile = args.profile
     if args.check:
         return check()
+    if args.contact:
+        return contact_off(args.shared_rule_set) if args.off else contact_on(args.shared_rule_set)
     with tempfile.TemporaryDirectory() as files:
         if args.off:
             return off(files)

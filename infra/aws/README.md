@@ -86,7 +86,7 @@ python3 -I infra/aws/setup_domain.py --check     # "switched: yes"
 - **What browsers lose:** they keep things per address, so whoever was signed in signs in once more (the account page says so there), the owner enters the create key again, and names, sound and size settings start anew. Links carry all they need. A running session's controls and a hero cannot be carried over, which is why the script waits until nobody plays.
 - **Invitations** of the game server come from the new address only after the switch (`MAIL_SITE` in `domain.env`), and from the old one again after `--back`, each from the server's next start.
 - **Name of the sender:** the account service writes as "Couch Crawl" until the switch, or until `create.py --account` runs; the game server's invitations say "Wickwardens" from its first start after the release.
-- **Mail:** DKIM; `mail.wickwardens.com` as the envelope's domain, so SPF matches too; DMARC `quarantine`. `wickwardens.com` has no MX record and receives nothing; answers have a name of their own, `reply.wickwardens.com` ("Answers to mails", below). The old sender stays set up.
+- **Mail:** DKIM; `mail.wickwardens.com` as the envelope's domain, so SPF matches too; DMARC `quarantine`. `wickwardens.com` itself receives mail for `info@` only, once the owner has switched that on, and nothing before; answers have a name of their own, `reply.wickwardens.com` (both: "Answers to mails", below). The old sender stays set up.
 - **Keep** the zone of the old address, its records and the SES identity: links, `game.couchcrawl...` and `--back` need them.
 
 ## Answers to mails (#85)
@@ -106,6 +106,25 @@ python3 -I infra/aws/setup_replies.py --check     # "switched on: yes"
 - **What is there afterwards:** bucket `crawl-mail-couchcrawl` (`inbox/` 14 days, `kept/` 90 days), SES identity and MX record `reply.wickwardens.com`, receipt rule and inline policy `crawl-replies`, `/crawl/reply-domain` in SSM (read by `create.py`), `MAIL_BUCKET` and `REPLY_DOMAIN` on `crawl-account`.
 - **Cost:** SES takes about 0.10 USD for 1,000 received mails, storage is next to nothing.
 - A mail that was not picked up stays in `inbox/`; `--check` counts them, the log group `/crawl/account` says why.
+
+### info@wickwardens.com
+
+Mails to the public address take the same way: SES checks them for spam and viruses, the bucket, the account service within five minutes, then "Replies to mails go to" in the panel. The target stands nowhere else. After the release that knows about it, and after the steps above, in an admin session; in AWS CloudShell the one file is enough:
+
+```
+curl -fsSO https://raw.githubusercontent.com/UrsSchweigert/couch-crawl/main/infra/aws/setup_replies.py
+python3 -I setup_replies.py --check               # "switched on: yes", "mail to info@wickwardens.com: not set up"
+python3 -I setup_replies.py --contact             # 1 to 15 minutes; ends with "Done."
+python3 -I setup_replies.py --check               # "mail to info@wickwardens.com: arrives"
+```
+
+Then write to it from another mailbox than the one the mails go to.
+
+- **What it changes:** the address in our receipt rule `crawl-replies`, and the MX record of `wickwardens.com`, only if there is none. With another one it stops. In a set of rules that is not ours it changes our rule only with `--shared-rule-set`. No setting of the service, nothing in `create.py`.
+- **Nothing else at wickwardens.com** has a mailbox: SES refuses it at once, also an answer to `invite@`.
+- **Off:** `--contact --off`. Mails are refused and their senders told. The MX record stays; the script never deletes one.
+- **Dropped:** spam, mails from our own addresses, automatic answers, mails without a sender. The log says which of these, and no address. Over 40 a day from strangers: held back, `held/`, 14 days.
+- **Cost:** 0.10 USD for 1,000 mails in and the same for 1,000 on; below 0.05 USD a month. Nothing limits what SES takes in: 1,000 mails of 30 MB in a flood would be about 11 USD (0.09 USD for 1,000 pieces of 256 KB) and some storage for 14 days. The budget alert says so; `--contact --off` ends it, since refused mails cost nothing. Prices looked up on 2027-01-01.
 
 ## Payments (#90)
 

@@ -77,6 +77,16 @@ You said yes to both on 2026-12-26. About 0.40 USD a month (`infra/aws/README.md
 - [x] 2026-12-26: subscription confirmed, the sample alarm arrived
 - [x] 2026-12-26: the panel's sample mail tried. Still worth a read: `docs/operator-alerts.md`
 
+## Needed for info@wickwardens.com (your word of 2027-01-01)
+
+Before the app is submitted to Apple. After the release that contains it is live (any release from then on):
+
+- [ ] Operator panel, wheel, "Invoice details": "Replies to mails go to" is the mailbox you want the mails in
+- [ ] AWS CloudShell, as admin: the four lines in `infra/aws/README.md`, "info@wickwardens.com". The last one says "arrives". Below 0.05 USD a month
+- [ ] Write to the address from **another** mailbox than that one, wait five minutes, look in the junk folder too, and answer the mail: the answer goes to who wrote
+- [ ] Your answers show your own address, and so does an out-of-office notice of that mailbox. If strangers should not see it, give the mails a mailbox for this purpose instead
+- [ ] Privacy texts: nothing on the website and the account page covers mails from somebody without a booking. Read the proposed sentences in `ops/log/2027-01-01.md`, say yes or change them, and have them checked with the others
+
 ## Needed for Stripe (#90, test mode first: no real money)
 
 In this order. Switch it on only while no real customer has to pay: they would get test invoices.
