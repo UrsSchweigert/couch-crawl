@@ -10,6 +10,8 @@ import { BILLING, DAY, HOUR, OPERATOR, REPLY_DOMAIN, at, testService } from "./h
 
 const EMAIL = "lead@example.test";
 const OTHER = "other@example.test";
+const SITE = "game.example.test";
+const INFO = `info@${SITE}`;
 const GUIDES_SENT = [GUIDES.lead, GUIDES.player];
 
 function calls(service: ReturnType<typeof testService>) {
@@ -216,6 +218,11 @@ describe("mails received from a team lead", () => {
       ...{ ...entered, replyTo: mine },
     });
     expect(status).toBe(400);
+    // Nor to any other of the website's own, which only this service receives.
+    const info = await service.asOperator("PUT", "/operator/settings", {
+      ...{ ...entered, replyTo: INFO },
+    });
+    expect(info).toMatchObject({ status: 400, body: { error: "own-address" } });
     // One that was entered before answers arrived here.
     await service.database.atomically((tx) =>
       tx.putSettings({ ...DEFAULT_SETTINGS, ...entered, replyTo: mine }),
@@ -229,8 +236,8 @@ describe("mails received from a team lead", () => {
   it("from a flood of one kind are held back, and those of a customer still arrive", async () => {
     await service.open();
     const { replyTo } = await booked();
-    for (let i = 0; i < 30; i++) {
-      await service.arrives(written({ From: OTHER, To: `x@${REPLY_DOMAIN}` }), `flood-${i}`);
+    for (let i = 0; i < 50; i++) {
+      await service.arrives(written({ From: OTHER, To: INFO }), `flood-${i}`);
     }
     const held = [...service.received.files.keys()].filter((key) => key.startsWith(HELD));
     expect(held).toHaveLength(10);
@@ -280,6 +287,47 @@ describe("mails received from a team lead", () => {
     expect(service.database.dump()).not.toContain(OTHER);
   });
 
+  it("to the public address reach the operator, who sees who wrote and can answer", async () => {
+    await service.open();
+    await service.asOperator("PUT", "/operator/settings", {
+      ...{ replyTo: "inbox@example.test", country: "DE", paymentDays: 14, smallBusiness: true },
+    });
+    const PASSED = "amazonses.com; spf=pass; dkim=pass; dmarc=pass header.from=example.test;";
+    const raw = written({ "Authentication-Results": PASSED, From: `Kim <${OTHER}>`, To: INFO });
+    await service.arrives(raw);
+    const [copy, ...more] = forwarded();
+    expect(more).toEqual([]);
+    expect(copy).toMatchObject({ address: "inbox@example.test", mail: { replyTo: OTHER } });
+    expect(copy!.mail.text).toContain(`From: ${OTHER}\n`);
+    expect(copy!.mail.attachments![0]!.data.toString()).toBe(raw);
+    expect(service.received.files.size).toBe(0);
+    expect(service.database.dump()).not.toContain(OTHER);
+    // Nothing vouches for this one.
+    await service.arrives(written({ From: OTHER, To: INFO }));
+    expect(forwarded()[1]!.mail.text).toContain("the checks speak against this sender");
+  });
+
+  it("do not go round in circles: our own and automatic answers are dropped", async () => {
+    await service.open();
+    for (const headers of [
+      { From: `Wickwardens <invite@${SITE}>`, Subject: "Fwd: Offer" },
+      { From: `x@${REPLY_DOMAIN}` },
+      { From: `x@mail.${SITE}` },
+      { From: OTHER, "Auto-Submitted": "auto-replied (vacation)" },
+      { From: OTHER, "Content-Type": "multipart/report; report-type=delivery-status; boundary=b" },
+    ] as Record<string, string>[]) {
+      await service.arrives(written({ To: INFO, ...headers }));
+    }
+    expect(forwarded()).toEqual([]);
+    expect(service.received.files.size).toBe(0);
+    expect(service.logged()).toContain("dropped: from our own address");
+    expect(service.logged()).toContain("dropped: an automatic answer");
+    // What a program sends by itself is for the operator, as is a name that only looks like ours.
+    await service.arrives(written({ From: OTHER, To: INFO, "Auto-Submitted": "auto-generated" }));
+    await service.arrives(written({ From: `x@not${SITE}`, To: INFO }));
+    expect(forwarded()).toHaveLength(2);
+  });
+
   it("with a virus are handed on without the original", async () => {
     await service.open();
     const { replyTo } = await booked();
@@ -325,12 +373,12 @@ describe("mails received from a team lead", () => {
   it("are limited in number, so that nobody can fill the operator's inbox", async () => {
     await service.open();
     const { id, replyTo } = await booked();
-    for (let i = 0; i < 25; i++) {
-      await service.arrives(written({ From: OTHER, To: `x@${REPLY_DOMAIN}`, Subject: `${i}` }));
+    for (let i = 0; i < 45; i++) {
+      await service.arrives(written({ From: OTHER, To: INFO, Subject: `${i}` }));
     }
-    expect(forwarded()).toHaveLength(20);
+    expect(forwarded()).toHaveLength(40);
     for (let i = 0; i < 35; i++) await service.arrives(written({ From: EMAIL, To: replyTo }));
-    expect(forwarded()).toHaveLength(50);
+    expect(forwarded()).toHaveLength(70);
     expect((await mailsOf(id)).filter(({ received }) => received)).toHaveLength(30);
     expect([...service.received.files.keys()].filter((key) => key.startsWith(INBOX))).toEqual([]);
   });

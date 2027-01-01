@@ -17,7 +17,7 @@ import {
 import { gunzipSync, gzipSync } from "node:zlib";
 import type { Booking, Database, InvoiceEntry, InvoiceSettings, Tx } from "./database";
 import { layout } from "./invoice/layout";
-import type { CustomerMails } from "./mails";
+import { isOurs, type CustomerMails } from "./mails";
 import { money, totals, type Invoice, type Line } from "./invoice/model";
 import { invoicePdf, type Fonts } from "./invoice/pdf";
 import { invoiceXml } from "./invoice/xml";
@@ -146,8 +146,8 @@ export interface InvoicingOptions {
   mails: CustomerMails;
   fonts: Fonts;
   now: () => number;
-  /** Where answers to our mails arrive; no address there can be the one they are handed on to. */
-  replyDomain?: string | undefined;
+  /** Mails to them arrive at the service: no address there can be the one they are handed on to. */
+  ownDomains: string[];
   /** Invoices are Stripe's: no new one is made here. Those there are can be sent and cancelled. */
   closed?: boolean;
 }
@@ -162,10 +162,8 @@ export class Invoicing {
   async putSettings(value: unknown): Promise<void> {
     const settings = decodeSettings(value);
     if (!settings) throw new Refusal(400, "bad-settings");
-    const { replyDomain } = this.options;
-    if (replyDomain && settings.replyTo.toLowerCase().endsWith(`@${replyDomain}`)) {
-      throw new Refusal(400, "bad-settings");
-    }
+    // It would come back here instead of reaching anybody.
+    if (isOurs(settings.replyTo, this.options.ownDomains)) throw new Refusal(400, "own-address");
     await this.options.database.atomically((tx) => tx.putSettings(settings));
   }
 

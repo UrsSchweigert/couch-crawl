@@ -136,7 +136,7 @@ export const MAX_MAIL_TEXT = 20_000;
  */
 export const MAILS_PER_ACCOUNT: Rule[] = [{ ms: DAY, max: 30 }];
 export const MAILS_UNCONFIRMED: Rule[] = [{ ms: DAY, max: 60 }];
-export const MAILS_FROM_STRANGERS: Rule[] = [{ ms: DAY, max: 20 }];
+export const MAILS_FROM_STRANGERS: Rule[] = [{ ms: DAY, max: 40 }];
 /** How often the operator is told that mails are held back. */
 export const HELD_NOTICES: Rule[] = [{ ms: DAY, max: 1 }];
 

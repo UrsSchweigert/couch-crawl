@@ -273,8 +273,9 @@ export function createApi(options: ApiOptions): Api {
   const mail = watch.watched(options.mail);
   const signIn = options.signIn ?? new CodeSignIn({ database, mail, secrets, now, key, operators });
   const { replyDomain } = options;
+  const ownDomains = [new URL(site).hostname, ...(replyDomain ? [replyDomain] : [])];
   const mails = new CustomerMails({
-    ...{ database, mail, key, now, replyDomain },
+    ...{ database, mail, key, now, replyDomain, ownDomains },
     files: options.received,
     operators: [...operators],
   });
@@ -302,7 +303,7 @@ export function createApi(options: ApiOptions): Api {
   });
   const fonts = options.fonts ?? loadFonts();
   const invoicing = new Invoicing({
-    ...{ database, mails, fonts, now, replyDomain },
+    ...{ database, mails, fonts, now, ownDomains },
     closed: !!payments,
   });
   const reports = new Reports({ database, mail, now, panel, operators: [...operators] });

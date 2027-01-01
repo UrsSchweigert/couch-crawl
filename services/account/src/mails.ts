@@ -111,11 +111,22 @@ export interface CustomerMailOptions {
   files?: MailFiles | undefined;
   /** Such as `reply.example.test`: answers to our mails go there. */
   replyDomain?: string | undefined;
+  /** Domains whose addresses are all ours (`isOurs`): no mail is handed on to one. */
+  ownDomains: string[];
   /** Makes an address of each booking that nobody can guess. */
   key: string;
   operators: string[];
   now: () => number;
 }
+
+/**
+ * Whether an address is at one of these domains or below one. On AWS nobody has a mailbox at the
+ * site's own: what is sent there comes back here, or to nobody.
+ */
+export const isOurs = (address: string, domains: string[]): boolean => {
+  const domain = address.slice(address.lastIndexOf("@") + 1).toLowerCase();
+  return domains.some((own) => domain === own || domain.endsWith(`.${own}`));
+};
 
 export class CustomerMails {
   constructor(private readonly options: CustomerMailOptions) {}
@@ -303,7 +314,18 @@ export class CustomerMails {
     const found = await database.atomically((tx) => {
       const { booking, guessed } = this.bookingOf(tx, mail, from);
       // Of strangers only what is not spam, and not what a program answers to our own mails.
-      if (!booking && (failed("x-ses-spam-verdict") || !from)) return undefined;
+      if (!booking) {
+        const why = failed("x-ses-spam-verdict")
+          ? "spam"
+          : !from
+            ? "no sender"
+            : isOurs(from, this.options.ownDomains)
+              ? "from our own address"
+              : isAutomatic(mail)
+                ? "an automatic answer"
+                : undefined;
+        if (why) return { dropped: why };
+      }
       const tried = tx.counter(triesOf(key))?.times ?? [];
       if (tried.length === 0) {
         if (!countWithin(tx, now(), this.limitsFor(tx, booking))) {
@@ -331,7 +353,10 @@ export class CustomerMails {
         zone: booking && tx.account(booking.email)?.zone,
       };
     });
-    if (!found) return files.remove([key]);
+    if (found.dropped !== undefined) {
+      console.log(`account: a received mail was dropped: ${found.dropped}`);
+      return files.remove([key]);
+    }
     if (found.held) return this.holdBack(files, key, raw, found);
     if (found.booking) await files.put(keyOf(id), Buffer.from(textWithNote(mail)));
     // The mail service takes some files from nobody: the second try goes without.
@@ -404,9 +429,8 @@ export class CustomerMails {
 
   /** The operator's own: never the address that the copies would come back to. */
   private inboxes(replyTo: string | undefined): string[] {
-    const { operators, replyDomain } = this.options;
-    const outside = (address: string): boolean =>
-      !replyDomain || !address.toLowerCase().endsWith(`@${replyDomain}`);
+    const { operators, ownDomains } = this.options;
+    const outside = (address: string): boolean => !isOurs(address, ownDomains);
     const entered = replyTo && outside(replyTo) ? [replyTo] : [];
     return entered.length > 0 ? entered : operators.filter(outside);
   }
@@ -432,7 +456,9 @@ export class CustomerMails {
       : whole
         ? "The original is attached. Open files in it only if you expect them."
         : "The original is not attached: too large, not scanned for viruses, or not accepted.";
-    const doubt = isDoubtful(mail, guessed) ? " (the checks speak against this sender)" : "";
+    const doubt = isDoubtful(mail, guessed || !booking)
+      ? " (the checks speak against this sender)"
+      : "";
     return {
       subject: `Fwd: ${mail.subject || "(no subject)"}`,
       text:
@@ -452,13 +478,21 @@ export class CustomerMails {
 const triesOf = (key: string): string => `mail ${key}`;
 
 /**
- * A clear no counts: many honest senders have set up none of this. Where the booking is found by the
- * sender's address alone, that address also has to have passed one check.
+ * A clear no counts: many honest senders have set up none of this. Where nothing but the address
+ * says who it is (`alone`: no address of a booking was answered), it also has to have passed one.
  */
-const isDoubtful = (mail: ReadMail, guessed: boolean | undefined): boolean => {
+const isDoubtful = (mail: ReadMail, alone: boolean | undefined): boolean => {
   const checks = mail.header("authentication-results")[0] ?? "";
-  return /\bdmarc=fail\b/i.test(checks) || (!!guessed && !/\b(spf|dkim)=pass\b/i.test(checks));
+  return /\bdmarc=fail\b/i.test(checks) || (!!alone && !/\b(spf|dkim)=pass\b/i.test(checks));
 };
+
+/**
+ * Out of office, or "could not be delivered" about a mail that somebody sent in our name. Not what
+ * a program sends of its own accord (`auto-generated`), such as a notice from Apple.
+ */
+const isAutomatic = (mail: ReadMail): boolean =>
+  /^auto-replied\b/i.test(mail.header("auto-submitted")[0] ?? "") ||
+  /^multipart\/report\b.*\bdelivery-status\b/i.test(mail.header("content-type")[0] ?? "");
 
 const textWithNote = ({ text, cut }: ReadMail): string =>
   cut ? `${text}\n\n[The rest is cut off here.]` : text || "[No text.]";
