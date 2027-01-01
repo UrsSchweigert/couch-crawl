@@ -310,11 +310,13 @@ describe("the paintings of the heroes", () => {
     return [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff];
   };
 
-  it.each(homes)("are each hero alone, the three before the King and the group on %s", (page) => {
+  it.each(homes)("are each hero alone, the fight with the King and the group on %s", (page) => {
     expect(paintings(page).map((tag) => attribute(tag, "src").match(/key-(\w+)-/)![1])).toEqual([
       "warrior",
       "cleric",
       "ranger",
+      "battlemage",
+      "rogue",
       "king",
       "group",
     ]);
@@ -356,12 +358,12 @@ describe("the paintings of the heroes", () => {
     [
       "index.html",
       /^Painted: |, painted: /,
-      "A painting of the three classes: Warrior, Cleric and Ranger.",
+      "A painting of three of the five classes: Warrior, Cleric and Ranger.",
     ],
     [
       "de/index.html",
       /^Gemalt: |, gemalt: /,
-      "Ein Gemälde der drei Klassen: Warrior, Cleric und Ranger.",
+      "Ein Gemälde von drei der fünf Klassen: Warrior, Cleric und Ranger.",
     ],
   ])("are called paintings, not pictures of the game, on %s", (page, painted, caption) => {
     for (const tag of paintings(page))
@@ -370,7 +372,8 @@ describe("the paintings of the heroes", () => {
     // Under the group, where the team photo of game figures was (the owner, 2026-12-29).
     const closer = read(page).match(/<div class="closer">\s*(<figure>[\s\S]*?<\/figure>)/)![1]!;
     expect(closer).toContain("key-group");
-    expect(closer).toContain(`<figcaption>${caption}</figcaption>`);
+    const said = closer.match(/<figcaption>([\s\S]*?)<\/figcaption>/)![1]!;
+    expect(said.replace(/\s+/g, " ").trim()).toBe(caption);
     expect(text).toMatch(
       page === "index.html"
         ? /The windows show paintings\. The small figures are those of the game\./
@@ -390,6 +393,7 @@ describe("the paintings of the heroes", () => {
       "video/montage.mp4",
       ...["hero", "step-explore", "step-quest-cage", "step-quest-winch", "step-puzzle"],
       ...["step-fight", "step-boss", "hero-warrior", "hero-cleric", "hero-ranger"],
+      ...["hero-battlemage", "hero-rogue"],
     ])
       expect(html).toContain(file.includes("/") ? file : `/img/${file}.webp"`);
     // The first screen and the film show the game: every painting comes after them.
@@ -397,7 +401,7 @@ describe("the paintings of the heroes", () => {
     expect(film).toBeGreaterThan(html.indexOf('class="sill"'));
     expect(html.indexOf('class="sill"')).toBeGreaterThan(-1);
     expect(html.indexOf("/key-")).toBeGreaterThan(film);
-    // What is painted is said before the three are seen.
+    // What is painted is said before the heroes are seen.
     const line = html.search(/The windows show paintings|Die Fenster zeigen Gemälde/);
     expect(line).toBeGreaterThan(-1);
     expect(html.indexOf("key-warrior")).toBeGreaterThan(line);
@@ -603,7 +607,7 @@ describe.each([...german, ...appPages.filter(isGerman)])(
     it("has nothing left in English", () => {
       // Names and what is the same in both languages.
       const same =
-        /^(Wickwardens|Browser|Tracking|Hosting|Installation|Chat|Proxy:|Download:|Quests|Warrior|Cleric|Ranger|Old Clapper|Mother Morel|Hoarfrost Hog|Mudlings|Puffcaps|Boulderbacks|Bramblets|Bogbellies|Stumphorns|Frostlings|Rime Spitters|Snowrollers|Amazon Web Services\.|[\d ]+(EUR)?|[,.])$/;
+        /^(Wickwardens|Browser|Tracking|Hosting|Installation|Chat|Proxy:|Download:|Quests|Warrior|Cleric|Ranger|Battlemage|Rogue|Old Clapper|Mother Morel|Hoarfrost Hog|Mudlings|Puffcaps|Boulderbacks|Bramblets|Bogbellies|Stumphorns|Frostlings|Rime Spitters|Snowrollers|Amazon Web Services\.|[\d ]+(EUR)?|[,.])$/;
       const [de, en] = [blocks(page), blocks(other)];
       for (const [i, text] of de.entries()) if (!same.test(text)) expect(text).not.toBe(en[i]);
       expect(words(page)).not.toMatch(/\b(the|and|with|your|you)\b/);

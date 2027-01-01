@@ -833,13 +833,13 @@ h4 {
 }
 .roles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0 var(--space-5);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-4);
 }
 /* A window with the painting; beside the words stands the figure of the game. */
 .roles li {
   display: grid;
-  grid-template: "window window" auto "name figure" auto "text figure" 1fr / minmax(0, 1fr) auto;
+  grid-template: "window" auto "name" auto "text" 1fr "figure" auto / minmax(0, 1fr);
   column-gap: var(--space-2);
 }
 .niche {
@@ -876,6 +876,12 @@ h4 {
 }
 .roles li:nth-child(3) {
   --pane: #4a2c0c;
+}
+.roles li:nth-child(4) {
+  --pane: #2a1c44;
+}
+.roles li:nth-child(5) {
+  --pane: #44180f;
 }
 .figure {
   grid-area: figure;
@@ -1336,10 +1342,10 @@ footer h2 {
   font-weight: 700;
 }
 
-/* Narrower windows: the figure below the words. */
+/* Narrower windows: three and two. */
 @media (min-width: 561px) and (max-width: 1000px) {
-  .roles li {
-    grid-template: "window" auto "name" auto "text" 1fr "figure" auto / minmax(0, 1fr);
+  .roles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 /* The room in the plan is too small for the words: they go below the plan, at its edge. */

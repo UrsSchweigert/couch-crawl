@@ -36,7 +36,7 @@ No game, studio or artist is named in any prompt. 24 calls, about 4.15 USD (`ops
 
 ## The Battlemage and the Rogue (2027-01-01)
 
-The same way, for the app's start screen (owner: "Yes, paint them"): our own large pictures `site-battlemage` and `site-rogue` with the Ranger's costume sheet for the style into `fal-ai/nano-banana-pro/edit` (`prompts/costume-battlemage`, `costume-rogue`), these into `fal-ai/bytedance/seedream/v4.5/edit` (`battlemage-action`, `rogue-action`). In the Rogue's a second person stood at the edge; one more edit took them out and gave her scarf its long end (`rogue-alone`), which is why she is smaller in pixels. No retouching. 5 calls, about 0.53 USD. The owner has not seen them yet. Not on the website: only `key-battlemage-800` and `key-rogue-800` lie with its copies, since the app takes its paintings from there.
+The same way, for the app's start screen (owner: "Yes, paint them"): our own large pictures `site-battlemage` and `site-rogue` with the Ranger's costume sheet for the style into `fal-ai/nano-banana-pro/edit` (`prompts/costume-battlemage`, `costume-rogue`), these into `fal-ai/bytedance/seedream/v4.5/edit` (`battlemage-action`, `rogue-action`). In the Rogue's a second person stood at the edge; one more edit took them out and gave her scarf its long end (`rogue-alone`), which is why she is smaller in pixels. No retouching. 5 calls, about 0.53 USD. The owner has not seen them yet. On the website since 2027-01-01, each in the window of its class (`key-battlemage-*`, `key-rogue-*`); the app takes the 800 ones from there.
 
 **Open:** the terms of both models for commercial use have not been checked. That is for the owner (`ops/HUMAN_TODO.md`).
 
