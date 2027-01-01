@@ -144,6 +144,7 @@ Settling is in `services/game/src/session.ts`. Where the table above leaves room
 - The run gets a new seed when the lead starts it. What was read in the lobby is not shown again then.
 - `yard2` waits until `yard1` has gone, and comes on the surface or floor 1 only, to those who have seen `yard1`. A new floor ends the caption under way.
 - **The places** (`placeCrypt`, `placeMoss`, `placeIce`; words in `story.md`): on arriving from above at floors 1, 4 and 7, once a run. They come after the camp, after `yard2` and after any line about the quests, and are dropped when the party leaves the floor. `yard2` waits for the practice card, so a player who leaves practice unfinished on floor 1 does not see `placeCrypt`.
+  - Like every caption they wait while the floorkeeper's panel is there (`floorkeeper.md`).
   - They keep out of fights: with a fiend awake within 400 of the own hero they wait or hide, their time stands still, and they come (back) after 1.5 s without one.
   - Who joins on such a floor gets `late` only, and the caption of the next place further down. Coming up from below is no arrival.
   - The tab remembers which have been due (`cc.places` in the session storage, with the run), so a reload tells none again, also not one that was still waiting.
