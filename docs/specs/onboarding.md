@@ -1,6 +1,6 @@
 # Onboarding: the first minute and the story
 
-You arrive in the yard, read why you are there in two lines, and a small card asks you to do one thing at a time: walk, hit a barrel, try your first three skills, dodge, find the stairs. Whoever knows the game does it in ten seconds or presses Skip. After that the story comes in short captions, at camps, at bosses and at the end, and it never stops anybody.
+You arrive in the yard, a short text about the town and your mission scrolls slowly up the screen, and a small card asks you to do one thing at a time: walk, hit a barrel, try your first three skills, dodge, find the stairs. Whoever knows the game does it in ten seconds or presses Skip. After that the story comes in short captions, at camps, at bosses and at the end, and it never stops anybody.
 
 Issue #50, built on 2026-12-22. Extends `run.md`. All text works with sound off; no new sound is needed.
 
@@ -10,8 +10,8 @@ The Lantern King was the town's night watchman. For thirty years he lit every la
 
 | Key | When | Speaker | Final text |
 | --- | --- | --- | --- |
-| `yard1` | On first arrival on the surface | | Every lamp in town has gone out. The Lantern King took the lights downstairs. The mayor asked for volunteers: you. |
-| `yard2` | After the guide or its skip | | Below: an old cellar full of wet things, a garden of moss, an ice house. And at the bottom, one very cross King. |
+| `yard1` | On first arrival on the surface, for who has skipped the intro | | Every lamp in town has gone out. The Lantern King took the lights downstairs. The mayor asked for volunteers: you. |
+| `yard2` | After the guide or its skip, for who has skipped the intro | | Below: an old cellar full of wet things, a garden of moss, an ice house. And at the bottom, one very cross King. |
 | `late` | Joined on floor 1 or deeper | | The Lantern King has taken every light in town. Your team is getting them back. Welcome, you are just in time. |
 | `camp2` | Camp, floor 2 | | A note on the wall: "Whoever keeps touching my lamps: stop. Signed, the King." |
 | `camp3` | Camp, floor 3 | | Somewhere below, a bell is ringing for supper. There is no supper. |
@@ -40,9 +40,32 @@ The Lantern King was the town's night watchman. For thirty years he lit every la
 
 The `won` text gives the team lead a wrap-up question: who keeps our lights on without being thanked?
 
+## The intro
+
+The owner, 2027-01-01 (#171): "have a slowly scrolling intro text into the world and the story quest when a player enters the floor 0 that explains the setting and mission."
+
+| English | German |
+| --- | --- |
+| The town without a light | Die Stadt ohne Licht |
+| There was once a town that never got dark. Every evening for thirty years, one man lit its lamps. | Es war einmal eine Stadt, in der es nie dunkel wurde. Dreißig Jahre lang zündete ein Mann dort jeden Abend alle Lampen an. |
+| One night they all went out. He had carried the lights down the cellar stairs and made himself a crown of them. Now he is the Lantern King. | Eines Nachts gingen sie alle aus. Er hatte die Lichter die Kellertreppe hinuntergetragen und sich daraus eine Krone gemacht. Jetzt ist er der Lantern King. |
+| Below lies what the town used and then forgot: a cellar, a kitchen garden, an ice house. Whoever was left there works for him now. They are not wicked. He was only the first to ask. | Unter der Stadt liegt, was sie einmal gebraucht und dann vergessen hat: ein Keller, ein Gemüsegarten, ein Eishaus. Wer dort zurückblieb, arbeitet jetzt für ihn. Böse ist davon niemand. Er hat nur als Erster gefragt. |
+| The mayor is looking for volunteers: you. Go down together, past a bell, a cook and a hog. Ten floors down waits the King. | Der Bürgermeister sucht Freiwillige: euch. Geht zusammen hinunter, vorbei an einer Glocke, einer Köchin und einem Eber. Zehn Ebenen tiefer wartet der König. |
+| Bring the lights home. | Bringt die Lichter nach Hause. |
+
+It says what the story quest is about (`story.md`: the bosses are not wicked, only forgotten), and nothing of favours, which a team lead can switch off. That nobody ever said thank you is left for the players to find out. Words in `apps/game/src/prologueText.ts` and `german/prologue.ts`, the rules there too, drawn by `prologueView.ts` (`#prologue`). Not `intro.ts`: that is the films of the bosses.
+
+- **When:** where a run begins: in the yard, and where one plays alone with thumbs on the first floor of the run. Once a run: the tab remembers the run (`cc.prologue`), so neither a reload nor the way back up brings it again. What was read before the lead started the run counts for that run. The next run has it again. Not for who joins further down, goes on with a saved run or is the host.
+- **How:** a dark strip down the middle of the game, over 40 s from the title to the last line, which stays for 5 s; then it goes by itself. At most 116 words in either language. It loses at most 100 ms to a frame, as a caption does, so a slow computer shows it longer. Time stands still behind the help.
+- **Skip:** the button, or the key that closes a caption (X); B on a controller.
+- **Nobody waits for it.** With mouse and keys the game goes on under it: one can walk, change the class, chat and use the help, and the strip takes no clicks but on its button. The sign at the stairs stands over it. It goes when the party goes down. Whoever plays alone with thumbs reads it while the game waits.
+- **Never two texts at once.** The page below, the practice card, the captions and the lines of the quests wait for it. Whoever has read it to the end does not get `yard1`, `yard2` or `late` any more, which say the same in short; whoever skips it does.
+- **Less motion:** it stands still as a page, is scrolled by hand where it does not fit, and stays until "Go on".
+- **Again:** "How it all began" in the help panel, standing still; on a phone and in the app it is at the end of "How to play".
+
 ## The page on entering
 
-The owner's first players went down without asking anybody in the yard (#165). So a short page comes first, over the game, and says what to do in five lines: the King ten floors down, staying together and helping up, the secrets, gear and gold, red on the floor. The words are in `apps/game/src/welcomeText.ts` and `german/welcome.ts`, the rules there too, drawn by `welcomeView.ts`.
+The owner's first players went down without asking anybody in the yard (#165). So a short page comes after the intro, over the game, and says what to do in four lines: staying together and helping up, the secrets, gear and gold, red on the floor. The words are in `apps/game/src/welcomeText.ts` and `german/welcome.ts`, the rules there too, drawn by `welcomeView.ts`.
 
 - It comes by itself where a run begins (the yard; where one plays alone with thumbs, the first floor of the run) and until "Got it" has been pressed once in this browser (`cc.welcome`). Whoever joins further down, or goes on with a saved run, does not get it.
 - With mouse and keys the game goes on under it: one can walk, only the button takes a click, and the key that closes a caption closes it. It goes by itself when the party goes down. Whoever plays alone with thumbs reads it while the game waits.
@@ -116,7 +139,7 @@ A late joiner already drops in beside a teammate. They get `late` and the same c
 | --- | --- |
 | Client, stored | `cc.guide` ("done" or absent), `cc.tips` (keys seen) |
 | Client, guide | `step`, `ticked` (set of step ids), `travelled`, `lastPosition`, `stepTicks`, `heroClass` |
-| Client, stored in the tab | `cc.places` (run and the places told) |
+| Client, stored in the tab | `cc.places` (run and the places told), `cc.prologue` (run, and whether its intro was read to the end) |
 | Client, story | `runSeed`, `shown` (keys), `current {key, until}`, `exitWasOpen` |
 | Client reads (exists) | own input buttons and position, `room.level`, `floor.camp`, boss `type` and `state`, `exitOpen`, `summary.won`, own and others' health, containers and broken |
 | Server only | `settlingTicks` per player in `Session`; sets the existing `hero.away` |
@@ -136,7 +159,7 @@ The existing class panel (`GuideView`) stays as the reference; name the new file
 
 | What | File in `apps/game/src` |
 | --- | --- |
-| Every word | `storyText.ts` |
+| Every word | `storyText.ts`; of the intro `prologueText.ts` |
 | Which caption is due | `story.ts` |
 | Steps, tips, place of the arrow | `practice.ts` |
 | Page and browser storage | `onboarding.ts`, `onboardingView.ts` |
@@ -144,6 +167,7 @@ The existing class panel (`GuideView`) stays as the reference; name the new file
 Settling is in `services/game/src/session.ts`. Where the table above leaves room:
 
 - The run gets a new seed when the lead starts it. What was read in the lobby is not shown again then.
+- `yard1`, `yard2` and `late` are left out once the intro has been read to its end.
 - `yard2` waits until `yard1` has gone, and comes on the surface or floor 1 only, to those who have seen `yard1`. A new floor ends the caption under way.
 - **The places** (`placeCrypt`, `placeMoss`, `placeIce`; words in `story.md`): on arriving from above at floors 1, 4 and 7, once a run. They come after the camp, after `yard2` and after any line about the quests, and are dropped when the party leaves the floor. `yard2` waits for the practice card, so a player who leaves practice unfinished on floor 1 does not see `placeCrypt`.
   - Like every caption but a boss's they wait while the own hero stands by the floorkeeper (`floorkeeper.md`).

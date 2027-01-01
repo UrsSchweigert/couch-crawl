@@ -111,7 +111,8 @@ test("without motion the intro stands still, is scrolled by hand, and speaks Ger
   await intro.getByRole("button", { name: "Weiter (X)" }).click();
   await expect(intro).toBeHidden();
   // It has told how it began, so no caption says it again.
-  await page.locator("#welcome button").click();
+  await expect(page.locator("#welcome")).toBeVisible();
+  await page.keyboard.press("x");
   await expect(page.locator("#practice")).toBeVisible();
   await page.waitForTimeout(500);
   await expect(page.locator("#story")).toBeHidden();
