@@ -94,13 +94,16 @@
  *   GET    /operator/tests/<id>            -> 200 the same with `adminKey`, for its controls
  *   DELETE /operator/tests/<id>            -> 204; ends it
  *   GET    /operator/mails/<booking>       -> 200 {mails}, the newest first
- *   GET    /operator/talks                 -> 200 {address, receiving, answering, talks}: `TalkLine`
+ *   GET    /operator/talks                 -> 200 {address, receiving, answering, dropped?, talks}: `TalkLine`
  *                                             (talks.ts), the conversations at the public address,
  *                                             the newest first. `answering`: this service may write
- *                                             as `address`
+ *                                             as `address`; `dropped` {n, at}: so many went for lack
+ *                                             of room
  *   GET    /operator/talks/<id>            -> 200 {id, subject, mails}: `TalkMailView`, the oldest first
- *   POST   /operator/talks {talk, mail, id, text} -> 204; answers that mail from the public address.
- *                                             Once for each `id`. 409 "answering-off", "no-sender";
+ *   POST   /operator/talks {talk, mail, id, text, sure?} -> 204; answers that mail from the public
+ *                                             address. Once for each `id`. 409 "answering-off",
+ *                                             "no-sender", "doubtful-sender": the checks speak against
+ *                                             the sender, and `sure` is not true;
  *                                             400 "own-mailbox": the operator's own address is in the
  *                                             text; 502 "answer-refused": it did not go out,
  *                                             "mail-unknown": it may have; 429 "answers-used"
@@ -502,7 +505,11 @@ export function createApi(options: ApiOptions): Api {
           return [200, { bookings: found, receiving, ...more }];
         }
         if (what === "GET /operator/talks") {
-          return [200, { ...talks.state, talks: await talks.list() }];
+          const dropped = await talks.dropped();
+          const more = dropped && {
+            dropped: { n: dropped.n, at: new Date(dropped.at).toISOString() },
+          };
+          return [200, { ...talks.state, ...more, talks: await talks.list() }];
         }
         if (what === "POST /operator/talks") {
           await talks.answer(await body(request, MAX_ANSWER_BODY));

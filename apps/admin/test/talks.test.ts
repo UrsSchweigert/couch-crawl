@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { TalkMail } from "../src/operator/api";
-import { cautions, inMails, missingText, newestOf, talkIn } from "../src/operator/talks";
+import {
+  cautions,
+  droppedText,
+  inMails,
+  missingText,
+  newestOf,
+  talkIn,
+} from "../src/operator/talks";
 
 const mail = (more: Partial<TalkMail> = {}): TalkMail => ({
   ...{ id: "1", at: "2027-01-05T12:00:00Z", with: "kim@example.test", ours: false },
@@ -44,5 +51,23 @@ describe("mails to the public address", () => {
     const mails = [mail(), mail({ id: "2" }), mail({ id: "3", ours: true })];
     expect(newestOf(mails)?.id).toBe("2");
     expect(newestOf([])).toBeUndefined();
+    expect(newestOf([...mails, mail({ id: "4", auto: true })])?.id).toBe("2");
+    expect(newestOf([mail({ id: "4", auto: true })])?.id).toBe("4");
+  });
+
+  it("say what came back and what a program wrote", () => {
+    const back = mail({ ours: true, returned: true, unsure: true, why: "550 user unknown" });
+    expect(cautions(back, mail())).toEqual([
+      "This answer came back: it was not delivered.",
+      "The mail server says: 550 user unknown",
+    ]);
+    expect(cautions(mail({ auto: true }), mail())).toEqual(["An automatic answer."]);
+  });
+
+  it("say once some went for lack of room", () => {
+    expect(droppedText({})).toBe("");
+    const at = "2027-01-05T12:00:00Z";
+    expect(droppedText({ dropped: { n: 1, at } })).toMatch(/^1 conversation was deleted .* 5 Jan/);
+    expect(droppedText({ dropped: { n: 12, at } })).toMatch(/^12 conversations were deleted/);
   });
 });

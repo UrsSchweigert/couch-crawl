@@ -238,6 +238,8 @@ export interface TalksState {
   address: string;
   receiving: boolean;
   answering: boolean;
+  /** So many conversations went before their time, for lack of room; the last at about `at`. */
+  dropped?: { n: number; at: string };
 }
 
 /** A conversation at the public address, as the list shows it. */
@@ -250,6 +252,8 @@ export interface TalkLine {
   mails: number;
   /** Not answered yet. */
   waits: boolean;
+  /** Our last answer came back. */
+  returned?: boolean;
 }
 
 export interface TalkMail {
@@ -266,6 +270,11 @@ export interface TalkMail {
   files: string[];
   /** Of ours: it is not known whether it went out. */
   unsure?: boolean;
+  /** Of ours: a mail server sent it back, and what that said. */
+  returned?: boolean;
+  why?: string;
+  /** A program's answer. */
+  auto?: boolean;
   /** The mail service's checks speak against the sender, or nothing speaks for them. */
   doubt?: "fails" | "unproven";
   /** The operator's own inbox has a copy. */
@@ -361,12 +370,16 @@ export class OperatorApi extends AccountApi {
     return this.call("GET", `/operator/talks/${encodeURIComponent(id)}`);
   }
 
-  /** The answer waits for the mail service. The same `id` again sends nothing more. */
+  /**
+   * The answer waits for the mail service. The same `id` again sends nothing more. `sure`: also where
+   * the checks speak against the sender.
+   */
   async answerTalk(answer: {
     talk: string;
     mail: string;
     id: string;
     text: string;
+    sure?: true;
   }): Promise<void> {
     await this.call("POST", "/operator/talks", answer, 25_000);
   }

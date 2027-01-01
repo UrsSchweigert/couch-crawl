@@ -33,11 +33,28 @@ export function missingText({ address, receiving, answering }: TalksState): stri
   );
 }
 
+/** That some are not there any more, though nobody deleted them; empty if none went. */
+export function droppedText({ dropped }: Pick<TalksState, "dropped">): string {
+  if (!dropped) return "";
+  const { n, at } = dropped;
+  return (
+    `${n === 1 ? "1 conversation was" : `${n} conversations were`} deleted here for lack of room, ` +
+    `the last about ${shortDay(at)}. The copies in your own mailbox are still there.`
+  );
+}
+
 /** What has to be known about a mail before it is believed or answered. */
 export function cautions(mail: TalkMail, first: TalkMail | undefined): string[] {
-  const { ours, unsure, doubt, forwarded, files } = mail;
+  const { ours, unsure, returned, why, auto, doubt, forwarded, files } = mail;
+  if (ours && returned) {
+    return [
+      "This answer came back: it was not delivered.",
+      ...(why ? [`The mail server says: ${why}`] : []),
+    ];
+  }
   if (ours) return unsure ? ["It is not known whether this answer went out."] : [];
   return [
+    ...(auto ? ["An automatic answer."] : []),
     ...(mail.with ? [] : ["It came without a usable address, so it cannot be answered."]),
     ...(doubt === "fails" ? ["Careful: the checks speak against this sender."] : []),
     ...(doubt === "unproven" ? ["Nothing proves that it comes from this address."] : []),
@@ -50,8 +67,12 @@ export function cautions(mail: TalkMail, first: TalkMail | undefined): string[] 
 }
 
 /** The mail that an answer goes to, if nobody has chosen one. */
-export const newestOf = (mails: readonly TalkMail[]): TalkMail | undefined =>
-  mails.filter((mail) => !mail.ours).at(-1);
+export function newestOf(mails: readonly TalkMail[]): TalkMail | undefined {
+  const theirs = mails.filter(({ ours }) => !ours);
+  return theirs.filter(({ auto }) => !auto).at(-1) ?? theirs.at(-1);
+}
+
+const SEND = "Send the answer";
 
 interface Draft {
   text: string;
@@ -90,7 +111,8 @@ export function talkPanel(api: OperatorApi, panel: Panel) {
     return draft;
   };
 
-  function line({ id, subject, with: who, at, mails, waits }: TalkLine): HTMLElement {
+  function line(talk: TalkLine): HTMLElement {
+    const { id, subject, with: who, at, mails, waits, returned } = talk;
     const row = element("li");
     const link = element("a");
     link.href = `${MAILS}/${id}`;
@@ -99,7 +121,7 @@ export function talkPanel(api: OperatorApi, panel: Panel) {
     title.dir = "auto";
     const head = element("span", "", "head");
     head.append(element("time", whenText(at)));
-    if (waits) head.append(element("span", "Unanswered", "tag"));
+    if (waits) head.append(element("span", returned ? "Came back" : "Unanswered", "tag"));
     const from = `${who || "Unknown address"}${mails > 1 ? `, ${mails} mails` : ""}`;
     link.append(head, title, element("span", from, "who"));
     row.append(link);
@@ -144,6 +166,7 @@ export function talkPanel(api: OperatorApi, panel: Panel) {
   function render(): void {
     byId("mails-title").textContent = state ? `Mails to ${state.address}` : "Mails";
     byId("mails-missing").textContent = state ? missingText(state) : "";
+    byId("mails-dropped").textContent = state ? droppedText(state) : "";
     view.classList.toggle("one", chosen !== undefined);
     const shown = only.checked ? talks.filter((t) => t.waits || t.id === chosen) : talks;
     byId("no-talk").textContent = !state
@@ -163,9 +186,20 @@ export function talkPanel(api: OperatorApi, panel: Panel) {
     if (target) {
       byId("talk-to").textContent = `To ${target.with}, about the mail of ${whenText(target.at)}`;
     }
+    const doubtful = target?.doubt === "fails";
     if (state) {
-      byId("talk-from").textContent =
-        `It goes out from ${state.address}, as text, with the mail it answers quoted below.`;
+      byId("talk-from").textContent = doubtful
+        ? `It goes out from ${state.address}, as text. The mail is not quoted, because the checks speak against its sender: it may have been written by somebody else.`
+        : `It goes out from ${state.address}, as text, with the mail it answers quoted below.`;
+    }
+    if (doubtful) {
+      send.type = "button";
+      const ask = "although the checks speak against the sender";
+      confirm.twice(send, `answer:${target.id}`, SEND, () => form.requestSubmit(), ask);
+    } else {
+      send.type = "submit";
+      send.onclick = null;
+      send.textContent = SEND;
     }
     send.disabled = sending;
     // The lists only if they have changed: what is open or has the focus stays as it is.
@@ -272,7 +306,9 @@ export function talkPanel(api: OperatorApi, panel: Panel) {
       const still = panel.still();
       let failed: unknown;
       try {
-        await api.answerTalk({ talk: id, ...tried });
+        // Only a second tap gets here with such a sender.
+        const sure = target.doubt === "fails" ? { sure: true as const } : {};
+        await api.answerTalk({ talk: id, ...tried, ...sure });
       } catch (error) {
         failed = error;
       } finally {

@@ -7,12 +7,19 @@
  * Who wrote when is in the database; each text is a file of its own in the mail store.
  */
 import { createHash, randomBytes } from "node:crypto";
-import type { Database, Talk, TalkMail, Tx } from "./database";
+import type { Database, Talk, TalkMail, TalksDropped, Tx } from "./database";
 import { lastOf } from "./database";
-import { ANSWERS_IN_ALL, DAY, MAX_ANSWER_TEXT, MAX_QUOTE, TALK_RENEW_DAYS } from "./limits";
+import {
+  ANSWERS_IN_ALL,
+  DAY,
+  MAX_ANSWER_TEXT,
+  MAX_QUOTE,
+  RETURNED_MS,
+  TALK_RENEW_DAYS,
+} from "./limits";
 import { MailRefused, type MailSender } from "./mail";
 import { KEPT, isOurs, type MailFiles } from "./mails";
-import { plainText, type ReadMail } from "./mime";
+import { plainText, type ReadMail, type Report } from "./mime";
 import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
 
@@ -35,6 +42,8 @@ interface Text {
   files?: string[];
   /** Its Message-ID as it came, for the answer to it. */
   message?: string;
+  /** Of ours: what the mail server said that sent it back. */
+  why?: string;
 }
 
 /** As the list shows it. */
@@ -46,6 +55,8 @@ export interface TalkLine {
   at: string;
   mails: number;
   waits: boolean;
+  /** Our last answer came back, and nothing was done about it since. */
+  returned?: boolean;
 }
 
 export interface TalkMailView {
@@ -58,6 +69,11 @@ export interface TalkMailView {
   quoted?: string;
   files: string[];
   unsure?: boolean;
+  /** Ours came back, with what the mail server said about it. */
+  returned?: boolean;
+  why?: string;
+  /** A program's answer. */
+  auto?: boolean;
   doubt?: "fails" | "unproven";
   forwarded?: boolean;
 }
@@ -82,6 +98,15 @@ export interface Arrived {
   at: number;
   from: string;
   doubt?: TalkMail["doubt"];
+  /** A program's: an answer such as out of office, or something that it sent of its own accord. */
+  auto?: "reply" | "program";
+}
+
+/** An answer of ours that came back. */
+export interface Returned {
+  to: string;
+  talk: string;
+  why: string;
 }
 
 /** Plain characters only, so that it can go into the head of an answer as it is. */
@@ -93,8 +118,11 @@ const printOf = (id: string): string => createHash("sha256").update(id).digest("
 export const bareSubject = (subject: string): string =>
   subject.replace(/^(?:\s*(?:re|aw|antw|fwd?|wg)(?:\[\d{1,3}\])?\s*:)+/i, "").trim();
 
-const newestOfTheirs = (mails: TalkMail[]): TalkMail | undefined =>
-  mails.filter(({ ours }) => !ours).at(-1);
+/** Not a program's answer, unless there is nothing else. */
+function newestOfTheirs(mails: TalkMail[]): TalkMail | undefined {
+  const theirs = mails.filter(({ ours }) => !ours);
+  return theirs.filter(({ auto }) => !auto).at(-1) ?? theirs.at(-1);
+}
 
 const isId = (value: unknown): value is string =>
   typeof value === "string" && /^[0-9a-f]{16}$/.test(value);
@@ -124,7 +152,7 @@ export class Talks {
   }
 
   /** Puts a mail that has just arrived into its conversation, or begins one. Gives its id. */
-  join(tx: Tx, mail: ReadMail, { id, at, from, doubt }: Arrived): string {
+  join(tx: Tx, mail: ReadMail, { id, at, from, doubt, auto }: Arrived): string {
     const own = messageIds(mail.header("message-id"))[0];
     const named = ["in-reply-to", "references"].flatMap((name) => messageIds(mail.header(name)));
     const refs = new Set(named.slice(-50).map(printOf));
@@ -139,16 +167,19 @@ export class Talks {
           )
         : undefined) ??
       ({ id: randomBytes(8).toString("hex"), subject: mail.subject, mails: [] } satisfies Talk);
+    // A program's first mail may be a notice for the operator; in a conversation it only answers.
+    const quiet = auto === "reply" || (auto === "program" && talk.mails.length > 0);
     const mails: TalkMail[] = [
       ...talk.mails,
       {
         ...{ id, at, with: from },
         ...(own ? { ref: printOf(own) } : {}),
         ...(doubt ? { doubt } : {}),
+        ...(quiet ? { auto: true as const } : {}),
       },
     ];
     mails.sort((a, b) => a.at - b.at);
-    tx.putTalk({ ...talk, mails, waits: true });
+    tx.putTalk({ ...talk, mails, ...(quiet ? {} : { waits: true as const }) });
     return talk.id;
   }
 
@@ -165,6 +196,40 @@ export class Talks {
       ...(mail.files.length > 0 ? { files: mail.files } : {}),
       ...(message ? { message } : {}),
     });
+  }
+
+  /**
+   * Marks the answer that a mail server sent back, and the conversation as waiting again. Nothing if
+   * the report is about none of ours, or about one that is marked already.
+   */
+  async returned({ ids, recipients, why }: Report): Promise<Returned | undefined> {
+    const { database, files, now } = this.options;
+    const refs = new Set(messageIds(ids).map(printOf));
+    const back = await database.atomically((tx) => {
+      const ours = tx
+        .talks()
+        .flatMap((talk) => talk.mails.filter((m) => m.ours).map((mail) => ({ talk, mail })))
+        .sort((a, b) => b.mail.at - a.mail.at);
+      const found =
+        ours.find(({ mail }) => mail.ref !== undefined && refs.has(mail.ref)) ??
+        // Some servers do not say which mail it was: then the last one to that address.
+        ours.find(({ mail }) => recipients.includes(mail.with) && mail.at > now() - RETURNED_MS);
+      if (!found || found.mail.returned) return undefined;
+      this.change(tx, found.mail.id, (mail, talk) => {
+        delete mail.unsure;
+        mail.returned = true;
+        talk.waits = true;
+      });
+      return { id: found.mail.id, to: found.mail.with, talk: found.talk.id };
+    });
+    if (!back) return undefined;
+    const text = why && files ? await this.textOf(back.id) : undefined;
+    if (text && files) {
+      await this.write(files, back.id, { ...text, why }).catch(() => {
+        console.error("account: why an answer came back could not be kept");
+      });
+    }
+    return { to: back.to, talk: back.talk, why };
   }
 
   markForwarded(tx: Tx, mail: string): void {
@@ -200,6 +265,11 @@ export class Talks {
     return tx.talks().filter(({ waits }) => waits).length;
   }
 
+  /** Conversations that went for lack of room, which the panel says. */
+  dropped(): Promise<TalksDropped | undefined> {
+    return this.options.database.atomically((tx) => tx.talksDropped());
+  }
+
   /** The newest first. */
   async list(): Promise<TalkLine[]> {
     const talks = await this.options.database.atomically((tx) => tx.talks());
@@ -207,6 +277,7 @@ export class Talks {
       .sort((a, b) => lastOf(b) - lastOf(a))
       .map(({ id, subject, mails, waits }) => ({
         ...{ id, subject, mails: mails.length, waits: !!waits },
+        ...(waits && mails.filter(({ ours }) => ours).at(-1)?.returned ? { returned: true } : {}),
         with: (newestOfTheirs(mails) ?? mails[0]!).with,
         at: new Date(mails.at(-1)!.at).toISOString(),
       }));
@@ -222,12 +293,13 @@ export class Talks {
   async read(id: unknown): Promise<{ id: string; subject: string; mails: TalkMailView[] }> {
     const talk = await this.options.database.atomically((tx) => this.find(tx, id));
     const mails = talk.mails.map(async ({ at, ours, ...mail }) => {
-      const { text, quoted, files = [] } = (await this.textOf(mail.id)) ?? {};
+      const { text, quoted, why, files = [] } = (await this.textOf(mail.id)) ?? {};
       delete mail.ref;
       return {
         ...{ ...mail, at: new Date(at).toISOString(), ours: !!ours, files },
         ...(text === undefined ? {} : { text }),
         ...(quoted === undefined ? {} : { quoted }),
+        ...(why ? { why } : {}),
       };
     });
     return { id: talk.id, subject: talk.subject, mails: await Promise.all(mails) };
@@ -235,11 +307,13 @@ export class Talks {
 
   /**
    * Answers one mail of a conversation. `id` is the page's, a new one for each answer: the same once
-   * more sends nothing. What was refused leaves nothing behind; what may have gone out stays.
+   * more sends nothing. What was refused leaves nothing behind; what may have gone out stays. Where
+   * the checks speak against the sender the page has to say `sure`, and nothing of theirs is quoted:
+   * else anybody could have us send their words to an address that is not theirs.
    */
   async answer(asked: Record<string, unknown>): Promise<void> {
     const { database, files, address, answering, now } = this.options;
-    const { talk: talkId, mail: answered, id, text } = asked;
+    const { talk: talkId, mail: answered, id, text, sure } = asked;
     if (!answering || !files) throw new Refusal(409, "answering-off");
     if (!isId(talkId) || !isId(answered) || !isId(id) || typeof text !== "string") {
       throw new Refusal(400, "bad-request");
@@ -256,6 +330,8 @@ export class Talks {
       if (!mail.with || isOurs(mail.with, this.options.ownDomains)) {
         throw new Refusal(409, "no-sender");
       }
+      const doubtful = mail.doubt === "fails";
+      if (doubtful && sure !== true) throw new Refusal(409, "doubtful-sender");
       if (!source) throw new Refusal(503, "text-missing");
       const { operators } = this.options;
       // Whoever gets the answer may see their own.
@@ -269,21 +345,23 @@ export class Talks {
       // Before it goes out: if this breaks off, the panel says that it may have.
       const ours: TalkMail = { id, at: now(), with: mail.with, ours: true, unsure: true };
       tx.putTalk({ ...talk, mails: [...talk.mails, ours] });
-      return { mail, mine, subject: bareSubject(talk.subject) };
+      return { mail, mine, subject: doubtful ? "" : bareSubject(talk.subject), doubtful };
     });
     if (!found || !source) return;
 
-    const quoted = without(quoteOf(found.mail.with, found.mail.at, source.text), found.mine);
+    const quoted = found.doubtful
+      ? undefined
+      : without(quoteOf(found.mail.with, found.mail.at, source.text), found.mine);
     const { message } = source;
     let sent: string | void;
     let handed = false;
     try {
-      await this.write(files, id, { text: words, quoted });
+      await this.write(files, id, { text: words, ...(quoted ? { quoted } : {}) });
       handed = true;
       sent = await this.options.mail.send(found.mail.with, {
         from: `Wickwardens <${address}>`,
         subject: `Re: ${without(found.subject, found.mine) || "Your mail to Wickwardens"}`,
-        text: `${words}\n\n${quoted}\n`,
+        text: quoted ? `${words}\n\n${quoted}\n` : `${words}\n`,
         ...(message ? { headers: { "In-Reply-To": message, References: message } } : {}),
       });
     } catch (error) {

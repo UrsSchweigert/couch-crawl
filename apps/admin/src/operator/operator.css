@@ -729,13 +729,13 @@ summary {
   margin: 4px 0;
   color: var(--dim);
 }
-#mails-missing {
+:is(#mails-missing, #mails-dropped) {
   max-width: 90ch;
   margin: 4px 0;
   padding: 8px 12px;
   border: 1px solid var(--gold);
 }
-#mails-missing:empty,
+:is(#mails-missing, #mails-dropped):empty,
 #no-talk:empty {
   display: none;
 }

@@ -164,6 +164,8 @@ const OPERATOR_PROBLEMS: Record<string, string> = {
   "answering-off":
     "Answering from here is not set up yet: run infra/aws/setup_replies.py --answer once. Nothing was sent.",
   "no-talk": "These mails are no longer there.",
+  "doubtful-sender":
+    "The checks speak against this sender. Nothing was sent. Look at the mail again before you answer.",
   "no-sender": "That mail has no address that can be answered.",
   "empty-answer": "Write your answer first.",
   "long-answer": "That is too long: an answer has up to 10,000 characters.",

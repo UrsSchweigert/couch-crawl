@@ -129,7 +129,30 @@ for (const [size, viewport] of [
     await expect(talk).toContainText("Files: offer.pdf. Open them in the copy in your own mailbox");
     expect(await talk.locator("img, a, script, iframe").count()).toBe(0);
     expect(await page.title()).toBe("Wickwardens operator panel");
+    await page.getByLabel("Your answer").fill("Who are you?");
+    await page.getByRole("button", { name: "Send the answer" }).click();
+    const sure = page.getByRole("button", {
+      name: "Confirm: send the answer, although the checks speak against the sender",
+    });
+    await expect(sure).toBeVisible();
     await shot(page, `${size}-mails-careful`);
+    expect(mails.some(({ address }) => address === "sales@offers.example")).toBe(false);
+    await sure.click();
+    await expect(page.locator("#notice")).toHaveText("Sent to sales@offers.example.");
+    expect(mails.at(-1)!.mail.text).toBe("Who are you?\n");
+    // It comes back, and waits again.
+    const report = 'multipart/report; report-type=delivery-status; boundary="b"';
+    const status = ["Action: failed", "Final-Recipient: rfc822; sales@offers.example"];
+    const reason = "Diagnostic-Code: smtp; 550 5.1.1 user unknown";
+    await write(
+      { From: "MAILER-DAEMON@mail.test", "Content-Type": report },
+      ["--b", "Content-Type: message/delivery-status", "", ...status, reason, "--b--"].join("\r\n"),
+    );
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(talk).toContainText("This answer came back: it was not delivered.");
+    await expect(talk).toContainText("The mail server says: 550 5.1.1 user unknown");
+    await expect(page.getByRole("button", { name: "Mails (2)" })).toBeVisible();
+    await shot(page, `${size}-mails-came-back`);
 
     const backToList = async (): Promise<void> => {
       const back = page.getByRole("button", { name: "Back to the list" });

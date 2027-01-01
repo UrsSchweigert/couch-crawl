@@ -1,7 +1,7 @@
 /** The conversations at the public address: what arrives, the operator's answers, and how long. */
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { emptyData, encodeData, over, shedTalks, type Talk } from "../src/database";
+import { emptyData, encodeData, over, shedTalks, type Talk, type TalkMail } from "../src/database";
 import { KEPT, PUBLIC_INBOX } from "../src/mails";
 import { rawMail } from "../src/sesSender";
 import { TALKS, bareSubject, quoteOf, type TalkLine, type TalkMailView } from "../src/talks";
@@ -326,6 +326,136 @@ describe("mails to the public address in the panel", () => {
     });
   });
 
+  /** As SES reports it; `about`: lines of the mail that came back. */
+  const report = (to: string, about: string[], action = "failed"): string =>
+    [
+      ...["--b", "Content-Type: text/plain", "", "An error occurred.", "--b"],
+      ...["Content-Type: message/delivery-status", "", "Reporting-MTA: dns; a.smtp.test", ""],
+      ...[`Final-Recipient: rfc822;${to}`, `Action: ${action}`, "Status: 5.1.1"],
+      ...["Diagnostic-Code: smtp; 550 5.1.1", " user \u202eunknown", "", "--b"],
+      ...["Content-Type: message/rfc822", "", ...about, "", "Up to ten.", "--b--"],
+    ].join("\r\n");
+  const bounce = (body: string, more: Record<string, string> = {}): Promise<void> =>
+    write(
+      {
+        ...{ From: "MAILER-DAEMON@eu-central-1.amazonses.com", Subject: "Delivery Status" },
+        "Content-Type": 'multipart/report; report-type=delivery-status; boundary="b"',
+        ...more,
+      },
+      body,
+    );
+
+  it("that come back are marked with the server's words, wait again, and the operator is told", async () => {
+    await write({ Subject: "A question" });
+    service.messageId = "<ses-1@eu-central-1.amazonses.com>";
+    await answer();
+    await answer("And one more.");
+    service.messageId = undefined;
+    const [talk] = await talks();
+    expect(talk!.waits).toBe(false);
+    // About the later one: the address alone would say so too, so the first one is asked for.
+    const first = (await mailsOf(talk!.id))[1]!;
+    await service.database.atomically((tx) => {
+      const [kept] = tx.talks();
+      delete kept!.mails[2]!.ref;
+      tx.putTalk(kept!);
+    });
+    await bounce(report("x@example.test", ["Message-ID: <ses-1@eu-central-1.amazonses.com>"]));
+    expect(await talks()).toMatchObject([{ mails: 3, waits: true }]);
+    const back = (await mailsOf(talk!.id)).find(({ id }) => id === first.id);
+    expect(back).toMatchObject({
+      returned: true,
+      why: "550 5.1.1 user unknown",
+      text: "Up to ten.",
+    });
+    const notices = () => service.mails.filter(({ mail }) => /came back/.test(mail.subject));
+    expect(notices()).toMatchObject([{ address: OPERATOR }]);
+    expect(notices()[0]!.mail.text).toContain(`Your answer to ${KIM} from the operator panel`);
+    expect(notices()[0]!.mail.text).toContain(`#mails/${talk!.id}`);
+    // The same once more changes and says nothing.
+    await bounce(report("x@example.test", ["Message-ID: <ses-1@eu-central-1.amazonses.com>"]));
+    expect(notices()).toHaveLength(1);
+    expect(copies()).toHaveLength(1);
+    expect([...service.received.files.keys()].every((key) => key.startsWith(TALKS))).toBe(true);
+  });
+
+  it("that come back without a name are found by the address, and only lately", async () => {
+    await write({ Subject: "A question" });
+    await answer();
+    // From nobody, and marked as spam: it is looked at first of all.
+    await bounce(report(KIM.toUpperCase(), ["Subject: Re: A question"]), {
+      ...{ From: "<>", "X-SES-Spam-Verdict": "FAIL" },
+    });
+    expect(await talks()).toMatchObject([{ waits: true, returned: true }]);
+    await answer("Once more.");
+    expect(await talks()).toMatchObject([{ waits: false }]);
+    expect((await talks())[0]!.returned).toBeUndefined();
+    service.time += 8 * DAY;
+    await bounce(report(KIM, []));
+    expect(await waiting()).toBe(0);
+  });
+
+  it("are not marked by a report that they are late, or about a mail of somebody else's", async () => {
+    await write({ Subject: "A question" });
+    await answer();
+    await bounce(report(KIM, [], "delayed"));
+    await bounce(report("nobody@example.test", ["Message-ID: <other@mail.test>"]));
+    expect(await talks()).toMatchObject([{ mails: 2, waits: false }]);
+    expect(copies()).toHaveLength(1);
+  });
+
+  it("still come back where the notice of it cannot be sent", async () => {
+    await write({ Subject: "A question" });
+    await answer();
+    service.mailDown = true;
+    await bounce(report(KIM, []));
+    service.mailDown = false;
+    expect(await talks()).toMatchObject([{ waits: true, returned: true }]);
+    expect([...service.received.files.keys()].every((key) => key.startsWith(TALKS))).toBe(true);
+  });
+
+  it("to a sender whom the checks speak against need a second word, and quote nothing", async () => {
+    await write(
+      { Subject: "Buy this", "Authentication-Results": "amazonses.com; dmarc=fail;" },
+      "Their advertisement.",
+    );
+    expect(await answer()).toMatchObject({ status: 409, body: { error: "doubtful-sender" } });
+    expect(sent()).toEqual([]);
+    expect(await talks()).toMatchObject([{ mails: 1, waits: true }]);
+    expect((await answer("Who are you?", { sure: true })).status).toBe(204);
+    expect(sent()).toMatchObject([
+      { address: KIM, mail: { subject: "Re: Your mail to Wickwardens", text: "Who are you?\n" } },
+    ]);
+    expect((await mailsOf((await talks())[0]!.id))[1]!.quoted).toBeUndefined();
+  });
+
+  it("do not wait because a program answers, but do for what it sends first", async () => {
+    await service.open();
+    const token = await service.signIn(LEAD);
+    await service.confirmed(token, { kind: "trial", start: at(DAY) });
+    await write({ Subject: "A question", From: LEAD });
+    const question = (await mailsOf((await talks())[0]!.id))[0]!;
+    const away = { Subject: "Re: A question", From: LEAD };
+    await write({ ...away, "Auto-Submitted": "auto-replied" }, "I am away.");
+    // It waited before, for the question, and answering that one ends it.
+    expect(await waiting()).toBe(1);
+    await answer("Ten.", { mail: question.id });
+    expect(await waiting()).toBe(0);
+    for (const headers of [
+      { "Auto-Submitted": "auto-replied" },
+      { "Auto-Submitted": "auto-generated" },
+      { Precedence: "auto_reply" },
+      { "X-Autoreply": "yes" },
+    ] as Record<string, string>[]) {
+      await write({ ...away, ...headers }, "I am away.");
+      expect(await waiting(), JSON.stringify(headers)).toBe(0);
+    }
+    const all = await mailsOf((await talks())[0]!.id);
+    expect(all.filter(({ auto }) => auto)).toHaveLength(5);
+    await write({ Subject: "Your account", "Auto-Submitted": "auto-generated" });
+    expect(await waiting()).toBe(1);
+  });
+
   it("without a usable sender, or from one of ours, cannot be answered", async () => {
     await service.open();
     const token = await service.signIn(LEAD);
@@ -407,6 +537,40 @@ describe("room for conversations", () => {
     const all = tx.talks().reduce((sum, { mails }) => sum + mails.length, 0);
     expect(all).toBeLessThanOrEqual(900);
     expect(gzipSync(encodeData(data)).length).toBeLessThan(60_000);
+  });
+
+  it("goes to the doubtful last, and it is said that some went", async () => {
+    const data = emptyData();
+    const tx = over(data, new Map());
+    const of = (n: number, more: Partial<TalkMail>): Talk => {
+      const one = talk(n);
+      return { ...one, mails: one.mails.map((mail) => ({ ...mail, ...more })) };
+    };
+    for (let n = 0; n < 100; n++) tx.putTalk(of(n, {}));
+    for (let n = 100; n < 200; n++) tx.putTalk(of(n, { doubt: "unproven" }));
+    for (let n = 200; n < 300; n++) tx.putTalk(of(n, { doubt: "fails" }));
+    expect(tx.talksDropped()).toBeUndefined();
+    const left = (from: number): number =>
+      tx.talks().filter(({ id }) => Math.floor(Number(id.slice(5)) / 100) * 100 === from).length;
+    for (let n = 300; n < 350; n++) tx.putTalk(of(n, {}));
+    expect([left(0), left(100), left(200)]).toEqual([100, 100, 50]);
+    for (let n = 350; n < 420; n++) tx.putTalk(of(n, {}));
+    expect([left(0), left(100), left(200)]).toEqual([100, 80, 0]);
+    expect(tx.talksDropped()).toEqual({ n: 120, at: START + 419_000 });
+    shedTalks(data);
+    expect(tx.talksDropped()!.n).toBe(270);
+    tx.prune(START + 91 * DAY);
+    expect(tx.talksDropped()).toBeUndefined();
+  });
+
+  const service = testService({ receiving: true });
+  it("that ran out is said in the panel", async () => {
+    const list = () => service.asOperator("GET", "/operator/talks");
+    expect((await list()).body.dropped).toBeUndefined();
+    await service.database.atomically((tx) => {
+      for (let n = 0; n < 302; n++) tx.putTalk(talk(n));
+    });
+    expect((await list()).body.dropped).toEqual({ n: 2, at: at(301_000) });
   });
 
   it("is given up half by half until there is none", () => {

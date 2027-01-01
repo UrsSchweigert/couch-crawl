@@ -127,7 +127,7 @@ Then write to it from another mailbox than the one the mails go to.
 - **Nothing else at wickwardens.com** has a mailbox: SES refuses it at once, also an answer to `invite@`.
 - **Off:** `--contact --off`, also after somebody has changed the rules by hand: it takes only `info@` out of our two rules. If another rule still lets such mails in, it says which and does not claim to be done. Mails are refused and their senders told. The MX record stays; the script never deletes one.
 - **Held back** in `held/`, 14 days, for a look by hand in the S3 console: `held/spam/` (what SES takes for spam), `held/sender/` (no usable address), and directly in `held/` what is over the day's limit, for strangers 40 at `info@` and 20 at the address for answers. Of a mail over 6 MB only the first 6 MB are kept there, so its last files are cut off or missing. `--check` counts them. The operator is told only of the last kind, once a day.
-- **Deleted at once:** mails from our own addresses and automatic answers. The log says which, and no address.
+- **Deleted at once:** mails from our own addresses and automatic answers, but for a notice that one of our answers came back. The log says which, and no address.
 - **Cost:** 0.10 USD for 1,000 mails in and the same for 1,000 on; below 0.05 USD a month. Nothing limits what SES takes in: 1,000 mails of 30 MB in a flood would be about 11 USD (0.09 USD for 1,000 pieces of 256 KB) and some storage for 14 days. The budget alert says so; `--contact --off` ends it, since refused mails cost nothing. Prices looked up on 2027-01-01.
 
 ### Answering as info@wickwardens.com (#173)
@@ -143,6 +143,7 @@ python3 -I setup_replies.py --check               # "the panel may answer as inf
 
 - **What it changes:** the inline policy `crawl-answers` on `crawl-pass-account` (send as `info@wickwardens.com`, nothing else), `ANSWER_FROM` in the settings of the account service, the parameter `/crawl/answer-from`, from which `create.py` knows it, and the bucket's rule that deletes `talks/` after 90 days. No receipt rule and no DNS record, so it needs no `--shared-rule-set`. It sends no mail.
 - **Before it has run** the panel shows the mails and says what is missing. Answer the copy in your own mailbox until then.
+- **An answer that comes back:** SES sends the notice to the sender, so to `info@`. The service finds the answer by its Message-ID, else by the address it went to within 7 days, marks it as "came back", lets the conversation wait again and mails the operator. A notice that an answer is only late, or about none of ours, is deleted as an automatic answer. Not tried on AWS: to try it, answer a mail whose sender's address does not exist.
 - **Off:** `--answer --off`. Mails still arrive and are still shown.
 - **Going back to an older release** leaves `talks/` alone; the service deletes what is too old once a newer one is live again, the bucket after 90 days in any case.
 - **Cost:** 0.10 USD for 1,000 answers.
@@ -260,7 +261,7 @@ python3 -I infra/aws/setup_mail.py             # once, as admin, on the owner's 
 - `crawl-mail.service` sends, as a user of its own; the game server reaches it at `/run/crawl-mail/socket`. That way the game server still gets no AWS credentials. The mail program writes the words, the link and the sender itself and keeps the daily limit in `/var/lib/crawl-mail/count.json`.
 - `crawl-pass-game` gets a second inline policy, `crawl-mail`: `ses:SendEmail` as `invite@couchcrawl.derschweigert.de` only; `setup_domain.py` adds `crawl-domain` for the new sender. Running `setup_owner.py` again leaves it alone. `crawl-agent` gets `crawl-operator-mail`, which only reads.
 - Until the setup has run, the page shows each mail as not sent. Until AWS has ended the SES test mode, only confirmed addresses and `success@simulator.amazonses.com` can receive mail. The test mode, its end and the sending quota count for the whole account in this region, other projects included.
-- The configuration set `crawl-invitations` switches the suppression list off, so that no address is kept (D17), and counts bounces and complaints. The sender has no mailbox: bounce notices and replies go nowhere.
+- The configuration set `crawl-invitations` switches the suppression list off, so that no address is kept (D17), and counts bounces and complaints. `invite@` has no mailbox: notices of mails that came back and replies to it go nowhere. Those about answers from `info@` do arrive ("Answering as info@wickwardens.com").
 - The log group `/crawl/game` has lines starting with `mail:` with the kind of error, never with an address.
 
 ## Spend

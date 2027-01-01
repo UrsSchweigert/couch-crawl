@@ -152,6 +152,8 @@ export const MAX_TALK_MAILS = 900;
 export const MAX_MAILS_PER_TALK = 40;
 /** A text that is this old and still needed is written anew: the mail store deletes after `MAIL_DAYS`. */
 export const TALK_RENEW_DAYS = 60;
+/** A mail server gives up within days; a report about an older answer is about something else. */
+export const RETURNED_MS = 7 * DAY;
 /** An answer from there, and how much of what it answers is quoted below it, in characters. */
 export const MAX_ANSWER_TEXT = 10_000;
 export const MAX_QUOTE = 5000;

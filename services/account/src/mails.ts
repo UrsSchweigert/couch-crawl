@@ -30,10 +30,10 @@ import {
   type MailSender,
 } from "./mail";
 import { guidesNote } from "./guides";
-import { readMail, type ReadMail } from "./mime";
+import { readMail, readReport, type ReadMail } from "./mime";
 import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
-import type { Talks } from "./talks";
+import type { Returned, Talks } from "./talks";
 import { withParagraph } from "./templates";
 import { isLive } from "./times";
 
@@ -342,6 +342,13 @@ export class CustomerMails {
     const unscanned = !infected && scan !== "" && !/^PASS/i.test(scan);
     const from = inviteAddress(mail.from)?.toLowerCase() ?? "";
     const id = createHash("sha256").update(key).digest("hex").slice(0, 16);
+    // First of all: such a report has an odd sender, or none, and is a program's.
+    const report = key.startsWith(PUBLIC_INBOX) ? readReport(raw) : undefined;
+    const back = report && (await talks.returned(report));
+    if (back) {
+      await files.remove([key]);
+      return this.tellReturned(back);
+    }
     const found = await database.atomically((tx) => {
       const { booking, guessed } = this.bookingOf(tx, mail, from);
       if (!booking) {
@@ -360,7 +367,12 @@ export class CustomerMails {
         }
         const doubt = checksFail(mail) ? "fails" : isProven(mail, from) ? undefined : "unproven";
         const talk = key.startsWith(PUBLIC_INBOX)
-          ? talks.join(tx, mail, { id, at, from, ...(doubt ? { doubt } : {}) })
+          ? talks.join(tx, mail, {
+              ...{ id, at, from },
+              ...(doubt ? { doubt } : {}),
+              ...(isAutomatic(mail) ? { auto: "reply" as const } : {}),
+              ...(isProgram(mail) ? { auto: "program" as const } : {}),
+            })
           : undefined;
         if (booking) {
           tx.putMail({
@@ -412,6 +424,25 @@ export class CustomerMails {
       if (kept?.received) tx.putMail({ ...kept, received: { ...kept.received, forwarded: true } });
       talks.markForwarded(tx, id);
     });
+  }
+
+  /** The panel shows it in any case, so a notice that cannot be sent is not sent again. */
+  private async tellReturned({ to, talk, why }: Returned): Promise<void> {
+    const { database, mail, panel } = this.options;
+    const replyTo = await database.atomically((tx) => tx.settings()?.replyTo);
+    const notice: Mail = {
+      subject: "Wickwardens: an answer came back",
+      text:
+        `Your answer to ${to} from the operator panel came back: it was not delivered.\n` +
+        (panel ? `${panel}#mails/${talk}\n` : "") +
+        (why ? `\nThe mail server says: ${why}\n` : ""),
+      headers: FORWARDED,
+    };
+    try {
+      for (const inbox of this.inboxes(replyTo)) await mail.send(inbox, notice);
+    } catch {
+      console.error("account: the notice of an answer that came back could not be sent");
+    }
   }
 
   /** What a mail counts against. */
@@ -595,7 +626,13 @@ function isProven(mail: ReadMail, from: string): boolean {
  */
 const isAutomatic = (mail: ReadMail): boolean =>
   /^auto-replied\b/i.test(mail.header("auto-submitted")[0] ?? "") ||
+  /^auto_reply\b/i.test(mail.header("precedence")[0] ?? "") ||
+  [...mail.header("x-autoreply"), ...mail.header("x-autorespond")].length > 0 ||
   /^multipart\/report\b.*\bdelivery-status\b/i.test(mail.header("content-type")[0] ?? "");
+
+/** What a program sends of its own accord: a notice, or "we have received your mail". */
+const isProgram = (mail: ReadMail): boolean =>
+  /^auto-generated\b/i.test(mail.header("auto-submitted")[0] ?? "");
 
 const textWithNote = ({ text, cut }: ReadMail): string =>
   cut ? `${text}\n\n[The rest is cut off here.]` : text || "[No text.]";

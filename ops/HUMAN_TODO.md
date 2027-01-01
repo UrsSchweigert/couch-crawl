@@ -90,7 +90,7 @@ In this order. Service, the app's pages and the privacy sentence go live with **
 
 ### Answering from the operator panel (#173)
 
-- [ ] Say yes to the changed privacy sentences, or change them: `ops/log/2027-01-01.md`, "Answering mails to info@". They go live with the same release, not later
+- [x] The changed privacy sentences and the panel: your yes of 2027-01-01, word for word as in `ops/log/2027-01-01.md`, "Answering mails to info@". They are on the website (both languages), on the account page, in the app and on its web page, and go live with the same release
 - [ ] Publish that release and wait until "Deploy to AWS" is green. From then on the panel shows the mails under "Mails"
 - [ ] AWS CloudShell, as admin: the four lines in `infra/aws/README.md`, "Answering as info@wickwardens.com". The last one says "yes". About 0.10 USD for 1,000 answers
 - [ ] Try it: write to the address from a mailbox of your own that is not the operator's, answer in the panel, look at what arrives, and answer that once more

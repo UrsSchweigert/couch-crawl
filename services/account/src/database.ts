@@ -436,6 +436,12 @@ export interface Talk {
   waits?: true;
 }
 
+/** Conversations that went before their time, for lack of room: how many, and about when last. */
+export interface TalksDropped {
+  n: number;
+  at: number;
+}
+
 export interface TalkMail {
   id: string;
   at: number;
@@ -446,6 +452,10 @@ export interface TalkMail {
   ref?: string;
   /** Of ours: the mail service has not said whether it took it. */
   unsure?: true;
+  /** Of ours: a mail server has sent it back. */
+  returned?: true;
+  /** A program answered, such as out of office: nobody waits for an answer to it. */
+  auto?: true;
   /** The checks speak against the sender's address, or nothing speaks for it. */
   doubt?: "fails" | "unproven";
   /** The operator's own inbox has a copy. */
@@ -559,10 +569,11 @@ export interface Tx {
   /** The oldest ones go if there are too many. */
   putMail(mail: KeptMail): void;
   talks(): Talk[];
-  /** Others go if there are too many: those that we never answered first, the oldest before the newer. */
+  /** Others go if there are too many: `talksByWorth` says which. */
   putTalk(talk: Talk): void;
   /** With what its mails have left with a booking. */
   deleteTalk(id: string): void;
+  talksDropped(): TalksDropped | undefined;
   invoices(): InvoiceEntry[];
   putInvoice(entry: InvoiceEntry): void;
   bills(): Bill[];
@@ -605,6 +616,7 @@ export interface Data {
   templates: Templates;
   mails: Map<string, KeptMail>;
   talks: Map<string, Talk>;
+  talksDropped?: TalksDropped;
   invoices: Map<string, InvoiceEntry>;
   bills: Map<string, Bill>;
   refunds: Map<string, Refund>;
@@ -714,15 +726,27 @@ function forgetTalks(data: Data, now: number): void {
   for (const talk of data.talks.values()) {
     if (lastOf(talk) < now - MAIL_DAYS * DAY) data.talks.delete(talk.id);
   }
+  if (data.talksDropped && data.talksDropped.at < now - MAIL_DAYS * DAY) delete data.talksDropped;
 }
 
-/** What is kept longest first. */
-const talksByWorth = (data: Data): Talk[] => {
-  const answered = ({ mails }: Talk): number => Number(mails.some(({ ours }) => ours));
-  return [...data.talks.values()].sort(
-    (a, b) => answered(b) - answered(a) || lastOf(b) - lastOf(a),
-  );
-};
+/** Answered by us, else by the best that the checks say about one of its mails. */
+function worthOf({ mails }: Talk): number {
+  if (mails.some(({ ours }) => ours)) return 3;
+  if (mails.some(({ doubt }) => !doubt)) return 2;
+  return mails.some(({ doubt }) => doubt === "unproven") ? 1 : 0;
+}
+/** What is kept longest first; of the same worth the newest. */
+const talksByWorth = (data: Data): Talk[] =>
+  [...data.talks.values()].sort((a, b) => worthOf(b) - worthOf(a) || lastOf(b) - lastOf(a));
+
+/** For lack of room, which the panel says. */
+function dropTalks(data: Data, talks: Talk[]): void {
+  if (talks.length === 0) return;
+  // The newest mail is as good as a clock here.
+  const at = Math.max(...[...data.talks.values()].map(lastOf));
+  data.talksDropped = { n: (data.talksDropped?.n ?? 0) + talks.length, at };
+  for (const { id } of talks) data.talks.delete(id);
+}
 
 /** `newest` stays in any case: it is being written. */
 function capTalks(data: Data, newest: string): void {
@@ -730,20 +754,20 @@ function capTalks(data: Data, newest: string): void {
   mine.mails = mine.mails.slice(-MAX_MAILS_PER_TALK);
   let all = 1;
   let mails = mine.mails.length;
-  for (const { id, mails: own } of talksByWorth(data)) {
-    if (id === newest) continue;
-    if (all >= MAX_TALKS || mails + own.length > MAX_TALK_MAILS) data.talks.delete(id);
-    else {
-      all++;
-      mails += own.length;
-    }
-  }
+  const over = talksByWorth(data).filter(({ id, mails: own }) => {
+    if (id === newest) return false;
+    if (all >= MAX_TALKS || mails + own.length > MAX_TALK_MAILS) return true;
+    all++;
+    mails += own.length;
+    return false;
+  });
+  dropTalks(data, over);
 }
 
 /** Half of what strangers wrote goes before anything about a booking does. False: there is none. */
 export function shedTalks(data: Data): boolean {
   const talks = talksByWorth(data);
-  for (const { id } of talks.slice(Math.floor(talks.length / 2))) data.talks.delete(id);
+  dropTalks(data, talks.slice(Math.floor(talks.length / 2)));
   return talks.length > 0;
 }
 
@@ -918,6 +942,7 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
       for (const mail of data.talks.get(id)?.mails ?? []) data.mails.delete(mail.id);
       data.talks.delete(id);
     },
+    talksDropped: () => copy(data.talksDropped),
     invoices: () => copy([...data.invoices.values()]),
     putInvoice: (entry) => void data.invoices.set(entry.number, copy(entry)),
     bills: () => copy([...data.bills.values()].filter(counts)),
