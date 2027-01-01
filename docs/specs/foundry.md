@@ -171,7 +171,9 @@ Several bosses on any other floor than 13 would each attack by its own clock and
 - **Five known fiends in a foundry coat,** drawn anew and not only tinted: Bramblet, Frostling, Bogbelly, Rime Spitter, Snowroller. They keep their types, because the snapshot has room for only two more. Floor 11 has the first three, floor 12 all.
 - **Elites:** 12 of 36 packs instead of 5, both at the stairs among them, and stronger. Two new habits: a fallen elite leaves a ring that bursts, and a woken elite pack brings the nearest ordinary one along.
 - **Then the Casting Hall gets its own look,** and the offer says "two floors, then all four at once. About 50 minutes".
-- Pictures and sound cost about 3 to 5 EUR. The owner has not confirmed that plan yet; step A costs nothing.
+- Pictures and sound cost about 3 to 5 EUR, approved by the owner on 2027-01-01; step A costs nothing. The look,
+  the names of the pictures and the entries for the manifest: `foundry-art.md`. The owner sees the drafts before
+  anything is rendered for the game.
 
 ## Tasks
 
