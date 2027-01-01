@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { HELD, INBOX, KEPT, PUBLIC_INBOX } from "../../services/account/src/mails";
+import { TALKS } from "../../services/account/src/talks";
 import { MAIL_DAYS } from "../../services/account/src/limits";
 
 const here = (name: string): string => fileURLToPath(new URL(name, import.meta.url));
@@ -29,18 +30,21 @@ const untouched = () => ({
   policies: {} as Record<string, unknown>,
   settings: {
     ...{ ACCOUNT_SECRET: SECRET, MAIL_FROM: "x", SITE_URL: "https://wickwardens.com/play/" },
+    MAIL_CONFIGURATION_SET: "crawl-invitations",
   } as Record<string, string>,
   replies: {
     bucket: null as Record<string, unknown> | null,
     active: null as string | null,
     sets: {} as Record<string, Rule[]>,
     parameter: null as string | null,
+    /** /crawl/answer-from */
+    answers: null as string | null,
     /** Mails reach the bucket. */
     delivers: true,
     /** So many of them are picked up before the script looks. */
     quick: 0,
     /** What the live account service says of itself; null: it does not answer. */
-    release: { busy: false, publicMail: true } as object | null,
+    release: { busy: false, publicMail: true, answers: true } as object | null,
     /** The SES identity of the site's own name, which setup_domain.py makes. */
     site: { Tags: [TAG], VerifiedForSendingStatus: true } as object | null,
   },
@@ -126,6 +130,7 @@ describe("receiving mails", { timeout: 240_000 }, () => {
       [INBOX, 14],
       [PUBLIC_INBOX, 14],
       [KEPT, MAIL_DAYS],
+      [TALKS, MAIL_DAYS],
       [HELD, 14],
     ]);
   });
@@ -449,19 +454,121 @@ describe("receiving mails", { timeout: 240_000 }, () => {
     });
   });
 
+  describe("answering as the public address", () => {
+    const INFO = "info@wickwardens.com";
+    const ROLE = "crawl-pass-account";
+    let ready: Aws;
+    beforeEach(() => (ready = run(run(untouched()).aws, "--contact").aws));
+    const other = (change: (aws: Aws) => void): Aws => {
+      const aws = structuredClone(ready);
+      change(aws);
+      return aws;
+    };
+
+    it("gives the right to send as that address alone, and nothing else changes", () => {
+      expect(run(ready, "--check").said).toContain(`may answer as ${INFO}: no: run this with`);
+      const { ok, said, aws } = run(ready, "--answer");
+      expect(said).toContain("Done.");
+      expect(ok).toBe(true);
+      // No receipt rule, no DNS record, no mail.
+      expect(aws.changes).toEqual([
+        ...["iam put-role-policy", "ssm put-parameter", "lambda update-function-configuration"],
+      ]);
+      expect(aws.settings).toEqual({ ...ready.settings, ANSWER_FROM: INFO });
+      expect(aws.replies.answers).toBe(INFO);
+      expect(aws.policies[ROLE]).toEqual(ready.policies[ROLE]);
+      const ses = "arn:aws:ses:eu-central-1:123456789012";
+      expect(aws.policies[`${ROLE} answers`]).toEqual({
+        Version: "2012-10-17",
+        Statement: [
+          {
+            Effect: "Allow",
+            Action: ["ses:SendEmail", "ses:SendRawEmail"],
+            Resource: [
+              `${ses}:identity/wickwardens.com`,
+              `${ses}:configuration-set/crawl-invitations`,
+            ],
+            Condition: { StringEquals: { "ses:FromAddress": INFO } },
+          },
+        ],
+      });
+      expect(run(aws, "--check").said).toContain(`may answer as ${INFO}: yes\n`);
+      for (const again of [["--answer"], []]) expect(run(aws, ...again).aws.changes).toEqual([]);
+    });
+
+    it("has the bucket delete the texts also where it was set up before there were any", () => {
+      const before = other((a) => {
+        const set = "put-bucket-lifecycle-configuration";
+        a.replies.bucket![set] = (a.replies.bucket![set] as string).replace("talks/", "older/");
+      });
+      const { aws } = run(before, "--answer");
+      expect(aws.changes[0]).toBe("s3api put-bucket-lifecycle-configuration");
+      expect(aws.replies.bucket).toEqual(ready.replies.bucket);
+    });
+
+    it("is taken back with --off, and mails still arrive", () => {
+      expect(run(ready, "--answer", "--off").aws.changes).toEqual([]);
+      const on = run(ready, "--answer").aws;
+      const off = run(on, "--answer", "--off");
+      expect(off.ok).toBe(true);
+      expect(off.aws.settings).toEqual(ready.settings);
+      expect(off.aws.policies).toEqual(ready.policies);
+      expect(off.aws.replies).toEqual({ ...ready.replies, answers: "off" });
+      const back = run(off.aws, "--answer").aws;
+      expect(back.settings).toEqual(on.settings);
+    });
+
+    it("stops before any change where something is missing or not ours", () => {
+      for (const [aws, words] of [
+        [other((a) => (a.arn = "arn:aws:iam::123456789012:user/crawl-agent")), "admin session"],
+        [other((a) => delete a.settings.MAIL_BUCKET), "without --answer first"],
+        [other((a) => (a.replies.site = null)), "run setup_domain.py first"],
+        [other((a) => (a.replies.site = { VerifiedForSendingStatus: true })), "project tag"],
+        [other((a) => (a.settings.MAIL_CONFIGURATION_SET = "x")), "another configuration set"],
+        // The one that is live when this is written.
+        [
+          other((a) => (a.replies.release = { busy: false, publicMail: true })),
+          "publish the release",
+        ],
+        [other((a) => (a.replies.release = null)), "does not answer"],
+      ] as const) {
+        const { ok, said, aws: after } = run(aws, "--answer");
+        expect(ok, words).toBe(false);
+        expect(said).toContain(words);
+        expect(after.changes, words).toEqual([]);
+      }
+      expect(run(ready, "--answer", "--contact").ok).toBe(false);
+    });
+
+    it("offers nothing that is not allowed, wherever it breaks off, and goes on", () => {
+      for (const fail of ["iam put-role-policy", "ssm put-parameter"]) {
+        const broken = run({ ...ready, fail }, "--answer");
+        expect(broken.ok, fail).toBe(false);
+        expect(broken.aws.settings, fail).toEqual(ready.settings);
+        expect(run({ ...broken.aws, fail: undefined }, "--answer").ok, fail).toBe(true);
+      }
+      const on = run(ready, "--answer").aws;
+      const broken = run({ ...on, fail: "iam delete-role-policy" }, "--answer", "--off");
+      expect(broken.ok).toBe(false);
+      expect(broken.aws.settings).toEqual(ready.settings);
+    });
+  });
+
   it("is kept by create.py, which writes all settings anew", () => {
     const program = [
       "import json, sys",
       `sys.path.insert(0, ${JSON.stringify(here("."))})`,
       "sys.dont_write_bytecode = True",
-      "from create import reply_settings",
-      `print(json.dumps([reply_settings(d) for d in (None, "off", "${REPLIES}")]))`,
+      "from create import answer_settings, reply_settings",
+      `print(json.dumps([reply_settings(d) for d in (None, "off", "${REPLIES}")]`,
+      '  + [answer_settings(a) for a in (None, "off", "info@x.test")]))',
     ].join("\n");
     const MAIL_BUCKET = "crawl-mail-couchcrawl";
     expect(JSON.parse(execFileSync("python3", ["-c", program], { encoding: "utf8" }))).toEqual([
       {},
       { MAIL_BUCKET },
       { MAIL_BUCKET, REPLY_DOMAIN: REPLIES },
+      ...[{}, {}, { ANSWER_FROM: "info@x.test" }],
     ]);
   });
 });

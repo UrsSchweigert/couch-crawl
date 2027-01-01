@@ -35,6 +35,7 @@ NEW_SITE = "wickwardens.com"
 SITE_PARAMETER = "/crawl/site"
 # Where answers to mails arrive: only there once setup_replies.py has run, "off" after its --off.
 REPLY_PARAMETER = "/crawl/reply-domain"
+ANSWER_PARAMETER = "/crawl/answer-from"
 STRIPE_PARAMETER = "/crawl/stripe-mode"
 MAIL_BUCKET = "crawl-mail-couchcrawl"
 # The pages call the functions from either.
@@ -304,6 +305,11 @@ def reply_settings(domain):
     return {"MAIL_BUCKET": MAIL_BUCKET, **({} if domain == "off" else {"REPLY_DOMAIN": domain})}
 
 
+def answer_settings(address):
+    """As setup_replies.py --answer leaves them."""
+    return {"ANSWER_FROM": address} if address and address != "off" else {}
+
+
 def stripe_settings(mode):
     """As setup_stripe.py leaves them: real money is on only if that has said so. Anything else is off."""
     return {"STRIPE_MODE": mode} if mode in ("test", "live") else {}
@@ -342,6 +348,7 @@ def account_service():
             "MAIL_FROM": f"Wickwardens <invite@{site}>",
             "MAIL_CONFIGURATION_SET": "crawl-invitations",
             **reply_settings(parameter(REPLY_PARAMETER)),
+            **answer_settings(parameter(ANSWER_PARAMETER)),
             **stripe_settings(parameter(STRIPE_PARAMETER)),
         }}))
         put_function(ACCOUNT, [

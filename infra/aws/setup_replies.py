@@ -31,6 +31,9 @@ the parameter /crawl/reply-domain, from which create.py knows them.
     python3 -I infra/aws/setup_replies.py --contact          mails to it arrive too, and go on to
                                                              "Replies to mails go to" of the panel
     python3 -I infra/aws/setup_replies.py --contact --off    it is refused again; answers still arrive
+    python3 -I infra/aws/setup_replies.py --answer           the operator panel may answer them as
+                                                             info@wickwardens.com (a minute)
+    python3 -I infra/aws/setup_replies.py --answer --off     it may not any more
 
 It asks first whether the live release knows the address. It adds a rule of its own, `crawl-contact`,
 with a folder of its own, `contact/`, so that a flood there does not delay the answers to our mails, and,
@@ -38,6 +41,12 @@ only if wickwardens.com has none, the MX record of that name; then it sends a te
 minutes). Everything else at wickwardens.com is refused by SES, so its sender hears of it. No setting
 of the service changes. In both parts a rule of another project that names no recipients stops it: it
 would take our mails too.
+
+`--answer` needs none of that again and touches no receipt rule and no DNS record. It adds an inline
+policy of its own, `crawl-answers`, on `crawl-pass-account`: to send as info@wickwardens.com and as
+nobody else. Then it says so to the service (ANSWER_FROM in its settings) and to create.py (the
+parameter /crawl/answer-from), and has the bucket delete what the panel keeps of these mails 90 days
+after it was last written. It sends no mail.
 
 No account id, resource id or address of a person is stored in the repository.
 """
@@ -59,13 +68,15 @@ SITE = "wickwardens.com"
 REPLIES = f"reply.{SITE}"
 CONTACT = f"info@{SITE}"
 BUCKET = "crawl-mail-couchcrawl"
-INBOX, CONTACT_INBOX, KEPT, HELD = "inbox/", "contact/", "kept/", "held/"
+INBOX, CONTACT_INBOX, KEPT, TALKS, HELD = "inbox/", "contact/", "kept/", "talks/", "held/"
 # Less than the 20 days for which the service remembers its tries; as long as limits.ts keeps mails.
 INBOX_DAYS, KEPT_DAYS = 14, 90
 RULE_SET, RULE, CONTACT_RULE = "crawl-mail", "crawl-replies", "crawl-contact"
 POLICY = "crawl-replies"
 ACCOUNT, ACCOUNT_ROLE = "crawl-account", "crawl-pass-account"
 PARAMETER, OFF = "/crawl/reply-domain", "off"
+ANSWER_POLICY, ANSWER_PARAMETER = "crawl-answers", "/crawl/answer-from"
+CONFIGURATION_SET = "crawl-invitations"
 MX = f"10 inbound-smtp.{REGION}.amazonaws.com"
 TAG = {"Key": "Project", "Value": "crawl"}
 # Seconds between two looks; the tests do not wait.
@@ -225,18 +236,18 @@ def account_url():
     return aws("lambda", "get-function-url-config", "--function-name", ACCOUNT)["FunctionUrl"].rstrip("/")
 
 
-def release_knows():
-    """Whether the live account service empties the folder of the public address."""
+def release_knows(what="publicMail"):
+    """Whether the live account service empties the folder of the public address, or can answer as it."""
     run = subprocess.run(["curl", "-fsS", "-m", "15", f"{account_url()}/release"],
                          capture_output=True, text=True)
     try:
-        return json.loads(run.stdout).get("publicMail") is True
+        return json.loads(run.stdout).get(what) is True
     except (ValueError, AttributeError):
         return None
 
 
-def role_policy():
-    found = aws("iam", "get-role-policy", "--role-name", ACCOUNT_ROLE, "--policy-name", POLICY,
+def role_policy(name=POLICY):
+    found = aws("iam", "get-role-policy", "--role-name", ACCOUNT_ROLE, "--policy-name", name,
                 missing=["NoSuchEntity"])
     return found and found["PolicyDocument"]
 
@@ -250,14 +261,24 @@ def wanted_policy():
     ]}
 
 
+def answer_policy(account):
+    """The sender of all other mails stays with the policies of setup_cloud.py and setup_domain.py."""
+    ses = f"arn:aws:ses:{REGION}:{account}"
+    return {"Version": "2012-10-17", "Statement": [
+        {"Effect": "Allow", "Action": ["ses:SendEmail", "ses:SendRawEmail"],
+         "Resource": [f"{ses}:identity/{SITE}", f"{ses}:configuration-set/{CONFIGURATION_SET}"],
+         "Condition": {"StringEquals": {"ses:FromAddress": CONTACT}}},
+    ]}
+
+
 def settings():
     """With secrets in it: never printed."""
     found = aws("lambda", "get-function-configuration", "--function-name", ACCOUNT)
     return found.get("Environment", {}).get("Variables", {})
 
 
-def parameter():
-    found = aws("ssm", "get-parameter", "--name", PARAMETER, missing=["ParameterNotFound"])
+def parameter(name=PARAMETER):
+    found = aws("ssm", "get-parameter", "--name", name, missing=["ParameterNotFound"])
     return found and found["Parameter"]["Value"]
 
 
@@ -304,9 +325,17 @@ def check():
             return f"still taken: {taken}" if taken else "refused, no rule takes it"
         return "not set up" + (", its MX record is missing" if rule else "")
 
-    def release():
+    def release(what="publicMail"):
         return {True: "yes", False: "NO, publish it first", None: "no answer from the account service"}[
-            release_knows()]
+            release_knows(what)]
+
+    def answering():
+        allowed = role_policy(ANSWER_POLICY) == answer_policy(account())
+        on = settings().get("ANSWER_FROM") == CONTACT
+        if allowed and on:
+            return "yes" if parameter(ANSWER_PARAMETER) == CONTACT else (
+                "yes, but create.py would switch it off: run this with --answer")
+        return "half set up: run this with --answer" if on else "no: run this with --answer"
 
     def held():
         who = account()
@@ -329,6 +358,8 @@ def check():
         ("remembered for create.py", lambda: parameter() or "nothing yet"),
         ("switched on", switched), ("mails held back", held),
         (f"live release knows {CONTACT}", release), (f"mail to {CONTACT}", contact),
+        ("live release can answer them", lambda: release("answers")),
+        (f"the panel may answer as {CONTACT}", answering),
     ):
         try:
             print(f"{label}: {look()}")
@@ -363,14 +394,7 @@ def preflight(shared):
     return caller["Account"], zone, name or RULE_SET
 
 
-def contact_preflight(shared):
-    """Everything that could stop the public address, before anything is changed."""
-    caller = aws("sts", "get-caller-identity")
-    if caller["Arn"].endswith(":user/crawl-agent"):
-        raise Failed("this needs an admin session, not crawl-agent")
-    account, zone, found = caller["Account"], zone_id(), settings()
-    if not bucket_is_ours(account) or found.get("MAIL_BUCKET") != BUCKET:
-        raise Failed("answers to mails are not set up yet: run this without --contact first")
+def site_is_ours(found):
     # The service knows its own addresses, which it never hands a mail on to, by the site's.
     if urlsplit(found.get("SITE_URL", "")).hostname != SITE:
         raise Failed(f"the site is not at {SITE} yet: run setup_domain.py first")
@@ -379,6 +403,17 @@ def contact_preflight(shared):
         raise Failed(f"SES has not confirmed {SITE}: run setup_domain.py first")
     if TAG not in name.get("Tags", []):
         raise Failed(f"the SES identity {SITE} exists without the project tag")
+
+
+def contact_preflight(shared):
+    """Everything that could stop the public address, before anything is changed."""
+    caller = aws("sts", "get-caller-identity")
+    if caller["Arn"].endswith(":user/crawl-agent"):
+        raise Failed("this needs an admin session, not crawl-agent")
+    account, zone, found = caller["Account"], zone_id(), settings()
+    if not bucket_is_ours(account) or found.get("MAIL_BUCKET") != BUCKET:
+        raise Failed("answers to mails are not set up yet: run this without --contact first")
+    site_is_ours(found)
     is_there(zone, mx_record(SITE))
     rule_set = contact_rule_set(shared)
     if not release_knows():
@@ -421,6 +456,14 @@ def wait_for(what, look, minutes, otherwise):
     raise NotArrived(otherwise)
 
 
+def deletes_by_itself(account):
+    s3(account, "put-bucket-lifecycle-configuration", "--lifecycle-configuration", js({"Rules": [
+        {"ID": prefix.rstrip("/"), "Status": "Enabled", "Filter": {"Prefix": prefix},
+         "Expiration": {"Days": days}}
+        for prefix, days in ((INBOX, INBOX_DAYS), (CONTACT_INBOX, INBOX_DAYS), (KEPT, KEPT_DAYS),
+                             (TALKS, KEPT_DAYS), (HELD, INBOX_DAYS))]}))
+
+
 def mail_bucket(account, rule_set):
     if not bucket_is_ours(account):
         aws("s3api", "create-bucket", "--bucket", BUCKET,
@@ -429,11 +472,7 @@ def mail_bucket(account, rule_set):
         s3(account, "put-bucket-tagging", "--tagging", js({"TagSet": [TAG]}))
     s3(account, "put-public-access-block", "--public-access-block-configuration",
        "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true")
-    s3(account, "put-bucket-lifecycle-configuration", "--lifecycle-configuration", js({"Rules": [
-        {"ID": prefix.rstrip("/"), "Status": "Enabled", "Filter": {"Prefix": prefix},
-         "Expiration": {"Days": days}}
-        for prefix, days in ((INBOX, INBOX_DAYS), (CONTACT_INBOX, INBOX_DAYS), (KEPT, KEPT_DAYS),
-                             (HELD, INBOX_DAYS))]}))
+    deletes_by_itself(account)
     rules = f"arn:aws:ses:{REGION}:{account}:receipt-rule-set/{rule_set}:receipt-rule"
     # For both rules, whether the second is there or not: each into its own folder.
     s3(account, "put-bucket-policy", "--policy", js({"Version": "2012-10-17", "Statement": [{
@@ -532,9 +571,9 @@ def use(files, change):
         aws("lambda", "wait", "function-updated-v2", "--function-name", ACCOUNT)
 
 
-def remember(value):
-    if parameter() != value:
-        aws("ssm", "put-parameter", "--name", PARAMETER, "--value", value, "--type", "String", "--overwrite")
+def remember(value, name=PARAMETER):
+    if parameter(name) != value:
+        aws("ssm", "put-parameter", "--name", name, "--value", value, "--type", "String", "--overwrite")
 
 
 def off(files):
@@ -572,6 +611,52 @@ the invoice details in the operator panel, or to the operators if none is entere
 write to it from a mailbox that is not the one they go to, and look in the junk folder too.""")
 
 
+def answer_preflight():
+    """Everything that could stop it, before anything is changed."""
+    caller = aws("sts", "get-caller-identity")
+    if caller["Arn"].endswith(":user/crawl-agent"):
+        raise Failed("this needs an admin session, not crawl-agent")
+    account, found = caller["Account"], settings()
+    if TAG not in aws("iam", "get-role", "--role-name", ACCOUNT_ROLE)["Role"].get("Tags", []):
+        raise Failed(f"role {ACCOUNT_ROLE} exists without the project tag")
+    if not bucket_is_ours(account) or found.get("MAIL_BUCKET") != BUCKET:
+        raise Failed("answers to mails are not set up yet: run this without --answer first")
+    site_is_ours(found)
+    if found.get("MAIL_CONFIGURATION_SET") != CONFIGURATION_SET:
+        raise Failed("the account service sends with another configuration set than this script knows")
+    if not release_knows("answers"):
+        raise Failed("the live release cannot answer mails yet, or the account service does not answer: "
+                     "publish the release, wait until it is deployed, then run this again")
+    return account
+
+
+def answer_on(files):
+    account = answer_preflight()
+    deletes_by_itself(account)
+    if role_policy(ANSWER_POLICY) != answer_policy(account):
+        aws("iam", "put-role-policy", "--role-name", ACCOUNT_ROLE, "--policy-name", ANSWER_POLICY,
+            "--policy-document", js(answer_policy(account)))
+    print(f"permission ready: the account service may send as {CONTACT}")
+    remember(CONTACT, ANSWER_PARAMETER)
+    # Last: from here on the panel offers it.
+    use(files, {"ANSWER_FROM": CONTACT})
+    print(f"""
+Done. Mails to {CONTACT} are answered in the operator panel, under "Mails". Try it: write to it
+from a mailbox of your own, wait five minutes, answer there, and look at what arrives. If the panel
+says that the mail service refused the answer, wait a minute: a new permission needs that long.""")
+
+
+def answer_off(files):
+    # In the other order: nothing is offered that is not allowed.
+    if parameter(ANSWER_PARAMETER):
+        remember(OFF, ANSWER_PARAMETER)
+    use(files, {"ANSWER_FROM": None})
+    if role_policy(ANSWER_POLICY):
+        aws("iam", "delete-role-policy", "--role-name", ACCOUNT_ROLE, "--policy-name", ANSWER_POLICY)
+    print(f"The panel shows mails to {CONTACT} and can no longer answer them. The copies still arrive in "
+          "your own mailbox.")
+
+
 def contact_off():
     """Takes the address out of our rules, however they look by now, and changes nothing else in them."""
     name, rules = active_set()
@@ -598,7 +683,10 @@ def main():
     global profile
     options = argparse.ArgumentParser(description="See the top of this file.")
     options.add_argument("--profile", help="of the AWS CLI; else the login it finds by itself")
-    options.add_argument("--contact", action="store_true", help=f"only {CONTACT}: on, or with --off off")
+    part = options.add_mutually_exclusive_group()
+    part.add_argument("--contact", action="store_true", help=f"only {CONTACT}: on, or with --off off")
+    part.add_argument("--answer", action="store_true",
+                      help=f"the panel may answer as {CONTACT}: on, or with --off off")
     options.add_argument("--shared-rule-set", action="store_true",
                          help="add or change our rule in the set of another project that is active")
     what = options.add_mutually_exclusive_group()
@@ -611,6 +699,8 @@ def main():
     if args.contact:
         return contact_off() if args.off else contact_on(args.shared_rule_set)
     with tempfile.TemporaryDirectory() as files:
+        if args.answer:
+            return answer_off(files) if args.off else answer_on(files)
         if args.off:
             return off(files)
         account, zone, rule_set = preflight(args.shared_rule_set)

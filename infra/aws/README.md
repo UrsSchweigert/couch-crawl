@@ -130,6 +130,23 @@ Then write to it from another mailbox than the one the mails go to.
 - **Deleted at once:** mails from our own addresses and automatic answers. The log says which, and no address.
 - **Cost:** 0.10 USD for 1,000 mails in and the same for 1,000 on; below 0.05 USD a month. Nothing limits what SES takes in: 1,000 mails of 30 MB in a flood would be about 11 USD (0.09 USD for 1,000 pieces of 256 KB) and some storage for 14 days. The budget alert says so; `--contact --off` ends it, since refused mails cost nothing. Prices looked up on 2027-01-01.
 
+### Answering as info@wickwardens.com (#173)
+
+The operator panel shows mails to the address under "Mails" from the release on. To answer them there the account service needs the right to send as that address. Once "Deploy to AWS" is green, in an admin session; in AWS CloudShell the one file is enough:
+
+```
+curl -fsSO https://raw.githubusercontent.com/UrsSchweigert/couch-crawl/main/infra/aws/setup_replies.py
+python3 -I setup_replies.py --check               # "live release can answer them: yes"
+python3 -I setup_replies.py --answer              # a minute; ends with "Done."
+python3 -I setup_replies.py --check               # "the panel may answer as info@wickwardens.com: yes"
+```
+
+- **What it changes:** the inline policy `crawl-answers` on `crawl-pass-account` (send as `info@wickwardens.com`, nothing else), `ANSWER_FROM` in the settings of the account service, the parameter `/crawl/answer-from`, from which `create.py` knows it, and the bucket's rule that deletes `talks/` after 90 days. No receipt rule and no DNS record, so it needs no `--shared-rule-set`. It sends no mail.
+- **Before it has run** the panel shows the mails and says what is missing. Answer the copy in your own mailbox until then.
+- **Off:** `--answer --off`. Mails still arrive and are still shown.
+- **Going back to an older release** leaves `talks/` alone; the service deletes what is too old once a newer one is live again, the bucket after 90 days in any case.
+- **Cost:** 0.10 USD for 1,000 answers.
+
 ## Payments (#90)
 
 What it does and why: `docs/specs/stripe.md`. A release works without it and changes nothing until this has run. In Stripe's **test mode**, after the release, in an admin session (profile `default`):

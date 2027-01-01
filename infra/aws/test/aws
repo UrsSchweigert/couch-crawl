@@ -156,11 +156,18 @@ if name in ("cloudfront wait", "lambda wait"):
     done()
 if name == "iam get-role":
     done({"Role": {"Tags": TAGS}})
+# One policy for each role, but for those of setup_replies.py --answer, which are beside another.
+policy = o.get("role-name") if o.get("policy-name") != "crawl-answers" else f"{o['role-name']} answers"
 if name == "iam get-role-policy":
-    found = s["policies"].get(o["role-name"])
+    found = s["policies"].get(policy)
     done({"PolicyDocument": found}) if found else fail("NoSuchEntity")
 if name == "iam put-role-policy":
-    s["policies"][o["role-name"]] = json.loads(o["policy-document"])
+    s["policies"][policy] = json.loads(o["policy-document"])
+    done({}, True)
+if name == "iam delete-role-policy":
+    if o["policy-name"] != "crawl-answers":
+        fail("AccessDenied")
+    del s["policies"][policy]
     done({}, True)
 if name == "lambda get-function-url-config":
     if "parameters" in s or "replies" in s:
@@ -341,13 +348,15 @@ if "replies" in s:
             folder = taken["Actions"][0]["S3Action"]["ObjectKeyPrefix"]
             bucket["objects"][f"{folder}probe"] = f"To: {to}\r\nSubject: {subject}\r\n\r\n"
         done({"MessageId": "m"}, True)
-    if name == "ssm get-parameter":
-        done({"Parameter": {"Value": r["parameter"]}}) if r["parameter"] else fail("ParameterNotFound")
-    if name == "ssm put-parameter":
-        if o["name"] != "/crawl/reply-domain":
+    if service == "ssm":
+        which = {"/crawl/reply-domain": "parameter", "/crawl/answer-from": "answers"}.get(o["name"])
+        if not which:
             fail("AccessDenied")
-        r["parameter"] = o["value"]
-        done({}, True)
+        if name == "ssm get-parameter":
+            done({"Parameter": {"Value": r[which]}}) if r[which] else fail("ParameterNotFound")
+        if name == "ssm put-parameter":
+            r[which] = o["value"]
+            done({}, True)
 # What setup_voice.py uses.
 if "voice" in s:
     v = s["voice"]
