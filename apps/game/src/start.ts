@@ -10,7 +10,7 @@ import {
   cleanReward,
   type HeroClassValue,
 } from "@couch-crawl/protocol";
-import { CASTING_HALL, PUZZLES, isFloor, questMask } from "@couch-crawl/sim";
+import { FINAL_FLOOR, PUZZLES, isFloor, questMask } from "@couch-crawl/sim";
 import { SOLO_APP } from "./soloApp";
 
 /** True with `?online` or `?code=` in the address; otherwise the app runs in local mode. */
@@ -32,7 +32,7 @@ function localParam(name: string): string | null {
 export function startFloor(): number {
   const floor = Number(localParam("floor"));
   // Whoever is there has beaten the King: the address must not give that away.
-  if (floor === CASTING_HALL && !import.meta.env.DEV) return 0;
+  if (floor > FINAL_FLOOR && !import.meta.env.DEV) return 0;
   return isFloor(floor) ? floor : 0;
 }
 

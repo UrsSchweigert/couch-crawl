@@ -28,7 +28,7 @@ const COUNTS = {
   players: 10,
   /** In which the game ran with somebody connected; pauses and the lobby are not in it. */
   minutes: 600,
-  /** The deepest floor of all runs; there is none between the last hall and the Casting Hall. */
+  /** The deepest floor of all runs. */
   floor: CASTING_HALL,
   runs: 1000,
   won: 1000,

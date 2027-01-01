@@ -268,7 +268,7 @@ export interface Player {
   deeper?: boolean | undefined;
   /** The squares of the floor already sent: how many of which set. */
   toldExplored: { of: Set<number> | undefined; count: number };
-  /** Has said that the last hall is loaded, since the party came there. */
+  /** Has said that this floor is loaded, since the party came there. */
   loaded: boolean;
   /** When the last voice token was made for them. */
   voiceAt?: number;
@@ -1066,7 +1066,7 @@ export class Session {
 
   /**
    * After a boss has fallen, unless it was the last one: below that the party goes only if it wants to.
-   * And when it goes down to a hall.
+   * And when it goes down to a hall, or to any floor below the last boss.
    */
   private saveCheckpoint(): void {
     if (this.world.result === RunResult.Won) {
@@ -1246,7 +1246,7 @@ export class Session {
     for (const player of this.here) player.toldHall = "";
   }
 
-  /** Everybody has to say anew that the last hall is loaded: they come from another floor. */
+  /** Everybody has to say anew that the floor is loaded: they come from another one. */
   private awaitLoading(): void {
     for (const player of this.players.values()) player.loaded = false;
   }
@@ -1350,7 +1350,7 @@ export class Session {
     return played ? this.goodbye() : farewell;
   }
 
-  /** Whether the players are asked about all four bosses at once: the King has just fallen. */
+  /** Whether the players are asked about the Old Foundry: the King has just fallen. */
   private get mayGoDeeper(): boolean {
     const { endsAt, world } = this;
     if (world.room.level !== FINAL_FLOOR || endsAt === undefined) return false;
@@ -1473,7 +1473,7 @@ export class Session {
   private summaryMessage(): string {
     const { world, reward } = this;
     const summary = summarise(world);
-    // Stopped in the fight with all four, nobody has fallen there: what is told is the win before it.
+    // Stopped further down, nobody has fallen there: what is told is the win before it.
     const stopped = summary.won && world.result === RunResult.None;
     return encodeMessage({
       type: "summary",
@@ -2068,7 +2068,7 @@ export class Session {
 
   private sendSelf(): void {
     const { tick, campTicks, introTicks, loadTicks } = this.world;
-    // After the camp the last hall may still wait for somebody's computer.
+    // After the camp a hall may still wait for somebody's computer.
     const wait = campTicks + introTicks || loadTicks;
     for (const player of this.players.values()) {
       // While paused the ready ticks move with every tick; only newcomers need telling.
@@ -2188,9 +2188,9 @@ export class Session {
     }
     const { bossesBeaten, room, clearedTicks, travel } = this.world;
     if (clearedTicks === 1 && room.seed !== undefined) {
-      // Nobody comes back from a hall: what was found after the boss fell is kept too.
-      const toHall = room.level === LAST_FLOOR || room.level === FINAL_FLOOR;
-      if (travel === 1 && toHall) this.saveCheckpoint();
+      // Nobody comes back from a hall: what was found after the boss fell is kept too. And from the
+      // last one on there is no boss on the way, so every stairs down count.
+      if (travel === 1 && (room.level ?? 0) >= LAST_FLOOR) this.saveCheckpoint();
       else this.floorStart = this.pointAt(travel);
     }
     this.world.felt ??= [];

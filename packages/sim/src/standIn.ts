@@ -31,7 +31,7 @@ import {
 } from "./enemies";
 import { hallOf, plateAt } from "./king";
 import { TrapPhase } from "./loot";
-import { collide, lineOfSight, type Point, type Room } from "./room";
+import { collide, lineOfSight, openWay, type Point, type Room } from "./room";
 import { maxHealth } from "./strength";
 import type { HeroWays } from "./ways";
 import type { Hero, HeroInput, World } from "./world";
@@ -117,7 +117,7 @@ function shelter(room: Room, hero: Point, all: readonly Danger[]): Point | undef
       const angle = (i * Math.PI) / 8;
       const at = { x: hero.x + Math.cos(angle) * far, y: hero.y + Math.sin(angle) * far };
       const free = apart(collide(room, at.x, at.y, HERO_RADIUS), at) < 0.01;
-      if (free && !all.some(({ hits }) => hits(at)) && lineOfSight(room, hero, at)) return at;
+      if (free && !all.some(({ hits }) => hits(at)) && openWay(room, hero, at)) return at;
     }
   }
   return undefined;
@@ -130,7 +130,7 @@ function towards(room: Room, ways: HeroWays, from: Point, to: Point): Point {
   const x = (-(to.y - from.y) / length) * (HERO_RADIUS - 1);
   const y = ((to.x - from.x) / length) * (HERO_RADIUS - 1);
   const straight = [-1, 0, 1].every((side) =>
-    lineOfSight(
+    openWay(
       room,
       { x: from.x + side * x, y: from.y + side * y },
       { x: to.x + side * x, y: to.y + side * y },

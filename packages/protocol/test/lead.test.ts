@@ -29,7 +29,7 @@ describe("what the lead is told of the party", () => {
   });
 
   it.each([
-    { level: 11 },
+    { level: 14 },
     { level: 14 },
     { gold: -1 },
     { bossHealth: 101 },

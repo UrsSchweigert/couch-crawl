@@ -98,13 +98,13 @@ describe("the Casting Hall", () => {
     expect(generateFloor(7, FINAL_FLOOR).width).toBe(760);
   });
 
-  it("is a floor, and those between are not yet", () => {
+  it("is the lowest floor, under the two of the Foundry", () => {
     const levels = Array.from({ length: 16 }, (_, i) => i - 1);
-    expect(levels.filter(isFloor)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13]);
+    expect(levels.filter(isFloor)).toEqual(levels.slice(1, -1));
     expect(levels.filter(isHall)).toEqual([10, 13]);
   });
 
-  it("is reached from the last hall by those who have won, as they stand", () => {
+  it("lies on the way down from the last hall for those who have won, as they stand", () => {
     const world = createWorld(40, generateFloor(50, FINAL_FLOOR));
     world.spawnPacks = true;
     for (const slot of [0, 1]) addHero(world, slot);
@@ -119,8 +119,8 @@ describe("the Casting Hall", () => {
     const resumed = resumeRun(saveRun(now, 1), now, [{ slot: 0, heroClass: 0, kept: undefined }]);
     for (let t = 0; t <= STAIR_TICKS; t++) for (const w of [world, saved]) step(w, new Map());
     for (const w of [world, saved, resumed]) {
-      expect(w.room).toMatchObject({ level: 13, seed: 53 });
-      expect(w).toMatchObject({ gold: 77, found: 0b101, result: 0, bossesBeaten: 4, deepest: 13 });
+      expect(w.room).toMatchObject({ level: 11, seed: 51 });
+      expect(w).toMatchObject({ gold: 77, found: 0b101, result: 0, bossesBeaten: 4, deepest: 11 });
       expect([w.campTicks > 0, w.loadTicks > 0, puzzleOf(w)]).toEqual([true, true, puzzle]);
     }
     expect(world.heroes.map((h) => h && [...h.boons])).toEqual(boons);

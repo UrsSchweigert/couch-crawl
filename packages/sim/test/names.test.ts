@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ELITE_NAMES,
+  FOUNDRY_ELITES,
   RUNS_APART,
   RUN_STEP,
   addHero,
@@ -22,7 +23,8 @@ describe("the names of elites", () => {
   it("are all different, short and plain enough to be said", () => {
     const all = ELITE_NAMES.flat();
     expect(new Set(all.map((name) => name.toLowerCase())).size).toBe(all.length);
-    for (const list of ELITE_NAMES) expect(list.length).toBe(RUNS_APART * 12);
+    for (const list of ELITE_NAMES.slice(0, 3)) expect(list.length).toBe(RUNS_APART * 12);
+    expect(ELITE_NAMES[3]!.length).toBeGreaterThanOrEqual(2 * 2 * FOUNDRY_ELITES);
     for (const name of all) expect(name).toMatch(/^(?=.{5,17}$)[A-Z][a-z]+( [A-Z][a-z]+)?$/);
   });
 
@@ -46,6 +48,16 @@ describe("the names of elites", () => {
       expect(names.length).toBe(RUNS_APART * 36);
       expect(new Set(names).size).toBe(names.length);
     }
+  });
+
+  it("come once in the Foundry, for two runs of a session", () => {
+    const base = firstSeed(7, 0);
+    const names = [0, RUN_STEP].flatMap((run) =>
+      [11, 12].flatMap((level) => on(base + run, level)),
+    );
+    expect(names.length).toBe(48);
+    expect(new Set(names).size).toBe(48);
+    for (const name of names) expect(ELITE_NAMES[3]).toContain(name);
   });
 
   it("go with runs that share no floor", () => {

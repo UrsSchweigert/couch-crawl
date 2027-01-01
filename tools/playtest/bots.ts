@@ -34,6 +34,7 @@ import {
   battlemageSkill,
   isBoss,
   lineOfSight,
+  openWay,
   lyingLow,
   maxHealth,
   hallOf,
@@ -238,7 +239,7 @@ export class Ways {
     const sx = (-(to.y - from.y) / length) * 11;
     const sy = ((to.x - from.x) / length) * 11;
     const straight = [-1, 0, 1].every((side) =>
-      lineOfSight(
+      openWay(
         this.room,
         { x: from.x + side * sx, y: from.y + side * sy },
         { x: to.x + side * sx, y: to.y + side * sy },
@@ -497,7 +498,7 @@ export function decide(
       x: friend.x + ((friend.x - near.x) / d) * 50,
       y: friend.y + ((friend.y - near.y) / d) * 50,
     };
-    const open = lineOfSight(world.room, hero, behind);
+    const open = openWay(world.room, hero, behind);
     walkTo = open ? behind : ways.towards(hero, friend);
   } else if (friend && distance(hero, friend) > FOLLOW) {
     walkTo = ways.towards(hero, friend);
@@ -873,7 +874,7 @@ export class FloorPlan {
     const seen = (at: Point): boolean =>
       distance(hero, at) <= LOOT_RANGE &&
       !this.given.has(`${at.x},${at.y}`) &&
-      lineOfSight(room, hero, at);
+      openWay(room, hero, at);
     const gold = world.drops.filter((d) => d.kind === DropKind.Gold && seen(d));
     // The same ones for everybody, spread over the floor.
     const wanted = room.containers.filter(

@@ -240,11 +240,12 @@ export function unpackRun(file: unknown): SavedRun | undefined {
   const fresh = createWorld(0);
   const like = packRun({ floor: 1, travel: 1, world: keepWorld(fresh), heroes: [] });
   if (!sameShape(value, like)) return undefined;
-  const { format, floor, travel, from, world, explored, before } = value as typeof like;
+  const { format, travel, from, world, explored, before } = value as typeof like;
   if (format !== RUN_FORMAT || (travel !== 1 && travel !== -1)) return undefined;
   if (!Object.values(Difficulty).includes(world.difficulty)) return undefined;
   return {
-    floor,
+    // Not what the file says: the Casting Hall followed the last one before there was a Foundry.
+    floor: beyond(from[1]!, travel),
     travel,
     world: {
       ...world,

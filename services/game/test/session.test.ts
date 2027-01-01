@@ -1437,16 +1437,16 @@ describe("the last hall", () => {
     expect(told.filter((m) => m.type === "progress").at(-1)).toMatchObject({ bosses: 3, retry: 0 });
   });
 
-  it("leads on to the hall with all four, where everybody waits until it is loaded", () => {
+  it("leads on to the Foundry, where everybody waits until it is loaded", () => {
     const { session, messages, run, win } = hall();
     win();
     const { world } = session;
-    const seed = world.room.seed! + 3;
+    const seed = world.room.seed! + 1;
     expect(world.result).toBe(RunResult.Won);
     expect(goDeeper(world)).toBe(true);
     run(200);
-    expect(world.room).toMatchObject({ level: 13, seed });
-    expect(messages.filter((m) => m.type === "floor").at(-1)).toMatchObject({ level: 13, seed });
+    expect(world.room).toMatchObject({ level: 11, seed });
+    expect(messages.filter((m) => m.type === "floor").at(-1)).toMatchObject({ level: 11, seed });
     expect(world.campTicks).toBeGreaterThan(0);
     world.campTicks = 1;
     run(300);

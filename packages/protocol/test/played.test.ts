@@ -35,7 +35,7 @@ describe("a session as played", () => {
     expect(decodePlayed({ ...good, name: "Ada" })).toEqual(good);
     const bads = [
       ...[{ players: 11 }, { minutes: 1.5 }, { runs: -1 }, { won: "1" }, { floor: undefined }],
-      ...[{ fell: { 11: 1 } }, { fell: { Ada: 1 } }, { browsers: { "Ada's": 1 } }, { fell: null }],
+      ...[{ fell: { 14: 1 } }, { fell: { Ada: 1 } }, { browsers: { "Ada's": 1 } }, { fell: null }],
     ];
     for (const bad of bads) expect(decodePlayed({ ...good, ...bad })).toBeUndefined();
     expect(decodePlayed(undefined)).toBeUndefined();

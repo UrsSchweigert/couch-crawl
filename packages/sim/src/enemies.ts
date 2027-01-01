@@ -26,6 +26,7 @@ import {
   isSolidAt,
   lineOfSight,
   nextStep,
+  openWay,
   type PackSpot,
   type Point,
   type Room,
@@ -39,6 +40,7 @@ import {
   floorDamage,
   floorHealth,
   floorRow,
+  inFoundry,
   kindsOn,
   placeOf,
 } from "./run";
@@ -160,9 +162,31 @@ export const baseOf = (type: FiendType): BaseType => (((type - 1) % 3) + 1) as B
  * bosses those of the Mossworks.
  */
 export const fiendAt = (level: number | undefined, base: BaseType): FiendType => {
+  if (inFoundry(level)) return fiendsAt(level, base)[0] ?? fiendAt(FINAL_FLOOR - 1, base);
   const place = level === FINAL_FLOOR ? 0 : level === CASTING_HALL ? 1 : placeOf(level);
   return (base + 3 * place) as FiendType;
 };
+
+/**
+ * Who comes to the Foundry: the known ones in another coat, several of a kind and not one of each.
+ * They keep their types, and with them everything they do.
+ */
+const FOUNDRY_ROSTER: Record<BaseType, readonly (readonly [type: FiendType, from: number])[]> = {
+  1: [
+    [4, 11],
+    [7, 11],
+  ],
+  2: [
+    [5, 11],
+    [8, 12],
+  ],
+  3: [[9, 12]],
+};
+/** All the fiends of a floor that fight like this one. */
+export const fiendsAt = (level: number | undefined, base: BaseType): readonly FiendType[] =>
+  inFoundry(level)
+    ? FOUNDRY_ROSTER[base].flatMap(([type, from]) => (level! >= from ? [type] : []))
+    : [fiendAt(level, base)];
 
 export interface EnemyKind {
   behaviour: Behaviour;
@@ -249,6 +273,12 @@ export const CHARGE_HIT_DISTANCE = 32;
 export const SHAKE_EVERY = 3;
 export const SHAKE_RADIUS = 90;
 export const SHAKE_TICKS = 75;
+/** In the Foundry a fallen elite bursts: a ring around where it lies, after so long (`burst`). */
+export const BURST_RADIUS = 80;
+export const BURST_TICKS = 90;
+export const BURST_DAMAGE = 12;
+/** And one that wakes brings the nearest ordinary pack along, if it is no further on foot than this. */
+export const BRINGS_WITHIN = 1200;
 /** The first floors with burrs and with dead lamps: floor 1 has neither, so it stays learnable. */
 export const BURRS_FROM = 2;
 export const SNUFFED_FROM = 5;
@@ -260,10 +290,10 @@ export const MAX_SHOTS = 8;
 /** The name of an elite is shown to whoever is this close. */
 export const PACK_TRIGGER_RANGE = 360;
 /**
- * Per floor 1 to 10: a pack wakes when it and a living hero see each other within this. 460 is as
+ * Per floor 1 to 12: a pack wakes when it and a living hero see each other within this. 460 is as
  * far as a lamp shines.
  */
-export const PACK_SIGHT = [460, 460, 460, 460, 460, 460, 460, 460, 460, 460];
+export const PACK_SIGHT = [460, 460, 460, 460, 460, 460, 460, 460, 460, 460, 460, 460];
 /** Where its fiends will stand, around its spot, as far as that matters for who sees them. */
 const PACK_SPREAD = 50;
 const PACK_CHECK_TICKS = 6;
@@ -337,11 +367,11 @@ export const NO_CLERIC_BOSS = [100, 20, 15, 20, 24, 25, 27, 30, 32, 35];
  * and the one would never lose. Two or more people may all be Clerics if they like.
  */
 export const MORE_CLERICS = [110, 110];
-/** Per floor 1 to 10: percent of its pack's damage that the elite itself does. */
-export const ELITE_POWER = [100, 130, 200, 350, 300, 350, 350, 290, 350, 100];
+/** Per floor 1 to 12: percent of its pack's damage that the elite itself does. */
+export const ELITE_POWER = [100, 130, 200, 350, 300, 350, 350, 290, 350, 100, 350, 350];
 
 /** And that everybody else in its pack does: they fight harder with it at their head. */
-export const ELITE_PACK_POWER = [100, 100, 125, 170, 155, 170, 170, 150, 170, 100];
+export const ELITE_PACK_POWER = [100, 100, 125, 170, 155, 170, 170, 150, 170, 100, 170, 170];
 /** On top of both, per pack size: large parties have more healers, and somebody left to help. */
 export const ELITE_PARTY_POWER = [60, 60, 94, 104, 102, 100, 108, 114, 118, 124];
 
@@ -636,6 +666,7 @@ function stepEnemy(
     if (enemy.elite) {
       shareGear(world, enemy);
       questElite(world);
+      if (inFoundry(world.room.level)) burst(world, enemy);
     }
     return;
   }
@@ -673,13 +704,20 @@ function fits(room: Room, enemy: Enemy, target: Point): boolean {
     ((target.x - enemy.x) / length) * half,
   ];
   return [-1, 0, 1].every((side) =>
-    lineOfSight(
+    openWay(
       room,
       { x: enemy.x + side * sx, y: enemy.y + side * sy },
       { x: target.x + side * sx, y: target.y + side * sy },
     ),
   );
 }
+
+/** Near enough to stand and throw, with nothing but slag in between. */
+const throwsAcross = (room: Room, enemy: Enemy, target: Point, kind: EnemyKind): boolean =>
+  !!room.slag &&
+  kind.behaviour === "lob" &&
+  Math.hypot(target.x - enemy.x, target.y - enemy.y) <= kind.stopAt &&
+  lineOfSight(room, enemy, target);
 
 /** Where to head for a target behind a wall: the next tile on the way there. */
 function around(world: World, enemy: Enemy, target: Hero, ways: Ways): Point {
@@ -704,7 +742,7 @@ function walk(
   const kind = ENEMY_KINDS[enemy.type as FiendType];
   const caught = snared(world, enemy);
   const fastest = kind.speed * (caught ? SNARE_SLOW : 1);
-  const sees = fits(world.room, enemy, target);
+  const sees = fits(world.room, enemy, target) || throwsAcross(world.room, enemy, target, kind);
   const goal = sees ? target : around(world, enemy, target, ways);
   const gx = goal.x - enemy.x;
   const gy = goal.y - enemy.y;
@@ -758,6 +796,20 @@ function shake(world: World, enemy: Enemy): void {
     radius: SHAKE_RADIUS,
     ailment: Ailment.Burrs,
     from: enemy.id,
+  });
+}
+
+/** What was hot in it goes up once it has fallen. It hangs on nobody, so nothing stops it. */
+function burst(world: World, enemy: Enemy): void {
+  world.shots.push({
+    id: nextId(world),
+    x: enemy.x,
+    y: enemy.y,
+    fuse: BURST_TICKS,
+    targetSlot: -1,
+    power: enemy.power,
+    damage: BURST_DAMAGE,
+    radius: BURST_RADIUS,
   });
 }
 
@@ -931,8 +983,32 @@ function stepPacks(world: World): void {
     world.packsSpawned[i] = true;
     // Their order never changes, so a pack met again has the same leader.
     const nth = world.room.packs.slice(0, i).filter((p) => p.elite).length;
-    spawnPack(world, spot, heroes, nth);
+    const n = packSize(spot, heroes);
+    spawnPack(world, spot, i, n, nth);
+    if (!spot.elite || !inFoundry(world.room.level)) return;
+    const next = broughtAlong(world, spot);
+    if (next === undefined) return;
+    world.packsSpawned[next] = true;
+    // For those who woke the first one: nobody is near this one yet.
+    spawnPack(world, world.room.packs[next]!, next, n, 0);
   });
+}
+
+/**
+ * The nearest pack without an elite that still waits, by its way on foot: one behind a shut door stays
+ * where it is. Those at the stairs stand guard and bring nobody: there are two of them already.
+ */
+function broughtAlong({ room, packsSpawned }: World, spot: PackSpot): number | undefined {
+  if (spot.x === room.exit?.x && spot.y === room.exit.y) return undefined;
+  const steps = distanceMap(room, spot, BRINGS_WITHIN / room.tile);
+  let best: number | undefined;
+  let least = Infinity;
+  room.packs.forEach(({ x, y, elite }, i) => {
+    if (elite || packsSpawned[i]) return;
+    const far = steps[Math.floor(y / room.tile) * room.columns + Math.floor(x / room.tile)]!;
+    if (far >= 0 && far < least) [best, least] = [i, far];
+  });
+  return best;
 }
 
 /** Whether one of a pack's fiends and this hero can see each other: no wall or shut door between. */
@@ -954,10 +1030,14 @@ export function packSees(room: Room, spot: Point, hero: Point): boolean {
   });
 }
 
-/** The pack's size and toughness follow the living heroes near it (D13). */
-function spawnPack(world: World, spot: PackSpot, heroes: Hero[], nth: number): void {
+/** How many heroes a pack is made for: the living ones near it (D13). */
+function packSize(spot: PackSpot, heroes: readonly Hero[]): number {
   const near = heroes.filter((h) => Math.hypot(h.x - spot.x, h.y - spot.y) <= SCALING_RANGE);
-  const n = Math.min(Math.max(near.length, 1), MAX_PLAYERS);
+  return Math.min(Math.max(near.length, 1), MAX_PLAYERS);
+}
+
+/** Its size and toughness go by `n` heroes; `at`: its place in the list, by which its kinds differ. */
+function spawnPack(world: World, spot: PackSpot, at: number, n: number, nth: number): void {
   const { level } = world.room;
   const kinds = kindsOn(level);
   const counts = packOf(spot.kind, n, kinds);
@@ -968,14 +1048,15 @@ function spawnPack(world: World, spot: PackSpot, heroes: Hero[], nth: number): v
   const party = row === 0 ? Math.min(ELITE_PARTY_POWER[n - 1]!, 100) : ELITE_PARTY_POWER[n - 1]!;
   const led = (percent: number): number => Math.round((plain * percent * party) / 10000);
   const power = spot.elite ? led(ELITE_PACK_POWER[row]!) : plain;
-  const place = (base: BaseType, elite = false): Enemy | undefined => {
+  const place = (base: BaseType, i: number, elite = false): Enemy | undefined => {
+    const types = fiendsAt(level, base);
     const x = spot.x + world.rng.range(-60, 60);
     const y = spot.y + world.rng.range(-60, 60);
     // Inside a wall: at the spot itself, and separation spreads them out.
     const wall = isSolidAt(world.room, x, y);
     return addEnemy(
       world,
-      fiendAt(level, base),
+      types[(at + i) % types.length]!,
       wall ? spot.x : x,
       wall ? spot.y : y,
       percent,
@@ -986,9 +1067,9 @@ function spawnPack(world: World, spot: PackSpot, heroes: Hero[], nth: number): v
   };
   // The elite stands in for one of its kind, and comes first in case the world is full.
   const elite = spot.elite && (Math.min(spot.elite, kinds) as BaseType);
-  const leader = elite && place(elite, true);
+  const leader = elite && place(elite, 0, true);
   if (leader) leader.nth = nth;
   for (const base of [1, 2, 3] as const) {
-    for (let i = elite === base ? 1 : 0; i < counts[base - 1]!; i++) place(base);
+    for (let i = elite === base ? 1 : 0; i < counts[base - 1]!; i++) place(base, i);
   }
 }

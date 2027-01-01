@@ -6,7 +6,7 @@
 import { heal } from "./abilities";
 import { HERO_RADIUS, TICK_RATE } from "./constants";
 import { MOST_RARITY, gearToCome, lowestSlot } from "./gear";
-import { collide, lineOfSight, type Point, type Room } from "./room";
+import { collide, openWay, type Point, type Room } from "./room";
 import { maxHealth } from "./strength";
 import type { Hero, World } from "./world";
 
@@ -66,7 +66,7 @@ function beside(room: Room, at: Point, aside: number): Point {
   for (const share of [1, 0.75, 0.5, 0.25]) {
     const off = (aside * share) / Math.SQRT2;
     const spot = collide(room, at.x + off, at.y - off, HERO_RADIUS);
-    if (lineOfSight(room, at, spot)) return spot;
+    if (openWay(room, at, spot)) return spot;
   }
   return collide(room, at.x, at.y, HERO_RADIUS);
 }

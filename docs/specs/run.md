@@ -218,13 +218,13 @@ Maximum health is capped at 252 (the snapshot holds one byte). Speed is part of 
 - **New run:** the lead's "New run" goes to the yard with a new seed; gear, boons and gold are gone, classes can be changed. Local mode: Enter, or 20 s.
 - **A restart of the game server** (#119) takes a booked session's run back to the start of the floor it was on; `docs/03-system-design.md`, "What outlives a restart".
 - **Restart from the last boss beaten** (owner, 2026-12-23; `packages/sim/src/checkpoint.ts`). Once a boss has fallen, the lead's controls also have "Restart from floor 4" (7, 10), in a run, in a pause and after a wipe, with a second tap. The party arrives there as if it had taken the stairs in the moment the boss fell: camp with a boon and the merchant, everybody on their feet.
-  - **The Casting Hall** (#159, `foundry.md`): once the party has gone down there, the button is "Restart from the Casting Hall" and leads to the moment the King fell. The win stands.
+  - **Below the King** (#159, #164, `foundry.md`): every stairs down from there on is such a moment, so the button is "Restart from floor 11", "floor 12" or "the Casting Hall". The win stands.
   - **Floor 10** (#72): the state is taken again when the party leaves floor 9 for it, because it cannot fetch anything after that. What was found, bought or picked up since the Hog fell, on any floor, is kept. Before the party has gone down, the button leads to the moment the Hog fell, as elsewhere.
   - **Kept as it was then:** class, gear, boons, awards so far and a running shrine boon of each player; gold, secrets found, bosses beaten, quests with their keys, the map of the floors above, the run time. Gear lying there, the boss's own above all, counts as taken.
   - **The floors are the same** (same seed), so what the party has learned helps; packs, drops and boon cards are rolled anew.
   - **Players, not numbers:** each player gets back their own, also if they left and came back. Who has joined since is treated as a late joiner. Quests are those of that run, not what the lead has ticked meanwhile.
   - **The session's time goes on.** The pace line counts the run as if the time since that state was taken had not been played.
-  - The game server holds one such state: the latest boss beaten replaces it, and so does the way down to floor 10; a new run does not touch it, a won run and the end of the session clear it. Local play without a lead does not have it.
+  - The game server holds one such state: the latest boss beaten replaces it, and so does every way down from floor 9 on; a new run does not touch it, a won run and the end of the session clear it. Local play without a lead does not have it.
 - **Late join:** one auto-picked boon per camp held, gear of the rarity rolled for the current place in all slots, and the three potions of a camp from floor 2 on. A rejoin keeps its own; with camps missed meanwhile it gets their boons and three potions too.
 
 ## Data

@@ -3,10 +3,10 @@
  * no team to vote and no clock, one press decides. In a session the server does all of this.
  */
 import {
-  CASTING_HALL,
   FINAL_FLOOR,
   RunResult,
   goDeeper,
+  inFoundry,
   packRun,
   readKeptHero,
   resumeRun,
@@ -20,7 +20,10 @@ export class Below {
   /** The run whose player has had enough. */
   private ended: World | undefined;
 
-  /** `point`: the party as it stood when the King fell, to try the hall again from there. */
+  /**
+   * `point`: the party as it stood when the King fell, or when it last took stairs down after that, to
+   * try again from there.
+   */
   constructor(private point?: SavedRun) {}
 
   /** The King is beaten, and it is still open whether the run goes on. */
@@ -39,11 +42,21 @@ export class Below {
     this.ended = world;
   }
 
-  /** Everybody is down in the Casting Hall, and it can be tried again. */
-  canReturn({ result, room, seed }: World): boolean {
-    return (
-      result === RunResult.Wiped && room.level === CASTING_HALL && this.point?.world.seed === seed
-    );
+  /** Before every tick: on the way down from a floor of the Foundry the next one is where to go back to. */
+  step(world: World): void {
+    const { clearedTicks, travel, room } = world;
+    if (clearedTicks === 1 && travel === 1 && inFoundry(room.level)) this.point = saveRun(world);
+  }
+
+  /** Everybody is down below the King: the floor where it can be tried again, or undefined. */
+  returnTo({ result, room, seed }: World): number | undefined {
+    const { point } = this;
+    const below = result === RunResult.Wiped && (room.level ?? 0) > FINAL_FLOOR;
+    return below && point?.world.seed === seed ? point.floor : undefined;
+  }
+
+  canReturn(world: World): boolean {
+    return this.returnTo(world) !== undefined;
   }
 
   /** The way down once more, with whoever is there now. */
@@ -63,7 +76,7 @@ export class Below {
     return { run: packRun(point), heroes: point.heroes.map((hero) => hero ?? null) };
   }
 
-  /** What `packed` made. Without it, or if it cannot be read, the hall can only be tried once. */
+  /** What `packed` made. Without it, or if it cannot be read, there is only one try. */
   static from(value: unknown): Below {
     const { run, heroes } = (value ?? {}) as { run?: unknown; heroes?: unknown };
     const point = unpackRun(run);

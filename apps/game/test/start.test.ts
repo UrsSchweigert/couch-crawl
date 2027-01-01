@@ -21,11 +21,13 @@ describe("what the address says to the built game", () => {
     expect(startClass()).toBe(HeroClass.Cleric);
   });
 
-  it("keeps the hall with all four bosses to the dev server: whoever is there has won", () => {
-    builtGameAt("?floor=13");
-    expect(startFloor()).toBe(0);
-    gameAt("?floor=13", true);
-    expect(startFloor()).toBe(13);
+  it("keeps the floors below the King to the dev server: whoever is there has won", () => {
+    for (const floor of [11, 12, 13]) {
+      builtGameAt(`?floor=${floor}`);
+      expect(startFloor()).toBe(0);
+      gameAt(`?floor=${floor}`, true);
+      expect(startFloor()).toBe(floor);
+    }
   });
 
   it("says nothing about floor or class in a session", () => {
@@ -37,7 +39,7 @@ describe("what the address says to the built game", () => {
   });
 
   it("starts on the surface for a floor there is not", () => {
-    for (const floor of ["", "0", "11", "12", "14", "2.5", "deep"]) {
+    for (const floor of ["", "0", "14", "-1", "2.5", "deep"]) {
       builtGameAt(`?floor=${floor}`);
       expect(startFloor()).toBe(0);
     }

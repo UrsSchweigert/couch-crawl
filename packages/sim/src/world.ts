@@ -37,11 +37,13 @@ import { cooldownOf, heroSpeed, maxHealth } from "./strength";
 import { hasSecondWind, stepRevive } from "./revive";
 import {
   FINAL_FLOOR,
-  LAST_FLOOR,
+  FOUNDRY_FIRST,
   RunResult,
   beyond,
-  bossOf,
+  bossesBefore,
   isHall,
+  leadsToHall,
+  loadsOnArrival,
   newStats,
   type HeroStats,
   type RunResultValue,
@@ -192,7 +194,7 @@ export interface Hero {
   expected: boolean;
   /** Has used the stairs they stand at, to say they want to go. */
   ready: boolean;
-  /** Their computer is still loading the last hall; whoever runs the world says so. */
+  /** Their computer is still loading this floor; whoever runs the world says so. */
   loading: boolean;
 }
 
@@ -322,9 +324,9 @@ export interface World {
   rubbed: number;
   /** Ticks left of the pause after a hero reached the open exit; 0 otherwise. */
   clearedTicks: number;
-  /** On the last floor: left until the whole party goes down to the last hall; 0: nobody has begun. */
+  /** On the floor above a hall: left until the whole party goes down to it; 0: nobody has begun. */
   departTicks: number;
-  /** In a hall: how much longer it waits at most for those still loading it. */
+  /** In a hall or the Foundry: how much longer it waits at most for those still loading it. */
   loadTicks: number;
   /** Which way that pause leads: 1 down, -1 up. */
   travel: 1 | -1;
@@ -409,7 +411,7 @@ export function createWorld(
     fallen: 0,
     revives: 0,
     // Whoever starts further down has them behind them.
-    bossesBeaten: Math.max(bossOf(room.level ?? 1) - 1, 0),
+    bossesBeaten: bossesBefore(room.level ?? 1),
     bosses: [],
     interventions: [0, 0, 0, 0],
     interventionsTogether: 0,
@@ -579,7 +581,7 @@ export function step(world: World, inputs: Inputs): void {
     if (world.introTicks > 0) world.introTicks--;
     else if (world.campTicks > 0) {
       stepCamp(world);
-      if (world.campTicks === 0 && isHall(world.room.level)) {
+      if (world.campTicks === 0 && loadsOnArrival(world.room.level)) {
         world.loadTicks = Math.max(world.loadTicks, LOAD_LEAST_TICKS);
       }
     }
@@ -654,11 +656,12 @@ function unveil(hero: Hero): void {
 const awaitsLoading = (world: World): boolean =>
   world.loadTicks > 0 && world.heroes.some((hero) => hero?.loading && !hero.away);
 
-/** The door of a hall locks behind the party. */
-export const wayUp = (room: Room): Point | undefined => (isHall(room.level) ? undefined : room.up);
+/** The door of a hall locks behind the party, and so does the one from the last hall to the Foundry. */
+export const wayUp = (room: Room): Point | undefined =>
+  isHall(room.level) || room.level === FOUNDRY_FIRST ? undefined : room.up;
 
 /**
- * The last boss is beaten and the party goes on to all four at once, as it stands (docs/specs/foundry.md).
+ * The last boss is beaten and the party goes on into the Old Foundry, as it stands (docs/specs/foundry.md).
  * The run stays won: `kingBeaten`. False where there is nothing to go on from.
  */
 export function goDeeper(world: World): boolean {
@@ -670,8 +673,8 @@ export function goDeeper(world: World): boolean {
 /** Using a staircase says one wants to take it; walking away takes that back. */
 function confirmStairs(world: World, hero: Hero, buttons: number): void {
   const { room, exitOpen } = world;
-  // One is enough for the last hall: a click while the boss still stood must not count later.
-  const shut = room.level === LAST_FLOOR && !exitOpen;
+  // One is enough for a hall: a click while the boss still stood must not count later.
+  const shut = leadsToHall(room.level) && !exitOpen;
   const at = [wayUp(room), shut ? undefined : room.exit].some(
     (stairs) => stairs && Math.hypot(hero.x - stairs.x, hero.y - stairs.y) <= STAIR_RADIUS,
   );
@@ -730,8 +733,8 @@ function stepExit(world: World): void {
     if (standing.some((h) => Math.hypot(h.x - exit.x, h.y - exit.y) <= EXIT_RADIUS)) {
       leave(1, CLEARED_TICKS);
     }
-  } else if (level === LAST_FLOOR) {
-    // To the last hall the party goes as a whole, for there is no way back: the first to take the
+  } else if (leadsToHall(level)) {
+    // To a hall the party goes as a whole, for there is no way back: the first to take the
     // stairs begins the countdown, and walking away does not end it.
     if (!standing.some((h) => h.ready && near(h, exit, STAIR_RADIUS))) return;
     if (assembled(exit)) leave(1, STAIR_TICKS);
@@ -785,7 +788,7 @@ export function resetRoom(world: World): void {
   world.conductor = undefined;
   world.shrineCount = 0;
   world.departTicks = 0;
-  world.loadTicks = isHall(floor.level) ? LOAD_TICKS : 0;
+  world.loadTicks = loadsOnArrival(floor.level) ? LOAD_TICKS : 0;
   world.exitOpen = world.spawnPacks && !barred(world);
   world.enemies = [];
   world.shots = [];

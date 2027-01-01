@@ -222,7 +222,8 @@ function beforeBoss(room: Room): (at: Point) => boolean {
 
 function layOut(room: Room): QuestSpot[] {
   const { seed, level = 0, packs, exit, traps, containers } = room;
-  if (seed === undefined || level < 1 || packs.length === 0) return [];
+  // Below the last boss there are none: all of them belong to the three places above.
+  if (seed === undefined || level < 1 || level > PLACES * 3 || packs.length === 0) return [];
   const free = shuffled(
     new Rng(seed ^ QUEST_SALT),
     packs
@@ -300,9 +301,11 @@ export const freed = (cages: number): number =>
     0,
   );
 
-/** There are more closed cages than keys. */
+/** There are more closed cages than keys, and the party is still on the floors that have any. */
 const keysWanted = (world: World): boolean =>
-  runs(world, Quest.Fifty) && world.cageKeys + bits(world.questDone[Quest.Fifty]!) < CAGES;
+  runs(world, Quest.Fifty) &&
+  onFloors(world) &&
+  world.cageKeys + bits(world.questDone[Quest.Fifty]!) < CAGES;
 
 /** An elite has fallen: it had a key, while any is still needed. */
 export function questElite(world: World): void {
@@ -451,7 +454,7 @@ function stepKeys(world: World, able: readonly Hero[], spots: readonly QuestSpot
 }
 
 /** The merchant's spare key: only while a cage has none, and where there are cages. */
-export const canBuyKey = (world: World): boolean => keysWanted(world) && onFloors(world);
+export const canBuyKey = (world: World): boolean => keysWanted(world);
 
 /** Her rubbing of this place's door: once, while the door is shut. */
 export const canBuyRubbing = (world: World): boolean => {

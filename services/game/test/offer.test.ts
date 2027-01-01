@@ -10,6 +10,7 @@ import {
 } from "@couch-crawl/protocol";
 import {
   CASTING_HALL,
+  FOUNDRY_FIRST,
   EnemyState,
   FINAL_FLOOR,
   RunResult,
@@ -98,18 +99,45 @@ function setup(players: number, plan: Plan = "team") {
     }
     run(6);
   };
-  /** Down in the Casting Hall, in the fight. */
-  const arrive = (): void => {
+  /** Down the stairs that the party has taken, and ready there. */
+  const settle = (level: number): void => {
     run(200);
-    expect(session.world.room.level).toBe(CASTING_HALL);
+    expect(session.world.room.level).toBe(level);
     session.world.campTicks = session.world.campTicks && 1;
     run(6);
     session.world.loadTicks = session.world.loadTicks && 1;
+    run(6);
+  };
+  /** As if the party had taken the stairs down. */
+  const down = (): void => {
+    Object.assign(session.world, { travel: 1, clearedTicks: 3 });
+    settle(session.world.room.level! + 1);
+  };
+  /** Through the Foundry and down in the Casting Hall, in the fight. */
+  const arrive = (): void => {
+    run(200);
+    settle(session.world.room.level!);
+    while (session.world.room.level! < CASTING_HALL) down();
     for (const hero of session.world.heroes) if (hero) Object.assign(hero, { x: 480, y: 480 });
     run(6);
   };
   return {
-    ...{ network, session, tally, run, command, join, clients, win, wipe, arrive, fell, send },
+    ...{
+      network,
+      session,
+      tally,
+      run,
+      command,
+      join,
+      clients,
+      win,
+      wipe,
+      settle,
+      down,
+      arrive,
+      fell,
+      send,
+    },
     pass: (seconds: number) => void (time += seconds * 1000),
     leadSees: () => told.filter((m): m is Lead => m.type === "lead").at(-1)!,
     progress: () => told.filter((m) => m.type === "progress").at(-1)!,
@@ -342,7 +370,7 @@ describe("the lead's controls during the vote", () => {
   });
 });
 
-describe("in the Casting Hall", () => {
+describe("below the King", () => {
   /** One player who has voted for it, down there. */
   function below() {
     const all = setup(1);
@@ -356,8 +384,9 @@ describe("in the Casting Hall", () => {
     const { session, tally, player, arrive, wipe, command, progress, run } = below();
     const gold = (session.world.gold = 77);
     run(6);
-    expect(progress()).toMatchObject({ retry: CASTING_HALL, result: RunResult.None });
+    expect(progress()).toMatchObject({ retry: FOUNDRY_FIRST, result: RunResult.None });
     arrive();
+    expect(progress()).toMatchObject({ retry: CASTING_HALL, floor: CASTING_HALL });
     for (let i = 0; i < 2; i++) {
       session.world.gold = 0;
       wipe();
@@ -371,6 +400,32 @@ describe("in the Casting Hall", () => {
       arrive();
     }
     expect(tally.played).toMatchObject({ won: 1, floor: 13, allHands: 0, fell: { 13: 2 } });
+  });
+
+  it("every stairs down in the Foundry is a place to restart from", () => {
+    const { session, tally, player, settle, down, wipe, command, progress, run } = below();
+    settle(FOUNDRY_FIRST);
+    wipe();
+    expect(player.summary()).toMatchObject({ won: true, floor: 11, reward: "Pizza" });
+    command("retry");
+    settle(FOUNDRY_FIRST);
+    session.world.gold = 50;
+    down();
+    session.world.gold = 0;
+    wipe();
+    expect(progress()).toMatchObject({ retry: 12, result: RunResult.Wiped });
+    command("retry");
+    run(200);
+    expect(session.world).toMatchObject({ gold: 50, room: { level: 12 }, bossesBeaten: 4 });
+    expect(tally.played).toMatchObject({ won: 1, floor: 12, fell: { 11: 1, 12: 1 } });
+    expect(tally.played.allHands).toBeUndefined();
+  });
+
+  it("the end of the session in the Foundry shows the win over the King", () => {
+    const { player, settle, command } = below();
+    settle(FOUNDRY_FIRST);
+    command("end");
+    expect(player.summary()).toMatchObject({ won: true, floor: FINAL_FLOOR, reward: "Pizza" });
   });
 
   it("all four beaten is told and counted by itself, and is no second win", () => {

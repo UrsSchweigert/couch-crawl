@@ -469,3 +469,7 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 - 2027-01-01: the full copy to the operator's own mailbox stays (owner), and says where to answer. The panel names attached files and does not open them.
 - 2027-01-01: the right to send as `info@` is a policy and a step of its own, `setup_replies.py --answer`, so that it touches neither the receipt rules, which are another project's set, nor the mails that arrive.
 - 2027-01-01 (#168, owner: "first release than tune"): the two new classes are released with the balance measured so far, and tuned after people have played them (#174). The classes and the next floor's map (#172) reach `main` together, at protocol 57.
+- 2027-01-01 (#164): slag stops feet, not eyes, arrows or throws: a floor full of it would otherwise be a maze of walls, and fiends that throw are what makes it dangerous. Touching it never hurts (spec).
+- 2027-01-01 (#164): every stairs down below floor 9 is a place to restart from. 50 minutes of very hard floors with one restart at their beginning would be thrown away by most groups.
+- 2027-01-01 (#164): on floors 11 and 12 no secrets, quests, keys, floorkeeper or divine intervention; shrines, chests and camps as above. It is a fight, and everything else there would have needed new words and pictures.
+- 2027-01-01 (#164): a run saved by an older version at the moment the King fell leads to floor 11, not to the Casting Hall: it is the way there now. A run saved in the hall goes on in the hall.

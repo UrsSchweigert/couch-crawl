@@ -26,6 +26,7 @@ const ODDS = [
   [60, 30, 10, 0, 0],
   [20, 40, 30, 10, 0],
   [0, 25, 40, 25, 10],
+  [0, 0, 30, 40, 30],
 ] as const;
 /** How many looks weapons and armour have. */
 export const GEAR_LOOKS = 3;

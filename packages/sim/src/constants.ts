@@ -57,11 +57,12 @@ export const GOLD_MIN = 5;
 export const GOLD_MAX = 20;
 /** Half the side of a trap's plate. */
 export const TRAP_HALF = 20;
-/** Spikes, bog and frost vent, by place: damage, and ticks at half speed. */
+/** Spikes, bog, frost vent and slag vent, by place: damage, and ticks at half speed. */
 export const TRAPS = [
   { damage: 20, slow: 0 },
   { damage: 8, slow: 180 },
   { damage: 14, slow: 120 },
+  { damage: 30, slow: 0 },
 ] as const;
 /** Time to step off after the click. */
 export const TRAP_WARN_TICKS = 36;

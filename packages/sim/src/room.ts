@@ -113,11 +113,17 @@ export type LandmarkKind =
   | "bedx1"
   | "bedy0"
   | "bedy1"
+  | "castingBed"
   | VillageThing
   | Villager;
 
 export const isVillager = (kind: LandmarkKind): kind is Villager =>
   (VILLAGERS as readonly string[]).includes(kind);
+
+/** x and y are its middle; `along` is the way one walks over it. */
+export interface Bridge extends Point {
+  along: "x" | "y";
+}
 
 /** x and y are its middle. Its cells are walls to everybody. */
 export interface Landmark extends Point {
@@ -138,6 +144,13 @@ export interface Room {
   solid: boolean[];
   /** The walls alone: where a hero can get to, since heroes open doors. */
   walls: readonly boolean[];
+  /**
+   * Cells of molten slag, in the Foundry only: `solid` and `walls` have them too, since nobody walks
+   * there, but everybody sees, shoots and throws across them.
+   */
+  slag?: readonly boolean[];
+  /** Iron plates over a runnel of slag: a gap in it, two cells wide. */
+  bridges?: readonly Bridge[];
   /** What is drawn on some of the wall cells instead of wall. */
   landmarks?: readonly Landmark[];
   /** The middle of the low stage in the yard, which anybody can walk on. The host starts there. */
@@ -240,6 +253,14 @@ export function isSolidAt(room: Room, x: number, y: number): boolean {
   return isSolidTile(room, Math.floor(x / room.tile), Math.floor(y / room.tile));
 }
 
+/** The same for eyes, light and whatever flies: slag stops nobody's. */
+export function blocksSight(room: Room, x: number, y: number): boolean {
+  if (!isSolidAt(room, x, y)) return false;
+  if (!room.slag) return true;
+  const cell = Math.floor(y / room.tile) * room.columns + Math.floor(x / room.tile);
+  return !room.slag[cell];
+}
+
 /**
  * Where a circle that wants to be at (x, y) ends up: inside the room and out of the walls.
  * Callers move in steps smaller than the radius, so nothing passes through a wall.
@@ -275,16 +296,27 @@ export function collide(room: Room, x: number, y: number, radius: number): Point
   return { x: px, y: py };
 }
 
-/** Whether no wall stands between two points. */
-export function lineOfSight(room: Room, from: Point, to: Point): boolean {
+function clearLine(
+  room: Room,
+  from: Point,
+  to: Point,
+  blocked: (room: Room, x: number, y: number) => boolean,
+): boolean {
   if (room.columns === 0) return true;
   const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / (room.tile / 4));
   for (let i = 1; i < steps; i++) {
     const t = i / steps;
-    if (isSolidAt(room, from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t)) return false;
+    if (blocked(room, from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t)) return false;
   }
   return true;
 }
+
+/** Whether no wall stands between two points. */
+export const lineOfSight = (room: Room, from: Point, to: Point): boolean =>
+  clearLine(room, from, to, blocksSight);
+/** Whether one can also walk from one to the other in a straight line: no slag either. */
+export const openWay = (room: Room, from: Point, to: Point): boolean =>
+  clearLine(room, from, to, isSolidAt);
 
 /** Steps to `target` from every floor cell up to `reach` steps away; -1 elsewhere. */
 export function distanceMap(room: Room, target: Point, reach = Infinity): Int32Array {

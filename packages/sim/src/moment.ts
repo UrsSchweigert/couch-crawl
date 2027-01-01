@@ -102,10 +102,15 @@ function printed(arena: Room["arena"]): unknown {
 function floorPrint(room: Room): number {
   let print = known.get(room);
   if (print === undefined) {
-    const { walls, secret } = room;
-    const rest = { ...room, solid: undefined, walls: undefined, arena: printed(room.arena) };
+    const { walls, secret, slag } = room;
+    const rest = {
+      ...{ ...room, solid: undefined, walls: undefined, slag: undefined },
+      arena: printed(room.arena),
+    };
     const pale = new Set(secret?.cells);
-    const shut = walls.map((wall, cell) => (wall || pale.has(cell) ? "#" : ".")).join("");
+    const shut = walls
+      .map((wall, cell) => (slag?.[cell] ? "~" : wall || pale.has(cell) ? "#" : "."))
+      .join("");
     known.set(room, (print = hashText(shut, hashText(JSON.stringify(rest)))));
   }
   return print;
@@ -690,7 +695,7 @@ function fits(named: Named, room: Room): boolean {
   const { heroes, travel, clearedTicks } = named;
   const next = beyond(room.level!, travel);
   // Below the last boss only those go who have beaten him.
-  const leads = isFloor(next) && (next !== CASTING_HALL || kingBeaten(named));
+  const leads = isFloor(next) && (next <= FINAL_FLOOR || kingBeaten(named));
   return (
     heroes.every((hero, i) => !hero || hero.slot === i) &&
     bossesFit(named, room) &&

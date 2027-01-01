@@ -2,13 +2,14 @@
  * A dungeon floor put together at random from square sections: chambers and narrow passages,
  * joined by doorways. The same seed gives the same floor, on the server and in every tab.
  */
-import { CASTING_HALL, FINAL_FLOOR, isBossFloor, isHall, placeOf } from "./run";
+import { CASTING_HALL, FINAL_FLOOR, FOUNDRY, isBossFloor, isHall, placeOf } from "./run";
 import { Rng, shuffled } from "./rng";
 import { placeSecret } from "./secretPlace";
 import { placeShrines } from "./shrinePlace";
 import { secretKind } from "./secrets";
 import { VILLAGERS } from "./room";
 import type {
+  Bridge,
   Container,
   Door,
   Landmark,
@@ -35,11 +36,15 @@ const DOOR_WIDTH = 2;
 const DOOR_FROM = 1;
 const TRAP_CHANCE = 0.5;
 const DOOR_CHANCE = 0.65;
+/** The Foundry is more open: what wakes in one chamber comes through to the next. */
+const FOUNDRY_DOOR_CHANCE = 0.3;
 const MAX_PACKS = 36;
 /** The wall line of a hollow corner, in cells from the chamber's north-west wall. */
 const CORNER = 5;
 /** So many of the packs off the way to the exit are led by an elite. */
 export const ELITE_PACKS = 5;
+/** On each floor of the Foundry, the two packs at the stairs among them. */
+export const FOUNDRY_ELITES = 12;
 export const BOSS_FLOOR_PACKS = 16;
 export const BOSS_FLOOR_ELITES = 2;
 
@@ -54,6 +59,9 @@ type Placed = readonly [kind: Furniture, column: number, row: number];
 interface Furnishing {
   walls?: readonly Rect[];
   landmarks?: readonly Placed[];
+  /** Pools and runnels, and the plates over these: the first of two cells that are left open. */
+  slag?: readonly Rect[];
+  bridges?: readonly (readonly [along: "x" | "y", column: number, row: number])[];
 }
 
 /** Cells of each landmark, across and down. */
@@ -65,6 +73,7 @@ const FOOTPRINT: Readonly<Record<Furniture, readonly [number, number]>> = {
   bedx1: [2, 1],
   bedy0: [1, 2],
   bedy1: [1, 2],
+  castingBed: [3, 2],
 };
 
 // Single cells are drawn as pillars.
@@ -149,6 +158,66 @@ const FURNISHINGS: ReadonlyArray<readonly Furnishing[]> = [
     { walls: FOUR },
     { walls: pillars([3, 4], [8, 4], [13, 4], [3, 12], [13, 12]) },
     { walls: pillars([4, 4], [4, 12], [12, 12]), landmarks: [["stall", 11, 3]] },
+  ],
+  // The Old Foundry: pools and runnels of slag, and the beds it was poured into. Every doorway is at
+  // the middle of its wall, and the way from it stays free or has a plate.
+  [
+    // Two pools in opposite corners.
+    {
+      walls: pillars([12, 4], [4, 12]),
+      slag: [
+        [2, 2, 3, 2],
+        [2, 4, 2, 1],
+        [12, 12, 2, 1],
+        [11, 13, 3, 2],
+      ],
+    },
+    // A runnel down the left side, with three plates over it, and a casting bed across from it.
+    {
+      slag: [
+        [4, 1, 1, 2],
+        [4, 5, 1, 2],
+        [4, 9, 1, 3],
+        [4, 14, 1, 2],
+      ],
+      bridges: [
+        ["x", 4, 3],
+        ["x", 4, 7],
+        ["x", 4, 12],
+      ],
+      landmarks: [["castingBed", 12, 3]],
+    },
+    // The same along the far wall.
+    {
+      slag: [
+        [1, 4, 2, 1],
+        [5, 4, 2, 1],
+        [9, 4, 3, 1],
+        [14, 4, 2, 1],
+      ],
+      bridges: [
+        ["y", 3, 4],
+        ["y", 7, 4],
+        ["y", 12, 4],
+      ],
+      landmarks: [["castingBed", 2, 12]],
+    },
+    // A long pool on each side.
+    {
+      walls: pillars([12, 4], [12, 12]),
+      slag: [
+        [2, 2, 2, 4],
+        [2, 11, 2, 4],
+      ],
+      landmarks: [["castingBed", 11, 2]],
+    },
+    {
+      walls: FOUR,
+      slag: [
+        [2, 12, 1, 3],
+        [3, 14, 2, 1],
+      ],
+    },
   ],
 ];
 /** Of the Crypt's chambers, this share is smaller by this many cells on each side. */
@@ -453,6 +522,8 @@ export function generateFloor(seed: number, level = 1): Room {
       : [],
   );
   const landmarks: Landmark[] = [];
+  const bridges: Bridge[] = [];
+  const slag = place === FOUNDRY ? new Array<boolean>(COLUMNS * ROWS).fill(false) : undefined;
   const stand = (kind: Furniture, c: number, r: number): void => {
     const [wide, high] = FOOTPRINT[kind];
     carve(c, r, wide, high, true);
@@ -470,9 +541,21 @@ export function generateFloor(seed: number, level = 1): Room {
       carve(left + 1, top + 1, SECTION - 1, SECTION - 1);
       if (arena.has(section)) return;
       const kinds = FURNISHINGS[place]!;
-      const { walls: inner = [], landmarks: large = [] } = kinds[rng.int(0, kinds.length - 1)]!;
+      const furnishing = kinds[rng.int(0, kinds.length - 1)]!;
+      const { walls: inner = [], landmarks: large = [] } = furnishing;
       for (const [c, r, wide, high] of inner) carve(left + c, top + r, wide, high, true);
       for (const [kind, c, r] of large) stand(kind, left + c, top + r);
+      for (const [c, r, wide, high] of furnishing.slag ?? []) {
+        carve(left + c, top + r, wide, high, true);
+        for (let y = top + r; y < top + r + high; y++)
+          for (let x = left + c; x < left + c + wide; x++) slag![y * COLUMNS + x] = true;
+      }
+      for (const [along, c, r] of furnishing.bridges ?? []) {
+        // Two cells side by side across the way one walks.
+        const [wide, high] = along === "x" ? [1, 2] : [2, 1];
+        const [x, y] = [(left + c + wide / 2) * FLOOR_CELL, (top + r + high / 2) * FLOOR_CELL];
+        bridges.push({ along, x, y });
+      }
       return;
     }
     if (small.has(section)) {
@@ -521,6 +604,7 @@ export function generateFloor(seed: number, level = 1): Room {
     }
   }
 
+  const doorChance = slag ? FOUNDRY_DOOR_CHANCE : DOOR_CHANCE;
   const doors: Door[] = [];
   for (const way of ways) {
     const { from, to } = way;
@@ -536,7 +620,7 @@ export function generateFloor(seed: number, level = 1): Room {
       walls[r * COLUMNS + c] = false;
       span.push(r * COLUMNS + c);
     }
-    if (!(chambers.has(from) || chambers.has(to)) || rng.next() >= DOOR_CHANCE) continue;
+    if (!(chambers.has(from) || chambers.has(to)) || rng.next() >= doorChance) continue;
     // A door is one hero wide; wall fills the rest of the doorway.
     const cells = span.slice(DOOR_FROM, DOOR_FROM + DOOR_WIDTH);
     for (const cell of span) walls[cell] = !cells.includes(cell);
@@ -553,11 +637,12 @@ export function generateFloor(seed: number, level = 1): Room {
   const packs: PackSpot[] = placed
     ? []
     : [
-        { ...centre(goal), kind: "swarm" },
-        { ...centre(goal), kind: "heavy" },
+        { ...centre(goal), kind: "swarm", ...(slag ? { elite: 1 } : {}) },
+        { ...centre(goal), kind: "heavy", ...(slag ? { elite: 3 } : {}) },
       ];
   const guards = packs.length;
-  const [most, elites] = placed ? [BOSS_FLOOR_PACKS, BOSS_FLOOR_ELITES] : [MAX_PACKS, ELITE_PACKS];
+  const led = slag ? FOUNDRY_ELITES - guards : ELITE_PACKS;
+  const [most, elites] = placed ? [BOSS_FLOOR_PACKS, BOSS_FLOOR_ELITES] : [MAX_PACKS, led];
   const rooms = [...chambers]
     .filter((s) => s !== start && s !== goal && !links(s).includes(start))
     .filter((s) => !arena.has(s) && !links(s).some((next) => arena.has(next)));
@@ -579,9 +664,11 @@ export function generateFloor(seed: number, level = 1): Room {
   const containers: Container[] = [];
   const traps: Point[] = [];
   const wall = (c: number, r: number): boolean => walls[r * COLUMNS + c]!;
+  const molten = (c: number, r: number): boolean => slag?.[r * COLUMNS + c] ?? false;
   const clear = (p: Point): boolean =>
     doors.every((d) => Math.hypot(d.x - p.x, d.y - p.y) > 70) &&
     [...containers, ...traps].every((o) => Math.hypot(o.x - p.x, o.y - p.y) > 60) &&
+    bridges.every((o) => Math.hypot(o.x - p.x, o.y - p.y) > 50) &&
     [centre(start), centre(goal)].every((o) => Math.hypot(o.x - p.x, o.y - p.y) > 90);
   for (const section of chambers) {
     if (section === start || arena.has(section)) continue;
@@ -604,7 +691,7 @@ export function generateFloor(seed: number, level = 1): Room {
         [c + 1, r],
         [c, r - 1],
         [c, r + 1],
-      ].some(([x, y]) => wall(x!, y!));
+      ].some(([x, y]) => wall(x!, y!) && !molten(x!, y!));
       const at = { x: (c + 0.5) * FLOOR_CELL, y: (r + 0.5) * FLOOR_CELL };
       if (wall(c, r) || !behind || !clear(at)) continue;
       containers.push({ ...at, kind: rng.next() < 0.5 ? "barrel" : "crate" });
@@ -693,7 +780,7 @@ export function generateFloor(seed: number, level = 1): Room {
   const left = [...(hidden?.containers ?? containers), ...(hidden?.traps ?? traps)];
   const secretAt = hidden ? sectionOf(hidden.secret.chamber) : -1;
   const shrines =
-    level >= 1 && level < FINAL_FLOOR
+    level >= 1
       ? placeShrines(
           seed,
           fits.filter((s) => s !== secretAt),
@@ -711,6 +798,7 @@ export function generateFloor(seed: number, level = 1): Room {
   return {
     ...(hidden ? { secret: hidden.secret } : {}),
     ...(shrines ? { shrines } : {}),
+    ...(slag ? { slag, bridges } : {}),
     seed,
     tile: FLOOR_CELL,
     width: COLUMNS * FLOOR_CELL,

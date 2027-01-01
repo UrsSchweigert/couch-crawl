@@ -4,12 +4,15 @@
  * is a first name on its own: nobody in the party should find themselves among the fiends. The
  * design is in docs/specs/enemies.md, "Elites".
  */
-import { ELITE_PACKS } from "./floor";
+import { ELITE_PACKS, FOUNDRY_ELITES } from "./floor";
 import { Rng, shuffled } from "./rng";
 import type { Room } from "./room";
-import { placeOf } from "./run";
+import { FOUNDRY, FOUNDRY_FIRST, placeOf } from "./run";
 
-/** By place; enough for the elites of its three floors in `RUNS_APART` runs. */
+/**
+ * By place; enough for the elites of its three floors in `RUNS_APART` runs. For the Foundry there are
+ * enough for two: nobody gets there a third time in one session.
+ */
 export const ELITE_NAMES: readonly (readonly string[])[] = [
   // The Crypt: stone, dust, candles and bones.
   [
@@ -164,12 +167,76 @@ export const ELITE_NAMES: readonly (readonly string[])[] = [
     "Crunchfrost",
     "Icenoodle",
   ],
+  // The Old Foundry: iron, soot and what is too hot to touch.
+  [
+    "Clinkerjaw",
+    "Slagwhistle",
+    "Old Crucible",
+    "Sootknuckle",
+    "Lady Firebrick",
+    "Count Furnace",
+    "Bellowsbreath",
+    "Anvilchin",
+    "Sir Scorch",
+    "Ironmuffin",
+    "Auntie Ember",
+    "Ladlefoot",
+    "Captain Cokeheap",
+    "Rustbucket",
+    "Smeltsworth",
+    "Uncle Tongs",
+    "Hammertoes",
+    "Duke Dross",
+    "Blisterboot",
+    "Pokerface",
+    "Lord Ashbucket",
+    "Grateling",
+    "Cinderbiscuit",
+    "Dame Brazier",
+    "Ingotnose",
+    "Scaldwick",
+    "Old Bellows",
+    "Moltenmop",
+    "Rivetgrin",
+    "Baron Boiler",
+    "Singebeard",
+    "Sir Sizzle",
+    "Castironpan",
+    "Charknuckle",
+    "Lady Smelter",
+    "Hotshovel",
+    "Count Clinker",
+    "Smokewhisker",
+    "Flueblocker",
+    "Uncle Smithy",
+    "Kilnpudding",
+    "Overcookie",
+    "Captain Chimney",
+    "Gasketgums",
+    "Scorchcrumpet",
+    "Duke Damper",
+    "Stokerchops",
+    "Blastwobble",
+    "Auntie Andiron",
+    "Toastrack",
+    "Lord Ladle",
+    "Burntporridge",
+    "Steamwhistle",
+    "Dame Doorplate",
+    "Fireguard",
+    "Old Pigiron",
+    "Pourspout",
+    "Sir Spatter",
+    "Nailbiter",
+    "Baron Blowtorch",
+  ],
 ];
 
 const NAME_SALT = 0xe117e;
 const FLOORS_PER_PLACE = 3;
 /** The names one run takes of a place: two floors of elite packs and the two of the boss floor. */
 const PER_RUN = 2 * ELITE_PACKS + 2;
+const PER_RUN_FOUNDRY = 2 * FOUNDRY_ELITES;
 export const RUNS_APART = 4;
 
 /**
@@ -199,8 +266,12 @@ function namesOn(room: Room): readonly string[] {
       new Rng(((run >>> 12) ^ NAME_SALT) + place * 0x9e37),
       ELITE_NAMES[place]!,
     );
-    const first = ((run >>> 4) & 0xff) * PER_RUN + ((level - 1) % FLOORS_PER_PLACE) * ELITE_PACKS;
-    names = Array.from({ length: ELITE_PACKS }, (_, nth) => list[(first + nth) % list.length]!);
+    const nthRun = (run >>> 4) & 0xff;
+    const [count, first] =
+      place === FOUNDRY
+        ? [FOUNDRY_ELITES, nthRun * PER_RUN_FOUNDRY + (level - FOUNDRY_FIRST) * FOUNDRY_ELITES]
+        : [ELITE_PACKS, nthRun * PER_RUN + ((level - 1) % FLOORS_PER_PLACE) * ELITE_PACKS];
+    names = Array.from({ length: count }, (_, nth) => list[(first + nth) % list.length]!);
     known.set(room, names);
   }
   return names;

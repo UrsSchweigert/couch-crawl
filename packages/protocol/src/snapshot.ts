@@ -13,8 +13,8 @@
  *     wants to take the stairs or an enemy that burns, and action (high 4 bits: what a hero is doing, 0
  *     for nothing)
  *   1 u16 id   3 u16 x   5 u16 y   7 u8 facing   9 u8 health
- *   8 u8 aim (enemies: their type in bits 0 to 3, bit 7: an elite, bits 4 to 6: which of its
- *     floor, for its name; projectiles: their radius)
+ *   8 u8 aim (enemies: their type in bits 0 to 3, and in bits 4 to 7 which elite of its floor, for
+ *     its name, counted from 1, or 0: none; projectiles: their radius)
  * A hero's id holds the slot in bits 0 to 3, the class in bits 4 to 6, in bit 7 that a friend is
  * taking their ailment off, Stealth in bit 8, how the weapon and the armour look (0 to 2, `lookOf`
  * in packages/sim) in bits 9 to 10 and 11 to 12, the ailment (`Ailment` in packages/sim) in bits 13
@@ -76,7 +76,7 @@ export interface SnapshotEntity {
   /** Enemies only: a Battlemage has marked it, so that everybody hurts it more. */
   marked?: boolean;
   elite?: boolean;
-  /** Elites only: which one of its floor, 0 to 7. */
+  /** Elites only: which one of its floor, 0 to 14. */
   nth?: number;
   /** Projectiles that cover ground: how far, in whole world units up to 255. */
   radius?: number;
@@ -100,9 +100,10 @@ const KIND = 0x3;
 /** The fifth bit of a hero's action, or an enemy's mark. */
 const MORE = 1 << 2;
 const READY = 1 << 3;
-const ELITE = 1 << 7;
 const TYPE = 0xf;
 const NTH_BIT = 4;
+/** The most elites a floor can have, each told apart. */
+export const MAX_ELITES = 0xf;
 const CLASS = 0x7;
 const HELPED = 1 << 7;
 const HIDDEN = 1 << 8;
@@ -172,7 +173,7 @@ export function encodeSnapshot(snapshot: Snapshot): Uint8Array {
     view.setUint8(
       at + 8,
       e.kind === EntityKind.Enemy
-        ? ((e.variant ?? 0) & TYPE) | (e.elite ? ELITE | (((e.nth ?? 0) & 7) << NTH_BIT) : 0)
+        ? ((e.variant ?? 0) & TYPE) | (e.elite ? (((e.nth ?? 0) % MAX_ELITES) + 1) << NTH_BIT : 0)
         : e.kind === EntityKind.Projectile
           ? Math.min(Math.round(e.radius ?? 0), 0xff)
           : angle(e.aim),
@@ -206,8 +207,8 @@ export function decodeSnapshot(bytes: Uint8Array): Snapshot | undefined {
       facing: (view.getUint8(at + 7) / 256) * TURN,
       aim: !hero ? 0 : (view.getUint8(at + 8) / 256) * TURN,
       ...(enemy ? { variant: view.getUint8(at + 8) & TYPE } : {}),
-      ...(enemy && view.getUint8(at + 8) & ELITE
-        ? { elite: true, nth: (view.getUint8(at + 8) >> NTH_BIT) & 7 }
+      ...(enemy && view.getUint8(at + 8) >> NTH_BIT
+        ? { elite: true, nth: (view.getUint8(at + 8) >> NTH_BIT) - 1 }
         : {}),
       ...(kind === EntityKind.Projectile ? { radius: view.getUint8(at + 8) } : {}),
       ...(hero ? { variant: (id >> 4) & CLASS } : {}),

@@ -14,7 +14,7 @@ import {
 import { CONTAINER_RADIUS } from "./constants";
 import { damageTarget, heal } from "./abilities";
 import { breakContainer } from "./loot";
-import { isSolidAt, lineOfSight, type Point } from "./room";
+import { blocksSight, lineOfSight, type Point } from "./room";
 import type { World } from "./world";
 
 /** What a projectile of the snapshot is; 0 is a Puffcap's spore. */
@@ -99,7 +99,7 @@ export function stepBolts(world: World): void {
 function strike(world: World, bolt: Bolt): boolean {
   const { room } = world;
   if (bolt.x < 0 || bolt.y < 0 || bolt.x > room.width || bolt.y > room.height) return true;
-  if (isSolidAt(room, bolt.x, bolt.y)) return true;
+  if (blocksSight(room, bolt.x, bolt.y)) return true;
   // Barrels break and do not stop it.
   room.containers.forEach((c, i) => {
     if (world.broken[i]) return;

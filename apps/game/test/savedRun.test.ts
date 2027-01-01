@@ -1,9 +1,9 @@
 /** The run the app for gamers keeps on the device (docs/specs/solo-app.md, "Saving"). */
 import { HeroClass } from "@couch-crawl/protocol";
 import {
-  CASTING_HALL,
   EnemyType,
   FINAL_FLOOR,
+  FOUNDRY_FIRST,
   HeroWays,
   RunResult,
   addEnemy,
@@ -237,7 +237,7 @@ it("keeps the run while the player is asked about the hall below the King, and o
   for (let i = 0; i < 200; i++) step(world, new Map());
   keeper.follow(world);
   const kept = found();
-  expect(kept.world.room.level).toBe(CASTING_HALL);
+  expect(kept.world.room.level).toBe(FOUNDRY_FIRST);
   expect(kept.below.canReturn({ ...kept.world, result: RunResult.Wiped })).toBe(true);
 
   world.result = RunResult.Wiped;

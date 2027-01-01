@@ -3,6 +3,7 @@ import { HeroClass } from "@couch-crawl/protocol";
 import {
   CASTING_HALL,
   FINAL_FLOOR,
+  FOUNDRY_FIRST,
   HeroWays,
   RunResult,
   addHero,
@@ -28,7 +29,7 @@ function won(): World {
 }
 const arrive = (world: World): void => {
   for (let i = 0; i < 200; i++) step(world, new Map());
-  expect(world.room.level).toBe(CASTING_HALL);
+  expect(world.room.level).toBe(FOUNDRY_FIRST);
 };
 
 it("is offered after the King and nothing else", () => {
@@ -82,7 +83,25 @@ it("goes down, and from there again after a fall, as the party stood when the Ki
   expect(below.canReturn({ ...world, result: RunResult.Won })).toBe(false);
 });
 
-it("is kept on the device, and without it the hall can only be tried once", () => {
+it("goes back to the floor whose stairs the party took last", () => {
+  const below = new Below();
+  const world = won();
+  below.go(world);
+  arrive(world);
+  Object.assign(world, { campTicks: 0, loadTicks: 0, gold: 20, travel: 1, clearedTicks: 2 });
+  const fallen = { ...world, result: RunResult.Wiped } as World;
+  expect(below.returnTo(fallen)).toBe(FOUNDRY_FIRST);
+  for (let i = 0; i < 3; i++) {
+    below.step(world);
+    step(world, new Map());
+  }
+  expect(world.room.level).toBe(FOUNDRY_FIRST + 1);
+  expect(below.returnTo({ ...world, result: RunResult.Wiped })).toBe(FOUNDRY_FIRST + 1);
+  const again = below.again(world);
+  expect(again).toMatchObject({ gold: 20, room: { level: FOUNDRY_FIRST + 1 }, bossesBeaten: 4 });
+});
+
+it("is kept on the device, and without it there is only one try", () => {
   const below = new Below();
   const world = won();
   expect(below.packed(world)).toBeUndefined();

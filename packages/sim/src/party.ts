@@ -1,7 +1,7 @@
 /** The team lead brings somebody who is lost or lies far off back to the others. */
 import { noDodge } from "./clear";
 import { HERO_RADIUS, TRAP_HALF } from "./constants";
-import { collide, lineOfSight, type Point } from "./room";
+import { collide, openWay, type Point } from "./room";
 import type { Hero, World } from "./world";
 
 /** Heroes closer than this to one another, one to the next, are a group. */
@@ -33,7 +33,7 @@ function beside(world: World, anchor: Hero, moved: Hero): Point {
   const { room } = world;
   const free = (at: Point): boolean =>
     apart(collide(room, at.x, at.y, HERO_RADIUS), at) < 0.01 &&
-    lineOfSight(room, anchor, at) &&
+    openWay(room, anchor, at) &&
     room.traps.every((trap) => apart(trap, at) > TRAP_HALF + HERO_RADIUS) &&
     world.heroes.every((h) => !h || h === moved || apart(h, at) >= 2 * HERO_RADIUS);
   for (let ring = 1; ring <= RINGS; ring++) {

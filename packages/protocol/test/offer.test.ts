@@ -60,9 +60,9 @@ describe("the vote below the King", () => {
 });
 
 describe("the floors after the last hall", () => {
-  it("are the one with all four bosses, so far", () => {
+  it("are the two of the Old Foundry and the one with all four bosses", () => {
     expect(Array.from({ length: 16 }, (_, i) => i - 1).filter(isLevel)).toEqual([
-      ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13],
+      ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
     ]);
   });
 
@@ -115,7 +115,7 @@ describe("the floors after the last hall", () => {
       expect(resultOf(all)).toMatchObject({ floor: 13, won: true, bosses: 4, allHands });
     }
     expect(resultOf(played)).not.toHaveProperty("allHands");
-    const bads = [{ floor: 11 }, { floor: 14 }, { fell: { 12: 1 } }, { fell: { "013": 1 } }];
+    const bads = [{ floor: 1.5 }, { floor: 14 }, { fell: { 14: 1 } }, { fell: { "013": 1 } }];
     for (const bad of [...bads, { allHands: 2 }]) {
       expect(decodePlayed({ ...played, ...bad })).toBeUndefined();
     }

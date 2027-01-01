@@ -9,7 +9,7 @@ describe("the word that a run goes on after a restart", () => {
         floor,
       });
     }
-    for (const floor of [-1, 1.5, 11, "5", null, undefined]) {
+    for (const floor of [-1, 1.5, 14, "5", null, undefined]) {
       expect(decodeServerMessage(JSON.stringify({ type: "resumed", floor }))).toBeUndefined();
     }
   });

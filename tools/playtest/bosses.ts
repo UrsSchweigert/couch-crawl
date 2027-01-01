@@ -75,7 +75,7 @@ export function bossFight(options: FightOptions): Fight {
   world.found = secrets;
   world.packsSpawned.fill(true);
   const { x, y } = world.room.arena!;
-  const camps = Math.min(floor, CASTING_HALL - 2);
+  const camps = floor;
   const bots = partyOf(party).map((heroClass, i) => {
     addHero(world, i, heroClass);
     const hero = world.heroes[i]!;
