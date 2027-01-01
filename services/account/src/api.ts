@@ -293,7 +293,7 @@ export function createApi(options: ApiOptions): Api {
   const tests = new TestSessions({ database, key, secrets, now, site, wake: options.wake });
   const discounts = new Discounts(database, now);
   const feedback = new FeedbackBox({
-    ...{ database, mail, secrets, now, accountPage },
+    ...{ database, mail, secrets, now, accountPage, replyDomain },
   });
   const { serverKey, wake, answers } = options;
   const checks = new ConnectionChecks({ database, key, serverKey, now, wake, answers });
@@ -348,7 +348,8 @@ export function createApi(options: ApiOptions): Api {
         const busy = await bookings.isNear(RELEASE_AHEAD_MS);
         // Set by infra/aws/build_account.sh.
         const release = process.env.RELEASE ?? "";
-        return [200, { busy, release, protocol: PROTOCOL_VERSION }];
+        // `publicMail`: it empties the folder of info@ (infra/aws/setup_replies.py).
+        return [200, { busy, release, protocol: PROTOCOL_VERSION, publicMail: true }];
       }
       if (request.method === "GET" && first === "link" && second !== undefined) {
         if (!CODE_PATTERN.test(second)) throw new Refusal(404, "not-found");

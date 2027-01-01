@@ -68,8 +68,10 @@ export class MemoryMails implements MailFiles {
 
 /** Where the mail service puts what arrives, and where the texts are kept. */
 export const INBOX = "inbox/";
+/** The same for the public address, apart: however much comes there, answers to our mails go first. */
+export const PUBLIC_INBOX = "contact/";
 export const KEPT = "kept/";
-/** Mails over the day's limit wait here for a look by hand, as long as the inbox would keep them. */
+/** What is not handed on waits here for a look by hand, as long as the inbox would keep it. */
 export const HELD = "held/";
 const keyOf = (id: string): string => `${KEPT}${id}.txt`;
 
@@ -123,10 +125,11 @@ export interface CustomerMailOptions {
  * Whether an address is at one of these domains or below one. On AWS nobody has a mailbox at the
  * site's own: what is sent there comes back here, or to nobody.
  */
-export const isOurs = (address: string, domains: string[]): boolean => {
-  const domain = address.slice(address.lastIndexOf("@") + 1).toLowerCase();
-  return domains.some((own) => domain === own || domain.endsWith(`.${own}`));
-};
+export const isOurs = (address: string, domains: string[]): boolean =>
+  isBelow(address.slice(address.lastIndexOf("@") + 1).toLowerCase(), domains);
+
+const isBelow = (domain: string, domains: string[]): boolean =>
+  domains.some((own) => domain === own || domain.endsWith(`.${own}`));
 
 export class CustomerMails {
   constructor(private readonly options: CustomerMailOptions) {}
@@ -256,10 +259,27 @@ export class CustomerMails {
 
   /** Picks up what has arrived (the timer). */
   async take(): Promise<void> {
-    const { files, database, now } = this.options;
+    const { files, now } = this.options;
     if (!files) return;
     const began = performance.now();
-    const waiting = await files.list(INBOX);
+    let left = MAILS_A_LOOK;
+    for (const inbox of [INBOX, PUBLIC_INBOX]) {
+      left = await this.takeFrom(files, inbox, left, began);
+    }
+    // Once an hour, as the timer comes every five minutes.
+    if (now() % HOUR < 5 * 60_000) await this.tidy(files);
+  }
+
+  /** At most `left` of them, and says how many more a look may take. */
+  private async takeFrom(
+    files: MailFiles,
+    inbox: string,
+    left: number,
+    began: number,
+  ): Promise<number> {
+    const { database, now } = this.options;
+    if (left <= 0 || performance.now() - began > LOOK_MS) return 0;
+    const waiting = await files.list(inbox);
     const due = await database.atomically((tx) =>
       waiting.filter(({ key }) => {
         const times = tx.counter(triesOf(key))?.times ?? [];
@@ -267,8 +287,8 @@ export class CustomerMails {
       }),
     );
     due.sort((a, b) => a.at - b.at);
-    for (const mail of due.slice(0, MAILS_A_LOOK)) {
-      if (performance.now() - began > LOOK_MS) break;
+    for (const mail of due.slice(0, left)) {
+      if (performance.now() - began > LOOK_MS) return 0;
       try {
         await this.takeOne(files, mail);
       } catch {
@@ -276,8 +296,7 @@ export class CustomerMails {
         console.error("account: a received mail could not be handled");
       }
     }
-    // Once an hour, as the timer comes every five minutes.
-    if (now() % HOUR < 5 * 60_000) await this.tidy(files);
+    return left - Math.min(due.length, left);
   }
 
   /** Texts that belong to no kept mail any more. The entry is always written before the text. */
@@ -313,18 +332,13 @@ export class CustomerMails {
     const id = createHash("sha256").update(key).digest("hex").slice(0, 16);
     const found = await database.atomically((tx) => {
       const { booking, guessed } = this.bookingOf(tx, mail, from);
-      // Of strangers only what is not spam, and not what a program answers to our own mails.
       if (!booking) {
-        const why = failed("x-ses-spam-verdict")
-          ? "spam"
-          : !from
-            ? "no sender"
-            : isOurs(from, this.options.ownDomains)
-              ? "from our own address"
-              : isAutomatic(mail)
-                ? "an automatic answer"
-                : undefined;
-        if (why) return { dropped: why };
+        // Nobody waits for an answer to these, and they could go round in circles.
+        if (isOurs(from, this.options.ownDomains)) return { dropped: "from our own address" };
+        if (isAutomatic(mail)) return { dropped: "an automatic answer" };
+        // These may be a mistake, of the mail service's or of ours.
+        if (failed("x-ses-spam-verdict")) return { aside: "spam" as const };
+        if (!from) return { aside: "sender" as const };
       }
       const tried = tx.counter(triesOf(key))?.times ?? [];
       if (tried.length === 0) {
@@ -339,7 +353,7 @@ export class CustomerMails {
             received: {
               from,
               ...(guessed ? { guessed } : {}),
-              ...(isDoubtful(mail, guessed) ? { doubtful: true } : {}),
+              ...(checksFail(mail) || (guessed && !isProven(mail, from)) ? { doubtful: true } : {}),
             },
           });
         }
@@ -356,6 +370,10 @@ export class CustomerMails {
     if (found.dropped !== undefined) {
       console.log(`account: a received mail was dropped: ${found.dropped}`);
       return files.remove([key]);
+    }
+    if (found.aside) {
+      console.log(`account: a received mail was set aside: ${found.aside}`);
+      return this.setAside(files, key, raw, `${found.aside}/`);
     }
     if (found.held) return this.holdBack(files, key, raw, found);
     if (found.booking) await files.put(keyOf(id), Buffer.from(textWithNote(mail)));
@@ -389,6 +407,11 @@ export class CustomerMails {
     return confirmed ? [own] : [own, ["mails of the unconfirmed", MAILS_UNCONFIRMED]];
   }
 
+  private async setAside(files: MailFiles, key: string, raw: Buffer, folder = ""): Promise<void> {
+    await files.put(`${HELD}${folder}${key.slice(key.lastIndexOf("/") + 1)}`, raw);
+    await files.remove([key]);
+  }
+
   /** Over the day's limit: set aside, not deleted, and the operator is told once a day. */
   private async holdBack(
     files: MailFiles,
@@ -396,8 +419,7 @@ export class CustomerMails {
     raw: Buffer,
     { tell, replyTo }: { tell: boolean; replyTo: string | undefined },
   ): Promise<void> {
-    await files.put(`${HELD}${key.slice(INBOX.length)}`, raw);
-    await files.remove([key]);
+    await this.setAside(files, key, raw);
     console.error("account: too many mails arrive; one is held back");
     if (!tell) return;
     const notice: Mail = {
@@ -456,9 +478,11 @@ export class CustomerMails {
       : whole
         ? "The original is attached. Open files in it only if you expect them."
         : "The original is not attached: too large, not scanned for viruses, or not accepted.";
-    const doubt = isDoubtful(mail, guessed || !booking)
+    const doubt = checksFail(mail)
       ? " (the checks speak against this sender)"
-      : "";
+      : (guessed || !booking) && !isProven(mail, from)
+        ? " (no check confirms this sender)"
+        : "";
     return {
       subject: `Fwd: ${mail.subject || "(no subject)"}`,
       text:
@@ -466,6 +490,7 @@ export class CustomerMails {
         `From: ${from || "unknown"}${doubt}\nBooking: ${about}\n${files}${original}\n\n` +
         `----------\n\n${textWithNote(mail)}\n`,
       ...(from ? { replyTo: from } : {}),
+      headers: FORWARDED,
       ...(whole
         ? {
             attachments: [{ name: "original.eml", type: "application/octet-stream", data: whole }],
@@ -477,14 +502,47 @@ export class CustomerMails {
 
 const triesOf = (key: string): string => `mail ${key}`;
 
+/** No program is to answer a copy: whoever wrote would get the operator's out-of-office notice. */
+const FORWARDED = { "Auto-Submitted": "auto-forwarded", "X-Auto-Response-Suppress": "All" };
+
 /**
- * A clear no counts: many honest senders have set up none of this. Where nothing but the address
- * says who it is (`alone`: no address of a booking was answered), it also has to have passed one.
+ * The results of the mail service's checks, one after the other. What a sender can choose (names in
+ * quotes, remarks in brackets) is taken out first, as it may look like a result. None if anything is
+ * odd about them. The first header is the mail service's own.
  */
-const isDoubtful = (mail: ReadMail, alone: boolean | undefined): boolean => {
-  const checks = mail.header("authentication-results")[0] ?? "";
-  return /\bdmarc=fail\b/i.test(checks) || (!!alone && !/\b(spf|dkim)=pass\b/i.test(checks));
-};
+function checksOf(mail: ReadMail): string[] {
+  let text = mail.header("authentication-results")[0] ?? "";
+  text = text.replace(/"(?:[^"\\]|\\.)*"/g, "");
+  for (let depth = 0; depth < 5; depth++) text = text.replace(/\([^()]*\)/g, " ");
+  const [server = "", ...results] = text.split(";").map((part) => part.trim().toLowerCase());
+  return server === "amazonses.com" && !/["()]/.test(text) ? results : [];
+}
+
+/** A clear no, wherever it stands: many honest senders have set up none of this. */
+const checksFail = (mail: ReadMail): boolean =>
+  /\bdmarc=fail\b/i.test(mail.header("authentication-results")[0] ?? "");
+
+/**
+ * Whether the sender's domain itself is vouched for: by DMARC, or by SPF or DKIM for that domain or
+ * one above or below it. A pass for any other domain says only who has sent it, not for whom.
+ */
+function isProven(mail: ReadMail, from: string): boolean {
+  const domain = from.slice(from.lastIndexOf("@") + 1);
+  const fits = (other: string | undefined): boolean =>
+    !!other && (isBelow(other, [domain]) || isBelow(domain, [other]));
+  const results = checksOf(mail);
+  const only = (pattern: RegExp): string | undefined => {
+    const found = results.filter((result) => pattern.test(result));
+    return found.length === 1 ? found[0] : undefined;
+  };
+  const dmarc = /^dmarc=pass\s+header\.from=([\w.-]+)$/.exec(only(/^dmarc=/) ?? "");
+  if (dmarc) return isBelow(domain, [dmarc[1]!]);
+  const envelope = /^envelope-from=\S*@([\w.-]+)$/.exec(only(/^envelope-from=/) ?? "");
+  if (/^spf=pass\b/.test(only(/^spf=/) ?? "") && fits(envelope?.[1])) return true;
+  return results.some((result) =>
+    fits(/^dkim=pass\s+header\.[id]=(?:\S*@)?([\w.-]+)$/.exec(result)?.[1]),
+  );
+}
 
 /**
  * Out of office, or "could not be delivered" about a mail that somebody sent in our name. Not what
