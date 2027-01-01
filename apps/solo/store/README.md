@@ -19,7 +19,7 @@ Nothing here is submitted by a workflow. The texts are in `en.md` and `de.md`, o
 | Primary language | English (U.S.); add German |
 | Category | Games: Role-Playing, second Action |
 | Price of the app | Free; the purchase is in `../README.md`, "The purchase" |
-| Copyright | `2027 DerSchweigert`; the owner says whether the full name belongs there |
+| Copyright | `2027 DerSchweigert` (the owner, 2027-01-01) |
 | Made for Kids | No |
 | Content of others | Yes, with the rights to it: fonts and libraries, listed in the app under "Licences". Open points: `docs/specs/solo-app.md`, "Licences" |
 | Encryption | None (`ITSAppUsesNonExemptEncryption` is set, so Apple does not ask) |
