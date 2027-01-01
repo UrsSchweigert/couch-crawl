@@ -170,10 +170,13 @@ jobs:
         run: node now/infra/aws/release.mjs fits "$COMMIT"
 
   # Only for a published release: GitHub starts that run itself and mails nobody when it fails. Who
-  # starts one by hand gets a mail from GitHub.
+  # starts one by hand gets a mail from GitHub. A job that reaches its time limit counts as
+  # cancelled; `cancelled()` is only true when somebody cancels the whole run.
   tell:
     needs: [check, deploy]
-    if: ${{ failure() && inputs.only_latest }}
+    if: >-
+      ${{ !cancelled() && inputs.only_latest
+      && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
