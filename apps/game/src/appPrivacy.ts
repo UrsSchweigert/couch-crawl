@@ -35,7 +35,7 @@ export const appPrivacy = inLanguage(
       "Du kannst Auskunft, Berichtigung, Löschung, Einschränkung oder eine Kopie deiner Daten verlangen, der Verwendung widersprechen und dich bei einer Aufsichtsbehörde beschweren. Für uns ist das das Bayerische Landesamt für Datenschutzaufsicht (BayLDA).",
     ],
     controller:
-      "Wickwardens wird von DerSchweigert betrieben, auch verantwortlich für deine Daten. Betreiber, Anschrift und Kontakt stehen im Impressum.",
+      "DerSchweigert betreibt Wickwardens und ist auch für deine Daten verantwortlich. Betreiber, Anschrift und Kontakt stehen im Impressum.",
     links: [
       { words: "Impressum und Kontakt", to: IMPRINT },
       { words: "Dieser Text im Web", to: "https://wickwardens.com/de/app-privacy.html" },

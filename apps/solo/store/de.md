@@ -33,7 +33,7 @@ WER GEHT HINUNTER?
 - Ranger: schießt von weitem
 - Battlemage: trifft ganze Gruppen von weitem
 - Rogue: schnell, tödlich für ein einzelnes Biest
-Bis zu vier Heiler kommen mit, gespielt vom Spiel. Oder du gehst allein.
+Bis zu vier Heiler kommen mit, die das Spiel steuert. Oder du gehst allein.
 
 WAS UNTEN WARTET
 - Zehn Ebenen: Crypt, Mossworks, Icehouse und die letzte Halle
