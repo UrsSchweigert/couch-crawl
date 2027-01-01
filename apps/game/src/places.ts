@@ -2,7 +2,7 @@
  * How the places of the run differ to eye and ear: how bright they are, the tint of the stone, what
  * stands, lies and flies about, how they ring, and their trap. No Phaser.
  */
-import { CASTING_HALL, FINAL_FLOOR, placeOf } from "@couch-crawl/sim";
+import { CASTING_HALL, FINAL_FLOOR, FOUNDRY, placeOf } from "@couch-crawl/sim";
 import type { CritterKind } from "./critters";
 import type { SproutName } from "./living";
 import type { PlacePage } from "./pages";
@@ -35,6 +35,8 @@ export interface Lamp {
   halo: number;
   /** What rises from it, if anything does. */
   motes?: readonly number[];
+  /** No torches on the walls besides. */
+  alone?: boolean;
 }
 
 /** What grows, creeps and drifts about (living.ts), rendered by tools/blender/living.py. */
@@ -122,6 +124,12 @@ export const GLOWS: Readonly<Record<string, Glow>> = {
   candles: { color: 0xffa040, own: 0xc09060, rise: 16, scale: [0.55, 0.55] },
   wallLampsx: { color: 0xffb050, own: 0xd0b080, rise: 60, scale: [0.75, 0.55] },
   wallLampsy: { color: 0xffb050, own: 0xd0b080, rise: 60, scale: [0.75, 0.55] },
+  // Of the Foundry: melt, which shines by itself.
+  lampFoundry: { color: 0xff9a3c, own: 0x8a7a6a, rise: 60, scale: [0.9, 0.7] },
+  castingBed: { color: 0xff8a2c, own: 0x9a8a7a, rise: 0, scale: [1.3, 0.6] },
+  castFontLit: { color: 0xffa040, own: 0xb0a090, rise: 70, scale: [1, 0.8] },
+  furnaceMouthx: { color: 0xff8a2c, own: 0xa89480, rise: 30, scale: [0.9, 0.9] },
+  furnaceMouthy: { color: 0xff8a2c, own: 0xa89480, rise: 30, scale: [0.9, 0.9] },
 };
 
 const SPIKES = { armed: "trapSpikesArmed", up: "trapSpikesUp", stone: true };
@@ -267,28 +275,66 @@ const LAST_HALL: PlaceLook = {
   },
 };
 
-/**
- * The last hall's stone in the light of a furnace, until it has its own: orange, never the red of a
- * warning. Bright, for four bosses and their warnings are to be told apart from the whole floor.
- */
+const FOUNDRY_LOOK: PlaceLook = {
+  name: "The Old Foundry",
+  page: "foundry",
+  // As dark as elsewhere with lighting, and warm without.
+  stone: 0xc8beb6,
+  // Dark stone between lakes of light.
+  light: { ambient: 0x3a3236, hero: 0xffe2c0, radius: 480, power: 1.7, fires: 1.1 },
+  echo: { seconds: 2, level: 0.45, dull: 0.35 },
+  warningEdge: true,
+  lamp: {
+    ...{ frame: "lampFoundry", dx: 0, rise: 64, alone: true },
+    ...{ color: 0xffa548, halo: 0xff8a2c, motes: [0xffd060, 0xff7a20] },
+  },
+  standing: [
+    { frame: "pigs", out: 12 },
+    { frame: "cokeHeap", out: 12 },
+    { frame: "lampRack", out: 9 },
+    { frame: "anvil", out: 11 },
+    { frame: "mouldBoxes", out: 12 },
+  ],
+  onWalls: ["tools", "hoist"],
+  bed: "bed-foundry",
+  lying: ["deadSlag0", "deadSlag1"],
+  byWalls: ["deadSlag0", "deadSlag1"],
+  cobwebs: false,
+  trap: { armed: "trapSlagArmed", up: "trapSlagUp" },
+  life: {
+    ...{ byWalls: [], lying: [], often: { byWalls: 0, lying: 0 } },
+    critters: ["rat", "rat", "beetle"],
+    fog: 0x8a7868,
+    // Sparks, which rise.
+    air: { many: 40, fall: -18, tint: 0xffa858, size: [3, 6], alpha: [0.25, 0.6] },
+    dust: 4,
+  },
+};
+
+/** Bright, for four bosses and their warnings are to be told apart from the whole floor. */
 const CASTING_HALL_LOOK: PlaceLook = {
   ...LAST_HALL,
   name: "The Casting Hall",
-  // Takes the violet out of the stone, also under the cold light that a boss has about it.
-  stone: 0xf6cc74,
+  page: "casting",
+  wallRow: "furnaceMouth",
+  stone: 0xf4e6d2,
   light: { ambient: 0x7c5426, hero: 0xffd48c, radius: 620, power: 1.7, fires: 1.3 },
   warningEdge: true,
   lamp: {
-    frame: "finalBrazierLit",
+    frame: "castFontLit",
     dx: 0,
-    rise: 78,
+    rise: 70,
     color: 0xffb050,
     halo: 0xf08a28,
     motes: [0xffd890, 0xffa040],
   },
 };
 
-const PLACES = [CRYPT, MOSSWORKS, ICEHOUSE];
+const PLACES = [CRYPT, MOSSWORKS, ICEHOUSE, FOUNDRY_LOOK];
+
+/** Whose colours fiends and traps have on a floor (`EffectFrame.place`): in the Casting Hall the Foundry's. */
+export const effectPlace = (level: number | undefined): number =>
+  level === FINAL_FLOOR ? 0 : level === CASTING_HALL ? FOUNDRY : placeOf(level);
 
 export const placeLook = (level: number | undefined): PlaceLook =>
   level === CASTING_HALL

@@ -212,6 +212,15 @@ describe("sound events", () => {
     expect(heard({ moons: [] }, { moons: [{ ...moon, x: 5000 }] })).toEqual([]);
   });
 
+  it("hears a fallen elite of the Foundry hiss and burst, and not one that has left the view", () => {
+    const burst = { id: 9, x: 0, y: 0, fuse: 90 };
+    expect(heard({ bursts: [burst] }, { bursts: [] })).toEqual(["hiss"]);
+    expect(heard({ bursts: [{ ...burst, fuse: 80 }] }, { bursts: [burst] })).toEqual([]);
+    expect(heard({ bursts: [] }, { bursts: [{ ...burst, fuse: 3 }] })).toEqual(["burst"]);
+    expect(heard({ bursts: [] }, { bursts: [{ ...burst, fuse: 60 }] })).toEqual([]);
+    expect(heard({ bursts: [{ ...burst, x: 5000 }] }, { bursts: [] })).toEqual([]);
+  });
+
   it("has a sound of its own for every fourth ability and ultimate", () => {
     const { Brace, Guardian, Inspire, NewDawn, FireArrow, ArrowRain } = Action;
     const all = [Brace, Guardian, Inspire, NewDawn, FireArrow, ArrowRain].flatMap((action) =>
@@ -384,7 +393,7 @@ describe("clips", () => {
     const folder = new URL("../public/assets/sfx/", import.meta.url);
     const files = readdirSync(folder).filter((f) => f.endsWith(".mp3"));
     // And the quiet sound of each place (places.ts).
-    listed.push(...[1, 4, 7, 10].map((level) => `assets/sfx/${bedFor(level)}.mp3`));
+    listed.push(...[1, 4, 7, 10, 11].map((level) => `assets/sfx/${bedFor(level)}.mp3`));
     expect(listed.sort()).toEqual(files.map((f) => `assets/sfx/${f}`).sort());
   });
 

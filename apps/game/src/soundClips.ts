@@ -85,6 +85,10 @@ const OWN_FAMILIES = {
   "water-drip": { variants: 3, gain: 5 },
   "bog-bubble": { variants: 3, gain: 0.3 },
   "frost-wind": { variants: 3, gain: 0.2 },
+  "slag-bubble": { variants: 3, gain: 0.35 },
+  // A fallen elite of the Foundry: it hisses, then it bursts.
+  "slag-hiss": { variants: 1, gain: 0.5 },
+  "slag-burst": { variants: 1, gain: 0.9 },
   // What fiends and bosses leave on a hero, and the Supper bell.
   "burr-shake": { variants: 1, gain: 0.7 },
   burrs: { variants: 1, gain: 0.8 },
@@ -140,9 +144,9 @@ export const isBossFamily = (family: ClipFamily): boolean =>
 export const CALLS = ["notice", "windup", "attack", "shield", "scream"] as const;
 export type CallName = (typeof CALLS)[number];
 /** Heard from a clip only, as the calls are: doors, barrels, small animals and the place itself. */
-export const PLACE_SOUNDS = ["creak", "smash", "scurry", "drip", "bubble", "wind"] as const;
+export const PLACE_SOUNDS = ["creak", "smash", "scurry", "drip", "bubble", "wind", "slag"] as const;
 export type PlaceSound = (typeof PLACE_SOUNDS)[number];
-/** The same for burrs, a dark lamp, poison, confusion, their end, and the Supper bell. */
+/** The same for burrs, a dark lamp, poison, confusion, their end, the Supper bell, and what bursts. */
 export const PLIGHT_SOUNDS = [
   "shake",
   "burrs",
@@ -152,6 +156,8 @@ export const PLIGHT_SOUNDS = [
   "confused",
   "bellWarn",
   "bellFall",
+  "hiss",
+  "burst",
 ] as const;
 export type PlightSound = (typeof PLIGHT_SOUNDS)[number];
 export type CueName = SoundName | CallName | PlaceSound | PlightSound;
@@ -167,6 +173,9 @@ const SOUNDS: Partial<Record<CueName, ClipFamily>> = {
   drip: "water-drip",
   bubble: "bog-bubble",
   wind: "frost-wind",
+  slag: "slag-bubble",
+  hiss: "slag-hiss",
+  burst: "slag-burst",
   shake: "burr-shake",
   burrs: "burrs",
   snuffed: "snuffed",

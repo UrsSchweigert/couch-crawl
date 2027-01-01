@@ -30,7 +30,7 @@ import { BOSS_LOOKS, bossPose } from "./bossArt";
 import { ATLAS, FIEND_GLOW, fit, pageWith } from "./art";
 import { COLORS } from "./effectsColors";
 import { halfMoon } from "./missiles";
-import { FIGURE_PAGES } from "./pages";
+import { figurePages } from "./pages";
 import { FONT } from "./fonts";
 import type { BellSight } from "./plight";
 import { BURR, SWIRL, type Shape } from "./plightIcons";
@@ -116,6 +116,11 @@ const LOOKS: Record<Figure, { shadow: number; height: number }> = {
   frostling: { shadow: 0.6, height: 50 },
   rimespitter: { shadow: 0.55, height: 72 },
   snowroller: { shadow: 0.95, height: 92 },
+  hotbramblet: { shadow: 0.6, height: 46 },
+  hotbogbelly: { shadow: 0.7, height: 54 },
+  hotfrostling: { shadow: 0.6, height: 50 },
+  hotrimespitter: { shadow: 0.55, height: 72 },
+  hotsnowroller: { shadow: 0.95, height: 92 },
 };
 
 /** Screen points of an arc of a circle on the floor. */
@@ -490,7 +495,8 @@ export class EnemyRenderer {
     slide: { x: number; y: number; hop: number; tilt: number },
     bossOwn?: Pose,
   ): void {
-    const figure = fiend(enemy.type);
+    const { level } = this.scenery;
+    const figure = fiend(enemy.type, level);
     if (!figure) return;
     const look = LOOKS[figure];
     const boss = BOSS_LOOKS[enemy.type];
@@ -499,7 +505,7 @@ export class EnemyRenderer {
         ? `${boss.figure}_${bossOwn.clip}_${bossOwn.direction}_${String(bossOwn.index).padStart(2, "0")}`
         : frameName(figure, pose);
     // Only a shadow until its pages are there.
-    const page = pageWith(this.scene, FIGURE_PAGES[enemy.type] ?? [], frame);
+    const page = pageWith(this.scene, figurePages(enemy.type, level), frame);
     const image = (this.pool[index] ??= this.scenery.figure("shade", FIEND_GLOW, look.shadow));
     const size = enemy.elite && !boss ? ELITE_SIZE : 1;
     this.scenery.widen(image, boss ? 1.6 : look.shadow * size);

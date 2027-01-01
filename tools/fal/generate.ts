@@ -5,7 +5,7 @@
  *   npx tsx tools/fal/generate.ts <output-dir> [--dry-run] [--only=sounds|icons|music] [--match=<part of a file name>] [--direct]
  *
  * `--direct` waits for each answer at fal.run instead of asking the queue, for a computer that
- * reaches only that host; a call whose answer is lost is then paid and not fetched. Sounds only.
+ * reaches only that host; a call whose answer is lost is then paid and not fetched. Sounds and music only.
  *
  * Reads FAL_KEY from the environment. A file that is there is not asked for again, and a
  * request that was sent but not fetched is fetched, not sent (and paid) a second time.
@@ -109,7 +109,7 @@ async function queue(url: string, key: string, body?: unknown): Promise<Response
     headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     redirect: "error",
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(url.startsWith(DIRECT) ? 280_000 : 60_000),
   });
   if ([401, 402, 403].includes(response.status)) {
     throw new Fatal(`fal.ai refused the key or the account (HTTP ${response.status})`);
@@ -198,9 +198,9 @@ async function main(): Promise<void> {
   }
   const dir = resolve(paths[0]!);
   const only = flags.find((f) => f.startsWith("--only="))?.slice(7);
-  // Anything slower than a sound might be paid for and then given up on.
-  if (flags.includes("--direct") && only !== "sounds") {
-    throw new Fatal("--direct goes with --only=sounds");
+  // Anything else has not been tried: it might be paid for and then given up on.
+  if (flags.includes("--direct") && only !== "sounds" && only !== "music") {
+    throw new Fatal("--direct goes with --only=sounds or --only=music");
   }
   const todo = jobs().filter(
     (j) =>

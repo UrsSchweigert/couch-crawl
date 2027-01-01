@@ -31,6 +31,9 @@ export const STORY = {
   placeIce: {
     text: "The old ice house. They held the winter fair here, until one year nobody came. Someone is still racing.",
   },
+  placeFoundry: {
+    text: "The Old Foundry. Every lamp in town was cast here. Then the town bought its lamps elsewhere, and nobody put the fire out.",
+  },
   camp2: {
     text: 'A note on the wall: "Whoever keeps touching my lamps: stop. Signed, the King."',
   },
@@ -49,6 +52,15 @@ export const STORY = {
   camp9: { text: "Hoofprints in the snow, very large, mostly in circles." },
   camp10: {
     text: "The last door. Behind it: every light in town, and the man who used to look after them.",
+  },
+  camp11: {
+    text: "Below the King it gets warm. Somebody down there never went home after work.",
+  },
+  camp12: {
+    text: 'A sign over the moulds: "Days without an order: 10,950." Somebody still changes the number.',
+  },
+  camp13: {
+    text: "Laughter behind the last door, and the smell of sandwiches. The King's staff are on their works outing. So are you.",
   },
   clapper: {
     speaker: "Old Clapper",
@@ -107,6 +119,10 @@ export const STORY = {
   /** Below him, with all four at once beaten. */
   hands: {
     text: 'Four bosses sit on the warm floor and catch their breath. "Best outing in thirty years," says the King. Mother Morel has brought sandwiches. There are enough for everybody.',
+  },
+  /** Fallen on the way to them. */
+  foundryWiped: {
+    text: 'The King comes to look for you, with a lamp and a pot of tea. "Mind the floor," he says. "It has not forgiven the town either." The lamps in town are lit all the same.',
   },
   handsWiped: {
     text: 'Mother Morel hands out blankets, and Old Clapper lets you sleep in. "Same time next year?" asks the King. The lamps in town are lit all the same.',

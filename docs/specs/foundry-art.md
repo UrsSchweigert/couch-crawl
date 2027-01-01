@@ -49,24 +49,31 @@ things), `foundryfiends.py` (five fiends) and `molten.py` (iron, coke and melt, 
 | `hotbramblet`, `hotfrostling`, `hotbogbelly` | a fiend each | floors 11 and 12 |
 | `hotrimespitter`, `hotsnowroller` | a fiend each | floor 12 |
 
-Nothing goes on a page that floors 1 to 10 load. `pack.py` needs the two pages in `PAGES` and `TILES`, and a
-list of what is shared that does not go by `stone.PAGES`.
+Nothing goes on a page that floors 1 to 10 load. What is shared and rendered already is lifted from the packed pages
+of the Crypt and the last hall (`LIFTED` in `pack.py`). The pages come last in `PAGES`, since a page in front of the
+others would move them.
 
-If the coats take what the known five take (a guess until they are packed): about 192 MiB in original pages on floor 12
-with its stone and 357 with the first three heroes, under the limit of 480; 72 for the three on floor 11.
+Packed on 2027-01-01, in original pages with the normals: `foundry` 21 MiB, `casting` 16, `hotbramblet` 22,
+`hotfrostling` 23, `hotbogbelly` 27, `hotrimespitter` 25, `hotsnowroller` 78. Together 8.3 MB of download. What a floor
+holds then: `limits.md`, "Atlas pages".
+
+In the game (`slag.ts`, `places.ts`): the melt lights the room itself, a light every seven cells, and no torch hangs on a
+wall. A kerb runs along every edge of a lake, also along a wall. Without lighting (a slow computer) the stone is warm
+instead of blue, and the melt stays as bright as rendered.
 
 ## Rendering
 
 Rendered on 2027-01-01, run 53138904901 of "Render on AWS": artifact `frames` (150 MB, 2061 files), which GitHub
-deletes on 2027-04-01. Wire and pack before then, or download it; a second render costs again.
+deletes on 2027-04-01. They are packed; whoever wants to pack them anew downloads them before then, or a second render
+costs again.
 
 Measured with four threads on 2027-01-01, with these entries and the real `render.py`: a floor 9 to 12 seconds, a
 wall 4, a thing 3 to 5, a frame of a fiend about 3. That is 195 pictures of stone and things (117 for
 `foundry`, 78 for `casting`) and 832 frames of fiends. On one spot c7i.8xlarge about 25 minutes and 0.35 USD,
 or about an hour and a half on a machine with four cores.
 
-The entries are in `tools/art/waiting.json`, which the render scripts read beside the manifest
-(`tools/art/README.md`). The workflow "Render on AWS" renders them from `main`:
+The entries stood in `tools/art/waiting.json`, which the render scripts read beside the manifest
+(`tools/art/README.md`), and are in the manifest since. The workflow "Render on AWS" renders them from `main`:
 
 | Input | Value |
 | --- | --- |

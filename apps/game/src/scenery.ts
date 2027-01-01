@@ -17,6 +17,7 @@ import { type Sprout, living } from "./living";
 import { type Breather, LivingView } from "./livingView";
 import { FIRST_PAGE, VILLAGE_PAGE } from "./pages";
 import { GLOWS, type Glow, type PlaceLook, placeLook } from "./places";
+import { type SlagLayer, slagLights, slagPieces } from "./slag";
 import { DOOR_HALF, WALL_HALF, hidesHero } from "./seeThrough";
 import { CastShadows } from "./shadows";
 import { OUTSIDE, isTree, meadowFrame, surfaceDecorations } from "./surface";
@@ -35,6 +36,13 @@ import { isDrawn, landmarkCells } from "./wallShape";
 export { FLOOR_DEPTH };
 /** On the floor, but under every mark and ring: stains and litter, then soft shadows. */
 export const LITTER_DEPTH = FLOOR_DEPTH + 0.2;
+/** The slag of the Foundry, its kerbs and plates: over the floor, under all that lies on it. */
+const SLAG_DEPTHS: Readonly<Record<SlagLayer, number>> = {
+  ...{ melt: FLOOR_DEPTH + 0.02, kerb: FLOOR_DEPTH + 0.06 },
+  ...{ post: FLOOR_DEPTH + 0.08, plate: FLOOR_DEPTH + 0.1 },
+};
+/** The least brightness of the melt: it is a light itself. */
+const MELT_LIGHT = 0xe8dccc;
 /** Steps lie under every figure and mark; only the archway of the stairs up stands. */
 export const STAIRS_DEPTH = FLOOR_DEPTH + 0.3;
 /** Small plants, then critters and fog: over all shadows, under every mark. */
@@ -101,6 +109,7 @@ const FLAME_FRAME_MS = 85;
 const FIRES = {
   brazier: { color: 0xff9a4a, radius: 266, intensity: 2.6, height: 80, flame: 1, halo: 1.9 },
   torch: { color: 0xff9440, radius: 182, intensity: 2.2, height: 70, flame: 0.62, halo: 1.3 },
+  slag: { color: 0xff9236, radius: 210, intensity: 1.9, height: 36, flame: 0, halo: 2.2 },
 };
 /** The floor tile's sprite covers this many cells along each side. */
 const TILE_CELLS = 2;
@@ -113,9 +122,9 @@ const HALO_ALPHA = 0.32;
 const GLOW_ALPHA = 0.5;
 /** Lamps burn steadily: this share of a fire's flicker. */
 const LAMP_FLICKER = 0.3;
-const SPANNING = /^(cobweb|flags|wallLamps)/;
+const SPANNING = /^(cobweb|flags|wallLamps|furnaceMouth)/;
 /** These shine by themselves, also when nothing else is lit. */
-const SHINING = /^(flame|lamp|lantern|finalBrazier|wallLamps)/;
+const SHINING = /^(flame|lamp[A-Z]|lantern|finalBrazier|wallLamps|slag\d|castFontLit|furnaceMouth)/;
 
 /** A wall or door with all that hangs on it. */
 interface Upright extends Point {
@@ -286,9 +295,11 @@ export class Scenery {
     // Without it there is neither floor nor wall: wait for it (view()).
     if (this.dressed) {
       this.floor(room);
+      this.slag(room);
       this.walls(room);
     }
     const lights = fires(room);
+    lights.push(...slagLights(room, lights));
     for (const fire of lights) this.light(fire);
     const things = this.outdoors ? surfaceDecorations(room) : decorations(room, lights);
     for (const thing of things) {
@@ -372,6 +383,11 @@ export class Scenery {
     const image = fit(sprite(this.scene, frame, at.x, at.y, LIVING), size).setDepth(LIVING_DEPTH);
     this.tiles.push({ image, tint: NO_TINT });
     this.keep(x, y, image);
+  }
+
+  /** Of the floor that is laid out. */
+  get level(): number | undefined {
+    return this.room?.level;
   }
 
   get look(): PlaceLook {
@@ -546,6 +562,7 @@ export class Scenery {
           [0, 1].some(
             (dy) =>
               isDrawn(room, column + dx, row + dy) ||
+              this.isSlag(room, column + dx, row + dy) ||
               this.isFloor(room, column + dx, row + dy) ||
               landmarkCells(room).has((row + dy) * room.columns + column + dx),
           ),
@@ -560,9 +577,22 @@ export class Scenery {
     }
   }
 
+  /** Melt with its kerbs, and the plates over it (slag.ts). */
+  private slag(room: Room): void {
+    for (const { frame, layer, x, y } of slagPieces(room)) {
+      const melt = layer === "melt";
+      const image = this.tile(frame, x, y, SLAG_DEPTHS[layer], melt ? NO_TINT : STONE_TINT);
+      if (melt && this.possible) image.setTint2(MELT_LIGHT);
+    }
+  }
+
   private isFloor(room: Room, column: number, row: number): boolean {
     if (column >= room.columns || row >= room.rows) return false;
     return !room.walls[row * room.columns + column];
+  }
+
+  private isSlag(room: Room, column: number, row: number): boolean {
+    return !!room.slag?.[row * room.columns + column];
   }
 
   /** Only walls that face a floor; what lies behind them stays black. */
@@ -589,7 +619,11 @@ export class Scenery {
       const { kind, x, y, cells } = mark;
       const frame = villageFrame(kind);
       if (!frame || !this.pageOf(frame)) continue;
-      const image = this.tile(frame, x, y, villageDepth(mark, room));
+      const flat = kind === "castingBed";
+      const image = this.tile(frame, x, y, flat ? LITTER_DEPTH : villageDepth(mark, room));
+      const { [frame]: glow } = GLOWS;
+      if (glow) this.glowing(image, glow);
+      if (flat) continue;
       if (isVillager(kind)) this.villagers.push({ image, kind });
       const size = landmarkSize(kind);
       if (size) {
@@ -679,10 +713,18 @@ export class Scenery {
   private light(fire: Fire): void {
     const look = FIRES[fire.kind];
     const { x, y, cell } = fire;
+    if (fire.kind === "slag") {
+      this.shine(fire);
+      return;
+    }
     const { lamp } = this.look;
     if (cell === undefined) {
       const frame = lamp?.frame ?? "brazier";
-      if (this.pageOf(frame)) this.tile(frame, x, y, x + y);
+      if (this.pageOf(frame)) {
+        const image = this.tile(frame, x, y, x + y);
+        const { [frame]: glow } = GLOWS;
+        if (glow) this.glowing(image, glow);
+      }
       this.shade(x, y).setScale(0.7);
     } else this.hang(`torch${fire.axis}`, fire, cell);
     const foot = toScreen(fire.flame.x, fire.flame.y);
@@ -735,6 +777,39 @@ export class Scenery {
       })
       .setDepth(GLARE_DEPTH);
     this.keep(x, y, embers);
+  }
+
+  /** A place where the melt lights the room, with sparks that rise from it now and then. */
+  private shine(fire: Fire): void {
+    const { x, y } = fire;
+    const { color, radius, intensity, height, halo } = FIRES.slag;
+    const at = toScreen(x, y);
+    const light = this.scene.lights.addLight(at.x, at.y, radius, color, intensity, height);
+    this.burning.push({ fire, light });
+    if (!this.possible) return;
+    const glare = this.scene.add
+      .image(at.x, at.y, "glow")
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(color)
+      .setAlpha(HALO_ALPHA * 0.8)
+      .setScale(halo, halo / 2)
+      .setDepth(GLARE_DEPTH);
+    this.keep(x, y, glare);
+    const sparks = this.scene.add
+      .particles(at.x, at.y, "glow", {
+        x: { min: -30, max: 30 },
+        y: { min: -12, max: 12 },
+        lifespan: { min: 700, max: 1600 },
+        speedY: { min: -70, max: -25 },
+        speedX: { min: -12, max: 12 },
+        scale: { start: 0.07, end: 0 },
+        alpha: { start: 1, end: 0 },
+        tint: [0xffd060, 0xff8a20],
+        frequency: 420,
+        blendMode: "ADD",
+      })
+      .setDepth(GLARE_DEPTH);
+    this.keep(x, y, sparks);
   }
 
   /** A soft round light for halos and embers, drawn in code. */

@@ -46,6 +46,8 @@ export interface SoundFrame {
   containers?: readonly { x: number; y: number; broken: boolean }[];
   /** The Battlemages' moonlight on the floor, which strikes when its time is up. */
   moons?: readonly { id: number; x: number; y: number; radius: number; left: number }[];
+  /** What is about to burst where an elite has fallen, on the floors where they do. */
+  bursts?: readonly { id: number; x: number; y: number; fuse: number }[];
   gold: number;
   /** Rarities of the own gear, added up. */
   gear: number;
@@ -271,6 +273,16 @@ export class SoundWatcher {
       if (moon.left > FALLING || frame.moons?.some((m) => m.id === moon.id)) continue;
       const gain = near(moon) * MOON_GAIN;
       if (gain > 0) cue(moon.radius >= MOONRISE_RADIUS ? "moonrise" : "pillar", gain);
+    }
+
+    const waiting = new Set(before.bursts?.map(({ id }) => id));
+    for (const burst of frame.bursts ?? []) {
+      if (!waiting.has(burst.id) && near(burst) > 0) cue("hiss", near(burst));
+    }
+    for (const burst of before.bursts ?? []) {
+      // One with time left has only gone out of view.
+      const gone = burst.fuse <= FALLS && !frame.bursts?.some(({ id }) => id === burst.id);
+      if (gone && near(burst) > 0) cue("burst", near(burst));
     }
 
     // Everybody has to hear that they are wanted, wherever they are.

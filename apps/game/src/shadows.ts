@@ -51,7 +51,7 @@ export interface Flame extends Point {
 }
 
 /** The parts of a room that matter to shadows. */
-export type Ground = Pick<Room, "columns" | "rows" | "tile" | "solid">;
+export type Ground = Pick<Room, "columns" | "rows" | "tile" | "solid" | "slag">;
 
 const sunWay = Math.hypot(SUN_WAY.x, SUN_WAY.y);
 const WAY = { x: SUN_WAY.x / sunWay, y: SUN_WAY.y / sunWay };
@@ -84,7 +84,9 @@ function isSolid(ground: Ground, x: number, y: number): boolean {
   const column = Math.floor(x / ground.tile);
   const row = Math.floor(y / ground.tile);
   if (column < 0 || row < 0 || column >= ground.columns || row >= ground.rows) return false;
-  return ground.solid[row * ground.columns + column] ?? false;
+  const cell = row * ground.columns + column;
+  // Melt lies as low as the floor.
+  return !!ground.solid[cell] && !ground.slag?.[cell];
 }
 
 /** World units from a place, in a unit direction, to the first wall or shut door; at most `most`. */

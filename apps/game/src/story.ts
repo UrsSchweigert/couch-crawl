@@ -32,6 +32,7 @@ const PLACES: Partial<Record<number, StoryKey>> = {
   1: "placeCrypt",
   4: "placeMoss",
   7: "placeIce",
+  11: "placeFoundry",
 };
 
 const isPlace = (key?: StoryKey): boolean =>

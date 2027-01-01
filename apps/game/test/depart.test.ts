@@ -18,6 +18,14 @@ describe("the words on the way to the last hall", () => {
     expect(departLine({ depart: 0, load: 12 })).toContain("loaded for everybody");
     expect(departLine({ depart: 0, load: 0 })).toBe("");
   });
+
+  it("name the place on the way to the Casting Hall, where nothing is left to be fetched", () => {
+    const line = departLine({ depart: 30, load: 0 }, 12);
+    expect(line).toMatch(/to the Casting Hall.*no way back/);
+    expect(line).not.toContain("gone");
+    expect(departLine({ depart: 0, load: 12 }, 11)).toContain("until this floor is loaded");
+    expect(departLine({ depart: 0, load: 12 }, 13)).toContain("until the Casting Hall is loaded");
+  });
 });
 
 describe("a client in the last hall", () => {

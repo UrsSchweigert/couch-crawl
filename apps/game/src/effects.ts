@@ -5,7 +5,7 @@
  */
 import { AfterImages } from "./afterImages";
 import { isCalm } from "./calm";
-import { SPAT_SIZE, SPAT_TURNS, Smalls, spatFrame } from "./smalls";
+import { SPAT_SIZE, SPAT_TURNS, Smalls, spatFrame, spatTint } from "./smalls";
 import Phaser from "phaser";
 import { colorOf } from "./playerColors";
 import { EnemyState, EnemyType, HAMMER_RADIUS, SHOT_RADIUS, fuseOf } from "@couch-crawl/sim";
@@ -215,6 +215,7 @@ export class Effects {
           depth: EFFECT_AIR_DEPTH + 0.1,
           turn: (turns - step) * 0.5 + shot.id,
           size: SPAT_SIZE,
+          tint: spatTint(frame.place ?? 0),
         });
         continue;
       }

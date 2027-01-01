@@ -12,7 +12,7 @@ import {
 } from "./depths";
 import { TEXTURE } from "./effectsTexture";
 import { AIR } from "./livingTexture";
-import { FIGURE_PAGES } from "./pages";
+import { COAT_PAGES, FIGURE_PAGES } from "./pages";
 import { RING_LIGHT } from "./ringTexture";
 import { SHRINE_LIGHT } from "./shrineTexture";
 import type { Cut } from "./why";
@@ -29,7 +29,7 @@ export interface Thing {
 
 export type ThingCut = Extract<Cut, "shadows" | "glows" | "effects" | "air" | "fiends" | "panels">;
 
-const FIENDS = new Set(Object.values(FIGURE_PAGES).flat());
+const FIENDS = new Set([...Object.values(FIGURE_PAGES).flat(), ...COAT_PAGES]);
 /** Without WebGL each colour of these has a picture of its own, whose name begins the same. */
 const LIGHTS = [RING_LIGHT, SHRINE_LIGHT, WITCH_LIGHT];
 

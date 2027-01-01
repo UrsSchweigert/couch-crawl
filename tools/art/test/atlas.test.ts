@@ -10,6 +10,7 @@ import { CLIPS, type Figure, fiend } from "../../../apps/game/src/anim";
 import { BOSS_LOOKS } from "../../../apps/game/src/bossArt";
 import {
   BELL_PAGE,
+  COAT_PAGES,
   FIGURE_PAGES,
   FLOOR_PAGES,
   GEAR_PAGES,
@@ -33,6 +34,7 @@ import {
   halvedHeroes,
   halvedPages,
   keptPages,
+  nearPages,
   type HeroFigure,
 } from "../../../apps/game/src/pages";
 import { villageSize } from "../../../apps/game/src/village";
@@ -90,7 +92,8 @@ const PARTIES: HeroFigure[][] = Array.from({ length: 2 ** HERO_FIGURES.length - 
 const isFirst = (party: readonly HeroFigure[]): boolean =>
   party.every((figure) => FIRST.includes(figure));
 const named = (party: readonly HeroFigure[]): string => party.join(" ");
-const LEVELS = Array.from({ length: 11 }, (_, level) => level);
+/** The yard, the ten floors and the two of the Foundry; the Casting Hall has limits of its own. */
+const LEVELS = Array.from({ length: 13 }, (_, level) => level);
 /** One at a time, and only in its season. */
 const HOLIDAY_PAGES = HOLIDAYS.map((holiday) => `${HOLIDAY_PAGE}${holiday}`);
 /** One at a time too: that of the floor the party is on. */
@@ -202,6 +205,10 @@ describe("the atlas", () => {
       const added = floorPages(level).filter((page) => !floorPages(level - 1).includes(page));
       expect(sum(added.map(download)), `floor ${level}`).toBeLessThan(7 * 2 ** 20);
     }
+    // All four bosses at once; their files are fetched while the party is on floor 12.
+    expect(nearPages(12, true)).toEqual(expect.arrayContaining(["finalboss", "casting"]));
+    const hall = floorPages(CASTING_HALL).filter((page) => !floorPages(12).includes(page));
+    expect(sum(hall.map(download))).toBeLessThan(17 * 2 ** 20);
   });
 
   it.each([
@@ -273,6 +280,9 @@ describe("the atlas", () => {
     // 594 each when the hall was loaded ahead.
     expect(Math.ceil(most(9))).toBe(462);
     expect(Math.ceil(most(10))).toBe(310);
+    // Nor the Casting Hall's on the floors above it.
+    const hall = floorPages(CASTING_HALL).filter((page) => !floorPages(12).includes(page));
+    expect(keptPages(12, true).filter((page) => hall.includes(page))).toEqual([]);
   });
 
   it("has a page for every fiend and boss, each with only its own frames", () => {
@@ -286,10 +296,27 @@ describe("the atlas", () => {
     }
   });
 
+  it("has the fiends of the Foundry as the same films in a coat of their own", () => {
+    for (const page of COAT_PAGES) {
+      const plain = page.replace(/^hot/, "");
+      const film = (of: string): string[] =>
+        Object.keys(read(of)).map((name) => name.slice(name.indexOf("_")));
+      expect(film(page).sort(), page).toEqual(film(plain).sort());
+      expect(Object.keys(read(page)).every((name) => name.startsWith(`${page}_`))).toBe(true);
+    }
+    // Floors 1 to 10 load nothing of them, nor of the Foundry's stone.
+    const old = LEVELS.slice(0, 11).flatMap((level) => [
+      ...keptPages(level, true),
+      ...nearPages(level, true),
+    ]);
+    const below: readonly string[] = [...COAT_PAGES, "foundry", "casting"];
+    expect(old.filter((page) => below.includes(page))).toEqual([]);
+  });
+
   it("is all there, with no page that nothing uses", () => {
     const files = readdirSync(asset("")).filter((name) => name.endsWith(".json"));
     expect(files.sort()).toEqual(PAGES.map((page) => `${page}.json`).sort());
-    expect(new Set(LEVELS.flatMap(floorPages))).toEqual(new Set(FLOOR_PAGES));
+    expect(new Set([...LEVELS, CASTING_HALL].flatMap(floorPages))).toEqual(new Set(FLOOR_PAGES));
   });
 
   it("has a small page for every holiday, with the frames of its surprise", () => {
@@ -332,7 +359,7 @@ describe("the atlas", () => {
       expect(memory(page), page).toBeLessThan(2 * 2 ** 20);
       expect(download(page), page).toBeLessThan(120 * 2 ** 10);
     });
-    expect(LEVELS.filter((level) => !staffPageOf(level))).toEqual([10]);
+    expect(LEVELS.filter((level) => !staffPageOf(level))).toEqual([10, 11, 12]);
   });
 
   it("has everything of every kind of secret in the look of each place", () => {
@@ -356,7 +383,7 @@ describe("the atlas", () => {
   });
 
   it("holds each frame on one page only", () => {
-    // But for the four places: they have the same stone in their own colours, and copies of what
+    // But for the places: they have the same stone in their own colours, and copies of what
     // stands between their walls.
     const places: readonly string[] = PLACE_PAGES;
     const names = PAGES.flatMap((page) => (places.includes(page) ? [] : Object.keys(read(page))));
@@ -366,9 +393,11 @@ describe("the atlas", () => {
   it("has the same floors, walls and pillar on the page of each place", () => {
     const pieces = (page: string): string[] =>
       Object.keys(read(page)).filter((name) => /^(floor|wall[xy\d]|jamb|pillar)/.test(name));
+    expect(pieces("crypt")).toHaveLength(75);
     for (const page of PLACE_PAGES) {
-      expect(pieces(page), page).toHaveLength(75);
-      expect(pieces(page), page).toEqual(pieces("crypt"));
+      // The Casting Hall is one open room: it has no pillar.
+      const all = pieces("crypt").filter((name) => page !== "casting" || name !== "pillar");
+      expect(pieces(page), page).toEqual(all);
     }
     // Of which four stand in the yard.
     expect(pieces("atlas")).toEqual(["pillar"]);
@@ -377,7 +406,14 @@ describe("the atlas", () => {
   it("copies to a place's page what often stands between its walls", () => {
     for (const page of PLACE_PAGES) {
       const has = (name: string): boolean => name in read(page);
-      expect(["door0", "torchx", "chainsy"].every(has), page).toBe(true);
+      // Below the King the melt gives the light: no torches, nor chains. The hall has no doors either.
+      const often =
+        page === "foundry"
+          ? ["door0", "barrel", "crate", "flame0"]
+          : page === "casting"
+            ? ["castFontLit", "castFontUnlit", "flame0"]
+            : ["door0", "torchx", "chainsy"];
+      expect(often.every(has), page).toBe(true);
     }
   });
 

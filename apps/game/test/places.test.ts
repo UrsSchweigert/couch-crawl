@@ -42,7 +42,7 @@ describe("the four places", () => {
 
   it("light the hall of all four bosses in orange, bright, and never in the red of a warning", () => {
     const { light, lamp, page, warningEdge } = placeLook(CASTING_HALL);
-    expect(page).toBe("final");
+    expect(page).toBe("casting");
     expect(warningEdge).toBe(true);
     expect(brightness(light.ambient)).toBeGreaterThan(75);
     for (const color of [light.ambient, light.hero, lamp!.color, lamp!.halo, ...lamp!.motes!]) {

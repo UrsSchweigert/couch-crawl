@@ -11,8 +11,10 @@ import { Pool } from "./imagePool";
 /** They are small, and most are to be noticed: never darker than this in the dark. */
 const LEAST_LIGHT = 0xa8a29c;
 
-/** What fiends spit, by the place (`EffectFrame.place`): a spore, moss and peat, ice. */
-const SPAT = ["Crypt", "Moss", "Ice"] as const;
+/** What fiends spit, by the place (`EffectFrame.place`): a spore, moss and peat, ice, and that as hot slag. */
+const SPAT = ["Crypt", "Moss", "Ice", "Ice"] as const;
+const SPAT_TINTS: Readonly<Partial<Record<number, number>>> = { 3: 0xff9a34 };
+export const spatTint = (place: number): number => SPAT_TINTS[place] ?? 0xffffff;
 /** Pictures of each as it tumbles, how many of them it shows in a flight, and how large it is. */
 const SPAT_FRAMES = 4;
 export const SPAT_TURNS = 9;
@@ -21,7 +23,7 @@ export const SPAT_SIZE = 1.15;
 export const spatFrame = (place: number, step: number): string =>
   `spat${SPAT[place] ?? SPAT[0]}${step % SPAT_FRAMES}`;
 
-/** The chest with gear as it has stood in the place: bare, overgrown or under snow. */
+/** The chest with gear as it has stood in the place: bare, overgrown or under snow; bare below the King. */
 const CHESTS = ["strongbox", "strongboxMoss", "strongboxIce"] as const;
 
 export const chestFrame = (level = 1): string =>

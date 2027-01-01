@@ -274,7 +274,7 @@ export const SHAKE_EVERY = 3;
 export const SHAKE_RADIUS = 90;
 export const SHAKE_TICKS = 75;
 /** In the Foundry a fallen elite bursts: a ring around where it lies, after so long (`burst`). */
-export const BURST_RADIUS = 80;
+export const BURST_RADIUS = 90;
 export const BURST_TICKS = 90;
 export const BURST_DAMAGE = 12;
 /** And one that wakes brings the nearest ordinary pack along, if it is no further on foot than this. */

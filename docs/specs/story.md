@@ -29,6 +29,8 @@ It explains what the game already has:
 | Mossworks (4 to 6) | The town's walled kitchen garden, with glow-lamps so that it grew all year | The market came, and nobody picked the beds any more | Broken planters, mushrooms as big as tables |
 | Icehouse (7 to 9) | Where winter ice was stored, and the winter fair was held | The fair was cancelled one year, then every year | Frozen crates, snow, hoofprints in circles |
 | The last hall (10) | The watchman's lamp store, where he slept by day | Nobody knew that he lived there | Bare, and full of light |
+| The Old Foundry (11 and 12) | Where every lamp of the town was cast | The town bought its lamps elsewhere, and nobody put the fire out | Lakes of slag, cupolas, racks of unsold lanterns |
+| The Casting Hall (13) | Where the largest lamps were poured | The same | Casting beds, furnace mouths, and four bosses on their works outing |
 
 ### Who is down there
 

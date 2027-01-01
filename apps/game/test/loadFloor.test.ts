@@ -72,8 +72,8 @@ it("loads the bosses at half size for the hall of all four, also one that is the
   expect(sizes.get("finalboss")).toBe(false);
   await enter(13);
   expect(removed).toEqual(expect.arrayContaining(["finalboss", "finalboss2"]));
-  // The hall's stone is the same page, and stays.
-  expect(removed).not.toContain("final");
+  // The Casting Hall has stone of its own.
+  expect(removed).toContain("final");
   for (const page of floorPages(13)) {
     const boss = /^(clapper|morel|hog|finalboss)/.test(page);
     expect([page, there.has(page), sizes.get(page)]).toEqual([page, true, boss]);

@@ -106,11 +106,13 @@ export const LAST_STAIRS = {
   shut: "Stairs down: they open when the run starts",
   leaving: "Going down: at once when everyone is close ({near} of {party})",
   down: "Down to the last hall: click or press {use}. All go, and there is no way back",
+  casting: "Down to the Casting Hall: click or press {use}. All go, and there is no way back",
 } as const;
 const lastStairs = inLanguage(LAST_STAIRS, STAIRS_DE);
 
 /**
- * The same at the stairs to the last hall, which one hero is enough to take for everybody.
+ * The same at the stairs to the last hall, or to the `casting` one, which one hero is enough to take
+ * for everybody.
  * `missing` is what they would leave behind (`missingLine`, `cardLine`).
  */
 export function lastStairsSign(
@@ -119,11 +121,12 @@ export function lastStairsSign(
   departing: boolean,
   boss?: string,
   missing = "",
+  casting = false,
 ): string {
   const words = lastStairs();
   if (!open) return boss ? fill(words.beat, { boss: namedBoss(boss) }) : words.shut;
   if (departing) return fill(words.leaving, { near, party });
-  const line = say(words.down);
+  const line = say(casting ? words.casting : words.down);
   return missing ? `${line}\n${missing}` : line;
 }
 

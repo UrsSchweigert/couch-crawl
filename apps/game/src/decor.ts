@@ -24,7 +24,8 @@ const BACK_CORNER = 1 | 4;
 type Axis = "x" | "y";
 
 export interface Fire extends Point {
-  kind: "brazier" | "torch";
+  /** `slag`: melt that shines, with nothing that burns. */
+  kind: "brazier" | "torch" | "slag";
   /** Pixels from the ground point up to the foot of the flame. */
   rise: number;
   flame: Point;
@@ -167,7 +168,8 @@ export function fires(room: Room): Fire[] {
   const isOpen = openIn(room);
   const marks = landmarkCells(room);
   const solid = (c: number, r: number): boolean =>
-    !isOpen(c, r) && !marks.has(r * room.columns + c);
+    !isOpen(c, r) && !marks.has(r * room.columns + c) && !room.slag?.[r * room.columns + c];
+  const { lamp } = placeLook(room.level);
   for (let r = 2; r < room.rows - 2; r++) {
     for (let c = 2; c < room.columns - 2; c++) {
       if (solid(c, r)) continue;
@@ -179,6 +181,8 @@ export function fires(room: Room): Fire[] {
       const inward = solid(c - 1, r) ? 1.5 : -0.5;
       const at = { x: (c + inward) * room.tile, y: (r + inward) * room.tile };
       if (!far(at, room.landmarks ?? [], room.tile * 3.5)) continue;
+      // Nor in the melt.
+      if (room.slag && !isOpen(Math.floor(c + inward), Math.floor(r + inward))) continue;
       // Nor where it would hide a lamp or stone of the secret.
       if (!far(at, room.secret?.spots ?? [], room.tile * 3.5)) continue;
       // Not in front of a door.
@@ -186,7 +190,7 @@ export function fires(room: Room): Fire[] {
       found.push({ ...at, kind: "brazier", rise: 50, flame: at });
     }
   }
-  for (const face of faces(room, isOpen)) {
+  for (const face of lamp?.alone ? [] : faces(room, isOpen)) {
     const place = face.along % SECTION;
     if (place !== 4 && place !== 12) continue;
     if (!far(face, found, room.tile * 7.5)) continue;

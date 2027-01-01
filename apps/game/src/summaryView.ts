@@ -3,7 +3,7 @@ import { WEBSITE, WEBSITE_WORDS, type RunSummary } from "@couch-crawl/protocol";
 import { language } from "./language";
 import { colorOf, cssColor } from "./playerColors";
 import { SOLO_APP } from "./soloApp";
-import { endScreen, type OfferScreen } from "./summary";
+import { endScreen, retryWords, type OfferScreen } from "./summary";
 import { hide, write } from "./onPage";
 
 export class SummaryView {
@@ -35,7 +35,7 @@ export class SummaryView {
       return node;
     };
     this.buttons.className = "ways";
-    this.again = button("Restart from the Casting Hall", again);
+    this.again = button("", again);
     this.buttons.append(
       this.again,
       ...Object.entries(ways).map(([words, go]) => button(words, go)),
@@ -76,7 +76,7 @@ export class SummaryView {
   /**
    * Once per drawn frame: the run that is over, or undefined while one is running. `stopped`: see
    * `endScreen`. `website`: with its address as the last line. `offer`: to go on below the King, in
-   * place of what comes next. `again`: the hall there can be tried once more.
+   * place of what comes next. `again`: the floor below him that can be tried once more.
    */
   show(
     summary: RunSummary | undefined,
@@ -84,12 +84,13 @@ export class SummaryView {
     next: string,
     stopped = false,
     website = false,
-    { offer, again = false }: { offer?: OfferScreen | undefined; again?: boolean } = {},
+    { offer, again }: { offer?: OfferScreen | undefined; again?: number | undefined } = {},
   ): void {
     hide(this.panel, summary === undefined);
     this.showOffer(summary && offer);
-    hide(this.again, !again);
-    hide(this.buttons, !!offer || (!again && this.buttons.childElementCount === 1));
+    hide(this.again, again === undefined);
+    if (again !== undefined) write(this.again, retryWords(again));
+    hide(this.buttons, !!offer || (again === undefined && this.buttons.childElementCount === 1));
     hide(this.next, !!offer);
     if (!summary) {
       this.shown = "";

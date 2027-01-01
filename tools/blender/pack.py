@@ -5,7 +5,7 @@ and critters, drawn in a layer of their own; `quests` the things of the
 quests; `shrines` the shrines; `bell` the Supper bell; `smalls` the small things that fly, stick and lie about on every floor; `throws-...` what a boss throws; `staff1` to `staff9` the things of the King's Staff on a floor; `secrets-...` the things of a place's secrets; `village` the huts and people round the yard, `hostghost` the host's figure; `keeper` the floorkeeper by the stairs down; `named-...` a place's chest with a name on it; `fest-...` one holiday surprise each. Each hero, fiend and boss
 has a page of its own, or two if it is too large (`hog`, `hog2`); so has each weapon and armour of a
 hero (`warrior_w1`, the manifest's `layers`), whose frames say which armour hides the weapon; `surface` (floor 0), `crypt`,
-`moss`, `ice` and `final` hold the stone and props of a place: stone.py recolours the crypt's
+`moss`, `ice`, `final`, `foundry` and `casting` hold the stone and props of a place, the last two with stone of their own: stone.py recolours the crypt's
 floors and walls, and what stands between walls on every floor is copied (SHARED), or walls and doors
 in turn would switch between pages and take a draw call each. The game loads what the floors around the party
 need (apps/game/src/pages.ts).
@@ -32,18 +32,21 @@ NAMED = ("named-crypt", "named-moss", "named-ice")  # the chest with a name on i
 # colour and normals (download limits: tools/art/test/atlas.test.ts). `quality` in the manifest sets
 # others for one figure: much fine detail needs less.
 PAGES = {"atlas": (2048, 90, 85), "surface": (4096, 90, 85),
-         "living": (512, 90, 85), "crypt": (2048, 90, 85), "moss": (2048, 90, 85), "ice": (2048, 90, 85), "final": (2048, 90, 85),
+         "living": (512, 90, 85), "crypt": (2048, 90, 85), "moss": (2048, 90, 85), "ice": (2048, 90, 85), "final": (2048, 90, 85), "foundry": (2048, 90, 85), "casting": (2048, 90, 85),
          "quests": (1024, 90, 85), "shrines": (1024, 90, 85), "bell": (512, 90, 85), "smalls": (1024, 86, 80), **{page: (1024, 90, 85) for page in THROWS}, **{f"staff{k}": (1024, 90, 85) for k in range(1, 10)},
          "secrets-crypt": (1536, 90, 85), "secrets-moss": (1536, 90, 85), "secrets-ice": (1536, 90, 85), "village": (4096, 88, 82), "hostghost": (1024, 88, 82), "keeper": (512, 90, 85),
          **{page: (512, 90, 85) for page in NAMED}}
 FIGURES = {"character": (4096, 82, 78), "enemy": (4096, 80, 76)}
 TILES = {"crypt": "atlas", "stairs": "atlas", "surface": "surface", "living": "living", "mossworks": "moss", "icehouse": "ice",
-         "finale": "final", "quests": "quests", "shrines": "shrines", "bell": "bell", "smalls": "smalls", **{page: page for page in THROWS}, **{f"staff{k}": f"staff{k}" for k in range(1, 10)},
+         "finale": "final", "foundry": "foundry", "casting": "casting", "quests": "quests", "shrines": "shrines", "bell": "bell", "smalls": "smalls", **{page: page for page in THROWS}, **{f"staff{k}": f"staff{k}" for k in range(1, 10)},
          "secrets-crypt": "secrets-crypt", "secrets-moss": "secrets-moss", "secrets-ice": "secrets-ice", "cellar": "crypt", "garden": "moss", "fair": "ice", "lamps": "final",
          "village": "village", "villagers": "village", "hostghost": "hostghost", "keeper": "keeper", **{page: page for page in NAMED}}
 COMMON = r"door\d+|torch[xy]|chains[xy]|barrel|crate"
 WARM = COMMON + r"|flame\d|banner[xy]|cobweb|candles|urn1|stump"
 SHARED = {"crypt": WARM + "|brazier", "moss": COMMON + "|cobweb", "ice": COMMON, "final": WARM}
+# Pages whose stone is rendered and not recoloured, and what they have besides: lifted from the packed page
+# of another place, as its renders are not kept.
+LIFTED = {"foundry": ("crypt", r"door\d+|barrel|crate|flame\d"), "casting": ("final", r"finalPlate(Lit|Unlit)|flame\d")}
 # Normals are stored at half the size, to spare graphics memory; the texture coordinates of both
 # are shares of the page, so the game need not know.
 GAP = 2  # round every sprite
@@ -215,6 +218,22 @@ def trimmed(name, color, normal):
     return name, color.crop(box), normal.crop(box), box, color.width
 
 
+def lifted(page, pattern):
+    """The pictures of a packed page whose names match, trimmed as before."""
+    with open(os.path.join(FOLDER, f"{page}.json")) as file:
+        frames = json.load(file)["frames"]
+    colors, normals = (Image.open(os.path.join(FOLDER, page + end)) for end in (".webp", "_n.webp"))
+    colors, normals = colors.convert("RGBA"), normals.convert("RGBA")
+    for name, frame in frames.items():
+        if not re.fullmatch(pattern, name):
+            continue
+        x, y, w, h = (frame["frame"][k] for k in "xywh")
+        left, top = (frame["spriteSourceSize"][k] for k in "xy")
+        half = normals.crop((x // 2, y // 2, (x + w + 1) // 2, (y + h + 1) // 2))
+        normal = half.resize((half.width * 2, half.height * 2), Image.Resampling.NEAREST).crop((0, 0, w, h))
+        yield name, colors.crop((x, y, x + w, y + h)), normal, (left, top, left + w, top + h), frame["sourceSize"]["w"]
+
+
 def main():
     """Packs everything, or only the pages named on the command line."""
     wanted = sys.argv[1:]
@@ -259,6 +278,9 @@ def main():
             share(item)
             if "atlas" in tiles:
                 tiles["atlas"].append(item)
+    for page, (other, pattern) in LIFTED.items():
+        if page in tiles:
+            tiles[page] += lifted(other, pattern)
     for page, items in tiles.items():
         write(page, *PAGES[page], items)
 
@@ -277,7 +299,7 @@ def gear(entry, layer):
 
 
 def tightest(most, items):
-    """The width up to `most` at which rows of these sprites waste the least."""
+    """The width up to `most` at which rows of these sprites waste the least, and are not too high."""
 
     def area(width):
         x = y = row = 0
@@ -286,7 +308,7 @@ def tightest(most, items):
             if x + w > width:
                 x, y, row = 0, y + row, 0
             x, row = x + w, max(row, h)
-        return width * (y + row)
+        return width * (y + row) if y + row <= LIMIT else float("inf")
 
     return min(range(most, most // 2, -8), key=area)
 
@@ -340,7 +362,7 @@ def write(page, width, quality, normal_quality, items, more=None):
         width, places, height = nest(width, items)
         write_part(page, width, height, quality, normal_quality, places, more or {})
         return
-    if page in stone.PAGES or page in ("village", "hostghost", "shrines"):
+    if page in stone.PAGES or page in LIFTED or page in ("village", "hostghost", "shrines"):
         width = tightest(width, items)
     x = y = row = 0
     parts, places = [], []

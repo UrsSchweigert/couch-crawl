@@ -473,3 +473,9 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 - 2027-01-01 (#164): every stairs down below floor 9 is a place to restart from. 50 minutes of very hard floors with one restart at their beginning would be thrown away by most groups.
 - 2027-01-01 (#164): on floors 11 and 12 no secrets, quests, keys, floorkeeper or divine intervention; shrines, chests and camps as above. It is a fight, and everything else there would have needed new words and pictures.
 - 2027-01-01 (#164): a run saved by an older version at the moment the King fell leads to floor 11, not to the Casting Hall: it is the way there now. A run saved in the hall goes on in the hall.
+- 2027-01-01 (#164): about a seventh of a foundry floor is slag, not a twentieth as first built. The owner asked for a flooded cave, and in the pictures small pools looked like puddles. The middle of every chamber stays free.
+- 2027-01-01 (#164): the casting beds stop feet only, like all slag: they lie flat, and a bolt that stops in the air over them looks like a fault.
+- 2027-01-01 (#164): floors 11 and 12 are kept in graphics memory together and loaded on arrival, as the last hall is; the Casting Hall's files are only fetched ahead. Nobody below the King pays for it, and no limit of floors 1 to 10 moves.
+- 2027-01-01 (#164): Bramblets that the bosses call in the Casting Hall wear the foundry coat: their page is there already, and the plain one is not.
+- 2027-01-01 (#164): the lines about quests and secrets are not shown below the King. Nothing of them can be done there, and the fight needs the room.
+- 2027-01-01 (#164): the Foundry has a music track, a quiet sound of the place, bubbles now and then, and a hiss and a burst for fallen elites. The fiends keep their voices.

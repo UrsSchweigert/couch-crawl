@@ -5,7 +5,6 @@
 import type { QuestState } from "@couch-crawl/protocol";
 import {
   FINAL_FLOOR,
-  isHall,
   FIRST_KEY,
   FIRST_STAFF,
   KEYS_PER_PLACE,
@@ -170,6 +169,8 @@ export interface TrackerLine {
 /** Under the goal: how far each quest is. */
 export function trackerLines({ room, quest, own, beaten }: QuestSight): TrackerLine[] {
   const lines: TrackerLine[] = [];
+  // Below the King nothing of them is left to do, and the room is needed for the fight.
+  if ((room.level ?? 0) > FINAL_FLOOR) return lines;
   const { tracker } = questWords();
   if (questOn(quest, Quest.Fifty)) {
     const free = freed(quest.done[0]);
@@ -202,7 +203,7 @@ export function trackerLines({ room, quest, own, beaten }: QuestSight): TrackerL
     const staff = FIRST_STAFF + i;
     if (!questOn(quest, staff) || (staff === Quest.Card ? beaten > i : beaten !== i)) return;
     const next = stepAhead(quest, staff, room.level ?? 0);
-    if (next !== undefined && isHall(room.level)) return;
+    if (next !== undefined && (room.level ?? 0) >= FINAL_FLOOR) return;
     const done = steps.filter((_, node) => isDone(quest, staff, node)).length;
     const text =
       next === undefined

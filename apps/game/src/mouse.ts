@@ -15,6 +15,7 @@ import {
   collide,
   isSolidAt,
   lineOfSight,
+  openWay,
   type HeroInput,
   type Point,
   type Room,
@@ -642,7 +643,7 @@ function heading(
 ): { stickX: number; stickY: number } {
   let goal = to;
   // Doors do not stop the way: walking up to one opens it.
-  if (!lineOfSight(room, from, to)) goal = ways.next(room, from, to) ?? to;
+  if (!openWay(room, from, to)) goal = ways.next(room, from, to) ?? to;
   const x = goal.x - from.x;
   const y = goal.y - from.y;
   const length = Math.hypot(x, y);

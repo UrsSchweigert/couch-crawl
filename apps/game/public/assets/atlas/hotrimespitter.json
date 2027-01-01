@@ -1,0 +1,3044 @@
+{
+  "frames": {
+    "hotrimespitter_attack_0_00": {
+      "frame": {
+        "h": 176,
+        "w": 156,
+        "x": 364,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 156,
+        "x": 242,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_0_01": {
+      "frame": {
+        "h": 177,
+        "w": 183,
+        "x": 2256,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 183,
+        "x": 228,
+        "y": 248
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_0_02": {
+      "frame": {
+        "h": 176,
+        "w": 206,
+        "x": 524,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 206,
+        "x": 217,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_0_03": {
+      "frame": {
+        "h": 175,
+        "w": 214,
+        "x": 1634,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 214,
+        "x": 213,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_0_04": {
+      "frame": {
+        "h": 162,
+        "w": 142,
+        "x": 2214,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 142,
+        "x": 249,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_0_05": {
+      "frame": {
+        "h": 157,
+        "w": 140,
+        "x": 2900,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 140,
+        "x": 250,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_0_06": {
+      "frame": {
+        "h": 167,
+        "w": 138,
+        "x": 1392,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 167,
+        "w": 138,
+        "x": 251,
+        "y": 258
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_0_07": {
+      "frame": {
+        "h": 172,
+        "w": 138,
+        "x": 2880,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 138,
+        "x": 251,
+        "y": 253
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_1_00": {
+      "frame": {
+        "h": 182,
+        "w": 166,
+        "x": 1750,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 166,
+        "x": 228,
+        "y": 248
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_1_01": {
+      "frame": {
+        "h": 181,
+        "w": 172,
+        "x": 2092,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 181,
+        "w": 172,
+        "x": 217,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_1_02": {
+      "frame": {
+        "h": 179,
+        "w": 174,
+        "x": 2918,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 174,
+        "x": 209,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_1_03": {
+      "frame": {
+        "h": 178,
+        "w": 177,
+        "x": 966,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 177,
+        "x": 205,
+        "y": 252
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_1_04": {
+      "frame": {
+        "h": 165,
+        "w": 162,
+        "x": 1702,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 165,
+        "w": 162,
+        "x": 254,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_1_05": {
+      "frame": {
+        "h": 170,
+        "w": 164,
+        "x": 3874,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 164,
+        "x": 252,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_1_06": {
+      "frame": {
+        "h": 177,
+        "w": 172,
+        "x": 2444,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 172,
+        "x": 245,
+        "y": 253
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_1_07": {
+      "frame": {
+        "h": 181,
+        "w": 178,
+        "x": 2268,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 181,
+        "w": 178,
+        "x": 240,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_2_00": {
+      "frame": {
+        "h": 179,
+        "w": 174,
+        "x": 3096,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 174,
+        "x": 248,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_2_01": {
+      "frame": {
+        "h": 178,
+        "w": 174,
+        "x": 1148,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 174,
+        "x": 240,
+        "y": 248
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_2_02": {
+      "frame": {
+        "h": 178,
+        "w": 174,
+        "x": 1326,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 174,
+        "x": 233,
+        "y": 248
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_2_03": {
+      "frame": {
+        "h": 179,
+        "w": 173,
+        "x": 3274,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 173,
+        "x": 231,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_2_04": {
+      "frame": {
+        "h": 176,
+        "w": 186,
+        "x": 734,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 186,
+        "x": 266,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_2_05": {
+      "frame": {
+        "h": 178,
+        "w": 187,
+        "x": 1504,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 187,
+        "x": 264,
+        "y": 248
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_2_06": {
+      "frame": {
+        "h": 178,
+        "w": 187,
+        "x": 1696,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 187,
+        "x": 260,
+        "y": 248
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_2_07": {
+      "frame": {
+        "h": 177,
+        "w": 193,
+        "x": 2620,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 193,
+        "x": 258,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_3_00": {
+      "frame": {
+        "h": 192,
+        "w": 167,
+        "x": 2,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 167,
+        "x": 227,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_3_01": {
+      "frame": {
+        "h": 198,
+        "w": 172,
+        "x": 1906,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 172,
+        "x": 217,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_3_02": {
+      "frame": {
+        "h": 202,
+        "w": 174,
+        "x": 760,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 174,
+        "x": 209,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_3_03": {
+      "frame": {
+        "h": 205,
+        "w": 176,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 176,
+        "x": 206,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_3_04": {
+      "frame": {
+        "h": 183,
+        "w": 169,
+        "x": 712,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 183,
+        "w": 169,
+        "x": 254,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_3_05": {
+      "frame": {
+        "h": 183,
+        "w": 171,
+        "x": 886,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 183,
+        "w": 171,
+        "x": 252,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_3_06": {
+      "frame": {
+        "h": 186,
+        "w": 177,
+        "x": 1822,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 177,
+        "x": 245,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_3_07": {
+      "frame": {
+        "h": 186,
+        "w": 181,
+        "x": 2004,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 181,
+        "x": 240,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_4_00": {
+      "frame": {
+        "h": 195,
+        "w": 157,
+        "x": 3078,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 195,
+        "w": 157,
+        "x": 241,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_4_01": {
+      "frame": {
+        "h": 195,
+        "w": 183,
+        "x": 3240,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 195,
+        "w": 183,
+        "x": 228,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_4_02": {
+      "frame": {
+        "h": 202,
+        "w": 206,
+        "x": 938,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 206,
+        "x": 217,
+        "y": 237
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_4_03": {
+      "frame": {
+        "h": 205,
+        "w": 213,
+        "x": 182,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 213,
+        "x": 214,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_4_04": {
+      "frame": {
+        "h": 186,
+        "w": 142,
+        "x": 2190,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 142,
+        "x": 249,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_4_05": {
+      "frame": {
+        "h": 190,
+        "w": 140,
+        "x": 982,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 190,
+        "w": 140,
+        "x": 250,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_4_06": {
+      "frame": {
+        "h": 193,
+        "w": 138,
+        "x": 3748,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 138,
+        "x": 251,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_4_07": {
+      "frame": {
+        "h": 192,
+        "w": 136,
+        "x": 174,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 136,
+        "x": 252,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_5_00": {
+      "frame": {
+        "h": 192,
+        "w": 167,
+        "x": 314,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 167,
+        "x": 246,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_5_01": {
+      "frame": {
+        "h": 197,
+        "w": 172,
+        "x": 2744,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 172,
+        "x": 251,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_5_02": {
+      "frame": {
+        "h": 204,
+        "w": 176,
+        "x": 580,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 204,
+        "w": 176,
+        "x": 256,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_5_03": {
+      "frame": {
+        "h": 205,
+        "w": 176,
+        "x": 400,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 176,
+        "x": 258,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_5_04": {
+      "frame": {
+        "h": 179,
+        "w": 162,
+        "x": 3452,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 162,
+        "x": 224,
+        "y": 243
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_5_05": {
+      "frame": {
+        "h": 181,
+        "w": 164,
+        "x": 2450,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 181,
+        "w": 164,
+        "x": 224,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_5_06": {
+      "frame": {
+        "h": 185,
+        "w": 172,
+        "x": 3564,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 172,
+        "x": 223,
+        "y": 237
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_5_07": {
+      "frame": {
+        "h": 186,
+        "w": 178,
+        "x": 2336,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 178,
+        "x": 222,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_6_00": {
+      "frame": {
+        "h": 177,
+        "w": 174,
+        "x": 2818,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 174,
+        "x": 218,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_6_01": {
+      "frame": {
+        "h": 176,
+        "w": 174,
+        "x": 924,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 174,
+        "x": 226,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_6_02": {
+      "frame": {
+        "h": 175,
+        "w": 174,
+        "x": 1852,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 174,
+        "x": 233,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_6_03": {
+      "frame": {
+        "h": 177,
+        "w": 173,
+        "x": 2996,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 173,
+        "x": 236,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_6_04": {
+      "frame": {
+        "h": 176,
+        "w": 186,
+        "x": 1102,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 186,
+        "x": 188,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_6_05": {
+      "frame": {
+        "h": 177,
+        "w": 188,
+        "x": 3174,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 188,
+        "x": 189,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_6_06": {
+      "frame": {
+        "h": 179,
+        "w": 187,
+        "x": 3618,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 187,
+        "x": 193,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_6_07": {
+      "frame": {
+        "h": 177,
+        "w": 192,
+        "x": 3366,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 192,
+        "x": 190,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_7_00": {
+      "frame": {
+        "h": 179,
+        "w": 166,
+        "x": 3810,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 166,
+        "x": 246,
+        "y": 252
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_7_01": {
+      "frame": {
+        "h": 179,
+        "w": 172,
+        "x": 2,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 172,
+        "x": 251,
+        "y": 252
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_7_02": {
+      "frame": {
+        "h": 179,
+        "w": 176,
+        "x": 178,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 176,
+        "x": 256,
+        "y": 252
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_7_03": {
+      "frame": {
+        "h": 178,
+        "w": 177,
+        "x": 1888,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 177,
+        "x": 258,
+        "y": 253
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_7_04": {
+      "frame": {
+        "h": 165,
+        "w": 169,
+        "x": 1868,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 165,
+        "w": 169,
+        "x": 217,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_7_05": {
+      "frame": {
+        "h": 169,
+        "w": 172,
+        "x": 880,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 172,
+        "x": 217,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_7_06": {
+      "frame": {
+        "h": 175,
+        "w": 177,
+        "x": 2030,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 177,
+        "x": 218,
+        "y": 256
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_attack_7_07": {
+      "frame": {
+        "h": 178,
+        "w": 181,
+        "x": 2070,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 181,
+        "x": 219,
+        "y": 253
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_0_00": {
+      "frame": {
+        "h": 157,
+        "w": 142,
+        "x": 3044,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 142,
+        "x": 249,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_0_01": {
+      "frame": {
+        "h": 122,
+        "w": 154,
+        "x": 1128,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 122,
+        "w": 154,
+        "x": 243,
+        "y": 298
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_0_02": {
+      "frame": {
+        "h": 115,
+        "w": 166,
+        "x": 1898,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 115,
+        "w": 166,
+        "x": 237,
+        "y": 323
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_0_03": {
+      "frame": {
+        "h": 109,
+        "w": 176,
+        "x": 2460,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 109,
+        "w": 176,
+        "x": 232,
+        "y": 344
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_1_00": {
+      "frame": {
+        "h": 165,
+        "w": 168,
+        "x": 2042,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 165,
+        "w": 168,
+        "x": 234,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_1_01": {
+      "frame": {
+        "h": 131,
+        "w": 177,
+        "x": 198,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 131,
+        "w": 177,
+        "x": 227,
+        "y": 295
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_1_02": {
+      "frame": {
+        "h": 103,
+        "w": 187,
+        "x": 3260,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 187,
+        "x": 220,
+        "y": 322
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_1_03": {
+      "frame": {
+        "h": 105,
+        "w": 196,
+        "x": 3060,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 196,
+        "x": 214,
+        "y": 337
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_2_00": {
+      "frame": {
+        "h": 162,
+        "w": 180,
+        "x": 2360,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 180,
+        "x": 253,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_2_01": {
+      "frame": {
+        "h": 138,
+        "w": 192,
+        "x": 3716,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 138,
+        "w": 192,
+        "x": 247,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_2_02": {
+      "frame": {
+        "h": 121,
+        "w": 201,
+        "x": 1286,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 121,
+        "w": 201,
+        "x": 242,
+        "y": 314
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_2_03": {
+      "frame": {
+        "h": 107,
+        "w": 205,
+        "x": 2640,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 107,
+        "w": 205,
+        "x": 238,
+        "y": 336
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_3_00": {
+      "frame": {
+        "h": 176,
+        "w": 169,
+        "x": 1292,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 169,
+        "x": 234,
+        "y": 253
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_3_01": {
+      "frame": {
+        "h": 150,
+        "w": 182,
+        "x": 3348,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 150,
+        "w": 182,
+        "x": 227,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_3_02": {
+      "frame": {
+        "h": 128,
+        "w": 196,
+        "x": 928,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 128,
+        "w": 196,
+        "x": 220,
+        "y": 316
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_3_03": {
+      "frame": {
+        "h": 112,
+        "w": 208,
+        "x": 2248,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 208,
+        "x": 214,
+        "y": 338
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_4_00": {
+      "frame": {
+        "h": 180,
+        "w": 142,
+        "x": 2772,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 180,
+        "w": 142,
+        "x": 249,
+        "y": 245
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_4_01": {
+      "frame": {
+        "h": 153,
+        "w": 154,
+        "x": 3190,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 153,
+        "w": 154,
+        "x": 243,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_4_02": {
+      "frame": {
+        "h": 131,
+        "w": 166,
+        "x": 380,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 131,
+        "w": 166,
+        "x": 237,
+        "y": 307
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_4_03": {
+      "frame": {
+        "h": 115,
+        "w": 176,
+        "x": 2068,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 115,
+        "w": 176,
+        "x": 232,
+        "y": 329
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_5_00": {
+      "frame": {
+        "h": 173,
+        "w": 168,
+        "x": 2540,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 168,
+        "x": 238,
+        "y": 255
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_5_01": {
+      "frame": {
+        "h": 149,
+        "w": 177,
+        "x": 3534,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 149,
+        "w": 177,
+        "x": 236,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_5_02": {
+      "frame": {
+        "h": 130,
+        "w": 188,
+        "x": 736,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 130,
+        "w": 188,
+        "x": 232,
+        "y": 314
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_5_03": {
+      "frame": {
+        "h": 118,
+        "w": 196,
+        "x": 1698,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 118,
+        "w": 196,
+        "x": 230,
+        "y": 333
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_6_00": {
+      "frame": {
+        "h": 162,
+        "w": 180,
+        "x": 2544,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 180,
+        "x": 207,
+        "y": 263
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_6_01": {
+      "frame": {
+        "h": 138,
+        "w": 192,
+        "x": 2,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 138,
+        "w": 192,
+        "x": 200,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_6_02": {
+      "frame": {
+        "h": 121,
+        "w": 201,
+        "x": 1492,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 121,
+        "w": 201,
+        "x": 197,
+        "y": 314
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_6_03": {
+      "frame": {
+        "h": 107,
+        "w": 206,
+        "x": 2850,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 107,
+        "w": 206,
+        "x": 197,
+        "y": 336
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_7_00": {
+      "frame": {
+        "h": 162,
+        "w": 168,
+        "x": 2728,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 168,
+        "x": 238,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_7_01": {
+      "frame": {
+        "h": 131,
+        "w": 182,
+        "x": 550,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 131,
+        "w": 182,
+        "x": 231,
+        "y": 295
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_7_02": {
+      "frame": {
+        "h": 100,
+        "w": 196,
+        "x": 3452,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 196,
+        "x": 224,
+        "y": 322
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_die_7_03": {
+      "frame": {
+        "h": 95,
+        "w": 207,
+        "x": 3652,
+        "y": 1136
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 95,
+        "w": 207,
+        "x": 219,
+        "y": 336
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_0_00": {
+      "frame": {
+        "h": 179,
+        "w": 138,
+        "x": 358,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 138,
+        "x": 251,
+        "y": 254
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_0_01": {
+      "frame": {
+        "h": 170,
+        "w": 148,
+        "x": 2,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 148,
+        "x": 249,
+        "y": 252
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_0_02": {
+      "frame": {
+        "h": 174,
+        "w": 155,
+        "x": 2212,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 155,
+        "x": 246,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_0_03": {
+      "frame": {
+        "h": 179,
+        "w": 148,
+        "x": 500,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 148,
+        "x": 249,
+        "y": 252
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_0_04": {
+      "frame": {
+        "h": 179,
+        "w": 138,
+        "x": 652,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 138,
+        "x": 251,
+        "y": 254
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_0_05": {
+      "frame": {
+        "h": 172,
+        "w": 149,
+        "x": 3022,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 149,
+        "x": 243,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_0_06": {
+      "frame": {
+        "h": 177,
+        "w": 154,
+        "x": 3562,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 154,
+        "x": 239,
+        "y": 248
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_0_07": {
+      "frame": {
+        "h": 181,
+        "w": 149,
+        "x": 2618,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 181,
+        "w": 149,
+        "x": 243,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_1_00": {
+      "frame": {
+        "h": 174,
+        "w": 163,
+        "x": 2372,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 163,
+        "x": 240,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_1_01": {
+      "frame": {
+        "h": 183,
+        "w": 168,
+        "x": 1062,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 183,
+        "w": 168,
+        "x": 241,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_1_02": {
+      "frame": {
+        "h": 189,
+        "w": 170,
+        "x": 1126,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 170,
+        "x": 242,
+        "y": 241
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_1_03": {
+      "frame": {
+        "h": 191,
+        "w": 169,
+        "x": 640,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 169,
+        "x": 241,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_1_04": {
+      "frame": {
+        "h": 186,
+        "w": 163,
+        "x": 2518,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 163,
+        "x": 240,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_1_05": {
+      "frame": {
+        "h": 176,
+        "w": 163,
+        "x": 1466,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 163,
+        "x": 234,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_1_06": {
+      "frame": {
+        "h": 167,
+        "w": 164,
+        "x": 1534,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 167,
+        "w": 164,
+        "x": 231,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_1_07": {
+      "frame": {
+        "h": 171,
+        "w": 163,
+        "x": 3176,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 163,
+        "x": 234,
+        "y": 250
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_2_00": {
+      "frame": {
+        "h": 177,
+        "w": 177,
+        "x": 3720,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 177,
+        "x": 258,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_2_01": {
+      "frame": {
+        "h": 184,
+        "w": 176,
+        "x": 2,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 184,
+        "w": 176,
+        "x": 258,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_2_02": {
+      "frame": {
+        "h": 189,
+        "w": 177,
+        "x": 1300,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 177,
+        "x": 258,
+        "y": 237
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_2_03": {
+      "frame": {
+        "h": 186,
+        "w": 177,
+        "x": 2686,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 177,
+        "x": 258,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_2_04": {
+      "frame": {
+        "h": 177,
+        "w": 177,
+        "x": 3902,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 177,
+        "x": 258,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_2_05": {
+      "frame": {
+        "h": 171,
+        "w": 177,
+        "x": 3344,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 177,
+        "x": 258,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_2_06": {
+      "frame": {
+        "h": 170,
+        "w": 177,
+        "x": 154,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 177,
+        "x": 258,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_2_07": {
+      "frame": {
+        "h": 171,
+        "w": 176,
+        "x": 3526,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 176,
+        "x": 258,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_3_00": {
+      "frame": {
+        "h": 193,
+        "w": 163,
+        "x": 3890,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 163,
+        "x": 240,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_3_01": {
+      "frame": {
+        "h": 198,
+        "w": 164,
+        "x": 2082,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 164,
+        "x": 234,
+        "y": 228
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_3_02": {
+      "frame": {
+        "h": 198,
+        "w": 163,
+        "x": 2250,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 163,
+        "x": 232,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_3_03": {
+      "frame": {
+        "h": 191,
+        "w": 163,
+        "x": 814,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 163,
+        "x": 234,
+        "y": 227
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_3_04": {
+      "frame": {
+        "h": 186,
+        "w": 163,
+        "x": 2868,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 163,
+        "x": 240,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_3_05": {
+      "frame": {
+        "h": 185,
+        "w": 167,
+        "x": 3740,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 167,
+        "x": 242,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_3_06": {
+      "frame": {
+        "h": 184,
+        "w": 170,
+        "x": 182,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 184,
+        "w": 170,
+        "x": 242,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_3_07": {
+      "frame": {
+        "h": 185,
+        "w": 167,
+        "x": 3912,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 167,
+        "x": 242,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_4_00": {
+      "frame": {
+        "h": 199,
+        "w": 138,
+        "x": 1764,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 138,
+        "x": 251,
+        "y": 228
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_4_01": {
+      "frame": {
+        "h": 201,
+        "w": 148,
+        "x": 1302,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 148,
+        "x": 243,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_4_02": {
+      "frame": {
+        "h": 197,
+        "w": 154,
+        "x": 2920,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 154,
+        "x": 239,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_4_03": {
+      "frame": {
+        "h": 195,
+        "w": 148,
+        "x": 3428,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 195,
+        "w": 148,
+        "x": 243,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_4_04": {
+      "frame": {
+        "h": 201,
+        "w": 138,
+        "x": 1454,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 138,
+        "x": 251,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_4_05": {
+      "frame": {
+        "h": 202,
+        "w": 149,
+        "x": 1148,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 202,
+        "w": 149,
+        "x": 249,
+        "y": 222
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_4_06": {
+      "frame": {
+        "h": 198,
+        "w": 154,
+        "x": 2418,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 154,
+        "x": 247,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_4_07": {
+      "frame": {
+        "h": 192,
+        "w": 149,
+        "x": 486,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 149,
+        "x": 249,
+        "y": 223
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_5_00": {
+      "frame": {
+        "h": 183,
+        "w": 163,
+        "x": 1234,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 183,
+        "w": 163,
+        "x": 237,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_5_01": {
+      "frame": {
+        "h": 182,
+        "w": 167,
+        "x": 1920,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 167,
+        "x": 232,
+        "y": 237
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_5_02": {
+      "frame": {
+        "h": 184,
+        "w": 169,
+        "x": 356,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 184,
+        "w": 169,
+        "x": 228,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_5_03": {
+      "frame": {
+        "h": 186,
+        "w": 168,
+        "x": 3036,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 168,
+        "x": 231,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_5_04": {
+      "frame": {
+        "h": 195,
+        "w": 163,
+        "x": 3580,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 195,
+        "w": 163,
+        "x": 237,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_5_05": {
+      "frame": {
+        "h": 200,
+        "w": 163,
+        "x": 1596,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 200,
+        "w": 163,
+        "x": 243,
+        "y": 226
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_5_06": {
+      "frame": {
+        "h": 198,
+        "w": 163,
+        "x": 2576,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 198,
+        "w": 163,
+        "x": 245,
+        "y": 224
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_5_07": {
+      "frame": {
+        "h": 189,
+        "w": 163,
+        "x": 1482,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 163,
+        "x": 243,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_6_00": {
+      "frame": {
+        "h": 177,
+        "w": 176,
+        "x": 2,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 176,
+        "x": 206,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_6_01": {
+      "frame": {
+        "h": 170,
+        "w": 176,
+        "x": 336,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 176,
+        "x": 206,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_6_02": {
+      "frame": {
+        "h": 170,
+        "w": 177,
+        "x": 516,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 177,
+        "x": 205,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_6_03": {
+      "frame": {
+        "h": 170,
+        "w": 177,
+        "x": 698,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 177,
+        "x": 205,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_6_04": {
+      "frame": {
+        "h": 177,
+        "w": 177,
+        "x": 182,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 177,
+        "x": 205,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_6_05": {
+      "frame": {
+        "h": 184,
+        "w": 177,
+        "x": 530,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 184,
+        "w": 177,
+        "x": 205,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_6_06": {
+      "frame": {
+        "h": 186,
+        "w": 177,
+        "x": 3208,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 177,
+        "x": 205,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_6_07": {
+      "frame": {
+        "h": 183,
+        "w": 176,
+        "x": 1402,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 183,
+        "w": 176,
+        "x": 206,
+        "y": 243
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_7_00": {
+      "frame": {
+        "h": 183,
+        "w": 163,
+        "x": 1582,
+        "y": 408
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 183,
+        "w": 163,
+        "x": 237,
+        "y": 254
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_7_01": {
+      "frame": {
+        "h": 173,
+        "w": 163,
+        "x": 2712,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 163,
+        "x": 243,
+        "y": 253
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_7_02": {
+      "frame": {
+        "h": 168,
+        "w": 164,
+        "x": 1056,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 168,
+        "w": 164,
+        "x": 245,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_7_03": {
+      "frame": {
+        "h": 168,
+        "w": 163,
+        "x": 1224,
+        "y": 962
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 168,
+        "w": 163,
+        "x": 243,
+        "y": 253
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_7_04": {
+      "frame": {
+        "h": 171,
+        "w": 164,
+        "x": 3706,
+        "y": 780
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 164,
+        "x": 236,
+        "y": 254
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_7_05": {
+      "frame": {
+        "h": 179,
+        "w": 168,
+        "x": 794,
+        "y": 596
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 168,
+        "x": 230,
+        "y": 248
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_7_06": {
+      "frame": {
+        "h": 186,
+        "w": 169,
+        "x": 3390,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 169,
+        "x": 228,
+        "y": 245
+      },
+      "trimmed": true
+    },
+    "hotrimespitter_walk_7_07": {
+      "frame": {
+        "h": 187,
+        "w": 167,
+        "x": 1650,
+        "y": 212
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 187,
+        "w": 167,
+        "x": 231,
+        "y": 248
+      },
+      "trimmed": true
+    }
+  }
+}

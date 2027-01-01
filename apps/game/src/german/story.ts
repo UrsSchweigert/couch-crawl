@@ -21,6 +21,9 @@ export const STORY_DE: Words<typeof STORY> = {
   placeIce: {
     text: "Das alte Eishaus. Hier gab es jedes Jahr das Winterfest, bis einmal niemand mehr kam. Einer läuft das Rennen noch immer.",
   },
+  placeFoundry: {
+    text: "Die alte Gießerei. Hier wurde jede Lampe der Stadt gegossen. Dann kaufte die Stadt ihre Lampen woanders, und niemand hat das Feuer gelöscht.",
+  },
   camp2: {
     text: "Ein Zettel an der Wand: „Wer hier ständig meine Lampen anfasst: aufhören. Gezeichnet, der König.“",
   },
@@ -45,6 +48,15 @@ export const STORY_DE: Words<typeof STORY> = {
   camp9: { text: "Hufspuren im Schnee, sehr groß, meistens im Kreis." },
   camp10: {
     text: "Die letzte Tür. Dahinter: alle Lichter der Stadt und der Mann, der sich früher um sie gekümmert hat.",
+  },
+  camp11: {
+    text: "Unter dem König wird es warm. Da unten hat jemand nie Feierabend gemacht.",
+  },
+  camp12: {
+    text: "Ein Schild über den Gussformen: „Tage ohne Auftrag: 10.950.“ Irgendjemand hält die Zahl aktuell.",
+  },
+  camp13: {
+    text: "Gelächter hinter der letzten Tür, und es riecht nach belegten Broten. Das Personal des Königs hat heute Betriebsausflug. Ihr auch.",
   },
   clapper: {
     speaker: "Old Clapper",
@@ -105,6 +117,9 @@ export const STORY_DE: Words<typeof STORY> = {
   },
   hands: {
     text: "Vier Bosse sitzen auf dem warmen Boden und schnaufen. „Der beste Ausflug seit dreißig Jahren“, sagt der König. Mother Morel hat belegte Brote dabei. Sie reichen für alle.",
+  },
+  foundryWiped: {
+    text: "Der König kommt mit einer Lampe und einer Kanne Tee und sucht euch. „Vorsicht mit dem Boden“, sagt er. „Der ist auf die Stadt auch noch böse.“ Die Lampen in der Stadt brennen trotzdem.",
   },
   handsWiped: {
     text: "Mother Morel verteilt Decken, und Old Clapper lässt euch ausschlafen. „Nächstes Jahr um dieselbe Zeit?“, fragt der König. Die Lampen in der Stadt brennen trotzdem.",

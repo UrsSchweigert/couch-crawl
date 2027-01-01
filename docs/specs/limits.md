@@ -91,6 +91,12 @@ In MiB of original pages, normals at half size included, with all three heroes; 
 | Three floors, on floor 9 two and on floor 10 one (kept if compressed, at a quarter of this) | 249 | 244 | 370 | 411 | 438 | 401 | 443 | 468 | 462 | 462 | 310 |
 | The floor alone (kept of the original pages) | 209 | 204 | 230 | 370 | 206 | 233 | 401 | 206 | 231 | 462 | 310 |
 
+**The Old Foundry** (floors 11 and 12, #164): its stone is the page `foundry`, its five fiends have pages of their own
+(`COATS` in `pages.ts`), and nothing of it is on a page that floors 1 to 10 load. Both floors are kept together, loaded on
+arrival as a hall is: 361 MiB counted in original pages, so 90 compressed; with the original pages 258 on floor 11 and 361
+on floor 12. Floor 11 adds 4.3 MB of download, floor 12 4.0. On floor 12 the files of the Casting Hall are fetched ahead
+(16 MB, its four bosses, which the browser mostly still has), not decoded.
+
 With every extra page at once (quests, the King's Staff, secrets, shrines, host's ghost, the largest holiday, the Supper bell, what a boss throws and the small things), worked out from the files, 2026-12-28, after the fiends were packed anew; the floorkeeper (0.4, 2026-12-31) and the chests with a name (0.34, 2026-12-31) come on top. Floor 7 has 0.4 MiB left, floor 9 has 5.7: the next picture for every floor needs room made first:
 
 | Floor | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |

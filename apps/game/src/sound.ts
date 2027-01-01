@@ -5,7 +5,7 @@
  * clips load then too; until one is there, or if it fails, the synthesised sound plays.
  */
 import { isTyping } from "./input";
-import { EnemyState, EnemyType, isBoss } from "@couch-crawl/sim";
+import { EnemyState, EnemyType, isBoss, isHall, placeOf } from "@couch-crawl/sim";
 import { keyMap } from "./keymap";
 import { type Fight, Music, keptVolume, nextVolume } from "./music";
 import { type Echo, placeLook } from "./places";
@@ -65,12 +65,15 @@ const VITAL_SOUNDS: readonly CueName[] = [
   "confused",
   "bellWarn",
   "bellFall",
+  "burst",
 ];
 /** Unpacked sound takes half the memory of the usual rate; a phone's speaker hardly shows it. */
 const PHONE_RATE = 24_000;
 const GESTURES = ["pointerdown", "keydown", "touchend"];
-/** What a place is heard to do now and then: the Crypt, the Mossworks, the Icehouse. */
-const AMBIENCE: readonly PlaceSound[] = ["drip", "bubble", "wind"];
+/** What a place is heard to do now and then: the Crypt, the Mossworks, the Icehouse, the Foundry. */
+const AMBIENCE: readonly PlaceSound[] = ["drip", "bubble", "wind", "slag"];
+const ambienceOf = (level: number): PlaceSound | undefined =>
+  level < 1 || isHall(level) ? undefined : AMBIENCE[placeOf(level)];
 /** Seconds between two of those, at least and at most. */
 export const AMBIENCE_GAP = [6, 16] as const;
 
@@ -175,9 +178,9 @@ export class GameAudio {
     this.place(level, this.context.currentTime);
   }
 
-  /** Drips, bubbles and gusts, on the nine floors of the three places. */
+  /** Drips, bubbles and gusts, on every floor but in the two halls. */
   private place(level: number, now: number): void {
-    const sound = level >= 1 && level <= 9 ? AMBIENCE[Math.floor((level - 1) / 3)] : undefined;
+    const sound = ambienceOf(level);
     if (!sound) return;
     const [least, most] = AMBIENCE_GAP;
     const due = this.ambient?.level === level && now >= this.ambient.at;

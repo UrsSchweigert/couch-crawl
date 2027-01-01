@@ -4,6 +4,7 @@ import Phaser from "phaser";
 import { HeroClass, type HallState } from "@couch-crawl/protocol";
 import { PLATE_RADIUS, PlateLook, Puzzle, plateAt, type Point, type Room } from "@couch-crawl/sim";
 import { fit, sprite } from "./art";
+import { placeLook } from "./places";
 import { FONT } from "./fonts";
 import { SHADE_DEPTH } from "./depths";
 import { Pool } from "./imagePool";
@@ -21,7 +22,6 @@ const LOOKS = {
 const CLASS_NAMES = Object.fromEntries(
   Object.entries(HeroClass).map(([name, id]) => [id, name]),
 ) as Record<number, string>;
-const PAGE = "final";
 /** World units a plate's picture was painted for. */
 const PAINTED_RADIUS = 18.75;
 /** Never quite dark: what lies there has to be found. */
@@ -53,6 +53,10 @@ export class HallRenderer {
   private readonly air: Phaser.GameObjects.Graphics;
   /** Whether coals burn in the hall: names and bars are then drawn over them. */
   embersShown = false;
+  /** Where the plates and bowls of this hall are. */
+  private page = "";
+  /** A bowl of this hall, lit; the cold one's name says so. */
+  private fire = "";
   private readonly coals: Smalls;
   private readonly shades: Pool;
   private readonly labels: Phaser.GameObjects.Text[] = [];
@@ -87,7 +91,10 @@ export class HallRenderer {
       this.shades.done();
       return;
     }
-    const painted = this.scene.textures.exists(PAGE);
+    const look = placeLook(room.level);
+    this.page = look.page;
+    this.fire = look.lamp?.frame ?? "";
+    const painted = this.scene.textures.exists(this.page);
     hall.plates.forEach(([spot, look, wants], i) => {
       const at = plateAt(room, spot);
       const { fill, alpha, line } = LOOKS[look as keyof typeof LOOKS] ?? LOOKS[PlateLook.Dark];
@@ -159,7 +166,7 @@ export class HallRenderer {
     const dark = look === PlateLook.Dark;
     const image = this.image(this.plates, index, at);
     fit(
-      image.setTexture(PAGE, dark ? "finalPlateUnlit" : "finalPlateLit"),
+      image.setTexture(this.page, dark ? "finalPlateUnlit" : "finalPlateLit"),
       PLATE_RADIUS / PAINTED_RADIUS,
     )
       .setDepth(PLATE_DEPTH - 0.01)
@@ -171,8 +178,8 @@ export class HallRenderer {
   private bowl(index: number, at: Point, burning: boolean): void {
     fit(
       this.image(this.bowls, index, at).setTexture(
-        PAGE,
-        burning ? "finalBrazierLit" : "finalBrazierUnlit",
+        this.page,
+        burning ? this.fire : this.fire.replace(/Lit$/, "Unlit"),
       ),
     )
       .setDepth(at.x + at.y)

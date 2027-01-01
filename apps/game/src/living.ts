@@ -99,7 +99,7 @@ export function living(room: Room, lights: readonly Fire[], things: readonly Dec
     c >= 0 && r >= 0 && c < columns && r < rows && !room.walls[r * columns + c];
   /** Not what stands on a landmark's cells: nothing grows on a cask. */
   const isWall = (c: number, r: number): boolean =>
-    !isOpen(c, r) && !landmarkCells(room).has(r * columns + c);
+    !isOpen(c, r) && !landmarkCells(room).has(r * columns + c) && !room.slag?.[r * columns + c];
   const stairs = [room.exit, room.up].filter((at) => at !== undefined);
   const inArena = (at: Point, margin = 0): boolean =>
     !!arena && Math.max(Math.abs(at.x - arena.x), Math.abs(at.y - arena.y)) < arena.half + margin;

@@ -1,0 +1,3652 @@
+{
+  "frames": {
+    "hotsnowroller_attack_0_00": {
+      "frame": {
+        "h": 259,
+        "w": 231,
+        "x": 3122,
+        "y": 2008
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 259,
+        "w": 231,
+        "x": 202,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_0_01": {
+      "frame": {
+        "h": 262,
+        "w": 231,
+        "x": 1868,
+        "y": 2008
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 262,
+        "w": 231,
+        "x": 202,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_0_02": {
+      "frame": {
+        "h": 265,
+        "w": 231,
+        "x": 3244,
+        "y": 1736
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 265,
+        "w": 231,
+        "x": 202,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_0_03": {
+      "frame": {
+        "h": 265,
+        "w": 231,
+        "x": 3480,
+        "y": 1736
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 265,
+        "w": 231,
+        "x": 202,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_0_04": {
+      "frame": {
+        "h": 266,
+        "w": 232,
+        "x": 1088,
+        "y": 1736
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 266,
+        "w": 232,
+        "x": 201,
+        "y": 190
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_0_05": {
+      "frame": {
+        "h": 270,
+        "w": 231,
+        "x": 546,
+        "y": 1460
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 270,
+        "w": 231,
+        "x": 202,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_0_06": {
+      "frame": {
+        "h": 274,
+        "w": 238,
+        "x": 3594,
+        "y": 898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 274,
+        "w": 238,
+        "x": 193,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_0_07": {
+      "frame": {
+        "h": 266,
+        "w": 223,
+        "x": 1324,
+        "y": 1736
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 266,
+        "w": 223,
+        "x": 211,
+        "y": 195
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_1_00": {
+      "frame": {
+        "h": 291,
+        "w": 304,
+        "x": 2,
+        "y": 314
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 291,
+        "w": 304,
+        "x": 191,
+        "y": 184
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_1_01": {
+      "frame": {
+        "h": 280,
+        "w": 302,
+        "x": 2636,
+        "y": 610
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 280,
+        "w": 302,
+        "x": 192,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_1_02": {
+      "frame": {
+        "h": 269,
+        "w": 300,
+        "x": 2046,
+        "y": 1460
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 269,
+        "w": 300,
+        "x": 193,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_1_03": {
+      "frame": {
+        "h": 271,
+        "w": 300,
+        "x": 3324,
+        "y": 1182
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 271,
+        "w": 300,
+        "x": 193,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_1_04": {
+      "frame": {
+        "h": 300,
+        "w": 270,
+        "x": 1804,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 300,
+        "w": 270,
+        "x": 196,
+        "y": 180
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_1_05": {
+      "frame": {
+        "h": 303,
+        "w": 280,
+        "x": 912,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 303,
+        "w": 280,
+        "x": 195,
+        "y": 178
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_1_06": {
+      "frame": {
+        "h": 301,
+        "w": 301,
+        "x": 1498,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 301,
+        "w": 301,
+        "x": 189,
+        "y": 180
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_1_07": {
+      "frame": {
+        "h": 304,
+        "w": 303,
+        "x": 604,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 304,
+        "w": 303,
+        "x": 195,
+        "y": 177
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_2_00": {
+      "frame": {
+        "h": 274,
+        "w": 309,
+        "x": 2,
+        "y": 1182
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 274,
+        "w": 309,
+        "x": 170,
+        "y": 182
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_2_01": {
+      "frame": {
+        "h": 270,
+        "w": 306,
+        "x": 782,
+        "y": 1460
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 270,
+        "w": 306,
+        "x": 172,
+        "y": 186
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_2_02": {
+      "frame": {
+        "h": 268,
+        "w": 303,
+        "x": 2620,
+        "y": 1460
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 303,
+        "x": 173,
+        "y": 188
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_2_03": {
+      "frame": {
+        "h": 268,
+        "w": 303,
+        "x": 2928,
+        "y": 1460
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 303,
+        "x": 173,
+        "y": 188
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_2_04": {
+      "frame": {
+        "h": 282,
+        "w": 298,
+        "x": 304,
+        "y": 610
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 282,
+        "w": 298,
+        "x": 178,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_2_05": {
+      "frame": {
+        "h": 283,
+        "w": 296,
+        "x": 2782,
+        "y": 314
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 283,
+        "w": 296,
+        "x": 176,
+        "y": 186
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_2_06": {
+      "frame": {
+        "h": 275,
+        "w": 328,
+        "x": 2950,
+        "y": 898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 275,
+        "w": 328,
+        "x": 172,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_2_07": {
+      "frame": {
+        "h": 283,
+        "w": 329,
+        "x": 3082,
+        "y": 314
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 283,
+        "w": 329,
+        "x": 172,
+        "y": 179
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_3_00": {
+      "frame": {
+        "h": 271,
+        "w": 307,
+        "x": 3628,
+        "y": 1182
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 271,
+        "w": 307,
+        "x": 188,
+        "y": 195
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_3_01": {
+      "frame": {
+        "h": 272,
+        "w": 310,
+        "x": 1812,
+        "y": 1182
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 272,
+        "w": 310,
+        "x": 184,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_3_02": {
+      "frame": {
+        "h": 272,
+        "w": 310,
+        "x": 2126,
+        "y": 1182
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 272,
+        "w": 310,
+        "x": 183,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_3_03": {
+      "frame": {
+        "h": 272,
+        "w": 310,
+        "x": 2440,
+        "y": 1182
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 272,
+        "w": 310,
+        "x": 183,
+        "y": 194
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_3_04": {
+      "frame": {
+        "h": 282,
+        "w": 265,
+        "x": 606,
+        "y": 610
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 282,
+        "w": 265,
+        "x": 201,
+        "y": 176
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_3_05": {
+      "frame": {
+        "h": 280,
+        "w": 277,
+        "x": 2942,
+        "y": 610
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 280,
+        "w": 277,
+        "x": 198,
+        "y": 181
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_3_06": {
+      "frame": {
+        "h": 263,
+        "w": 303,
+        "x": 932,
+        "y": 2008
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 263,
+        "w": 303,
+        "x": 195,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_3_07": {
+      "frame": {
+        "h": 264,
+        "w": 296,
+        "x": 2,
+        "y": 2008
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 264,
+        "w": 296,
+        "x": 194,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_4_00": {
+      "frame": {
+        "h": 236,
+        "w": 231,
+        "x": 2438,
+        "y": 3304
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 236,
+        "w": 231,
+        "x": 207,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_4_01": {
+      "frame": {
+        "h": 235,
+        "w": 232,
+        "x": 3146,
+        "y": 3304
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 235,
+        "w": 232,
+        "x": 207,
+        "y": 211
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_4_02": {
+      "frame": {
+        "h": 236,
+        "w": 232,
+        "x": 2674,
+        "y": 3304
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 236,
+        "w": 232,
+        "x": 207,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_4_03": {
+      "frame": {
+        "h": 236,
+        "w": 232,
+        "x": 2910,
+        "y": 3304
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 236,
+        "w": 232,
+        "x": 207,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_4_04": {
+      "frame": {
+        "h": 246,
+        "w": 232,
+        "x": 3292,
+        "y": 2800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 246,
+        "w": 232,
+        "x": 207,
+        "y": 190
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_4_05": {
+      "frame": {
+        "h": 246,
+        "w": 231,
+        "x": 3528,
+        "y": 2800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 246,
+        "w": 231,
+        "x": 207,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_4_06": {
+      "frame": {
+        "h": 248,
+        "w": 239,
+        "x": 1942,
+        "y": 2800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 248,
+        "w": 239,
+        "x": 208,
+        "y": 196
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_4_07": {
+      "frame": {
+        "h": 248,
+        "w": 223,
+        "x": 2186,
+        "y": 2800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 248,
+        "w": 223,
+        "x": 206,
+        "y": 196
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_5_00": {
+      "frame": {
+        "h": 246,
+        "w": 304,
+        "x": 3764,
+        "y": 2800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 246,
+        "w": 304,
+        "x": 145,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_5_01": {
+      "frame": {
+        "h": 241,
+        "w": 302,
+        "x": 2744,
+        "y": 3054
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 241,
+        "w": 302,
+        "x": 146,
+        "y": 225
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_5_02": {
+      "frame": {
+        "h": 238,
+        "w": 300,
+        "x": 1120,
+        "y": 3304
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 238,
+        "w": 300,
+        "x": 147,
+        "y": 228
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_5_03": {
+      "frame": {
+        "h": 238,
+        "w": 300,
+        "x": 1424,
+        "y": 3304
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 238,
+        "w": 300,
+        "x": 147,
+        "y": 228
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_5_04": {
+      "frame": {
+        "h": 282,
+        "w": 269,
+        "x": 876,
+        "y": 610
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 282,
+        "w": 269,
+        "x": 174,
+        "y": 176
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_5_05": {
+      "frame": {
+        "h": 280,
+        "w": 280,
+        "x": 3224,
+        "y": 610
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 280,
+        "w": 280,
+        "x": 165,
+        "y": 181
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_5_06": {
+      "frame": {
+        "h": 255,
+        "w": 301,
+        "x": 2464,
+        "y": 2276
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 255,
+        "w": 301,
+        "x": 150,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_5_07": {
+      "frame": {
+        "h": 263,
+        "w": 303,
+        "x": 1240,
+        "y": 2008
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 263,
+        "w": 303,
+        "x": 142,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_6_00": {
+      "frame": {
+        "h": 245,
+        "w": 309,
+        "x": 2,
+        "y": 3054
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 245,
+        "w": 309,
+        "x": 161,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_6_01": {
+      "frame": {
+        "h": 245,
+        "w": 307,
+        "x": 316,
+        "y": 3054
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 245,
+        "w": 307,
+        "x": 161,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_6_02": {
+      "frame": {
+        "h": 244,
+        "w": 302,
+        "x": 628,
+        "y": 3054
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 244,
+        "w": 302,
+        "x": 164,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_6_03": {
+      "frame": {
+        "h": 244,
+        "w": 302,
+        "x": 934,
+        "y": 3054
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 244,
+        "w": 302,
+        "x": 164,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_6_04": {
+      "frame": {
+        "h": 267,
+        "w": 298,
+        "x": 316,
+        "y": 1736
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 267,
+        "w": 298,
+        "x": 164,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_6_05": {
+      "frame": {
+        "h": 255,
+        "w": 297,
+        "x": 2770,
+        "y": 2276
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 255,
+        "w": 297,
+        "x": 168,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_6_06": {
+      "frame": {
+        "h": 248,
+        "w": 328,
+        "x": 2414,
+        "y": 2800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 248,
+        "w": 328,
+        "x": 140,
+        "y": 214
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_6_07": {
+      "frame": {
+        "h": 254,
+        "w": 329,
+        "x": 318,
+        "y": 2540
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 254,
+        "w": 329,
+        "x": 139,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_7_00": {
+      "frame": {
+        "h": 275,
+        "w": 307,
+        "x": 3282,
+        "y": 898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 275,
+        "w": 307,
+        "x": 146,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_7_01": {
+      "frame": {
+        "h": 270,
+        "w": 311,
+        "x": 1092,
+        "y": 1460
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 270,
+        "w": 311,
+        "x": 145,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_7_02": {
+      "frame": {
+        "h": 268,
+        "w": 310,
+        "x": 3236,
+        "y": 1460
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 310,
+        "x": 147,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_7_03": {
+      "frame": {
+        "h": 268,
+        "w": 310,
+        "x": 3550,
+        "y": 1460
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 310,
+        "x": 147,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_7_04": {
+      "frame": {
+        "h": 269,
+        "w": 265,
+        "x": 2350,
+        "y": 1460
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 269,
+        "w": 265,
+        "x": 174,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_7_05": {
+      "frame": {
+        "h": 274,
+        "w": 277,
+        "x": 316,
+        "y": 1182
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 274,
+        "w": 277,
+        "x": 165,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_7_06": {
+      "frame": {
+        "h": 279,
+        "w": 303,
+        "x": 2,
+        "y": 898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 279,
+        "w": 303,
+        "x": 142,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_attack_7_07": {
+      "frame": {
+        "h": 277,
+        "w": 296,
+        "x": 1266,
+        "y": 898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 277,
+        "w": 296,
+        "x": 150,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_0_00": {
+      "frame": {
+        "h": 266,
+        "w": 232,
+        "x": 1552,
+        "y": 1736
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 266,
+        "w": 232,
+        "x": 201,
+        "y": 218
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_0_01": {
+      "frame": {
+        "h": 267,
+        "w": 232,
+        "x": 618,
+        "y": 1736
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 267,
+        "w": 232,
+        "x": 201,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_0_02": {
+      "frame": {
+        "h": 282,
+        "w": 233,
+        "x": 1150,
+        "y": 610
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 282,
+        "w": 233,
+        "x": 201,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_0_03": {
+      "frame": {
+        "h": 297,
+        "w": 231,
+        "x": 2714,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 297,
+        "w": 231,
+        "x": 202,
+        "y": 169
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_1_00": {
+      "frame": {
+        "h": 270,
+        "w": 314,
+        "x": 1408,
+        "y": 1460
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 270,
+        "w": 314,
+        "x": 198,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_1_01": {
+      "frame": {
+        "h": 255,
+        "w": 312,
+        "x": 3072,
+        "y": 2276
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 255,
+        "w": 312,
+        "x": 200,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_1_02": {
+      "frame": {
+        "h": 272,
+        "w": 331,
+        "x": 2754,
+        "y": 1182
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 272,
+        "w": 331,
+        "x": 179,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_1_03": {
+      "frame": {
+        "h": 300,
+        "w": 310,
+        "x": 2078,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 300,
+        "w": 310,
+        "x": 202,
+        "y": 175
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_2_00": {
+      "frame": {
+        "h": 283,
+        "w": 303,
+        "x": 3416,
+        "y": 314
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 283,
+        "w": 303,
+        "x": 200,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_2_01": {
+      "frame": {
+        "h": 253,
+        "w": 311,
+        "x": 968,
+        "y": 2540
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 253,
+        "w": 311,
+        "x": 192,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_2_02": {
+      "frame": {
+        "h": 253,
+        "w": 302,
+        "x": 1284,
+        "y": 2540
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 253,
+        "w": 302,
+        "x": 199,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_2_03": {
+      "frame": {
+        "h": 259,
+        "w": 306,
+        "x": 3358,
+        "y": 2008
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 259,
+        "w": 306,
+        "x": 197,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_3_00": {
+      "frame": {
+        "h": 255,
+        "w": 312,
+        "x": 3388,
+        "y": 2276
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 255,
+        "w": 312,
+        "x": 200,
+        "y": 185
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_3_01": {
+      "frame": {
+        "h": 263,
+        "w": 315,
+        "x": 1548,
+        "y": 2008
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 263,
+        "w": 315,
+        "x": 196,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_3_02": {
+      "frame": {
+        "h": 259,
+        "w": 337,
+        "x": 3668,
+        "y": 2008
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 259,
+        "w": 337,
+        "x": 173,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_3_03": {
+      "frame": {
+        "h": 252,
+        "w": 316,
+        "x": 1896,
+        "y": 2540
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 252,
+        "w": 316,
+        "x": 195,
+        "y": 190
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_4_00": {
+      "frame": {
+        "h": 225,
+        "w": 232,
+        "x": 2224,
+        "y": 3550
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 225,
+        "w": 232,
+        "x": 207,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_4_01": {
+      "frame": {
+        "h": 260,
+        "w": 232,
+        "x": 2344,
+        "y": 2008
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 260,
+        "w": 232,
+        "x": 207,
+        "y": 187
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_4_02": {
+      "frame": {
+        "h": 241,
+        "w": 231,
+        "x": 3050,
+        "y": 3054
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 241,
+        "w": 231,
+        "x": 207,
+        "y": 222
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_4_03": {
+      "frame": {
+        "h": 234,
+        "w": 232,
+        "x": 2,
+        "y": 3550
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 234,
+        "w": 232,
+        "x": 207,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_5_00": {
+      "frame": {
+        "h": 227,
+        "w": 314,
+        "x": 1526,
+        "y": 3550
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 227,
+        "w": 314,
+        "x": 128,
+        "y": 219
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_5_01": {
+      "frame": {
+        "h": 289,
+        "w": 312,
+        "x": 626,
+        "y": 314
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 289,
+        "w": 312,
+        "x": 128,
+        "y": 178
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_5_02": {
+      "frame": {
+        "h": 279,
+        "w": 331,
+        "x": 310,
+        "y": 898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 279,
+        "w": 331,
+        "x": 130,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_5_03": {
+      "frame": {
+        "h": 240,
+        "w": 310,
+        "x": 242,
+        "y": 3304
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 240,
+        "w": 310,
+        "x": 128,
+        "y": 205
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_6_00": {
+      "frame": {
+        "h": 258,
+        "w": 302,
+        "x": 1536,
+        "y": 2276
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 258,
+        "w": 302,
+        "x": 137,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_6_01": {
+      "frame": {
+        "h": 281,
+        "w": 311,
+        "x": 1704,
+        "y": 610
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 281,
+        "w": 311,
+        "x": 137,
+        "y": 179
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_6_02": {
+      "frame": {
+        "h": 278,
+        "w": 301,
+        "x": 960,
+        "y": 898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 278,
+        "w": 301,
+        "x": 139,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_6_03": {
+      "frame": {
+        "h": 260,
+        "w": 306,
+        "x": 2580,
+        "y": 2008
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 260,
+        "w": 306,
+        "x": 137,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_7_00": {
+      "frame": {
+        "h": 264,
+        "w": 312,
+        "x": 302,
+        "y": 2008
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 264,
+        "w": 312,
+        "x": 128,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_7_01": {
+      "frame": {
+        "h": 270,
+        "w": 316,
+        "x": 1726,
+        "y": 1460
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 270,
+        "w": 316,
+        "x": 128,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_7_02": {
+      "frame": {
+        "h": 280,
+        "w": 337,
+        "x": 3508,
+        "y": 610
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 280,
+        "w": 337,
+        "x": 130,
+        "y": 185
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_charge_7_03": {
+      "frame": {
+        "h": 299,
+        "w": 317,
+        "x": 2392,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 299,
+        "w": 317,
+        "x": 128,
+        "y": 181
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_0_00": {
+      "frame": {
+        "h": 250,
+        "w": 231,
+        "x": 3300,
+        "y": 2540
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 250,
+        "w": 231,
+        "x": 204,
+        "y": 215
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_0_01": {
+      "frame": {
+        "h": 244,
+        "w": 237,
+        "x": 1240,
+        "y": 3054
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 244,
+        "w": 237,
+        "x": 202,
+        "y": 229
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_0_02": {
+      "frame": {
+        "h": 241,
+        "w": 251,
+        "x": 3286,
+        "y": 3054
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 241,
+        "w": 251,
+        "x": 195,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_0_03": {
+      "frame": {
+        "h": 243,
+        "w": 258,
+        "x": 1820,
+        "y": 3054
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 243,
+        "w": 258,
+        "x": 192,
+        "y": 248
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_1_00": {
+      "frame": {
+        "h": 282,
+        "w": 312,
+        "x": 1388,
+        "y": 610
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 282,
+        "w": 312,
+        "x": 190,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_1_01": {
+      "frame": {
+        "h": 242,
+        "w": 330,
+        "x": 2410,
+        "y": 3054
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 242,
+        "w": 330,
+        "x": 188,
+        "y": 246
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_1_02": {
+      "frame": {
+        "h": 231,
+        "w": 344,
+        "x": 238,
+        "y": 3550
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 231,
+        "w": 344,
+        "x": 183,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_1_03": {
+      "frame": {
+        "h": 229,
+        "w": 349,
+        "x": 586,
+        "y": 3550
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 229,
+        "w": 349,
+        "x": 181,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_2_00": {
+      "frame": {
+        "h": 265,
+        "w": 323,
+        "x": 3716,
+        "y": 1736
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 265,
+        "w": 323,
+        "x": 167,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_2_01": {
+      "frame": {
+        "h": 238,
+        "w": 354,
+        "x": 1728,
+        "y": 3304
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 238,
+        "w": 354,
+        "x": 164,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_2_02": {
+      "frame": {
+        "h": 210,
+        "w": 375,
+        "x": 2,
+        "y": 3788
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 210,
+        "w": 375,
+        "x": 164,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_2_03": {
+      "frame": {
+        "h": 196,
+        "w": 382,
+        "x": 1004,
+        "y": 3788
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 196,
+        "w": 382,
+        "x": 166,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_3_00": {
+      "frame": {
+        "h": 259,
+        "w": 312,
+        "x": 2,
+        "y": 2276
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 259,
+        "w": 312,
+        "x": 187,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_3_01": {
+      "frame": {
+        "h": 235,
+        "w": 333,
+        "x": 3382,
+        "y": 3304
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 235,
+        "w": 333,
+        "x": 179,
+        "y": 243
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_3_02": {
+      "frame": {
+        "h": 212,
+        "w": 347,
+        "x": 3702,
+        "y": 3550
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 212,
+        "w": 347,
+        "x": 173,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_3_03": {
+      "frame": {
+        "h": 199,
+        "w": 353,
+        "x": 646,
+        "y": 3788
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 199,
+        "w": 353,
+        "x": 171,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_4_00": {
+      "frame": {
+        "h": 229,
+        "w": 231,
+        "x": 940,
+        "y": 3550
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 229,
+        "w": 231,
+        "x": 205,
+        "y": 221
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_4_01": {
+      "frame": {
+        "h": 222,
+        "w": 237,
+        "x": 2848,
+        "y": 3550
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 222,
+        "w": 237,
+        "x": 201,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_4_02": {
+      "frame": {
+        "h": 214,
+        "w": 251,
+        "x": 3446,
+        "y": 3550
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 214,
+        "w": 251,
+        "x": 194,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_4_03": {
+      "frame": {
+        "h": 209,
+        "w": 259,
+        "x": 382,
+        "y": 3788
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 209,
+        "w": 259,
+        "x": 189,
+        "y": 253
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_5_00": {
+      "frame": {
+        "h": 254,
+        "w": 312,
+        "x": 652,
+        "y": 2540
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 254,
+        "w": 312,
+        "x": 138,
+        "y": 217
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_5_01": {
+      "frame": {
+        "h": 240,
+        "w": 330,
+        "x": 556,
+        "y": 3304
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 240,
+        "w": 330,
+        "x": 122,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_5_02": {
+      "frame": {
+        "h": 228,
+        "w": 345,
+        "x": 1176,
+        "y": 3550
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 228,
+        "w": 345,
+        "x": 112,
+        "y": 256
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_5_03": {
+      "frame": {
+        "h": 222,
+        "w": 351,
+        "x": 3090,
+        "y": 3550
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 222,
+        "w": 351,
+        "x": 109,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_6_00": {
+      "frame": {
+        "h": 243,
+        "w": 323,
+        "x": 2082,
+        "y": 3054
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 243,
+        "w": 323,
+        "x": 150,
+        "y": 220
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_6_01": {
+      "frame": {
+        "h": 235,
+        "w": 355,
+        "x": 3720,
+        "y": 3304
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 235,
+        "w": 355,
+        "x": 122,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_6_02": {
+      "frame": {
+        "h": 226,
+        "w": 375,
+        "x": 1844,
+        "y": 3550
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 226,
+        "w": 375,
+        "x": 101,
+        "y": 249
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_6_03": {
+      "frame": {
+        "h": 223,
+        "w": 383,
+        "x": 2460,
+        "y": 3550
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 223,
+        "w": 383,
+        "x": 92,
+        "y": 256
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_7_00": {
+      "frame": {
+        "h": 266,
+        "w": 312,
+        "x": 1788,
+        "y": 1736
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 266,
+        "w": 312,
+        "x": 141,
+        "y": 216
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_7_01": {
+      "frame": {
+        "h": 244,
+        "w": 333,
+        "x": 1482,
+        "y": 3054
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 244,
+        "w": 333,
+        "x": 128,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_7_02": {
+      "frame": {
+        "h": 237,
+        "w": 347,
+        "x": 2086,
+        "y": 3304
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 237,
+        "w": 347,
+        "x": 120,
+        "y": 259
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_die_7_03": {
+      "frame": {
+        "h": 241,
+        "w": 354,
+        "x": 3542,
+        "y": 3054
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 241,
+        "w": 354,
+        "x": 116,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_0_00": {
+      "frame": {
+        "h": 267,
+        "w": 230,
+        "x": 854,
+        "y": 1736
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 267,
+        "w": 230,
+        "x": 201,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_0_01": {
+      "frame": {
+        "h": 260,
+        "w": 227,
+        "x": 2890,
+        "y": 2008
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 260,
+        "w": 227,
+        "x": 206,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_0_02": {
+      "frame": {
+        "h": 271,
+        "w": 226,
+        "x": 2,
+        "y": 1460
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 271,
+        "w": 226,
+        "x": 208,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_0_03": {
+      "frame": {
+        "h": 272,
+        "w": 229,
+        "x": 3090,
+        "y": 1182
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 272,
+        "w": 229,
+        "x": 206,
+        "y": 188
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_0_04": {
+      "frame": {
+        "h": 266,
+        "w": 234,
+        "x": 2104,
+        "y": 1736
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 266,
+        "w": 234,
+        "x": 201,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_0_05": {
+      "frame": {
+        "h": 262,
+        "w": 236,
+        "x": 2104,
+        "y": 2008
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 262,
+        "w": 236,
+        "x": 197,
+        "y": 189
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_0_06": {
+      "frame": {
+        "h": 276,
+        "w": 237,
+        "x": 2110,
+        "y": 898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 276,
+        "w": 237,
+        "x": 195,
+        "y": 183
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_0_07": {
+      "frame": {
+        "h": 277,
+        "w": 234,
+        "x": 1566,
+        "y": 898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 277,
+        "w": 234,
+        "x": 197,
+        "y": 183
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_1_00": {
+      "frame": {
+        "h": 287,
+        "w": 310,
+        "x": 1240,
+        "y": 314
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 287,
+        "w": 310,
+        "x": 185,
+        "y": 178
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_1_01": {
+      "frame": {
+        "h": 292,
+        "w": 309,
+        "x": 3252,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 292,
+        "w": 309,
+        "x": 189,
+        "y": 175
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_1_02": {
+      "frame": {
+        "h": 306,
+        "w": 297,
+        "x": 302,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 306,
+        "w": 297,
+        "x": 194,
+        "y": 172
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_1_03": {
+      "frame": {
+        "h": 308,
+        "w": 295,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 308,
+        "w": 295,
+        "x": 193,
+        "y": 173
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_1_04": {
+      "frame": {
+        "h": 303,
+        "w": 297,
+        "x": 1196,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 303,
+        "w": 297,
+        "x": 194,
+        "y": 178
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_1_05": {
+      "frame": {
+        "h": 294,
+        "w": 298,
+        "x": 2950,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 294,
+        "w": 298,
+        "x": 192,
+        "y": 177
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_1_06": {
+      "frame": {
+        "h": 288,
+        "w": 294,
+        "x": 942,
+        "y": 314
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 288,
+        "w": 294,
+        "x": 189,
+        "y": 175
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_1_07": {
+      "frame": {
+        "h": 283,
+        "w": 299,
+        "x": 3724,
+        "y": 314
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 283,
+        "w": 299,
+        "x": 186,
+        "y": 174
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_2_00": {
+      "frame": {
+        "h": 287,
+        "w": 309,
+        "x": 1554,
+        "y": 314
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 287,
+        "w": 309,
+        "x": 172,
+        "y": 181
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_2_01": {
+      "frame": {
+        "h": 281,
+        "w": 308,
+        "x": 2020,
+        "y": 610
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 281,
+        "w": 308,
+        "x": 174,
+        "y": 175
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_2_02": {
+      "frame": {
+        "h": 284,
+        "w": 302,
+        "x": 2174,
+        "y": 314
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 284,
+        "w": 302,
+        "x": 171,
+        "y": 173
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_2_03": {
+      "frame": {
+        "h": 292,
+        "w": 304,
+        "x": 3566,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 292,
+        "w": 304,
+        "x": 168,
+        "y": 176
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_2_04": {
+      "frame": {
+        "h": 290,
+        "w": 311,
+        "x": 310,
+        "y": 314
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 290,
+        "w": 311,
+        "x": 170,
+        "y": 180
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_2_05": {
+      "frame": {
+        "h": 279,
+        "w": 309,
+        "x": 646,
+        "y": 898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 279,
+        "w": 309,
+        "x": 172,
+        "y": 178
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_2_06": {
+      "frame": {
+        "h": 277,
+        "w": 302,
+        "x": 1804,
+        "y": 898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 277,
+        "w": 302,
+        "x": 171,
+        "y": 179
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_2_07": {
+      "frame": {
+        "h": 285,
+        "w": 302,
+        "x": 1868,
+        "y": 314
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 285,
+        "w": 302,
+        "x": 170,
+        "y": 181
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_3_00": {
+      "frame": {
+        "h": 274,
+        "w": 300,
+        "x": 598,
+        "y": 1182
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 274,
+        "w": 300,
+        "x": 191,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_3_01": {
+      "frame": {
+        "h": 266,
+        "w": 299,
+        "x": 2342,
+        "y": 1736
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 266,
+        "w": 299,
+        "x": 191,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_3_02": {
+      "frame": {
+        "h": 259,
+        "w": 292,
+        "x": 318,
+        "y": 2276
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 259,
+        "w": 292,
+        "x": 191,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_3_03": {
+      "frame": {
+        "h": 252,
+        "w": 296,
+        "x": 2216,
+        "y": 2540
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 252,
+        "w": 296,
+        "x": 189,
+        "y": 196
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_3_04": {
+      "frame": {
+        "h": 259,
+        "w": 310,
+        "x": 614,
+        "y": 2276
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 259,
+        "w": 310,
+        "x": 185,
+        "y": 196
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_3_05": {
+      "frame": {
+        "h": 268,
+        "w": 309,
+        "x": 2,
+        "y": 1736
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 268,
+        "w": 309,
+        "x": 189,
+        "y": 191
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_3_06": {
+      "frame": {
+        "h": 273,
+        "w": 299,
+        "x": 1206,
+        "y": 1182
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 273,
+        "w": 299,
+        "x": 192,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_3_07": {
+      "frame": {
+        "h": 276,
+        "w": 296,
+        "x": 2352,
+        "y": 898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 276,
+        "w": 296,
+        "x": 191,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_4_00": {
+      "frame": {
+        "h": 249,
+        "w": 229,
+        "x": 924,
+        "y": 2800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 249,
+        "w": 229,
+        "x": 209,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_4_01": {
+      "frame": {
+        "h": 240,
+        "w": 226,
+        "x": 890,
+        "y": 3304
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 240,
+        "w": 226,
+        "x": 208,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_4_02": {
+      "frame": {
+        "h": 247,
+        "w": 226,
+        "x": 2746,
+        "y": 2800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 247,
+        "w": 226,
+        "x": 206,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_4_03": {
+      "frame": {
+        "h": 251,
+        "w": 229,
+        "x": 2754,
+        "y": 2540
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 251,
+        "w": 229,
+        "x": 205,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_4_04": {
+      "frame": {
+        "h": 249,
+        "w": 233,
+        "x": 1158,
+        "y": 2800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 249,
+        "w": 233,
+        "x": 205,
+        "y": 202
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_4_05": {
+      "frame": {
+        "h": 241,
+        "w": 236,
+        "x": 2,
+        "y": 3304
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 241,
+        "w": 236,
+        "x": 206,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_4_06": {
+      "frame": {
+        "h": 249,
+        "w": 237,
+        "x": 1396,
+        "y": 2800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 249,
+        "w": 237,
+        "x": 208,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_4_07": {
+      "frame": {
+        "h": 252,
+        "w": 234,
+        "x": 2516,
+        "y": 2540
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 252,
+        "w": 234,
+        "x": 209,
+        "y": 199
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_5_00": {
+      "frame": {
+        "h": 247,
+        "w": 311,
+        "x": 2976,
+        "y": 2800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 247,
+        "w": 311,
+        "x": 144,
+        "y": 208
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_5_01": {
+      "frame": {
+        "h": 255,
+        "w": 309,
+        "x": 3704,
+        "y": 2276
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 255,
+        "w": 309,
+        "x": 142,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_5_02": {
+      "frame": {
+        "h": 273,
+        "w": 297,
+        "x": 1510,
+        "y": 1182
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 273,
+        "w": 297,
+        "x": 149,
+        "y": 193
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_5_03": {
+      "frame": {
+        "h": 276,
+        "w": 294,
+        "x": 2652,
+        "y": 898
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 276,
+        "w": 294,
+        "x": 153,
+        "y": 192
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_5_04": {
+      "frame": {
+        "h": 266,
+        "w": 298,
+        "x": 2646,
+        "y": 1736
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 266,
+        "w": 298,
+        "x": 149,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_5_05": {
+      "frame": {
+        "h": 249,
+        "w": 299,
+        "x": 1638,
+        "y": 2800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 249,
+        "w": 299,
+        "x": 149,
+        "y": 209
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_5_06": {
+      "frame": {
+        "h": 250,
+        "w": 294,
+        "x": 3536,
+        "y": 2540
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 250,
+        "w": 294,
+        "x": 157,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_5_07": {
+      "frame": {
+        "h": 250,
+        "w": 298,
+        "x": 2,
+        "y": 2800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 250,
+        "w": 298,
+        "x": 155,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_6_00": {
+      "frame": {
+        "h": 258,
+        "w": 310,
+        "x": 1842,
+        "y": 2276
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 258,
+        "w": 310,
+        "x": 158,
+        "y": 212
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_6_01": {
+      "frame": {
+        "h": 251,
+        "w": 308,
+        "x": 2988,
+        "y": 2540
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 251,
+        "w": 308,
+        "x": 158,
+        "y": 206
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_6_02": {
+      "frame": {
+        "h": 253,
+        "w": 302,
+        "x": 1590,
+        "y": 2540
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 253,
+        "w": 302,
+        "x": 167,
+        "y": 204
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_6_03": {
+      "frame": {
+        "h": 259,
+        "w": 304,
+        "x": 928,
+        "y": 2276
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 259,
+        "w": 304,
+        "x": 168,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_6_04": {
+      "frame": {
+        "h": 255,
+        "w": 312,
+        "x": 2,
+        "y": 2540
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 255,
+        "w": 312,
+        "x": 158,
+        "y": 213
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_6_05": {
+      "frame": {
+        "h": 250,
+        "w": 309,
+        "x": 304,
+        "y": 2800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 250,
+        "w": 309,
+        "x": 159,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_6_06": {
+      "frame": {
+        "h": 250,
+        "w": 302,
+        "x": 618,
+        "y": 2800
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 250,
+        "w": 302,
+        "x": 167,
+        "y": 207
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_6_07": {
+      "frame": {
+        "h": 257,
+        "w": 303,
+        "x": 2156,
+        "y": 2276
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 257,
+        "w": 303,
+        "x": 168,
+        "y": 210
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_7_00": {
+      "frame": {
+        "h": 281,
+        "w": 300,
+        "x": 2332,
+        "y": 610
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 281,
+        "w": 300,
+        "x": 149,
+        "y": 200
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_7_01": {
+      "frame": {
+        "h": 274,
+        "w": 299,
+        "x": 902,
+        "y": 1182
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 274,
+        "w": 299,
+        "x": 150,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_7_02": {
+      "frame": {
+        "h": 266,
+        "w": 292,
+        "x": 2948,
+        "y": 1736
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 266,
+        "w": 292,
+        "x": 157,
+        "y": 197
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_7_03": {
+      "frame": {
+        "h": 259,
+        "w": 296,
+        "x": 1236,
+        "y": 2276
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 259,
+        "w": 296,
+        "x": 155,
+        "y": 198
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_7_04": {
+      "frame": {
+        "h": 264,
+        "w": 310,
+        "x": 618,
+        "y": 2008
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 264,
+        "w": 310,
+        "x": 145,
+        "y": 201
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_7_05": {
+      "frame": {
+        "h": 271,
+        "w": 309,
+        "x": 232,
+        "y": 1460
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 271,
+        "w": 309,
+        "x": 142,
+        "y": 196
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_7_06": {
+      "frame": {
+        "h": 283,
+        "w": 298,
+        "x": 2,
+        "y": 610
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 283,
+        "w": 298,
+        "x": 149,
+        "y": 195
+      },
+      "trimmed": true
+    },
+    "hotsnowroller_walk_7_07": {
+      "frame": {
+        "h": 284,
+        "w": 297,
+        "x": 2480,
+        "y": 314
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 284,
+        "w": 297,
+        "x": 152,
+        "y": 197
+      },
+      "trimmed": true
+    }
+  }
+}

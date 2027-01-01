@@ -29,6 +29,8 @@ export const volumeWords = (volume: number): string => (volume === 0 ? "off" : `
 const AHEAD = 2;
 
 const DUNGEON = ["dungeon-3", "dungeon-1", "dungeon-2"] as const;
+/** The Old Foundry's, and the Casting Hall's until the fight. */
+const FOUNDRY = "foundry-1";
 
 /** A boss that is awake and alive: the King has music of his own. */
 export type Fight = "boss" | "final";
@@ -37,9 +39,9 @@ const BOSSES = ["boss-1", "boss-2", "boss-3"] as const;
 
 /** The track of a floor, three floors to a place; 0 is the surface. */
 export function trackFor(level: number, fight?: Fight): string {
-  // All four at once have the King's, also once he has fallen; before it the hall is the last one's.
-  if (level === CASTING_HALL) return trackFor(FINAL_FLOOR, fight && "final");
-  if (fight === "final") return "finale-1";
+  // All four at once have the King's, also once he has fallen.
+  if (fight === "final" || (fight && level === CASTING_HALL)) return "finale-1";
+  if (level > FINAL_FLOOR) return FOUNDRY;
   const place = Math.floor(Math.max(level - 1, 0) / 3);
   if (fight) return BOSSES[place % BOSSES.length]!;
   return level <= 0 ? SURFACE : DUNGEON[place % DUNGEON.length]!;

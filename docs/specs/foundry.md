@@ -183,15 +183,16 @@ Several bosses on any other floor than 13 would each attack by its own clock and
 | Arrival on 11 | The party waits for everybody's computer to load, as in a hall (`loadsOnArrival`), because the pages are new |
 | Down to the Casting Hall | As from floor 9 to 10: one player at the stairs starts the countdown of 30 seconds, and the whole party goes, whole and on their feet |
 | Restart | Every stairs down from floor 9 on is a place to restart from: floor 10, 11, 12, the Casting Hall. In the app too (`apps/game/src/below.ts`) |
-| Slag | Cells of `Room.slag`. Nobody walks over them, and touching them never hurts. Eyes, arrows, bolts and throws go across (`blocksSight`, `openWay` in `room.ts`); fiends that throw do so over it |
+| How much of it | 14 to 15 of 100 cells that are not wall: a lake of 15 to 21 cells in two corners of most chambers, or a runnel down one side with a lake at its ends. The middle and the ways from the doors stay free |
+| Slag | Cells of `Room.slag`, the two casting beds among them. Nobody walks over them, and touching them never hurts. Eyes, arrows, bolts and throws go across (`blocksSight`, `openWay` in `room.ts`); fiends that throw do so over it |
 | Plates | Where a runnel crosses a chamber, two iron plates lie over it (`Room.bridges`), each wide enough for a hero and every fiend |
 | The trap | A slag vent: 30 damage, no slowing |
 | Fiends | Floor 11: Bramblet, Bogbelly, Frostling. Floor 12: also Rime Spitter and Snowroller. Their types and ways of fighting are those of floors 4 to 9 (`FOUNDRY_ROSTER`) |
 | Elites | 12 of 36 packs, both at the stairs. Told apart in the upper four bits of the snapshot's type, which hold fifteen |
-| A fallen elite | A ring of radius 80 lies where it fell and bursts after 90 ticks (`BURST_*` in `enemies.ts`). It is drawn and announced like every other throw |
+| A fallen elite | A ring of radius 90 lies where it fell and bursts after 90 ticks (`BURST_*` in `enemies.ts`). It is drawn and announced like every other throw, and hisses before it bursts |
 | A woken elite pack | Brings the nearest ordinary pack within 1200 units that can walk to the hero without opening a door (`broughtAlong`). Those at the stairs bring nobody |
 | Names | 60 of their own, so that none comes twice in two runs of a session |
-| Not here | Secrets, quests, cage keys, the floorkeeper, the lead's divine intervention (only bosses are its aim). Shrines, chests, camps and the merchant are as above |
+| Not here | Secrets, quests, cage keys, the floorkeeper, the lead's divine intervention (only bosses are its aim). Shrines, chests, camps and the merchant are as above. The lines about quests and secrets beside the map are gone |
 | Older saves | A run saved when the King had just fallen leads to floor 11 now. One saved in the Casting Hall goes on there. Both are proved with saves written by the version before (`fixtures/before-foundry.json`); the format is the same |
 
 ## Tasks

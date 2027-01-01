@@ -3,7 +3,7 @@
 Two sources: the clips of the fiends (`mudling-`, `puffcap-`, `boulderback-`, `bramblet-`,
 `bogbelly-`, `stumphorn-`, `frostling-`, `rimespitter-`, `snowroller-`) and bosses (`clapper-`,
 `morel-`, `hog-`, `finalboss-`) and the `taunt-` screams,
-`burr-shake`, `burrs`, `snuffed`, `relief`, `poisoned`, `confused`, `bell-warning`, `bell-fall`, `brace`, `guardian`, `inspire`, `new-dawn`, `fire-arrow`, `arrow-rain` and the clips of the Battlemage and the Rogue, generated for this game, and the rest, from another project of the owner.
+`burr-shake`, `burrs`, `snuffed`, `relief`, `poisoned`, `confused`, `bell-warning`, `bell-fall`, the `slag-` clips, `brace`, `guardian`, `inspire`, `new-dawn`, `fire-arrow`, `arrow-rain` and the clips of the Battlemage and the Rogue, generated for this game, and the rest, from another project of the owner.
 
 ## Fiend and boss clips
 
@@ -43,6 +43,16 @@ Two sources: the clips of the fiends (`mudling-`, `puffcap-`, `boulderback-`, `b
 - Most of the moonlight came as pure hiss or as a rumble no laptop can play. So `orb`, `moon-cast`, `pillar`,
   `moonrise`, `tide`, `beam`, `mark` and `soot` are filtered and mixed with the sound of the same name in
   `soundSynth.ts`, and `everywhere` is put together from the cuts of `twin-cut`, one for each of its eight blows.
+- Chosen by length, loudness and spectrum only: the agent cannot hear them, and the owner has not judged them yet.
+- Licence: confirmed by the owner, see below
+
+## The Old Foundry
+
+- `slag-bubble-1` to `-3` (now and then on floors 11 and 12), `slag-hiss-1` and `slag-burst-1` (a fallen elite
+  there is about to burst, and bursts), `bed-foundry` (the quiet sound of the place) (#164)
+- Generator, settings and processing as for the fiend clips; prompts in `tools/fal/prompts.json`. Generated:
+  2027-01-01, two of the last three to choose from. The bed's rumble lies below what a laptop plays, so three
+  of the bubbles are mixed into it, far away.
 - Chosen by length, loudness and spectrum only: the agent cannot hear them, and the owner has not judged them yet.
 - Licence: confirmed by the owner, see below
 
@@ -103,7 +113,7 @@ out). Prompts in `tools/fal/prompts.json`.
 
 ## The quiet sound of each place
 
-`bed-crypt`, `bed-moss`, `bed-ice` and `bed-final`: one file each, looped under the music
+`bed-crypt`, `bed-moss`, `bed-ice`, `bed-final` and `bed-foundry` (above): one file each, looped under the music
 (`apps/game/src/music.ts`). The same model, generated 2026-12-24, brought to the same loudness
 (about -27 LUFS) and to 64 kbit/s with ffmpeg; the Crypt's is cut to 9.5 s, before it fades. Prompts
 in `tools/fal/prompts.json`.

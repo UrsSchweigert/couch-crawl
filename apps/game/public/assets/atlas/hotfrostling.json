@@ -1,0 +1,3044 @@
+{
+  "frames": {
+    "hotfrostling_attack_0_00": {
+      "frame": {
+        "h": 162,
+        "w": 155,
+        "x": 3526,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 155,
+        "x": 242,
+        "y": 257
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_0_01": {
+      "frame": {
+        "h": 177,
+        "w": 152,
+        "x": 2900,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 152,
+        "x": 244,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_0_02": {
+      "frame": {
+        "h": 185,
+        "w": 149,
+        "x": 2464,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 149,
+        "x": 245,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_0_03": {
+      "frame": {
+        "h": 189,
+        "w": 148,
+        "x": 2312,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 148,
+        "x": 246,
+        "y": 230
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_0_04": {
+      "frame": {
+        "h": 158,
+        "w": 177,
+        "x": 2638,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 158,
+        "w": 177,
+        "x": 231,
+        "y": 292
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_0_05": {
+      "frame": {
+        "h": 158,
+        "w": 175,
+        "x": 2820,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 158,
+        "w": 175,
+        "x": 233,
+        "y": 289
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_0_06": {
+      "frame": {
+        "h": 160,
+        "w": 168,
+        "x": 700,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 160,
+        "w": 168,
+        "x": 236,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_0_07": {
+      "frame": {
+        "h": 160,
+        "w": 162,
+        "x": 872,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 160,
+        "w": 162,
+        "x": 239,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_1_00": {
+      "frame": {
+        "h": 167,
+        "w": 164,
+        "x": 3424,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 167,
+        "w": 164,
+        "x": 255,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_1_01": {
+      "frame": {
+        "h": 191,
+        "w": 132,
+        "x": 1760,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 132,
+        "x": 250,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_1_02": {
+      "frame": {
+        "h": 194,
+        "w": 137,
+        "x": 928,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 194,
+        "w": 137,
+        "x": 227,
+        "y": 233
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_1_03": {
+      "frame": {
+        "h": 195,
+        "w": 144,
+        "x": 632,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 195,
+        "w": 144,
+        "x": 219,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_1_04": {
+      "frame": {
+        "h": 174,
+        "w": 173,
+        "x": 3842,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 173,
+        "x": 272,
+        "y": 292
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_1_05": {
+      "frame": {
+        "h": 173,
+        "w": 172,
+        "x": 156,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 172,
+        "x": 271,
+        "y": 290
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_1_06": {
+      "frame": {
+        "h": 173,
+        "w": 162,
+        "x": 332,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 162,
+        "x": 267,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_1_07": {
+      "frame": {
+        "h": 173,
+        "w": 149,
+        "x": 498,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 149,
+        "x": 262,
+        "y": 274
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_2_00": {
+      "frame": {
+        "h": 165,
+        "w": 141,
+        "x": 1392,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 165,
+        "w": 141,
+        "x": 248,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_2_01": {
+      "frame": {
+        "h": 193,
+        "w": 131,
+        "x": 1206,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 131,
+        "x": 235,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_2_02": {
+      "frame": {
+        "h": 190,
+        "w": 135,
+        "x": 2032,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 190,
+        "w": 135,
+        "x": 228,
+        "y": 235
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_2_03": {
+      "frame": {
+        "h": 185,
+        "w": 137,
+        "x": 2618,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 137,
+        "x": 225,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_2_04": {
+      "frame": {
+        "h": 157,
+        "w": 138,
+        "x": 3484,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 138,
+        "x": 278,
+        "y": 295
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_2_05": {
+      "frame": {
+        "h": 157,
+        "w": 138,
+        "x": 3626,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 138,
+        "x": 275,
+        "y": 293
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_2_06": {
+      "frame": {
+        "h": 163,
+        "w": 129,
+        "x": 2994,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 163,
+        "w": 129,
+        "x": 268,
+        "y": 282
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_2_07": {
+      "frame": {
+        "h": 170,
+        "w": 125,
+        "x": 1688,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 125,
+        "x": 260,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_3_00": {
+      "frame": {
+        "h": 158,
+        "w": 164,
+        "x": 3000,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 158,
+        "w": 164,
+        "x": 255,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_3_01": {
+      "frame": {
+        "h": 176,
+        "w": 132,
+        "x": 3056,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 132,
+        "x": 251,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_3_02": {
+      "frame": {
+        "h": 166,
+        "w": 135,
+        "x": 140,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 135,
+        "x": 228,
+        "y": 257
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_3_03": {
+      "frame": {
+        "h": 157,
+        "w": 143,
+        "x": 3768,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 143,
+        "x": 220,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_3_04": {
+      "frame": {
+        "h": 134,
+        "w": 174,
+        "x": 2244,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 134,
+        "w": 174,
+        "x": 272,
+        "y": 289
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_3_05": {
+      "frame": {
+        "h": 137,
+        "w": 172,
+        "x": 1464,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 137,
+        "w": 172,
+        "x": 271,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_3_06": {
+      "frame": {
+        "h": 145,
+        "w": 161,
+        "x": 336,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 145,
+        "w": 161,
+        "x": 268,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_3_07": {
+      "frame": {
+        "h": 153,
+        "w": 148,
+        "x": 1198,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 153,
+        "w": 148,
+        "x": 263,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_4_00": {
+      "frame": {
+        "h": 148,
+        "w": 155,
+        "x": 2752,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 148,
+        "w": 155,
+        "x": 243,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_4_01": {
+      "frame": {
+        "h": 146,
+        "w": 151,
+        "x": 3936,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 146,
+        "w": 151,
+        "x": 245,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_4_02": {
+      "frame": {
+        "h": 141,
+        "w": 149,
+        "x": 1006,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 141,
+        "w": 149,
+        "x": 245,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_4_03": {
+      "frame": {
+        "h": 139,
+        "w": 148,
+        "x": 1312,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 139,
+        "w": 148,
+        "x": 246,
+        "y": 275
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_4_04": {
+      "frame": {
+        "h": 129,
+        "w": 176,
+        "x": 3240,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 129,
+        "w": 176,
+        "x": 232,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_4_05": {
+      "frame": {
+        "h": 133,
+        "w": 175,
+        "x": 2618,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 133,
+        "w": 175,
+        "x": 232,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_4_06": {
+      "frame": {
+        "h": 143,
+        "w": 168,
+        "x": 834,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 143,
+        "w": 168,
+        "x": 236,
+        "y": 271
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_4_07": {
+      "frame": {
+        "h": 148,
+        "w": 162,
+        "x": 2912,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 148,
+        "w": 162,
+        "x": 239,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_5_00": {
+      "frame": {
+        "h": 157,
+        "w": 165,
+        "x": 3916,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 165,
+        "x": 221,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_5_01": {
+      "frame": {
+        "h": 175,
+        "w": 132,
+        "x": 3192,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 132,
+        "x": 258,
+        "y": 247
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_5_02": {
+      "frame": {
+        "h": 164,
+        "w": 136,
+        "x": 2264,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 136,
+        "x": 277,
+        "y": 258
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_5_03": {
+      "frame": {
+        "h": 156,
+        "w": 144,
+        "x": 2,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 156,
+        "w": 144,
+        "x": 277,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_5_04": {
+      "frame": {
+        "h": 133,
+        "w": 173,
+        "x": 2798,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 133,
+        "w": 173,
+        "x": 195,
+        "y": 289
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_5_05": {
+      "frame": {
+        "h": 135,
+        "w": 172,
+        "x": 2068,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 135,
+        "w": 172,
+        "x": 197,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_5_06": {
+      "frame": {
+        "h": 144,
+        "w": 162,
+        "x": 502,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 144,
+        "w": 162,
+        "x": 211,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_5_07": {
+      "frame": {
+        "h": 153,
+        "w": 149,
+        "x": 1350,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 153,
+        "w": 149,
+        "x": 229,
+        "y": 271
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_6_00": {
+      "frame": {
+        "h": 164,
+        "w": 140,
+        "x": 2404,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 140,
+        "x": 251,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_6_01": {
+      "frame": {
+        "h": 194,
+        "w": 131,
+        "x": 1070,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 194,
+        "w": 131,
+        "x": 274,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_6_02": {
+      "frame": {
+        "h": 190,
+        "w": 135,
+        "x": 2172,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 190,
+        "w": 135,
+        "x": 277,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_6_03": {
+      "frame": {
+        "h": 184,
+        "w": 136,
+        "x": 2760,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 184,
+        "w": 136,
+        "x": 279,
+        "y": 242
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_6_04": {
+      "frame": {
+        "h": 156,
+        "w": 139,
+        "x": 150,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 156,
+        "w": 139,
+        "x": 224,
+        "y": 298
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_6_05": {
+      "frame": {
+        "h": 158,
+        "w": 138,
+        "x": 3168,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 158,
+        "w": 138,
+        "x": 227,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_6_06": {
+      "frame": {
+        "h": 164,
+        "w": 129,
+        "x": 2548,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 129,
+        "x": 243,
+        "y": 282
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_6_07": {
+      "frame": {
+        "h": 170,
+        "w": 125,
+        "x": 1818,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 125,
+        "x": 255,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_7_00": {
+      "frame": {
+        "h": 166,
+        "w": 164,
+        "x": 280,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 164,
+        "x": 221,
+        "y": 261
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_7_01": {
+      "frame": {
+        "h": 191,
+        "w": 132,
+        "x": 1896,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 132,
+        "x": 257,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_7_02": {
+      "frame": {
+        "h": 193,
+        "w": 136,
+        "x": 1342,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 193,
+        "w": 136,
+        "x": 277,
+        "y": 234
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_7_03": {
+      "frame": {
+        "h": 195,
+        "w": 144,
+        "x": 780,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 195,
+        "w": 144,
+        "x": 277,
+        "y": 232
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_7_04": {
+      "frame": {
+        "h": 173,
+        "w": 174,
+        "x": 652,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 174,
+        "x": 194,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_7_05": {
+      "frame": {
+        "h": 171,
+        "w": 172,
+        "x": 1512,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 172,
+        "x": 197,
+        "y": 292
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_7_06": {
+      "frame": {
+        "h": 170,
+        "w": 161,
+        "x": 1948,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 161,
+        "x": 211,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotfrostling_attack_7_07": {
+      "frame": {
+        "h": 170,
+        "w": 148,
+        "x": 2114,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 148,
+        "x": 229,
+        "y": 277
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_0_00": {
+      "frame": {
+        "h": 152,
+        "w": 192,
+        "x": 1858,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 152,
+        "w": 192,
+        "x": 224,
+        "y": 276
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_0_01": {
+      "frame": {
+        "h": 130,
+        "w": 259,
+        "x": 2976,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 130,
+        "w": 259,
+        "x": 191,
+        "y": 300
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_0_02": {
+      "frame": {
+        "h": 110,
+        "w": 313,
+        "x": 396,
+        "y": 1068
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 313,
+        "x": 166,
+        "y": 326
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_0_03": {
+      "frame": {
+        "h": 100,
+        "w": 342,
+        "x": 2086,
+        "y": 1068
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 100,
+        "w": 342,
+        "x": 153,
+        "y": 348
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_1_00": {
+      "frame": {
+        "h": 162,
+        "w": 159,
+        "x": 3686,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 159,
+        "x": 256,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_1_01": {
+      "frame": {
+        "h": 136,
+        "w": 209,
+        "x": 1640,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 136,
+        "w": 209,
+        "x": 235,
+        "y": 307
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_1_02": {
+      "frame": {
+        "h": 106,
+        "w": 252,
+        "x": 1574,
+        "y": 1068
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 106,
+        "w": 252,
+        "x": 217,
+        "y": 334
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_1_03": {
+      "frame": {
+        "h": 80,
+        "w": 277,
+        "x": 2432,
+        "y": 1068
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 80,
+        "w": 277,
+        "x": 206,
+        "y": 358
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_2_00": {
+      "frame": {
+        "h": 164,
+        "w": 131,
+        "x": 2682,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 131,
+        "x": 250,
+        "y": 280
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_2_01": {
+      "frame": {
+        "h": 141,
+        "w": 148,
+        "x": 1160,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 141,
+        "w": 148,
+        "x": 240,
+        "y": 305
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_2_02": {
+      "frame": {
+        "h": 123,
+        "w": 164,
+        "x": 3766,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 123,
+        "w": 164,
+        "x": 231,
+        "y": 324
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_2_03": {
+      "frame": {
+        "h": 122,
+        "w": 175,
+        "x": 2,
+        "y": 1068
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 122,
+        "w": 175,
+        "x": 226,
+        "y": 327
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_3_00": {
+      "frame": {
+        "h": 146,
+        "w": 163,
+        "x": 2,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 146,
+        "w": 163,
+        "x": 253,
+        "y": 282
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_3_01": {
+      "frame": {
+        "h": 117,
+        "w": 210,
+        "x": 182,
+        "y": 1068
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 117,
+        "w": 210,
+        "x": 234,
+        "y": 310
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_3_02": {
+      "frame": {
+        "h": 101,
+        "w": 252,
+        "x": 1830,
+        "y": 1068
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 101,
+        "w": 252,
+        "x": 214,
+        "y": 329
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_3_03": {
+      "frame": {
+        "h": 109,
+        "w": 273,
+        "x": 1032,
+        "y": 1068
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 109,
+        "w": 273,
+        "x": 204,
+        "y": 333
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_4_00": {
+      "frame": {
+        "h": 134,
+        "w": 192,
+        "x": 2422,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 134,
+        "w": 192,
+        "x": 224,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_4_01": {
+      "frame": {
+        "h": 107,
+        "w": 259,
+        "x": 1310,
+        "y": 1068
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 107,
+        "w": 259,
+        "x": 190,
+        "y": 312
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_4_02": {
+      "frame": {
+        "h": 110,
+        "w": 313,
+        "x": 714,
+        "y": 1068
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 110,
+        "w": 313,
+        "x": 161,
+        "y": 324
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_4_03": {
+      "frame": {
+        "h": 126,
+        "w": 342,
+        "x": 3420,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 126,
+        "w": 342,
+        "x": 145,
+        "y": 327
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_5_00": {
+      "frame": {
+        "h": 147,
+        "w": 160,
+        "x": 3078,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 147,
+        "w": 160,
+        "x": 225,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_5_01": {
+      "frame": {
+        "h": 136,
+        "w": 209,
+        "x": 1854,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 136,
+        "w": 209,
+        "x": 196,
+        "y": 308
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_5_02": {
+      "frame": {
+        "h": 173,
+        "w": 254,
+        "x": 830,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 254,
+        "x": 170,
+        "y": 290
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_5_03": {
+      "frame": {
+        "h": 205,
+        "w": 277,
+        "x": 182,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 205,
+        "w": 277,
+        "x": 157,
+        "y": 277
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_6_00": {
+      "frame": {
+        "h": 167,
+        "w": 132,
+        "x": 3592,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 167,
+        "w": 132,
+        "x": 258,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_6_01": {
+      "frame": {
+        "h": 169,
+        "w": 148,
+        "x": 2564,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 148,
+        "x": 252,
+        "y": 296
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_6_02": {
+      "frame": {
+        "h": 201,
+        "w": 164,
+        "x": 464,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 164,
+        "x": 245,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_6_03": {
+      "frame": {
+        "h": 236,
+        "w": 176,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 236,
+        "w": 176,
+        "x": 239,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_7_00": {
+      "frame": {
+        "h": 165,
+        "w": 162,
+        "x": 1538,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 165,
+        "w": 162,
+        "x": 224,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_7_01": {
+      "frame": {
+        "h": 154,
+        "w": 209,
+        "x": 638,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 154,
+        "w": 209,
+        "x": 196,
+        "y": 308
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_7_02": {
+      "frame": {
+        "h": 165,
+        "w": 252,
+        "x": 1704,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 165,
+        "w": 252,
+        "x": 174,
+        "y": 314
+      },
+      "trimmed": true
+    },
+    "hotfrostling_die_7_03": {
+      "frame": {
+        "h": 192,
+        "w": 274,
+        "x": 1482,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 274,
+        "x": 163,
+        "y": 306
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_0_00": {
+      "frame": {
+        "h": 150,
+        "w": 171,
+        "x": 2402,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 150,
+        "w": 171,
+        "x": 237,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_0_01": {
+      "frame": {
+        "h": 154,
+        "w": 168,
+        "x": 852,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 154,
+        "w": 168,
+        "x": 238,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_0_02": {
+      "frame": {
+        "h": 166,
+        "w": 168,
+        "x": 448,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 168,
+        "x": 239,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_0_03": {
+      "frame": {
+        "h": 158,
+        "w": 169,
+        "x": 3310,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 158,
+        "w": 169,
+        "x": 236,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_0_04": {
+      "frame": {
+        "h": 150,
+        "w": 170,
+        "x": 2578,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 150,
+        "w": 170,
+        "x": 233,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_0_05": {
+      "frame": {
+        "h": 154,
+        "w": 169,
+        "x": 1024,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 154,
+        "w": 169,
+        "x": 233,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_0_06": {
+      "frame": {
+        "h": 166,
+        "w": 167,
+        "x": 620,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 167,
+        "x": 233,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_0_07": {
+      "frame": {
+        "h": 160,
+        "w": 169,
+        "x": 1038,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 160,
+        "w": 169,
+        "x": 235,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_1_00": {
+      "frame": {
+        "h": 164,
+        "w": 172,
+        "x": 2818,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 172,
+        "x": 255,
+        "y": 277
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_1_01": {
+      "frame": {
+        "h": 166,
+        "w": 162,
+        "x": 792,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 162,
+        "x": 260,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_1_02": {
+      "frame": {
+        "h": 168,
+        "w": 134,
+        "x": 3016,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 168,
+        "w": 134,
+        "x": 269,
+        "y": 263
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_1_03": {
+      "frame": {
+        "h": 162,
+        "w": 127,
+        "x": 3850,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 127,
+        "x": 266,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_1_04": {
+      "frame": {
+        "h": 163,
+        "w": 129,
+        "x": 3128,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 163,
+        "w": 129,
+        "x": 261,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_1_05": {
+      "frame": {
+        "h": 168,
+        "w": 135,
+        "x": 3154,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 168,
+        "w": 135,
+        "x": 258,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_1_06": {
+      "frame": {
+        "h": 174,
+        "w": 149,
+        "x": 2,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 149,
+        "x": 258,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_1_07": {
+      "frame": {
+        "h": 170,
+        "w": 163,
+        "x": 2266,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 163,
+        "x": 259,
+        "y": 275
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_2_00": {
+      "frame": {
+        "h": 173,
+        "w": 130,
+        "x": 1088,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 130,
+        "x": 261,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_2_01": {
+      "frame": {
+        "h": 170,
+        "w": 125,
+        "x": 2434,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 125,
+        "x": 261,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_2_02": {
+      "frame": {
+        "h": 167,
+        "w": 121,
+        "x": 3728,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 167,
+        "w": 121,
+        "x": 262,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_2_03": {
+      "frame": {
+        "h": 163,
+        "w": 127,
+        "x": 3262,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 163,
+        "w": 127,
+        "x": 260,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_2_04": {
+      "frame": {
+        "h": 159,
+        "w": 133,
+        "x": 1346,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 133,
+        "x": 258,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_2_05": {
+      "frame": {
+        "h": 167,
+        "w": 127,
+        "x": 3854,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 167,
+        "w": 127,
+        "x": 259,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_2_06": {
+      "frame": {
+        "h": 175,
+        "w": 122,
+        "x": 3328,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 122,
+        "x": 261,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_2_07": {
+      "frame": {
+        "h": 175,
+        "w": 126,
+        "x": 3454,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 126,
+        "x": 261,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_3_00": {
+      "frame": {
+        "h": 159,
+        "w": 128,
+        "x": 1484,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 128,
+        "x": 262,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_3_01": {
+      "frame": {
+        "h": 159,
+        "w": 134,
+        "x": 1616,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 134,
+        "x": 259,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_3_02": {
+      "frame": {
+        "h": 166,
+        "w": 149,
+        "x": 958,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 149,
+        "x": 258,
+        "y": 257
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_3_03": {
+      "frame": {
+        "h": 159,
+        "w": 164,
+        "x": 1754,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 164,
+        "x": 258,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_3_04": {
+      "frame": {
+        "h": 153,
+        "w": 172,
+        "x": 1504,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 153,
+        "w": 172,
+        "x": 255,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_3_05": {
+      "frame": {
+        "h": 146,
+        "w": 162,
+        "x": 170,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 146,
+        "w": 162,
+        "x": 260,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_3_06": {
+      "frame": {
+        "h": 159,
+        "w": 133,
+        "x": 1922,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 133,
+        "x": 270,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_3_07": {
+      "frame": {
+        "h": 161,
+        "w": 126,
+        "x": 440,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 161,
+        "w": 126,
+        "x": 267,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_4_00": {
+      "frame": {
+        "h": 147,
+        "w": 170,
+        "x": 3242,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 147,
+        "w": 170,
+        "x": 233,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_4_01": {
+      "frame": {
+        "h": 147,
+        "w": 168,
+        "x": 3416,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 147,
+        "w": 168,
+        "x": 234,
+        "y": 263
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_4_02": {
+      "frame": {
+        "h": 156,
+        "w": 168,
+        "x": 294,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 156,
+        "w": 168,
+        "x": 233,
+        "y": 258
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_4_03": {
+      "frame": {
+        "h": 151,
+        "w": 170,
+        "x": 2054,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 151,
+        "w": 170,
+        "x": 235,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_4_04": {
+      "frame": {
+        "h": 147,
+        "w": 169,
+        "x": 3588,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 147,
+        "w": 169,
+        "x": 238,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_4_05": {
+      "frame": {
+        "h": 147,
+        "w": 169,
+        "x": 3762,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 147,
+        "w": 169,
+        "x": 238,
+        "y": 263
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_4_06": {
+      "frame": {
+        "h": 155,
+        "w": 167,
+        "x": 466,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 155,
+        "w": 167,
+        "x": 240,
+        "y": 258
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_4_07": {
+      "frame": {
+        "h": 151,
+        "w": 170,
+        "x": 2228,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 151,
+        "w": 170,
+        "x": 235,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_5_00": {
+      "frame": {
+        "h": 153,
+        "w": 173,
+        "x": 1680,
+        "y": 758
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 153,
+        "w": 173,
+        "x": 212,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_5_01": {
+      "frame": {
+        "h": 144,
+        "w": 162,
+        "x": 668,
+        "y": 918
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 144,
+        "w": 162,
+        "x": 218,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_5_02": {
+      "frame": {
+        "h": 159,
+        "w": 134,
+        "x": 2060,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 134,
+        "x": 237,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_5_03": {
+      "frame": {
+        "h": 163,
+        "w": 127,
+        "x": 3394,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 163,
+        "w": 127,
+        "x": 247,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_5_04": {
+      "frame": {
+        "h": 159,
+        "w": 128,
+        "x": 2198,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 128,
+        "x": 250,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_5_05": {
+      "frame": {
+        "h": 159,
+        "w": 135,
+        "x": 2330,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 135,
+        "x": 247,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_5_06": {
+      "frame": {
+        "h": 166,
+        "w": 149,
+        "x": 1112,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 149,
+        "x": 233,
+        "y": 256
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_5_07": {
+      "frame": {
+        "h": 159,
+        "w": 163,
+        "x": 2470,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 163,
+        "x": 218,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_6_00": {
+      "frame": {
+        "h": 160,
+        "w": 130,
+        "x": 1212,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 160,
+        "w": 130,
+        "x": 249,
+        "y": 274
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_6_01": {
+      "frame": {
+        "h": 168,
+        "w": 125,
+        "x": 3294,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 168,
+        "w": 125,
+        "x": 254,
+        "y": 271
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_6_02": {
+      "frame": {
+        "h": 175,
+        "w": 121,
+        "x": 3584,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 121,
+        "x": 257,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_6_03": {
+      "frame": {
+        "h": 175,
+        "w": 127,
+        "x": 3710,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 127,
+        "x": 253,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_6_04": {
+      "frame": {
+        "h": 172,
+        "w": 133,
+        "x": 1222,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 133,
+        "x": 249,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_6_05": {
+      "frame": {
+        "h": 169,
+        "w": 127,
+        "x": 2716,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 127,
+        "x": 254,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_6_06": {
+      "frame": {
+        "h": 166,
+        "w": 122,
+        "x": 1266,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 122,
+        "x": 257,
+        "y": 263
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_6_07": {
+      "frame": {
+        "h": 162,
+        "w": 126,
+        "x": 2,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 126,
+        "x": 253,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_7_00": {
+      "frame": {
+        "h": 162,
+        "w": 128,
+        "x": 132,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 128,
+        "x": 250,
+        "y": 275
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_7_01": {
+      "frame": {
+        "h": 165,
+        "w": 134,
+        "x": 1960,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 165,
+        "w": 134,
+        "x": 247,
+        "y": 275
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_7_02": {
+      "frame": {
+        "h": 172,
+        "w": 148,
+        "x": 1360,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 148,
+        "x": 233,
+        "y": 274
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_7_03": {
+      "frame": {
+        "h": 169,
+        "w": 164,
+        "x": 2848,
+        "y": 242
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 164,
+        "x": 218,
+        "y": 276
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_7_04": {
+      "frame": {
+        "h": 162,
+        "w": 172,
+        "x": 264,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 172,
+        "x": 213,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_7_05": {
+      "frame": {
+        "h": 165,
+        "w": 162,
+        "x": 2098,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 165,
+        "w": 162,
+        "x": 218,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_7_06": {
+      "frame": {
+        "h": 167,
+        "w": 134,
+        "x": 2,
+        "y": 420
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 167,
+        "w": 134,
+        "x": 236,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "hotfrostling_walk_7_07": {
+      "frame": {
+        "h": 161,
+        "w": 126,
+        "x": 570,
+        "y": 592
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 161,
+        "w": 126,
+        "x": 247,
+        "y": 268
+      },
+      "trimmed": true
+    }
+  }
+}

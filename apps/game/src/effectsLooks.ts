@@ -905,12 +905,13 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       s.sparks(e, COLORS.spark, 3, { z: 2, up: 60, speed: 60 });
       break;
     case "trapStrike": {
-      // Spikes, bog and frost vent.
+      // Spikes, bog, frost vent and slag vent.
       const [sprite, tint] = (
         [
           ["chip", COLORS.stone],
           ["bead", 0x8a6238],
           ["shard", 0xa8e8ff],
+          ["bead", 0xffa030],
         ] as const
       )[s.place]!;
       s.flash(e, s.place === 0 ? COLORS.spark : tint, 170, 20, 0.16);

@@ -6,6 +6,7 @@ import {
   EnemyType,
   SWING,
   TICK_SECONDS,
+  fiendsAt,
 } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import {
@@ -78,7 +79,9 @@ describe("the pages of the last hall", () => {
 
   it("are not kept for all four bosses below, who are loaded on arrival", () => {
     const four = floorPages(13);
-    expect(four).toEqual(expect.arrayContaining(["final", "finalboss", "clapper", "morel", "hog"]));
+    expect(four).toEqual(
+      expect.arrayContaining(["casting", "finalboss", "clapper", "morel", "hog"]),
+    );
     for (const compressed of [true, false]) {
       expect(keptPages(13, compressed)).toEqual(four);
       expect(nearPages(13, compressed)).toEqual([]);
@@ -90,6 +93,37 @@ describe("the pages of the last hall", () => {
       expect(keptPages(10, compressed)).toEqual(hall);
       expect(nearPages(10, compressed)).toEqual([]);
     }
+  });
+});
+
+describe("the pages of the Old Foundry", () => {
+  const down = (from: number): readonly string[] =>
+    [...new Set(floorPages(from))].filter((page) => !keptPages(from - 1, true).includes(page));
+
+  it("are both floors' together, loaded on arrival, and of nothing else", () => {
+    const both = new Set([...floorPages(11), ...floorPages(12)]);
+    for (const level of [11, 12]) {
+      expect(new Set(keptPages(level, true))).toEqual(both);
+      expect(keptPages(level, false)).toEqual(floorPages(level));
+    }
+    expect(down(12)).toEqual([]);
+    expect(down(11)).toEqual(floorPages(11));
+  });
+
+  it("have the files of the hall below fetched on the last of them, and never those above", () => {
+    expect(nearPages(11, true)).toEqual([]);
+    expect(new Set([...nearPages(12, true), ...keptPages(12, true)])).toEqual(
+      new Set([...floorPages(11), ...floorPages(12), ...floorPages(13)]),
+    );
+  });
+
+  it("show every known fiend there in its coat", () => {
+    for (const level of [11, 12]) {
+      for (const type of ([1, 2, 3] as const).flatMap((base) => fiendsAt(level, base)))
+        expect(fiend(type, level)).toMatch(/^hot/);
+      expect(floorPages(level).filter((page) => page === "frostling")).toEqual([]);
+    }
+    expect(fiend(EnemyType.Frostling, 7)).toBe("frostling");
   });
 });
 

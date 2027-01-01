@@ -33,15 +33,18 @@ import {
   EnemyType,
   ALL_SECRETS,
   LAST_FLOOR,
+  BURST_RADIUS,
+  inFoundry,
+  leadsToHall,
+  loadsOnArrival,
   inCastingHall,
-  isHall,
   wayUp,
   hallState,
   isBoss,
   CASTING_HALL,
   inArena,
   loneBoss,
-  isSolidAt,
+  blocksSight,
   lineOfSight,
   CONTAINER_RADIUS,
   doorLeaf,
@@ -73,7 +76,6 @@ import {
   propose,
   shopState,
   vote,
-  placeOf,
   questState,
   chooseClass,
   looksOf,
@@ -229,6 +231,7 @@ import {
 import { PlightCardView } from "./plightCardView";
 import { PlightView } from "./plightView";
 import { PlaceView } from "./placeView";
+import { effectPlace } from "./places";
 import { PartyList } from "./partyList";
 import { partyLines } from "./partyRows";
 import { BarrowView } from "./barrowView";
@@ -1389,6 +1392,7 @@ class GameScene extends Phaser.Scene {
         if (watching) watching.step(this.world);
         else {
           if (!this.stress) this.world.felt ??= [];
+          this.below.step(this.world);
           step(this.world, this.collectInputs());
           this.numbers.add(feltBy(takeFelt(this.world), 0), performance.now());
         }
@@ -1407,7 +1411,8 @@ class GameScene extends Phaser.Scene {
     if (SOLO_APP) gate.follow(this.world);
     this.draw(time);
     this.drawOnboarding(time);
-    if (this.net && isHall(this.net.room.level) && !this.hallMissing()) this.net.tellLoaded();
+    if (this.net && loadsOnArrival(this.net.room.level) && !this.hallMissing())
+      this.net.tellLoaded();
   }
 
   /** Told once a dungeon floor has been drawn for a while in a tab that is looked at. */
@@ -1430,10 +1435,10 @@ class GameScene extends Phaser.Scene {
     figures.frame(this.game.loop.rawDelta, ready, floor, scenery.lit, sharpness.sharp);
   }
 
-  /** The party is in a hall, and this computer is still loading it. */
+  /** The party waits for everybody here (`loadsOnArrival`), and this computer is still loading. */
   private hallMissing(): boolean {
     const { level } = this.room();
-    return level !== undefined && isHall(level) && !hasFloor(this, level);
+    return level !== undefined && loadsOnArrival(level) && !hasFloor(this, level);
   }
 
   /** Seconds until the party goes down to the last hall, and those the hall waits at most. */
@@ -2488,6 +2493,7 @@ class GameScene extends Phaser.Scene {
       over: this.over(),
       bell: this.bell,
       moons: missiles.filter((m) => m.kind === Missile.Pillar),
+      bursts: inFoundry(room.level) ? shots.filter((s) => s.radius === BURST_RADIUS) : [],
     });
     const blows = this.effects.frame(
       {
@@ -2499,12 +2505,12 @@ class GameScene extends Phaser.Scene {
         bell: this.bell,
         over: this.over(),
         bossesHere: this.room().arena?.bosses,
-        place: isHall(this.room().level) ? 0 : placeOf(this.room().level),
+        place: effectPlace(this.room().level),
         missiles,
         traps: room.traps.map(({ x, y }, i) => ({ x, y, phase: traps.get(i) ?? TrapPhase.Armed })),
         containers: room.containers,
         broken,
-        solid: (x, y) => isSolidAt(room, x, y),
+        solid: (x, y) => !blocksSight(room, x, y),
       },
       this.online ? (this.net?.timerTick() ?? 0) : this.world.tick,
       time,
@@ -2617,7 +2623,7 @@ class GameScene extends Phaser.Scene {
     );
     const camp = this.campState();
     this.camp.show(camp);
-    this.departing.show(this.departState());
+    this.departing.show(this.departState(), room.level);
     this.standIn.show(this.net?.status === "playing" && this.net.bot);
     this.standIn.warn(this.net?.idleFor());
     // Its film, if it has one, is fetched on its floor and dropped once the boss is beaten.
@@ -2636,7 +2642,7 @@ class GameScene extends Phaser.Scene {
           : this.localSummary()
         : undefined;
     const offer = summary && this.offerSight();
-    const again = !this.online && this.below.canReturn(this.world);
+    const again = this.online ? undefined : this.below.returnTo(this.world);
     this.summary.show(
       summary,
       (slot) => this.nameOf(slot),
@@ -2648,7 +2654,7 @@ class GameScene extends Phaser.Scene {
             ? say("Press {again} to watch another run.")
             : TOUCH
               ? ""
-              : again
+              : again !== undefined
                 ? say("Or press {again} for a new run.")
                 : `A new run starts in ${Math.ceil((RESTART_TICKS - this.overTicks) / TICK_RATE)} s, or press ${keyMap.name("again")}.`,
       ended && !this.over(),
@@ -3100,7 +3106,7 @@ class GameScene extends Phaser.Scene {
       const near = at && own && Math.hypot(own.x - at.x, own.y - at.y) < STAIRS_NEAR;
       sign.setVisible(!!near && !fighting);
       if (!at) continue;
-      const last = way === "down" && room.level === LAST_FLOOR;
+      const last = way === "down" && leadsToHall(room.level);
       const locked = way === "up" && (departing || !wayUp(room));
       const usable = !locked && (way === "up" || open);
       const party = gathering(at, present);
@@ -3117,9 +3123,14 @@ class GameScene extends Phaser.Scene {
                     party,
                     departing,
                     this.bossName(),
-                    [missingLine(this.foundSecrets()), cardLine(this.questState())]
+                    // Below the King nothing is left to be fetched.
+                    (room.level === LAST_FLOOR
+                      ? [missingLine(this.foundSecrets()), cardLine(this.questState())]
+                      : []
+                    )
                       .filter((line) => line !== "")
                       .join("\n"),
+                    room.level !== LAST_FLOOR,
                   )
                 : stairsSign(way, usable, party, !!own?.ready, this.bossName()),
           )

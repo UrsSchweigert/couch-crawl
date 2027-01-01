@@ -25,8 +25,22 @@ export const FIGURE_PAGES: Readonly<Record<number, readonly string[]>> = {
   13: ["finalboss", "finalboss2"],
 };
 
+/** The pages of those who wear another coat in the Foundry and below it: known fiends, drawn anew. */
+const COATS: Readonly<Record<number, string>> = {
+  ...{ 4: "hotbramblet", 5: "hotbogbelly", 7: "hotfrostling" },
+  ...{ 8: "hotrimespitter", 9: "hotsnowroller" },
+};
+/** The first floor of the Foundry. */
+const COATED_FROM = 11;
+export const inCoat = (type: number, level: number | undefined): boolean =>
+  (level ?? 0) >= COATED_FROM && type in COATS;
+/** Where a fiend or boss is painted as it looks on a floor; none for who is neither. */
+export const figurePages = (type: number, level: number | undefined): readonly string[] =>
+  inCoat(type, level) ? [COATS[type]!] : (FIGURE_PAGES[type] ?? []);
+export const COAT_PAGES: readonly string[] = Object.values(COATS);
+
 /**
- * Who is on floors 0 to 10 and 13: in each place first the small fiend, then also the one that throws,
+ * Who is on floors 0 to 13: in each place first the small fiend, then also the one that throws,
  * then also the big one and the boss. Any other is loaded when it is first seen.
  */
 const WHO: readonly (readonly number[])[] = [
@@ -35,15 +49,18 @@ const WHO: readonly (readonly number[])[] = [
   ...[[4], [4, 5], [4, 5, 6, 11]],
   ...[[7], [7, 8], [7, 8, 9, 12]],
   [1, 13],
-  // Floors 11 and 12 are still to come; below them all four bosses at once.
-  ...[[], []],
+  // The Foundry (packages/sim/src/enemies.ts), and below it all four bosses at once.
+  ...[
+    [4, 5, 7],
+    [4, 5, 7, 8, 9],
+  ],
   [4, 10, 11, 12, 13],
 ];
 /**
  * The stone of a place, its props, and copies of what stands between its walls on every floor, so
  * that a room is drawn from one page (tools/blender/pack.py).
  */
-export const PLACE_PAGES = ["crypt", "moss", "ice", "final"] as const;
+export const PLACE_PAGES = ["crypt", "moss", "ice", "final", "foundry", "casting"] as const;
 export type PlacePage = (typeof PLACE_PAGES)[number];
 const TILES: readonly (readonly string[])[] = [
   [FIRST_PAGE, VILLAGE_PAGE],
@@ -51,30 +68,39 @@ const TILES: readonly (readonly string[])[] = [
   ...[["moss"], ["moss"], ["moss"]],
   ...[["ice"], ["ice"], ["ice"]],
   ["final"],
-  ...[[], []],
-  ["final"],
+  ...[["foundry"], ["foundry"]],
+  ["casting"],
 ];
 
 /** What a floor needs besides the pages loaded at the start; nothing if there is no such floor. */
 export const floorPages = (level: number): readonly string[] => [
   ...(TILES[level] ?? []),
-  ...(WHO[level] ?? []).flatMap((type) => FIGURE_PAGES[type]!),
+  ...(WHO[level] ?? []).flatMap((type) => figurePages(type, level)),
 ];
 
 /** The last hall, out of which nobody comes back; few go on, so nothing is fetched ahead for that. */
 const HALL = 10;
-/** Where the party can go from a floor: the next one first. */
-const beside = (level: number): readonly number[] => (level >= HALL ? [] : [level + 1, level - 1]);
+/** The Casting Hall, where all four bosses fight at once (docs/specs/foundry.md). */
+const FOUR_BOSSES = 13;
+/** Where the party can go from a floor: the next one first. Nobody goes back up into a hall. */
+const beside = (level: number): readonly number[] =>
+  level === HALL || level >= FOUR_BOSSES
+    ? []
+    : [level + 1, level - 1].filter((at) => at !== HALL || level < HALL);
 
 /**
  * All that stays in graphics memory on a floor. Compressed: its own, the next one's and the one's
- * before (owner's rule), but the last hall comes and stays alone (owner's exception): it is loaded
+ * before (owner's rule), but a hall comes and stays alone (owner's exception): it is loaded
  * on arrival, and the village is there on floor 0 only. The original pages take four times the room: its own only.
  */
 export const keptPages = (level: number, compressed: boolean): readonly string[] =>
   compressed
     ? [
-        ...new Set([level, ...beside(level).filter((at) => at !== HALL)].flatMap(floorPages)),
+        ...new Set(
+          [level, ...beside(level).filter((at) => at !== HALL && at !== FOUR_BOSSES)].flatMap(
+            floorPages,
+          ),
+        ),
       ].filter((page) => level === 0 || page !== VILLAGE_PAGE)
     : floorPages(level);
 
@@ -83,9 +109,6 @@ export const nearPages = (level: number, compressed: boolean): readonly string[]
   const kept = keptPages(level, compressed);
   return [...new Set(beside(level).flatMap(floorPages))].filter((page) => !kept.includes(page));
 };
-
-/** The Casting Hall, where all four bosses fight at once (docs/specs/foundry.md). */
-const FOUR_BOSSES = 13;
 
 /**
  * Pages that a computer without compressed ones shows at half their size, a quarter of the memory:
@@ -98,7 +121,7 @@ export const halvedPages = (level: number, compressed: boolean): readonly string
 
 /** Loaded with the floors that need them; every other page is loaded at the start. */
 export const FLOOR_PAGES: readonly string[] = [
-  ...new Set([...TILES.flat(), ...Object.values(FIGURE_PAGES).flat()]),
+  ...new Set([...TILES.flat(), ...Object.values(FIGURE_PAGES).flat(), ...COAT_PAGES]),
 ];
 
 /** One small page for each holiday, loaded only while its surprise is on the floor. */

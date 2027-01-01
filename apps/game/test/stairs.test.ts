@@ -52,6 +52,7 @@ describe("the stairs", () => {
     expect(
       lastStairsSign(true, party, false, undefined, missingLine((1 << (FINAL_FLOOR - 1)) - 1)),
     ).toBe(lastStairsSign(true, party, false));
+    expect(lastStairsSign(true, party, false, undefined, "", true)).toMatch(/Casting Hall.*no way/);
     expect(lockedSign(false)).toContain("locked");
     expect(lockedSign(true)).toContain("about to go down");
   });

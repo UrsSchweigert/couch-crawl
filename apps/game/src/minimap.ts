@@ -29,6 +29,8 @@ const GROUND_ALPHA = 0.5;
 const MARKS_ALPHA = 0.85;
 const TEXTURE = "minimap";
 const FLOOR_COLOR = "#7c7ca2";
+/** Melt: one cannot walk there, and it is told from the dark of a wall. */
+const SLAG_COLOR = "#d9822b";
 /** Without a rim the explored part looks like a thing floating in the dark of the last hall. */
 const RIM_COLOR = "#d9a85a";
 const BACK_COLOR = "rgba(0, 0, 0, 0.45)";
@@ -59,8 +61,8 @@ export const secretMarks = (room: Room, found: number): MapMark[] =>
     ? [{ x: room.secret.chamber.x, y: room.secret.chamber.y, color: SECRET_COLOR, done: true }]
     : [];
 
-/** The middles of the open floor cells in one explored square. */
-export function openCells(room: Room, square: number): Point[] {
+/** The middles of the open floor cells in one explored square, or of those with melt in them. */
+export function openCells(room: Room, square: number, molten = false): Point[] {
   const across = EXPLORE_CELL / room.tile;
   const columns = exploreColumns(room);
   const left = (square % columns) * across;
@@ -68,7 +70,8 @@ export function openCells(room: Room, square: number): Point[] {
   const found: Point[] = [];
   for (let row = top; row < Math.min(top + across, room.rows); row++) {
     for (let column = left; column < Math.min(left + across, room.columns); column++) {
-      if (room.walls[row * room.columns + column]) continue;
+      const cell = row * room.columns + column;
+      if (molten ? !room.slag?.[cell] : room.walls[cell]) continue;
       found.push({ x: (column + 0.5) * room.tile, y: (row + 0.5) * room.tile });
     }
   }
@@ -109,13 +112,14 @@ export function paintGround(
   // over, fills the floor without gaps.
   const right = minimapPoint(room.tile, 0, across, room).x;
   const wide = 2 * (right - minimapPoint(0, 0, across, room).x);
-  c.fillStyle = FLOOR_COLOR;
-  let i = 0;
-  for (const square of explored) {
-    if (i++ < from) continue;
-    for (const cell of openCells(room, square)) {
-      const at = minimapPoint(cell.x, cell.y, across, room);
-      c.fillRect(at.x - wide / 2, at.y - wide / 4, wide, wide / 2);
+  const fresh = [...explored].slice(from);
+  for (const molten of room.slag ? [false, true] : [false]) {
+    c.fillStyle = molten ? SLAG_COLOR : FLOOR_COLOR;
+    for (const square of fresh) {
+      for (const cell of openCells(room, square, molten)) {
+        const at = minimapPoint(cell.x, cell.y, across, room);
+        c.fillRect(at.x - wide / 2, at.y - wide / 4, wide, wide / 2);
+      }
     }
   }
 }

@@ -12,6 +12,8 @@ Units: ticks (60 per second) and world units. Extends `enemies.md` and `loot.md`
 | 4 to 6 | Mossworks | 6 | dungeon-1 |
 | 7 to 9 | Icehouse | 9 | dungeon-2 |
 | 10 | The last hall: one bare arena | 10 | dungeon-3 |
+| 11 and 12 | The Old Foundry, only after the win (`foundry.md`) | | foundry-1 |
+| 13 | The Casting Hall, all four bosses | 13 | foundry-1, in the fight finale-1 |
 
 Up in the yard the village track plays half as loud as the others (owner, 2026-12-31). Each player sets the music for themselves, apart from the other sounds: "Music volume" in the help (H), in the pause of a phone or of the app, and in the app's settings before a game. It goes 100, 75, 50, 25 % and off, and is kept in the browser. "Sound: off" still silences everything.
 

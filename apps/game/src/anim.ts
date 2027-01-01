@@ -13,7 +13,7 @@ import {
   isBoss,
   type FiendType,
 } from "@couch-crawl/sim";
-import type { HeroFigure } from "./pages";
+import { type HeroFigure, inCoat } from "./pages";
 
 /** Frames of every clip, as rendered (tools/art/manifest.json; a test keeps them equal). */
 export const CLIPS = {
@@ -31,6 +31,11 @@ export const CLIPS = {
   frostling: { walk: 8, attack: 8, die: 4 },
   rimespitter: { walk: 8, attack: 8, die: 4 },
   snowroller: { walk: 8, attack: 8, charge: 4, die: 4 },
+  hotbramblet: { walk: 8, attack: 8, die: 4 },
+  hotbogbelly: { walk: 8, attack: 8, die: 4 },
+  hotfrostling: { walk: 8, attack: 8, die: 4 },
+  hotrimespitter: { walk: 8, attack: 8, die: 4 },
+  hotsnowroller: { walk: 8, attack: 8, charge: 4, die: 4 },
 } as const;
 export type Figure = keyof typeof CLIPS;
 
@@ -73,6 +78,11 @@ const STRIDE: Record<Figure, number> = {
   frostling: 34,
   rimespitter: 32,
   snowroller: 48,
+  hotbramblet: 34,
+  hotbogbelly: 32,
+  hotfrostling: 34,
+  hotrimespitter: 32,
+  hotsnowroller: 48,
 };
 /**
  * The same for a hero: those on the large canvas (640 pixels) take shorter steps, which suit the
@@ -257,8 +267,10 @@ export const voiceOf = (type: number): number => {
   return type === EnemyType.Dummy ? type : baseOf(type as FiendType);
 };
 
-export function fiend(type: number): Figure | undefined {
-  return FIENDS[isBoss(type) ? voiceOf(type) : type];
+/** How it looks on a floor: in the Foundry some wear another coat (pages.ts). */
+export function fiend(type: number, level?: number): Figure | undefined {
+  const figure = FIENDS[isBoss(type) ? voiceOf(type) : type];
+  return figure && inCoat(type, level) ? (`hot${figure}` as Figure) : figure;
 }
 
 /** Ticks after the hit at which each strike and settle frame of an attack ends. */

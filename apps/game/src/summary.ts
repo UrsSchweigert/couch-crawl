@@ -52,19 +52,26 @@ export interface EndScreen {
 }
 
 type Outcome = Pick<RunSummary, "won" | "floor" | "bosses">;
-/** The party has gone on below the King and has fallen there. */
-export const fellBelow = ({ won, floor, bosses }: Outcome): boolean =>
-  won && floor === CASTING_HALL && bosses <= BOSS_NAMES.length;
-/** Or it has beaten all four at once. */
+/** The party has gone on below the King and has beaten all four at once. */
 const allHands = ({ won, floor, bosses }: Outcome): boolean =>
   won && floor === CASTING_HALL && bosses > BOSS_NAMES.length;
+/** Or it has fallen there, on the way or in the hall. */
+export const fellBelow = (run: Outcome): boolean =>
+  run.won && run.floor > FINAL_FLOOR && !allHands(run);
+
+/** The button, and what the team lead has for the same. */
+export const retryWords = (floor: number): string =>
+  `Restart from ${floor === CASTING_HALL ? "the Casting Hall" : `floor ${floor}`}`;
+
+const belowName = (floor: number): string =>
+  floor === CASTING_HALL ? "the Casting Hall" : "the Old Foundry";
 
 /** What can come next, for players who wait for the team lead. */
 export const whatNext = (run: Outcome): string =>
   SOLO_APP
     ? ""
     : fellBelow(run)
-      ? "Your team lead can restart from the Casting Hall, or start a new run."
+      ? `Your team lead can restart from ${belowName(run.floor)}, or start a new run.`
       : nextRun(run);
 const nextRun = ({ won, bosses }: Outcome): string =>
   SOLO_APP
@@ -125,8 +132,8 @@ export function offerScreen(vote?: Vote): OfferScreen {
   const about = {
     title: "One more shift?",
     text:
-      "All four of them, together, in the Casting Hall. Very hard: almost nobody beats it. " +
-      "About 15 minutes.",
+      "Two floors through the Old Foundry, then all four of them at once in the Casting Hall. " +
+      "Very hard: almost nobody beats it. About 50 minutes.",
   };
   if (SOLO_APP || !vote) {
     const ways = [
@@ -161,7 +168,9 @@ export function endScreen(summary: RunSummary, stopped = false): EndScreen {
   const card = won && quests.some(([quest, done, of]) => quest === Quest.Card && done === of);
   const minutes = Math.floor(seconds / 60);
   const [fell, hands] = [fellBelow(summary), allHands(summary)];
-  const ending = hands ? "hands" : fell ? "handsWiped" : won ? "won" : "wiped";
+  const inHall = floor === CASTING_HALL;
+  const fallenBelow = inHall ? "handsWiped" : "foundryWiped";
+  const ending = hands ? "hands" : fell ? fallenBelow : won ? "won" : "wiped";
   return {
     title: stopped
       ? SOLO_APP
@@ -170,7 +179,7 @@ export function endScreen(summary: RunSummary, stopped = false): EndScreen {
       : hands
         ? "All Hands: beaten"
         : fell
-          ? "You fell in the Casting Hall. Your win stands."
+          ? `You fell in ${belowName(floor)}. Your win stands.`
           : won
             ? "You did it: the dungeon is yours"
             : "The party is down",
@@ -181,7 +190,11 @@ export function endScreen(summary: RunSummary, stopped = false): EndScreen {
     lines: [
       won
         ? `All ${LAST_FLOOR} floors and the Lantern King in one run` +
-          (hands ? ", then all four bosses at once" : fell ? ", then down to the Casting Hall" : "")
+          (hands
+            ? ", then all four bosses at once"
+            : fell
+              ? `, then down to ${inHall ? belowName(floor) : `floor ${floor}`}`
+              : "")
         : floor === FINAL_FLOOR
           ? "Reached the hall of the Lantern King"
           : `Reached floor ${floor} of ${LAST_FLOOR}`,

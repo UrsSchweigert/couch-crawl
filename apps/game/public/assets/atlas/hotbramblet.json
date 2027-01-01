@@ -1,0 +1,3044 @@
+{
+  "frames": {
+    "hotbramblet_attack_0_00": {
+      "frame": {
+        "h": 151,
+        "w": 150,
+        "x": 540,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 151,
+        "w": 150,
+        "x": 245,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_0_01": {
+      "frame": {
+        "h": 159,
+        "w": 147,
+        "x": 3942,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 147,
+        "x": 246,
+        "y": 260
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_0_02": {
+      "frame": {
+        "h": 166,
+        "w": 146,
+        "x": 786,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 146,
+        "x": 247,
+        "y": 253
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_0_03": {
+      "frame": {
+        "h": 168,
+        "w": 144,
+        "x": 3884,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 168,
+        "w": 144,
+        "x": 248,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_0_04": {
+      "frame": {
+        "h": 159,
+        "w": 172,
+        "x": 2,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 172,
+        "x": 234,
+        "y": 290
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_0_05": {
+      "frame": {
+        "h": 156,
+        "w": 172,
+        "x": 1556,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 156,
+        "w": 172,
+        "x": 234,
+        "y": 290
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_0_06": {
+      "frame": {
+        "h": 151,
+        "w": 164,
+        "x": 694,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 151,
+        "w": 164,
+        "x": 238,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_0_07": {
+      "frame": {
+        "h": 147,
+        "w": 158,
+        "x": 2612,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 147,
+        "w": 158,
+        "x": 241,
+        "y": 282
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_1_00": {
+      "frame": {
+        "h": 161,
+        "w": 177,
+        "x": 2074,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 161,
+        "w": 177,
+        "x": 240,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_1_01": {
+      "frame": {
+        "h": 187,
+        "w": 143,
+        "x": 1790,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 187,
+        "w": 143,
+        "x": 238,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_1_02": {
+      "frame": {
+        "h": 190,
+        "w": 134,
+        "x": 802,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 190,
+        "w": 134,
+        "x": 230,
+        "y": 237
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_1_03": {
+      "frame": {
+        "h": 191,
+        "w": 141,
+        "x": 656,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 141,
+        "x": 222,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_1_04": {
+      "frame": {
+        "h": 175,
+        "w": 189,
+        "x": 2658,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 189,
+        "x": 253,
+        "y": 290
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_1_05": {
+      "frame": {
+        "h": 173,
+        "w": 188,
+        "x": 3192,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 188,
+        "x": 252,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_1_06": {
+      "frame": {
+        "h": 168,
+        "w": 178,
+        "x": 2,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 168,
+        "w": 178,
+        "x": 248,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_1_07": {
+      "frame": {
+        "h": 167,
+        "w": 164,
+        "x": 618,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 167,
+        "w": 164,
+        "x": 245,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_2_00": {
+      "frame": {
+        "h": 146,
+        "w": 151,
+        "x": 2774,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 146,
+        "w": 151,
+        "x": 237,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_2_01": {
+      "frame": {
+        "h": 189,
+        "w": 137,
+        "x": 940,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 137,
+        "x": 232,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_2_02": {
+      "frame": {
+        "h": 186,
+        "w": 139,
+        "x": 1938,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 139,
+        "x": 229,
+        "y": 239
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_2_03": {
+      "frame": {
+        "h": 181,
+        "w": 141,
+        "x": 2366,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 181,
+        "w": 141,
+        "x": 228,
+        "y": 244
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_2_04": {
+      "frame": {
+        "h": 157,
+        "w": 161,
+        "x": 920,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 161,
+        "x": 253,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_2_05": {
+      "frame": {
+        "h": 157,
+        "w": 160,
+        "x": 1086,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 160,
+        "x": 251,
+        "y": 292
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_2_06": {
+      "frame": {
+        "h": 157,
+        "w": 150,
+        "x": 1250,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 150,
+        "x": 245,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_2_07": {
+      "frame": {
+        "h": 158,
+        "w": 139,
+        "x": 480,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 158,
+        "w": 139,
+        "x": 241,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_3_00": {
+      "frame": {
+        "h": 146,
+        "w": 169,
+        "x": 2930,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 146,
+        "w": 169,
+        "x": 248,
+        "y": 276
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_3_01": {
+      "frame": {
+        "h": 171,
+        "w": 136,
+        "x": 3576,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 136,
+        "x": 245,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_3_02": {
+      "frame": {
+        "h": 161,
+        "w": 140,
+        "x": 2256,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 161,
+        "w": 140,
+        "x": 229,
+        "y": 261
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_3_03": {
+      "frame": {
+        "h": 152,
+        "w": 146,
+        "x": 3860,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 152,
+        "w": 146,
+        "x": 222,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_3_04": {
+      "frame": {
+        "h": 128,
+        "w": 189,
+        "x": 2780,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 128,
+        "w": 189,
+        "x": 253,
+        "y": 295
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_3_05": {
+      "frame": {
+        "h": 128,
+        "w": 188,
+        "x": 2974,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 128,
+        "w": 188,
+        "x": 252,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_3_06": {
+      "frame": {
+        "h": 128,
+        "w": 175,
+        "x": 3166,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 128,
+        "w": 175,
+        "x": 251,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_3_07": {
+      "frame": {
+        "h": 133,
+        "w": 157,
+        "x": 1212,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 133,
+        "w": 157,
+        "x": 252,
+        "y": 290
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_4_00": {
+      "frame": {
+        "h": 142,
+        "w": 151,
+        "x": 1134,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 142,
+        "w": 151,
+        "x": 244,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_4_01": {
+      "frame": {
+        "h": 154,
+        "w": 147,
+        "x": 2792,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 154,
+        "w": 147,
+        "x": 247,
+        "y": 271
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_4_02": {
+      "frame": {
+        "h": 140,
+        "w": 146,
+        "x": 1778,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 140,
+        "w": 146,
+        "x": 247,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_4_03": {
+      "frame": {
+        "h": 136,
+        "w": 145,
+        "x": 3078,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 136,
+        "w": 145,
+        "x": 247,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_4_04": {
+      "frame": {
+        "h": 114,
+        "w": 172,
+        "x": 2044,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 114,
+        "w": 172,
+        "x": 234,
+        "y": 304
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_4_05": {
+      "frame": {
+        "h": 117,
+        "w": 172,
+        "x": 1868,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 117,
+        "w": 172,
+        "x": 234,
+        "y": 302
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_4_06": {
+      "frame": {
+        "h": 127,
+        "w": 164,
+        "x": 3564,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 127,
+        "w": 164,
+        "x": 238,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_4_07": {
+      "frame": {
+        "h": 134,
+        "w": 158,
+        "x": 334,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 134,
+        "w": 158,
+        "x": 241,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_5_00": {
+      "frame": {
+        "h": 149,
+        "w": 176,
+        "x": 1962,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 149,
+        "w": 176,
+        "x": 224,
+        "y": 275
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_5_01": {
+      "frame": {
+        "h": 174,
+        "w": 142,
+        "x": 3046,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 142,
+        "x": 260,
+        "y": 251
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_5_02": {
+      "frame": {
+        "h": 164,
+        "w": 135,
+        "x": 1276,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 135,
+        "x": 276,
+        "y": 261
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_5_03": {
+      "frame": {
+        "h": 155,
+        "w": 142,
+        "x": 2018,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 155,
+        "w": 142,
+        "x": 276,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_5_04": {
+      "frame": {
+        "h": 119,
+        "w": 189,
+        "x": 960,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 119,
+        "w": 189,
+        "x": 198,
+        "y": 303
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_5_05": {
+      "frame": {
+        "h": 122,
+        "w": 188,
+        "x": 312,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 122,
+        "w": 188,
+        "x": 200,
+        "y": 300
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_5_06": {
+      "frame": {
+        "h": 130,
+        "w": 178,
+        "x": 2232,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 130,
+        "w": 178,
+        "x": 214,
+        "y": 293
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_5_07": {
+      "frame": {
+        "h": 136,
+        "w": 164,
+        "x": 3228,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 136,
+        "w": 164,
+        "x": 231,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_6_00": {
+      "frame": {
+        "h": 149,
+        "w": 151,
+        "x": 2142,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 149,
+        "w": 151,
+        "x": 252,
+        "y": 276
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_6_01": {
+      "frame": {
+        "h": 189,
+        "w": 138,
+        "x": 1082,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 138,
+        "x": 271,
+        "y": 236
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_6_02": {
+      "frame": {
+        "h": 185,
+        "w": 139,
+        "x": 2222,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 139,
+        "x": 271,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_6_03": {
+      "frame": {
+        "h": 180,
+        "w": 141,
+        "x": 2512,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 180,
+        "w": 141,
+        "x": 271,
+        "y": 245
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_6_04": {
+      "frame": {
+        "h": 161,
+        "w": 161,
+        "x": 2400,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 161,
+        "w": 161,
+        "x": 226,
+        "y": 292
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_6_05": {
+      "frame": {
+        "h": 160,
+        "w": 160,
+        "x": 3458,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 160,
+        "w": 160,
+        "x": 229,
+        "y": 291
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_6_06": {
+      "frame": {
+        "h": 152,
+        "w": 150,
+        "x": 2,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 152,
+        "w": 150,
+        "x": 245,
+        "y": 293
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_6_07": {
+      "frame": {
+        "h": 154,
+        "w": 139,
+        "x": 2944,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 154,
+        "w": 139,
+        "x": 260,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_7_00": {
+      "frame": {
+        "h": 151,
+        "w": 169,
+        "x": 862,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 151,
+        "w": 169,
+        "x": 223,
+        "y": 275
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_7_01": {
+      "frame": {
+        "h": 186,
+        "w": 136,
+        "x": 2082,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 136,
+        "x": 259,
+        "y": 240
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_7_02": {
+      "frame": {
+        "h": 188,
+        "w": 139,
+        "x": 1374,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 188,
+        "w": 139,
+        "x": 271,
+        "y": 238
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_7_03": {
+      "frame": {
+        "h": 189,
+        "w": 145,
+        "x": 1224,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 145,
+        "x": 273,
+        "y": 237
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_7_04": {
+      "frame": {
+        "h": 175,
+        "w": 190,
+        "x": 2852,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 190,
+        "x": 198,
+        "y": 291
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_7_05": {
+      "frame": {
+        "h": 172,
+        "w": 188,
+        "x": 3384,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 188,
+        "x": 200,
+        "y": 290
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_7_06": {
+      "frame": {
+        "h": 166,
+        "w": 175,
+        "x": 936,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 175,
+        "x": 214,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "hotbramblet_attack_7_07": {
+      "frame": {
+        "h": 161,
+        "w": 157,
+        "x": 2566,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 161,
+        "w": 157,
+        "x": 231,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_0_00": {
+      "frame": {
+        "h": 136,
+        "w": 187,
+        "x": 3396,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 136,
+        "w": 187,
+        "x": 226,
+        "y": 290
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_0_01": {
+      "frame": {
+        "h": 118,
+        "w": 253,
+        "x": 1610,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 118,
+        "w": 253,
+        "x": 194,
+        "y": 311
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_0_02": {
+      "frame": {
+        "h": 103,
+        "w": 307,
+        "x": 2934,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 103,
+        "w": 307,
+        "x": 169,
+        "y": 332
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_0_03": {
+      "frame": {
+        "h": 101,
+        "w": 334,
+        "x": 3246,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 101,
+        "w": 334,
+        "x": 157,
+        "y": 345
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_1_00": {
+      "frame": {
+        "h": 160,
+        "w": 175,
+        "x": 3622,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 160,
+        "w": 175,
+        "x": 238,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_1_01": {
+      "frame": {
+        "h": 134,
+        "w": 213,
+        "x": 496,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 134,
+        "w": 213,
+        "x": 228,
+        "y": 309
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_1_02": {
+      "frame": {
+        "h": 105,
+        "w": 248,
+        "x": 2682,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 105,
+        "w": 248,
+        "x": 218,
+        "y": 335
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_1_03": {
+      "frame": {
+        "h": 81,
+        "w": 270,
+        "x": 3584,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 81,
+        "w": 270,
+        "x": 209,
+        "y": 357
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_2_00": {
+      "frame": {
+        "h": 149,
+        "w": 145,
+        "x": 2298,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 149,
+        "w": 145,
+        "x": 234,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_2_01": {
+      "frame": {
+        "h": 127,
+        "w": 161,
+        "x": 3732,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 127,
+        "w": 161,
+        "x": 224,
+        "y": 318
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_2_02": {
+      "frame": {
+        "h": 120,
+        "w": 179,
+        "x": 776,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 120,
+        "w": 179,
+        "x": 213,
+        "y": 326
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_2_03": {
+      "frame": {
+        "h": 119,
+        "w": 193,
+        "x": 1154,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 119,
+        "w": 193,
+        "x": 205,
+        "y": 329
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_3_00": {
+      "frame": {
+        "h": 129,
+        "w": 170,
+        "x": 2606,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 129,
+        "w": 170,
+        "x": 244,
+        "y": 298
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_3_01": {
+      "frame": {
+        "h": 111,
+        "w": 207,
+        "x": 2470,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 111,
+        "w": 207,
+        "x": 234,
+        "y": 319
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_3_02": {
+      "frame": {
+        "h": 112,
+        "w": 246,
+        "x": 2220,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 246,
+        "x": 216,
+        "y": 331
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_3_03": {
+      "frame": {
+        "h": 122,
+        "w": 267,
+        "x": 504,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 122,
+        "w": 267,
+        "x": 206,
+        "y": 335
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_4_00": {
+      "frame": {
+        "h": 130,
+        "w": 188,
+        "x": 2414,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 130,
+        "w": 188,
+        "x": 226,
+        "y": 298
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_4_01": {
+      "frame": {
+        "h": 119,
+        "w": 253,
+        "x": 1352,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 119,
+        "w": 253,
+        "x": 193,
+        "y": 320
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_4_02": {
+      "frame": {
+        "h": 124,
+        "w": 306,
+        "x": 2,
+        "y": 1020
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 124,
+        "w": 306,
+        "x": 165,
+        "y": 331
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_4_03": {
+      "frame": {
+        "h": 144,
+        "w": 334,
+        "x": 156,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 144,
+        "w": 334,
+        "x": 149,
+        "y": 329
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_5_00": {
+      "frame": {
+        "h": 133,
+        "w": 175,
+        "x": 1374,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 133,
+        "w": 175,
+        "x": 227,
+        "y": 298
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_5_01": {
+      "frame": {
+        "h": 128,
+        "w": 213,
+        "x": 3346,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 128,
+        "w": 213,
+        "x": 199,
+        "y": 315
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_5_02": {
+      "frame": {
+        "h": 168,
+        "w": 248,
+        "x": 184,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 168,
+        "w": 248,
+        "x": 174,
+        "y": 293
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_5_03": {
+      "frame": {
+        "h": 201,
+        "w": 270,
+        "x": 200,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 201,
+        "w": 270,
+        "x": 161,
+        "y": 280
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_6_00": {
+      "frame": {
+        "h": 153,
+        "w": 144,
+        "x": 3564,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 153,
+        "w": 144,
+        "x": 261,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_6_01": {
+      "frame": {
+        "h": 151,
+        "w": 163,
+        "x": 1036,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 151,
+        "w": 163,
+        "x": 254,
+        "y": 313
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_6_02": {
+      "frame": {
+        "h": 197,
+        "w": 178,
+        "x": 474,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 178,
+        "x": 248,
+        "y": 289
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_6_03": {
+      "frame": {
+        "h": 231,
+        "w": 193,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 231,
+        "w": 193,
+        "x": 242,
+        "y": 275
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_7_00": {
+      "frame": {
+        "h": 155,
+        "w": 170,
+        "x": 2164,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 155,
+        "w": 170,
+        "x": 226,
+        "y": 294
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_7_01": {
+      "frame": {
+        "h": 152,
+        "w": 207,
+        "x": 156,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 152,
+        "w": 207,
+        "x": 199,
+        "y": 309
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_7_02": {
+      "frame": {
+        "h": 161,
+        "w": 246,
+        "x": 2728,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 161,
+        "w": 246,
+        "x": 178,
+        "y": 316
+      },
+      "trimmed": true
+    },
+    "hotbramblet_die_7_03": {
+      "frame": {
+        "h": 188,
+        "w": 267,
+        "x": 1518,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 188,
+        "w": 267,
+        "x": 167,
+        "y": 308
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_0_00": {
+      "frame": {
+        "h": 145,
+        "w": 166,
+        "x": 3866,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 145,
+        "w": 166,
+        "x": 239,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_0_01": {
+      "frame": {
+        "h": 144,
+        "w": 162,
+        "x": 494,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 144,
+        "w": 162,
+        "x": 240,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_0_02": {
+      "frame": {
+        "h": 150,
+        "w": 158,
+        "x": 1506,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 150,
+        "w": 158,
+        "x": 241,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_0_03": {
+      "frame": {
+        "h": 143,
+        "w": 161,
+        "x": 808,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 143,
+        "w": 161,
+        "x": 238,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_0_04": {
+      "frame": {
+        "h": 142,
+        "w": 166,
+        "x": 1290,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 142,
+        "w": 166,
+        "x": 234,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_0_05": {
+      "frame": {
+        "h": 146,
+        "w": 162,
+        "x": 3104,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 146,
+        "w": 162,
+        "x": 238,
+        "y": 277
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_0_06": {
+      "frame": {
+        "h": 155,
+        "w": 155,
+        "x": 2338,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 155,
+        "w": 155,
+        "x": 244,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_0_07": {
+      "frame": {
+        "h": 148,
+        "w": 160,
+        "x": 2448,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 148,
+        "w": 160,
+        "x": 242,
+        "y": 276
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_1_00": {
+      "frame": {
+        "h": 162,
+        "w": 182,
+        "x": 1572,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 182,
+        "x": 243,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_1_01": {
+      "frame": {
+        "h": 161,
+        "w": 173,
+        "x": 2978,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 161,
+        "w": 173,
+        "x": 246,
+        "y": 274
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_1_02": {
+      "frame": {
+        "h": 161,
+        "w": 150,
+        "x": 3156,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 161,
+        "w": 150,
+        "x": 251,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_1_03": {
+      "frame": {
+        "h": 155,
+        "w": 141,
+        "x": 2498,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 155,
+        "w": 141,
+        "x": 247,
+        "y": 274
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_1_04": {
+      "frame": {
+        "h": 156,
+        "w": 142,
+        "x": 1732,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 156,
+        "w": 142,
+        "x": 243,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_1_05": {
+      "frame": {
+        "h": 163,
+        "w": 151,
+        "x": 1416,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 163,
+        "w": 151,
+        "x": 241,
+        "y": 276
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_1_06": {
+      "frame": {
+        "h": 171,
+        "w": 163,
+        "x": 3716,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 163,
+        "x": 242,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_1_07": {
+      "frame": {
+        "h": 168,
+        "w": 177,
+        "x": 436,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 168,
+        "w": 177,
+        "x": 242,
+        "y": 276
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_2_00": {
+      "frame": {
+        "h": 159,
+        "w": 149,
+        "x": 178,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 149,
+        "x": 240,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_2_01": {
+      "frame": {
+        "h": 158,
+        "w": 143,
+        "x": 624,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 158,
+        "w": 143,
+        "x": 241,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_2_02": {
+      "frame": {
+        "h": 156,
+        "w": 136,
+        "x": 1878,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 156,
+        "w": 136,
+        "x": 243,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_2_03": {
+      "frame": {
+        "h": 154,
+        "w": 143,
+        "x": 3088,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 154,
+        "w": 143,
+        "x": 242,
+        "y": 276
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_2_04": {
+      "frame": {
+        "h": 150,
+        "w": 147,
+        "x": 1668,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 150,
+        "w": 147,
+        "x": 242,
+        "y": 282
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_2_05": {
+      "frame": {
+        "h": 155,
+        "w": 143,
+        "x": 2644,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 155,
+        "w": 143,
+        "x": 242,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_2_06": {
+      "frame": {
+        "h": 162,
+        "w": 136,
+        "x": 1758,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 136,
+        "x": 243,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_2_07": {
+      "frame": {
+        "h": 161,
+        "w": 143,
+        "x": 3310,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 161,
+        "w": 143,
+        "x": 241,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_3_00": {
+      "frame": {
+        "h": 138,
+        "w": 146,
+        "x": 2256,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 138,
+        "w": 146,
+        "x": 249,
+        "y": 290
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_3_01": {
+      "frame": {
+        "h": 137,
+        "w": 142,
+        "x": 2570,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 137,
+        "w": 142,
+        "x": 249,
+        "y": 284
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_3_02": {
+      "frame": {
+        "h": 143,
+        "w": 156,
+        "x": 974,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 143,
+        "w": 156,
+        "x": 249,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_3_03": {
+      "frame": {
+        "h": 137,
+        "w": 171,
+        "x": 2716,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 137,
+        "w": 171,
+        "x": 248,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_3_04": {
+      "frame": {
+        "h": 136,
+        "w": 176,
+        "x": 3588,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 136,
+        "w": 176,
+        "x": 250,
+        "y": 289
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_3_05": {
+      "frame": {
+        "h": 133,
+        "w": 167,
+        "x": 1554,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 133,
+        "w": 167,
+        "x": 252,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_3_06": {
+      "frame": {
+        "h": 142,
+        "w": 146,
+        "x": 1460,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 142,
+        "w": 146,
+        "x": 255,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_3_07": {
+      "frame": {
+        "h": 144,
+        "w": 144,
+        "x": 660,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 144,
+        "w": 144,
+        "x": 252,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_4_00": {
+      "frame": {
+        "h": 133,
+        "w": 166,
+        "x": 1726,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 133,
+        "w": 166,
+        "x": 235,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_4_01": {
+      "frame": {
+        "h": 134,
+        "w": 162,
+        "x": 714,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 134,
+        "w": 162,
+        "x": 238,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_4_02": {
+      "frame": {
+        "h": 138,
+        "w": 159,
+        "x": 2406,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 138,
+        "w": 159,
+        "x": 240,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_4_03": {
+      "frame": {
+        "h": 134,
+        "w": 161,
+        "x": 880,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 134,
+        "w": 161,
+        "x": 241,
+        "y": 284
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_4_04": {
+      "frame": {
+        "h": 131,
+        "w": 166,
+        "x": 1896,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 131,
+        "w": 166,
+        "x": 239,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_4_05": {
+      "frame": {
+        "h": 131,
+        "w": 162,
+        "x": 2066,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 131,
+        "w": 162,
+        "x": 240,
+        "y": 284
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_4_06": {
+      "frame": {
+        "h": 136,
+        "w": 155,
+        "x": 3768,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 136,
+        "w": 155,
+        "x": 241,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_4_07": {
+      "frame": {
+        "h": 134,
+        "w": 161,
+        "x": 1046,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 134,
+        "w": 161,
+        "x": 237,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_5_00": {
+      "frame": {
+        "h": 137,
+        "w": 182,
+        "x": 2892,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 137,
+        "w": 182,
+        "x": 215,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_5_01": {
+      "frame": {
+        "h": 136,
+        "w": 172,
+        "x": 2,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 136,
+        "w": 172,
+        "x": 221,
+        "y": 284
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_5_02": {
+      "frame": {
+        "h": 146,
+        "w": 150,
+        "x": 3270,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 146,
+        "w": 150,
+        "x": 239,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_5_03": {
+      "frame": {
+        "h": 146,
+        "w": 141,
+        "x": 3424,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 146,
+        "w": 141,
+        "x": 252,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_5_04": {
+      "frame": {
+        "h": 139,
+        "w": 142,
+        "x": 1928,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 139,
+        "w": 142,
+        "x": 255,
+        "y": 289
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_5_05": {
+      "frame": {
+        "h": 135,
+        "w": 151,
+        "x": 178,
+        "y": 880
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 135,
+        "w": 151,
+        "x": 248,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_5_06": {
+      "frame": {
+        "h": 141,
+        "w": 163,
+        "x": 1610,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 141,
+        "w": 163,
+        "x": 235,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_5_07": {
+      "frame": {
+        "h": 139,
+        "w": 177,
+        "x": 2074,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 139,
+        "w": 177,
+        "x": 221,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_6_00": {
+      "frame": {
+        "h": 145,
+        "w": 149,
+        "x": 2,
+        "y": 730
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 145,
+        "w": 149,
+        "x": 251,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_6_01": {
+      "frame": {
+        "h": 153,
+        "w": 143,
+        "x": 3712,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 153,
+        "w": 143,
+        "x": 256,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_6_02": {
+      "frame": {
+        "h": 160,
+        "w": 136,
+        "x": 3802,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 160,
+        "w": 136,
+        "x": 261,
+        "y": 282
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_6_03": {
+      "frame": {
+        "h": 159,
+        "w": 143,
+        "x": 332,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 143,
+        "x": 255,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_6_04": {
+      "frame": {
+        "h": 157,
+        "w": 147,
+        "x": 1404,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 147,
+        "x": 251,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_6_05": {
+      "frame": {
+        "h": 154,
+        "w": 143,
+        "x": 3236,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 154,
+        "w": 143,
+        "x": 255,
+        "y": 282
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_6_06": {
+      "frame": {
+        "h": 150,
+        "w": 137,
+        "x": 1820,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 150,
+        "w": 137,
+        "x": 261,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_6_07": {
+      "frame": {
+        "h": 146,
+        "w": 143,
+        "x": 3570,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 146,
+        "w": 143,
+        "x": 256,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_7_00": {
+      "frame": {
+        "h": 151,
+        "w": 146,
+        "x": 1204,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 151,
+        "w": 146,
+        "x": 245,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_7_01": {
+      "frame": {
+        "h": 158,
+        "w": 143,
+        "x": 772,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 158,
+        "w": 143,
+        "x": 248,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_7_02": {
+      "frame": {
+        "h": 166,
+        "w": 156,
+        "x": 1116,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 156,
+        "x": 235,
+        "y": 279
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_7_03": {
+      "frame": {
+        "h": 162,
+        "w": 172,
+        "x": 1898,
+        "y": 238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 172,
+        "x": 220,
+        "y": 282
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_7_04": {
+      "frame": {
+        "h": 154,
+        "w": 175,
+        "x": 3384,
+        "y": 410
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 154,
+        "w": 175,
+        "x": 215,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_7_05": {
+      "frame": {
+        "h": 152,
+        "w": 167,
+        "x": 368,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 152,
+        "w": 167,
+        "x": 221,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_7_06": {
+      "frame": {
+        "h": 151,
+        "w": 147,
+        "x": 1354,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 151,
+        "w": 147,
+        "x": 239,
+        "y": 280
+      },
+      "trimmed": true
+    },
+    "hotbramblet_walk_7_07": {
+      "frame": {
+        "h": 146,
+        "w": 144,
+        "x": 3718,
+        "y": 574
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 146,
+        "w": 144,
+        "x": 244,
+        "y": 283
+      },
+      "trimmed": true
+    }
+  }
+}

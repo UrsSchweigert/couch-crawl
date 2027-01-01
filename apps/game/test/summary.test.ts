@@ -4,6 +4,7 @@ import { STORY } from "../src/storyText";
 import {
   endScreen,
   fellBelow,
+  retryWords,
   namesWebsite,
   offerScreen,
   whatNext,
@@ -109,7 +110,7 @@ describe("the offer below the King", () => {
     const { title, text, time } = offerScreen(vote);
     expect(title).toBe("One more shift?");
     expect(text).toBe(
-      "All four of them, together, in the Casting Hall. Very hard: almost nobody beats it. About 15 minutes.",
+      "Two floors through the Old Foundry, then all four of them at once in the Casting Hall. Very hard: almost nobody beats it. About 50 minutes.",
     );
     expect(time).toBe("Your session still runs for 1 h 45 min.");
     expect(offerScreen({ ...vote, left: 3 * 3600 }).time).toBe("Your session still runs for 3 h.");
@@ -168,6 +169,25 @@ describe("the end screen of the Casting Hall", () => {
     expect(whatNext(below)).toBe(
       "Your team lead can restart from the Casting Hall, or start a new run.",
     );
+  });
+
+  it("knows who fell on the way there", () => {
+    const foundry = { ...below, floor: 12 };
+    const screen = endScreen(foundry);
+    expect(screen.title).toBe("You fell in the Old Foundry. Your win stands.");
+    expect(screen.story).toBe(STORY.foundryWiped.text);
+    expect(screen.lines[0]).toBe(
+      "All 9 floors and the Lantern King in one run, then down to floor 12",
+    );
+    expect(fellBelow(foundry)).toBe(true);
+    expect(whatNext(foundry)).toBe(
+      "Your team lead can restart from the Old Foundry, or start a new run.",
+    );
+    expect([11, 12, 13].map(retryWords)).toEqual([
+      "Restart from floor 11",
+      "Restart from floor 12",
+      "Restart from the Casting Hall",
+    ]);
   });
 
   it("is another one for all four beaten, and that of the King stays what it was", () => {

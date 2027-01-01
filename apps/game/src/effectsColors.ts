@@ -52,6 +52,8 @@ export const FIEND_COLORS = [
   },
   { small: 0xa83c74, lobber: 0x2f9c98, spore: 0x9a6c3c, big: 0x7a5478, shard: 0xe8dfc4 },
   { small: 0x8fd0f0, lobber: 0x4a5a98, spore: 0xe0f4ff, big: 0xd4ecfa, shard: 0xa8e8ff },
+  // The Foundry: slag and scorched iron.
+  { small: 0xffa23c, lobber: 0x8a5a3c, spore: 0xffb04a, big: 0x7c6a98, shard: 0xffc060 },
 ] as const;
 
 /** Of a boss's attacks: what flies about, and the glow behind it. */

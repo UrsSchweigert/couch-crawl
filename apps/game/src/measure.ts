@@ -13,10 +13,8 @@ import {
   catchUp,
   createWorld,
   generateFloor,
-  kindsOn,
+  fiendsAt,
   maxHealth,
-  placeOf,
-  type FiendType,
   type HeroInput,
   type Point,
   type Room,
@@ -260,8 +258,8 @@ export function measuredWorld(level: number): World {
   const places = around(world.room, MAX_ENEMIES);
   for (let i = 0; i < MAX_ENEMIES; i++) {
     const { x, y } = places[i % places.length]!;
-    const type = 1 + 3 * placeOf(level) + (i % kindsOn(level));
-    addEnemy(world, type as FiendType, x, y, TOUGH, i % ELITE_EVERY === 0);
+    const types = [...new Set(([1, 2, 3] as const).flatMap((base) => fiendsAt(level, base)))];
+    addEnemy(world, types[i % types.length]!, x, y, TOUGH, i % ELITE_EVERY === 0);
   }
   return world;
 }

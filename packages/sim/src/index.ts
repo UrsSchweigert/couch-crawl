@@ -178,6 +178,7 @@ export {
   clericShare,
   partyPower,
   PACK_TRIGGER_RANGE,
+  BURST_RADIUS,
   PACK_SIGHT,
   packSees,
   addEnemy,

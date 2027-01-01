@@ -1,0 +1,3044 @@
+{
+  "frames": {
+    "hotbogbelly_attack_0_00": {
+      "frame": {
+        "h": 143,
+        "w": 196,
+        "x": 1794,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 143,
+        "w": 196,
+        "x": 222,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_0_01": {
+      "frame": {
+        "h": 142,
+        "w": 214,
+        "x": 2210,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 142,
+        "w": 214,
+        "x": 213,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_0_02": {
+      "frame": {
+        "h": 141,
+        "w": 216,
+        "x": 2606,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 141,
+        "w": 216,
+        "x": 212,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_0_03": {
+      "frame": {
+        "h": 143,
+        "w": 212,
+        "x": 1994,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 143,
+        "w": 212,
+        "x": 214,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_0_04": {
+      "frame": {
+        "h": 148,
+        "w": 196,
+        "x": 604,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 148,
+        "w": 196,
+        "x": 222,
+        "y": 295
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_0_05": {
+      "frame": {
+        "h": 149,
+        "w": 196,
+        "x": 204,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 149,
+        "w": 196,
+        "x": 222,
+        "y": 292
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_0_06": {
+      "frame": {
+        "h": 150,
+        "w": 196,
+        "x": 3650,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 150,
+        "w": 196,
+        "x": 222,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_0_07": {
+      "frame": {
+        "h": 148,
+        "w": 196,
+        "x": 804,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 148,
+        "w": 196,
+        "x": 222,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_1_00": {
+      "frame": {
+        "h": 176,
+        "w": 208,
+        "x": 3302,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 208,
+        "x": 231,
+        "y": 280
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_1_01": {
+      "frame": {
+        "h": 179,
+        "w": 215,
+        "x": 1136,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 215,
+        "x": 231,
+        "y": 277
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_1_02": {
+      "frame": {
+        "h": 181,
+        "w": 210,
+        "x": 198,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 181,
+        "w": 210,
+        "x": 231,
+        "y": 275
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_1_03": {
+      "frame": {
+        "h": 182,
+        "w": 207,
+        "x": 3268,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 207,
+        "x": 230,
+        "y": 274
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_1_04": {
+      "frame": {
+        "h": 167,
+        "w": 200,
+        "x": 814,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 167,
+        "w": 200,
+        "x": 231,
+        "y": 289
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_1_05": {
+      "frame": {
+        "h": 169,
+        "w": 199,
+        "x": 2584,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 199,
+        "x": 231,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_1_06": {
+      "frame": {
+        "h": 170,
+        "w": 195,
+        "x": 1778,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 195,
+        "x": 231,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_1_07": {
+      "frame": {
+        "h": 170,
+        "w": 193,
+        "x": 1978,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 193,
+        "x": 231,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_2_00": {
+      "frame": {
+        "h": 184,
+        "w": 163,
+        "x": 2928,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 184,
+        "w": 163,
+        "x": 234,
+        "y": 271
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_2_01": {
+      "frame": {
+        "h": 186,
+        "w": 167,
+        "x": 1808,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 167,
+        "x": 227,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_2_02": {
+      "frame": {
+        "h": 191,
+        "w": 175,
+        "x": 522,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 175,
+        "x": 223,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_2_03": {
+      "frame": {
+        "h": 197,
+        "w": 178,
+        "x": 2,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 178,
+        "x": 221,
+        "y": 258
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_2_04": {
+      "frame": {
+        "h": 171,
+        "w": 172,
+        "x": 614,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 172,
+        "x": 264,
+        "y": 284
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_2_05": {
+      "frame": {
+        "h": 174,
+        "w": 178,
+        "x": 1910,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 178,
+        "x": 261,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_2_06": {
+      "frame": {
+        "h": 179,
+        "w": 194,
+        "x": 1356,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 194,
+        "x": 250,
+        "y": 276
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_2_07": {
+      "frame": {
+        "h": 182,
+        "w": 204,
+        "x": 3480,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 204,
+        "x": 243,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_3_00": {
+      "frame": {
+        "h": 175,
+        "w": 208,
+        "x": 1092,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 208,
+        "x": 231,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_3_01": {
+      "frame": {
+        "h": 175,
+        "w": 215,
+        "x": 1304,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 215,
+        "x": 231,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_3_02": {
+      "frame": {
+        "h": 185,
+        "w": 210,
+        "x": 2366,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 210,
+        "x": 231,
+        "y": 258
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_3_03": {
+      "frame": {
+        "h": 191,
+        "w": 209,
+        "x": 702,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 209,
+        "x": 229,
+        "y": 252
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_3_04": {
+      "frame": {
+        "h": 173,
+        "w": 200,
+        "x": 2914,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 200,
+        "x": 231,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_3_05": {
+      "frame": {
+        "h": 174,
+        "w": 199,
+        "x": 2092,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 199,
+        "x": 231,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_3_06": {
+      "frame": {
+        "h": 174,
+        "w": 195,
+        "x": 2296,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 195,
+        "x": 231,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_3_07": {
+      "frame": {
+        "h": 174,
+        "w": 193,
+        "x": 2496,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 193,
+        "x": 231,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_4_00": {
+      "frame": {
+        "h": 147,
+        "w": 196,
+        "x": 1004,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 147,
+        "w": 196,
+        "x": 222,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_4_01": {
+      "frame": {
+        "h": 153,
+        "w": 214,
+        "x": 3032,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 153,
+        "w": 214,
+        "x": 213,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_4_02": {
+      "frame": {
+        "h": 159,
+        "w": 217,
+        "x": 202,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 217,
+        "x": 212,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_4_03": {
+      "frame": {
+        "h": 162,
+        "w": 212,
+        "x": 2564,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 212,
+        "x": 214,
+        "y": 277
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_4_04": {
+      "frame": {
+        "h": 162,
+        "w": 196,
+        "x": 2780,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 196,
+        "x": 222,
+        "y": 262
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_4_05": {
+      "frame": {
+        "h": 160,
+        "w": 196,
+        "x": 3392,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 160,
+        "w": 196,
+        "x": 222,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_4_06": {
+      "frame": {
+        "h": 158,
+        "w": 196,
+        "x": 1026,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 158,
+        "w": 196,
+        "x": 222,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_4_07": {
+      "frame": {
+        "h": 157,
+        "w": 196,
+        "x": 1628,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 196,
+        "x": 222,
+        "y": 267
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_5_00": {
+      "frame": {
+        "h": 173,
+        "w": 208,
+        "x": 3118,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 208,
+        "x": 201,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_5_01": {
+      "frame": {
+        "h": 174,
+        "w": 215,
+        "x": 2694,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 174,
+        "w": 215,
+        "x": 194,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_5_02": {
+      "frame": {
+        "h": 186,
+        "w": 210,
+        "x": 1980,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 210,
+        "x": 199,
+        "y": 257
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_5_03": {
+      "frame": {
+        "h": 191,
+        "w": 208,
+        "x": 916,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 208,
+        "x": 202,
+        "y": 252
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_5_04": {
+      "frame": {
+        "h": 170,
+        "w": 200,
+        "x": 2176,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 200,
+        "x": 209,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_5_05": {
+      "frame": {
+        "h": 170,
+        "w": 199,
+        "x": 2380,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 170,
+        "w": 199,
+        "x": 210,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_5_06": {
+      "frame": {
+        "h": 171,
+        "w": 195,
+        "x": 790,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 195,
+        "x": 214,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_5_07": {
+      "frame": {
+        "h": 171,
+        "w": 193,
+        "x": 990,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 193,
+        "x": 216,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_6_00": {
+      "frame": {
+        "h": 182,
+        "w": 163,
+        "x": 3688,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 163,
+        "x": 243,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_6_01": {
+      "frame": {
+        "h": 183,
+        "w": 167,
+        "x": 3096,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 183,
+        "w": 167,
+        "x": 246,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_6_02": {
+      "frame": {
+        "h": 191,
+        "w": 175,
+        "x": 1128,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 175,
+        "x": 242,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_6_03": {
+      "frame": {
+        "h": 197,
+        "w": 178,
+        "x": 184,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 197,
+        "w": 178,
+        "x": 241,
+        "y": 258
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_6_04": {
+      "frame": {
+        "h": 169,
+        "w": 172,
+        "x": 2788,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 172,
+        "x": 204,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_6_05": {
+      "frame": {
+        "h": 172,
+        "w": 179,
+        "x": 3714,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 179,
+        "x": 201,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_6_06": {
+      "frame": {
+        "h": 177,
+        "w": 193,
+        "x": 2756,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 193,
+        "x": 197,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_6_07": {
+      "frame": {
+        "h": 179,
+        "w": 204,
+        "x": 1554,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 204,
+        "x": 193,
+        "y": 276
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_7_00": {
+      "frame": {
+        "h": 173,
+        "w": 208,
+        "x": 3330,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 208,
+        "x": 201,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_7_01": {
+      "frame": {
+        "h": 176,
+        "w": 215,
+        "x": 3514,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 215,
+        "x": 194,
+        "y": 280
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_7_02": {
+      "frame": {
+        "h": 178,
+        "w": 210,
+        "x": 2328,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 210,
+        "x": 199,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_7_03": {
+      "frame": {
+        "h": 179,
+        "w": 209,
+        "x": 1762,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 209,
+        "x": 202,
+        "y": 277
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_7_04": {
+      "frame": {
+        "h": 165,
+        "w": 200,
+        "x": 1590,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 165,
+        "w": 200,
+        "x": 209,
+        "y": 291
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_7_05": {
+      "frame": {
+        "h": 165,
+        "w": 199,
+        "x": 1794,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 165,
+        "w": 199,
+        "x": 210,
+        "y": 291
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_7_06": {
+      "frame": {
+        "h": 167,
+        "w": 195,
+        "x": 1018,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 167,
+        "w": 195,
+        "x": 214,
+        "y": 289
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_attack_7_07": {
+      "frame": {
+        "h": 168,
+        "w": 193,
+        "x": 218,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 168,
+        "w": 193,
+        "x": 216,
+        "y": 288
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_0_00": {
+      "frame": {
+        "h": 140,
+        "w": 196,
+        "x": 3498,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 140,
+        "w": 196,
+        "x": 222,
+        "y": 296
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_0_01": {
+      "frame": {
+        "h": 125,
+        "w": 196,
+        "x": 1648,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 125,
+        "w": 196,
+        "x": 222,
+        "y": 317
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_0_02": {
+      "frame": {
+        "h": 116,
+        "w": 196,
+        "x": 1848,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 116,
+        "w": 196,
+        "x": 222,
+        "y": 332
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_0_03": {
+      "frame": {
+        "h": 112,
+        "w": 196,
+        "x": 2466,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 112,
+        "w": 196,
+        "x": 222,
+        "y": 341
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_1_00": {
+      "frame": {
+        "h": 160,
+        "w": 196,
+        "x": 3592,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 160,
+        "w": 196,
+        "x": 231,
+        "y": 296
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_1_01": {
+      "frame": {
+        "h": 144,
+        "w": 205,
+        "x": 1584,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 144,
+        "w": 205,
+        "x": 231,
+        "y": 313
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_1_02": {
+      "frame": {
+        "h": 136,
+        "w": 215,
+        "x": 2,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 136,
+        "w": 215,
+        "x": 231,
+        "y": 329
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_1_03": {
+      "frame": {
+        "h": 141,
+        "w": 227,
+        "x": 2826,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 141,
+        "w": 227,
+        "x": 226,
+        "y": 330
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_2_00": {
+      "frame": {
+        "h": 169,
+        "w": 162,
+        "x": 2964,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 162,
+        "x": 237,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_2_01": {
+      "frame": {
+        "h": 142,
+        "w": 174,
+        "x": 2428,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 142,
+        "w": 174,
+        "x": 231,
+        "y": 313
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_2_02": {
+      "frame": {
+        "h": 127,
+        "w": 189,
+        "x": 850,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 127,
+        "w": 189,
+        "x": 223,
+        "y": 328
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_2_03": {
+      "frame": {
+        "h": 127,
+        "w": 201,
+        "x": 1044,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 127,
+        "w": 201,
+        "x": 217,
+        "y": 328
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_3_00": {
+      "frame": {
+        "h": 159,
+        "w": 196,
+        "x": 424,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 196,
+        "x": 231,
+        "y": 284
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_3_01": {
+      "frame": {
+        "h": 132,
+        "w": 205,
+        "x": 640,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 132,
+        "w": 205,
+        "x": 231,
+        "y": 311
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_3_02": {
+      "frame": {
+        "h": 108,
+        "w": 214,
+        "x": 3128,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 108,
+        "w": 214,
+        "x": 231,
+        "y": 335
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_3_03": {
+      "frame": {
+        "h": 109,
+        "w": 226,
+        "x": 2898,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 109,
+        "w": 226,
+        "x": 227,
+        "y": 337
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_4_00": {
+      "frame": {
+        "h": 133,
+        "w": 196,
+        "x": 440,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 133,
+        "w": 196,
+        "x": 222,
+        "y": 291
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_4_01": {
+      "frame": {
+        "h": 114,
+        "w": 196,
+        "x": 2266,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 114,
+        "w": 196,
+        "x": 222,
+        "y": 315
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_4_02": {
+      "frame": {
+        "h": 98,
+        "w": 196,
+        "x": 3346,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 98,
+        "w": 196,
+        "x": 222,
+        "y": 339
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_4_03": {
+      "frame": {
+        "h": 95,
+        "w": 196,
+        "x": 3546,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 95,
+        "w": 196,
+        "x": 222,
+        "y": 350
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_5_00": {
+      "frame": {
+        "h": 160,
+        "w": 196,
+        "x": 3792,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 160,
+        "w": 196,
+        "x": 213,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_5_01": {
+      "frame": {
+        "h": 137,
+        "w": 205,
+        "x": 3698,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 137,
+        "w": 205,
+        "x": 204,
+        "y": 306
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_5_02": {
+      "frame": {
+        "h": 115,
+        "w": 214,
+        "x": 2048,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 115,
+        "w": 214,
+        "x": 195,
+        "y": 328
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_5_03": {
+      "frame": {
+        "h": 111,
+        "w": 227,
+        "x": 2666,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 111,
+        "w": 227,
+        "x": 187,
+        "y": 336
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_6_00": {
+      "frame": {
+        "h": 169,
+        "w": 162,
+        "x": 3130,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 162,
+        "x": 241,
+        "y": 286
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_6_01": {
+      "frame": {
+        "h": 147,
+        "w": 175,
+        "x": 1204,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 147,
+        "w": 175,
+        "x": 235,
+        "y": 308
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_6_02": {
+      "frame": {
+        "h": 127,
+        "w": 189,
+        "x": 1250,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 127,
+        "w": 189,
+        "x": 228,
+        "y": 328
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_6_03": {
+      "frame": {
+        "h": 127,
+        "w": 200,
+        "x": 1444,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 127,
+        "w": 200,
+        "x": 223,
+        "y": 328
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_7_00": {
+      "frame": {
+        "h": 157,
+        "w": 196,
+        "x": 1828,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 196,
+        "x": 213,
+        "y": 299
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_7_01": {
+      "frame": {
+        "h": 141,
+        "w": 205,
+        "x": 3058,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 141,
+        "w": 205,
+        "x": 204,
+        "y": 316
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_7_02": {
+      "frame": {
+        "h": 135,
+        "w": 214,
+        "x": 222,
+        "y": 1238
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 135,
+        "w": 214,
+        "x": 195,
+        "y": 330
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_die_7_03": {
+      "frame": {
+        "h": 141,
+        "w": 226,
+        "x": 3268,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 141,
+        "w": 226,
+        "x": 187,
+        "y": 330
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_0_00": {
+      "frame": {
+        "h": 153,
+        "w": 196,
+        "x": 3250,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 153,
+        "w": 196,
+        "x": 222,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_0_01": {
+      "frame": {
+        "h": 150,
+        "w": 196,
+        "x": 3850,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 150,
+        "w": 196,
+        "x": 222,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_0_02": {
+      "frame": {
+        "h": 157,
+        "w": 197,
+        "x": 2028,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 157,
+        "w": 197,
+        "x": 222,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_0_03": {
+      "frame": {
+        "h": 159,
+        "w": 196,
+        "x": 624,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 196,
+        "x": 222,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_0_04": {
+      "frame": {
+        "h": 153,
+        "w": 196,
+        "x": 3450,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 153,
+        "w": 196,
+        "x": 222,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_0_05": {
+      "frame": {
+        "h": 150,
+        "w": 197,
+        "x": 2,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 150,
+        "w": 197,
+        "x": 222,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_0_06": {
+      "frame": {
+        "h": 156,
+        "w": 196,
+        "x": 2230,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 156,
+        "w": 196,
+        "x": 222,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_0_07": {
+      "frame": {
+        "h": 159,
+        "w": 197,
+        "x": 824,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 159,
+        "w": 197,
+        "x": 222,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_1_00": {
+      "frame": {
+        "h": 172,
+        "w": 217,
+        "x": 2,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 217,
+        "x": 220,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_1_01": {
+      "frame": {
+        "h": 169,
+        "w": 212,
+        "x": 3296,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 212,
+        "x": 223,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_1_02": {
+      "frame": {
+        "h": 176,
+        "w": 191,
+        "x": 3734,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 191,
+        "x": 231,
+        "y": 280
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_1_03": {
+      "frame": {
+        "h": 180,
+        "w": 172,
+        "x": 764,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 180,
+        "w": 172,
+        "x": 239,
+        "y": 280
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_1_04": {
+      "frame": {
+        "h": 176,
+        "w": 166,
+        "x": 2,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 166,
+        "x": 242,
+        "y": 285
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_1_05": {
+      "frame": {
+        "h": 169,
+        "w": 173,
+        "x": 3512,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 173,
+        "x": 239,
+        "y": 282
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_1_06": {
+      "frame": {
+        "h": 169,
+        "w": 191,
+        "x": 3690,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 191,
+        "x": 231,
+        "y": 281
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_1_07": {
+      "frame": {
+        "h": 176,
+        "w": 210,
+        "x": 172,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 210,
+        "x": 223,
+        "y": 282
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_2_00": {
+      "frame": {
+        "h": 179,
+        "w": 171,
+        "x": 1976,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 171,
+        "x": 244,
+        "y": 277
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_2_01": {
+      "frame": {
+        "h": 186,
+        "w": 168,
+        "x": 2194,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 186,
+        "w": 168,
+        "x": 243,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_2_02": {
+      "frame": {
+        "h": 192,
+        "w": 151,
+        "x": 366,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 192,
+        "w": 151,
+        "x": 244,
+        "y": 263
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_2_03": {
+      "frame": {
+        "h": 191,
+        "w": 168,
+        "x": 1308,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 191,
+        "w": 168,
+        "x": 243,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_2_04": {
+      "frame": {
+        "h": 185,
+        "w": 171,
+        "x": 2580,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 171,
+        "x": 244,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_2_05": {
+      "frame": {
+        "h": 177,
+        "w": 167,
+        "x": 2954,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 167,
+        "x": 244,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_2_06": {
+      "frame": {
+        "h": 171,
+        "w": 151,
+        "x": 1188,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 151,
+        "x": 244,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_2_07": {
+      "frame": {
+        "h": 176,
+        "w": 167,
+        "x": 386,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 167,
+        "x": 244,
+        "y": 275
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_3_00": {
+      "frame": {
+        "h": 176,
+        "w": 165,
+        "x": 558,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 165,
+        "x": 242,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_3_01": {
+      "frame": {
+        "h": 182,
+        "w": 172,
+        "x": 3856,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 172,
+        "x": 239,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_3_02": {
+      "frame": {
+        "h": 182,
+        "w": 191,
+        "x": 2,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 182,
+        "w": 191,
+        "x": 231,
+        "y": 261
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_3_03": {
+      "frame": {
+        "h": 178,
+        "w": 210,
+        "x": 2542,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 178,
+        "w": 210,
+        "x": 223,
+        "y": 261
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_3_04": {
+      "frame": {
+        "h": 172,
+        "w": 216,
+        "x": 224,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 216,
+        "x": 220,
+        "y": 265
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_3_05": {
+      "frame": {
+        "h": 166,
+        "w": 212,
+        "x": 1374,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 166,
+        "w": 212,
+        "x": 223,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_3_06": {
+      "frame": {
+        "h": 164,
+        "w": 190,
+        "x": 1998,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 190,
+        "x": 231,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_3_07": {
+      "frame": {
+        "h": 169,
+        "w": 172,
+        "x": 3886,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 172,
+        "x": 239,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_4_00": {
+      "frame": {
+        "h": 155,
+        "w": 196,
+        "x": 2430,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 155,
+        "w": 196,
+        "x": 222,
+        "y": 276
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_4_01": {
+      "frame": {
+        "h": 158,
+        "w": 197,
+        "x": 1226,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 158,
+        "w": 197,
+        "x": 221,
+        "y": 271
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_4_02": {
+      "frame": {
+        "h": 154,
+        "w": 197,
+        "x": 2830,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 154,
+        "w": 197,
+        "x": 221,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_4_03": {
+      "frame": {
+        "h": 149,
+        "w": 196,
+        "x": 404,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 149,
+        "w": 196,
+        "x": 222,
+        "y": 271
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_4_04": {
+      "frame": {
+        "h": 158,
+        "w": 196,
+        "x": 1428,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 158,
+        "w": 196,
+        "x": 222,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_4_05": {
+      "frame": {
+        "h": 160,
+        "w": 196,
+        "x": 2,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 160,
+        "w": 196,
+        "x": 222,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_4_06": {
+      "frame": {
+        "h": 155,
+        "w": 196,
+        "x": 2630,
+        "y": 920
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 155,
+        "w": 196,
+        "x": 222,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_4_07": {
+      "frame": {
+        "h": 146,
+        "w": 196,
+        "x": 1384,
+        "y": 1084
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 146,
+        "w": 196,
+        "x": 222,
+        "y": 274
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_5_00": {
+      "frame": {
+        "h": 168,
+        "w": 217,
+        "x": 416,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 168,
+        "w": 217,
+        "x": 203,
+        "y": 269
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_5_01": {
+      "frame": {
+        "h": 162,
+        "w": 212,
+        "x": 2980,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 212,
+        "x": 205,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_5_02": {
+      "frame": {
+        "h": 162,
+        "w": 191,
+        "x": 3196,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 162,
+        "w": 191,
+        "x": 218,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_5_03": {
+      "frame": {
+        "h": 168,
+        "w": 172,
+        "x": 638,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 168,
+        "w": 172,
+        "x": 229,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_5_04": {
+      "frame": {
+        "h": 176,
+        "w": 166,
+        "x": 728,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 166,
+        "x": 232,
+        "y": 272
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_5_05": {
+      "frame": {
+        "h": 181,
+        "w": 172,
+        "x": 412,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 181,
+        "w": 172,
+        "x": 229,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_5_06": {
+      "frame": {
+        "h": 180,
+        "w": 192,
+        "x": 940,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 180,
+        "w": 192,
+        "x": 217,
+        "y": 263
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_5_07": {
+      "frame": {
+        "h": 175,
+        "w": 209,
+        "x": 1524,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 209,
+        "x": 208,
+        "y": 264
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_6_00": {
+      "frame": {
+        "h": 181,
+        "w": 171,
+        "x": 588,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 181,
+        "w": 171,
+        "x": 225,
+        "y": 274
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_6_01": {
+      "frame": {
+        "h": 173,
+        "w": 167,
+        "x": 3542,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 173,
+        "w": 167,
+        "x": 229,
+        "y": 273
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_6_02": {
+      "frame": {
+        "h": 167,
+        "w": 151,
+        "x": 1218,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 167,
+        "w": 151,
+        "x": 245,
+        "y": 275
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_6_03": {
+      "frame": {
+        "h": 175,
+        "w": 167,
+        "x": 1738,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 175,
+        "w": 167,
+        "x": 229,
+        "y": 276
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_6_04": {
+      "frame": {
+        "h": 179,
+        "w": 171,
+        "x": 2152,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 179,
+        "w": 171,
+        "x": 225,
+        "y": 278
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_6_05": {
+      "frame": {
+        "h": 185,
+        "w": 167,
+        "x": 2756,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 185,
+        "w": 167,
+        "x": 229,
+        "y": 270
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_6_06": {
+      "frame": {
+        "h": 189,
+        "w": 152,
+        "x": 1480,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 189,
+        "w": 152,
+        "x": 245,
+        "y": 266
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_6_07": {
+      "frame": {
+        "h": 187,
+        "w": 167,
+        "x": 1636,
+        "y": 2
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 187,
+        "w": 167,
+        "x": 229,
+        "y": 268
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_7_00": {
+      "frame": {
+        "h": 172,
+        "w": 165,
+        "x": 444,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 172,
+        "w": 165,
+        "x": 233,
+        "y": 289
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_7_01": {
+      "frame": {
+        "h": 164,
+        "w": 172,
+        "x": 2192,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 172,
+        "x": 229,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_7_02": {
+      "frame": {
+        "h": 164,
+        "w": 192,
+        "x": 2368,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 164,
+        "w": 192,
+        "x": 217,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_7_03": {
+      "frame": {
+        "h": 171,
+        "w": 209,
+        "x": 1344,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 209,
+        "x": 208,
+        "y": 287
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_7_04": {
+      "frame": {
+        "h": 171,
+        "w": 216,
+        "x": 1558,
+        "y": 570
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 171,
+        "w": 216,
+        "x": 204,
+        "y": 289
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_7_05": {
+      "frame": {
+        "h": 169,
+        "w": 212,
+        "x": 2,
+        "y": 746
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 169,
+        "w": 212,
+        "x": 205,
+        "y": 283
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_7_06": {
+      "frame": {
+        "h": 176,
+        "w": 190,
+        "x": 898,
+        "y": 390
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 176,
+        "w": 190,
+        "x": 219,
+        "y": 280
+      },
+      "trimmed": true
+    },
+    "hotbogbelly_walk_7_07": {
+      "frame": {
+        "h": 177,
+        "w": 172,
+        "x": 3126,
+        "y": 204
+      },
+      "sourceSize": {
+        "h": 640,
+        "w": 640
+      },
+      "spriteSourceSize": {
+        "h": 177,
+        "w": 172,
+        "x": 229,
+        "y": 283
+      },
+      "trimmed": true
+    }
+  }
+}

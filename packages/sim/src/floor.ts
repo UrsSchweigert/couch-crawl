@@ -162,23 +162,27 @@ const FURNISHINGS: ReadonlyArray<readonly Furnishing[]> = [
   // The Old Foundry: pools and runnels of slag, and the beds it was poured into. Every doorway is at
   // the middle of its wall, and the way from it stays free or has a plate.
   [
-    // Two pools in opposite corners.
+    // A lake in each of two opposite corners.
     {
       walls: pillars([12, 4], [4, 12]),
       slag: [
-        [2, 2, 3, 2],
-        [2, 4, 2, 1],
-        [12, 12, 2, 1],
-        [11, 13, 3, 2],
+        [1, 1, 5, 3],
+        [1, 4, 4, 1],
+        [1, 5, 2, 1],
+        [14, 11, 2, 1],
+        [12, 12, 4, 1],
+        [11, 13, 5, 3],
       ],
     },
-    // A runnel down the left side, with three plates over it, and a casting bed across from it.
+    // A runnel down the left side, with three plates over it, a casting bed across from it, and a lake.
     {
       slag: [
-        [4, 1, 1, 2],
+        [1, 1, 4, 2],
         [4, 5, 1, 2],
         [4, 9, 1, 3],
-        [4, 14, 1, 2],
+        [1, 14, 4, 2],
+        [13, 12, 3, 1],
+        [11, 13, 5, 3],
       ],
       bridges: [
         ["x", 4, 3],
@@ -190,10 +194,12 @@ const FURNISHINGS: ReadonlyArray<readonly Furnishing[]> = [
     // The same along the far wall.
     {
       slag: [
-        [1, 4, 2, 1],
+        [1, 1, 2, 4],
         [5, 4, 2, 1],
         [9, 4, 3, 1],
-        [14, 4, 2, 1],
+        [14, 1, 2, 4],
+        [13, 12, 3, 1],
+        [11, 13, 5, 3],
       ],
       bridges: [
         ["y", 3, 4],
@@ -202,20 +208,26 @@ const FURNISHINGS: ReadonlyArray<readonly Furnishing[]> = [
       ],
       landmarks: [["castingBed", 2, 12]],
     },
-    // A long pool on each side.
+    // A long one on each side of the door to the left.
     {
       walls: pillars([12, 4], [12, 12]),
       slag: [
-        [2, 2, 2, 4],
-        [2, 11, 2, 4],
+        [1, 1, 3, 5],
+        [4, 1, 1, 3],
+        [1, 11, 3, 5],
+        [4, 13, 1, 3],
+        [14, 12, 2, 4],
       ],
       landmarks: [["castingBed", 11, 2]],
     },
+    // Behind the pillars.
     {
       walls: FOUR,
       slag: [
-        [2, 12, 1, 3],
-        [3, 14, 2, 1],
+        [11, 1, 5, 2],
+        [14, 3, 2, 3],
+        [1, 11, 2, 3],
+        [1, 14, 5, 2],
       ],
     },
   ],
@@ -530,6 +542,8 @@ export function generateFloor(seed: number, level = 1): Room {
     const cells: number[] = [];
     for (let y = r; y < r + high; y++)
       for (let x = c; x < c + wide; x++) cells.push(y * COLUMNS + x);
+    // It lies flat and holds melt: nobody walks there, and everybody sees across.
+    if (kind === "castingBed") for (const cell of cells) slag![cell] = true;
     const [x, y] = [(c + wide / 2) * FLOOR_CELL, (r + high / 2) * FLOOR_CELL];
     landmarks.push({ kind, x, y, cells });
   };
