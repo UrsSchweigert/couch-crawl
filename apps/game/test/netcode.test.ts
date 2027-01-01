@@ -718,6 +718,27 @@ describe("Stealth", () => {
     expect([hero.stealthTicks, client.hidden]).toEqual([0, false]);
     expect(client.own!.x).toBeCloseTo(hero.x, 0);
   });
+
+  it("takes an own Stealth or Soot for as long as the class has it until the end is known", () => {
+    for (const [heroClass, whole] of [
+      [HeroClass.Ranger, STEALTH_TICKS],
+      [HeroClass.Rogue, 240],
+    ] as const) {
+      const { session, clients, tick } = setup({ latencyMs: 50, jitterMs: 0, loss: 0 });
+      const client = clients[0]!;
+      for (let t = 0; t < 30; t++) tick(() => stick(0));
+      Object.assign(session.world.heroes[0]!, { heroClass });
+      for (let t = 0; t < 30; t++)
+        tick(() => ({ ...stick(0), buttons: t < 4 ? Button.Skill3 : 0 }));
+      expect(client.hidden).toBe(true);
+      // The message that says so is late.
+      const self = { ...client.self!, stealthUntil: 0 };
+      Object.defineProperty(client, "self", { get: () => self, set: () => undefined });
+      for (let t = 0; t < 4; t++) tick(() => stick(0));
+      expect(client.own!.stealthTicks).toBeLessThanOrEqual(whole);
+      expect(client.own!.stealthTicks).toBeGreaterThan(whole - 30);
+    }
+  });
 });
 
 describe("chat", () => {

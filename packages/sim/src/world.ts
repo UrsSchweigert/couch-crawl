@@ -644,7 +644,9 @@ export function step(world: World, inputs: Inputs): void {
 
 /** Stealth or Soot has ended: now its wait begins, and a Rogue's chance to strike from nowhere. */
 function unveil(hero: Hero): void {
-  const { cooldown, ambush = 0 } = kitOf(hero).stealth!;
+  const { stealth } = kitOf(hero);
+  if (!stealth) return;
+  const { cooldown, ambush = 0 } = stealth;
   hero.skillCooldown[2] = cooldownOf(hero, cooldown);
   hero.ambushTicks = hero.health > 0 ? ambush : 0;
 }

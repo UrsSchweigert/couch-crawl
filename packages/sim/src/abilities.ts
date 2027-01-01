@@ -511,7 +511,7 @@ function cast(world: World, hero: Hero, index: number): boolean {
     }
     case Action.Stealth:
     case Action.Soot:
-      hero.stealthTicks = kitOf(hero).stealth!.ticks;
+      hero.stealthTicks = kitOf(hero).stealth?.ticks ?? 0;
       break;
     case Action.FireArrow:
       shoot(world, hero, skill);

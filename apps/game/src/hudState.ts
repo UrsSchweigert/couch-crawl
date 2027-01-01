@@ -167,7 +167,7 @@ const LASTS: Partial<Record<IconName, number>> = {
   brace: BRACE_TICKS,
   inspire: INSPIRE_TICKS,
   guardian: GUARDIAN_TICKS,
-  soot: CLASSES[HeroClass.Rogue].stealth!.ticks,
+  soot: CLASSES[HeroClass.Rogue].stealth?.ticks,
   quickHands: QUICK_TICKS,
   everywhere: DANCE_TICKS,
 };

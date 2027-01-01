@@ -46,7 +46,7 @@ import {
   generateFloor,
   openSecret,
   setDoor,
-  STEALTH_TICKS,
+  CLASSES,
   TICK_RATE,
   moveGhost,
   moveHero,
@@ -688,7 +688,8 @@ export class ClientNet {
 
   /** The message with the end of a Stealth may come after the first snapshot that shows it. */
   private stealthLeft(tick: number): number {
-    return this.ticksTo(this.self?.stealthUntil, tick) || STEALTH_TICKS;
+    const whole = CLASSES[this.heroClass].stealth?.ticks ?? 0;
+    return this.ticksTo(this.self?.stealthUntil, tick) || whole;
   }
 
   private ticksTo(until: number | undefined, tick: number): number {

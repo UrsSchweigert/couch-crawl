@@ -89,4 +89,4 @@ export function rogueSkill(
 /** In the Soot, and not yet long enough to strike out of it: it waits, and gets away. */
 export const lyingLow = (hero: Hero): boolean =>
   hero.heroClass === HeroClass.Rogue &&
-  hero.stealthTicks > CLASSES[HeroClass.Rogue].stealth!.ticks - SOOT_REST;
+  hero.stealthTicks > (CLASSES[hero.heroClass].stealth?.ticks ?? 0) - SOOT_REST;

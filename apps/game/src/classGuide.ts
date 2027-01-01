@@ -118,7 +118,7 @@ const SKILL_TEXTS: Record<HeroClassValue, readonly ((damage: number) => string)[
     (d) =>
       `Trip the fiends in front of you: ${d} damage, and they can do nothing for ${seconds(TRIP_TICKS)}. Bosses do not stumble.`,
     () =>
-      `Fiends do not see you for ${seconds(CLASSES[HeroClass.Rogue].stealth!.ticks)}. Attacking ends it, and your next hit counts double.`,
+      `Fiends do not see you for ${seconds(CLASSES[HeroClass.Rogue].stealth?.ticks ?? 0)}. Attacking ends it, and your next hit counts double.`,
     () => `Your daggers are much quicker for ${seconds(QUICK_TICKS)}.`,
     (d) =>
       `Your ultimate: ${DANCE_TICKS / DANCE_EVERY} hits of ${d} on the fiends around you, one after the other, and nothing can hurt you meanwhile.`,
