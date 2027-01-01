@@ -121,7 +121,13 @@ function setup() {
 describe("the function", () => {
   it("tells a deploy whether a session is running or due, and nothing about it", async () => {
     const s = setup();
-    const free = { busy: false, release: "", protocol: PROTOCOL_VERSION, publicMail: true };
+    const free = {
+      busy: false,
+      release: "",
+      protocol: PROTOCOL_VERSION,
+      publicMail: true,
+      answers: true,
+    };
     const start = Date.parse("2027-01-06T10:00:00Z");
     expect(await s.call("GET", "/release")).toEqual({ status: 200, body: free });
     const operator = await s.signIn(OPERATOR);
@@ -547,6 +553,31 @@ describe("a mail that SES has not taken", () => {
       credentials: () => ({ accessKeyId: "id", secretAccessKey: "secret", sessionToken: "token" }),
       fetch: answer,
     }).send("lead@example.test", { subject: "a", text: "b" });
+
+  it("names its sender and its Message-ID, whether it has a head of its own or not", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const ses = (answer: string) =>
+      sesSender({
+        ...{ region: "eu-central-1", from: "W <invite@example.test>", configurationSet: "set" },
+        credentials: () => ({ accessKeyId: "a", secretAccessKey: "b", sessionToken: "c" }),
+        fetch: async (_url, init) => {
+          bodies.push(JSON.parse(init!.body as string));
+          return new Response(answer);
+        },
+      });
+    const plain = { subject: "S", text: "T" };
+    const from = "W <info@example.test>";
+    const good = ses('{"MessageId":"0107-1"}');
+    expect(await good.send("a@example.test", plain)).toBe("<0107-1@eu-central-1.amazonses.com>");
+    await good.send("a@example.test", { ...plain, from, headers: { "In-Reply-To": "<x@y>" } });
+    // It is out all the same.
+    expect(await ses("no JSON").send("a@example.test", { ...plain, from })).toBeUndefined();
+    expect(bodies.map((b) => b.FromEmailAddress)).toEqual(["W <invite@example.test>", from, from]);
+    const { Raw } = bodies[1]!.Content as { Raw: { Data: string } };
+    const raw = Buffer.from(Raw.Data, "base64").toString();
+    expect(raw).toContain(`From: ${from}\r\n`);
+    expect(raw).toContain("\r\nIn-Reply-To: <x@y>\r\n");
+  });
 
   it("is told from one of which nothing is known", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});

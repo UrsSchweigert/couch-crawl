@@ -4,6 +4,8 @@ import { PLANS } from "../../game/src/limits";
 import type { Booking } from "./database";
 
 export interface Mail {
+  /** Instead of the sender of all others: an address this service may write as. */
+  from?: string;
   subject: string;
   text: string;
   replyTo?: string;
@@ -24,8 +26,11 @@ export interface Attachment {
 export class MailRefused extends Error {}
 
 export interface MailSender {
-  /** Rejects with `MailRefused`, or with anything else if it may have gone out all the same. */
-  send(address: string, mail: Mail): Promise<void>;
+  /**
+   * Rejects with `MailRefused`, or with anything else if it may have gone out all the same. Gives the
+   * Message-ID that the mail service has put on it, if that is known.
+   */
+  send(address: string, mail: Mail): Promise<string | void>;
 }
 
 export const toMail = ({ subject, body }: MailTemplate, more: Partial<Mail> = {}): Mail => ({

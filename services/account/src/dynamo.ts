@@ -14,6 +14,7 @@ import {
   shedMails,
   shedPlayed,
   shedReports,
+  shedTalks,
   type Database,
   type Tx,
 } from "./database";
@@ -58,7 +59,8 @@ export class DynamoDatabase implements Database {
       const after = encodeData(data);
       if (after === before && documents.size === 0) return result;
       let packed = gzipSync(after);
-      // Kept mails never stand in the way of a booking.
+      // Kept mails never stand in the way of a booking, those of strangers least of all.
+      while (packed.length > WARN_BYTES && shedTalks(data)) packed = gzipSync(encodeData(data));
       while (packed.length > WARN_BYTES && shedMails(data)) packed = gzipSync(encodeData(data));
       // Nor does what is written down about bookings; it is little, so only when there is no room.
       if (packed.length > MAX_STATE_BYTES && shedPlayed(data)) packed = gzipSync(encodeData(data));

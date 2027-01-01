@@ -72,10 +72,11 @@
  *   PUT    /operator/automatic {on}        -> 204; whether requests without a host are confirmed
  *                                             without the operator
  *   GET    /operator/bookings              -> 200 {bookings, receiving, tests, refunds, alerts,
- *                                             aside?};
+ *                                             talks, aside?};
  *                                             `alerts`: trouble that is going on (`watch.ts`), missing if
  *                                             that cannot be found out; `receiving`:
- *                                             whether mails from team leads arrive here; `refunds`:
+ *                                             whether mails from team leads arrive here; `talks`:
+ *                                             how many at the public address wait; `refunds`:
  *                                             money that is due or went back (`refunds.ts`); `aside`: once
  *                                             payments are live, what the test mode left (`mode.ts`)
  *   GET    /operator/now                   -> 200 `NowView` (now.ts): whether the game server is awake
@@ -93,6 +94,18 @@
  *   GET    /operator/tests/<id>            -> 200 the same with `adminKey`, for its controls
  *   DELETE /operator/tests/<id>            -> 204; ends it
  *   GET    /operator/mails/<booking>       -> 200 {mails}, the newest first
+ *   GET    /operator/talks                 -> 200 {address, receiving, answering, talks}: `TalkLine`
+ *                                             (talks.ts), the conversations at the public address,
+ *                                             the newest first. `answering`: this service may write
+ *                                             as `address`
+ *   GET    /operator/talks/<id>            -> 200 {id, subject, mails}: `TalkMailView`, the oldest first
+ *   POST   /operator/talks {talk, mail, id, text} -> 204; answers that mail from the public address.
+ *                                             Once for each `id`. 409 "answering-off", "no-sender";
+ *                                             400 "own-mailbox": the operator's own address is in the
+ *                                             text; 502 "answer-refused": it did not go out,
+ *                                             "mail-unknown": it may have; 429 "answers-used"
+ *   PUT    /operator/talks {talk}          -> 204; that one needs no answer
+ *   DELETE /operator/talks/<id>            -> 204
  *   GET    /operator/guides/<id>           -> 200 {name, pdf}, the PDF as base64: a how-to guide, `lead`,
  *                                             `player`, `host` or `operator`
  *   POST   /operator/confirm {booking}     -> 200 booking: booked, or awaiting payment
@@ -140,7 +153,7 @@ import { GUIDES, isGuideId, loadGuides, type Guides } from "./guides";
 import { loadFonts } from "./invoice/fonts";
 import type { Fonts } from "./invoice/pdf";
 import { Invoicing } from "./invoices";
-import { ALERT_SAMPLES, MAX_STRIPE_BODY, RELEASE_AHEAD_MS } from "./limits";
+import { ALERT_SAMPLES, MAX_ANSWER_BODY, MAX_STRIPE_BODY, RELEASE_AHEAD_MS } from "./limits";
 import type { MailSender } from "./mail";
 import { CustomerMails, type MailFiles } from "./mails";
 import { inMode } from "./mode";
@@ -153,6 +166,7 @@ import { randomSecrets, type Secrets } from "./secrets";
 import { Payments, type StripeOptions } from "./stripe/payments";
 import { CodeSignIn, type SignIn } from "./signIn";
 import type { Store } from "./store";
+import { Talks } from "./talks";
 import { TestSessions } from "./testSessions";
 import { MemoryWatch, Watch, type ServerHealth, type WatchStore } from "./watch";
 import { Texts, type PublishInvitation } from "./texts";
@@ -195,6 +209,11 @@ export interface ApiOptions {
   received?: MailFiles | undefined;
   /** Answers to mails go to an address there, instead of to the operator's own. */
   replyDomain?: string | undefined;
+  /**
+   * The public address, once this service may write as it. Without it the operator panel shows what
+   * arrives there and says that answering is not set up.
+   */
+  answerFrom?: string | undefined;
   /** What is known of trouble; without it that lasts as long as the program. */
   watch?: WatchStore;
   /** Starts the game server for a test session; without it the server is taken to be running. */
@@ -274,10 +293,14 @@ export function createApi(options: ApiOptions): Api {
   const signIn = options.signIn ?? new CodeSignIn({ database, mail, secrets, now, key, operators });
   const { replyDomain } = options;
   const ownDomains = [new URL(site).hostname, ...(replyDomain ? [replyDomain] : [])];
+  const received = { files: options.received, operators: [...operators] };
+  const talks = new Talks({
+    ...{ database, mail, now, ownDomains, ...received },
+    address: options.answerFrom ?? `info@${new URL(site).hostname}`,
+    answering: !!options.answerFrom,
+  });
   const mails = new CustomerMails({
-    ...{ database, mail, key, now, replyDomain, ownDomains },
-    files: options.received,
-    operators: [...operators],
+    ...{ database, mail, key, now, replyDomain, ownDomains, talks, panel, ...received },
   });
   const files = options.pictures;
   const pictures = new BookingPictures({ database, files, mails, now, accountPage });
@@ -348,8 +371,10 @@ export function createApi(options: ApiOptions): Api {
         const busy = await bookings.isNear(RELEASE_AHEAD_MS);
         // Set by infra/aws/build_account.sh.
         const release = process.env.RELEASE ?? "";
-        // `publicMail`: it empties the folder of info@ (infra/aws/setup_replies.py).
-        return [200, { busy, release, protocol: PROTOCOL_VERSION, publicMail: true }];
+        // For infra/aws/setup_replies.py. `publicMail`: it empties the folder of info@; `answers`: it
+        // can answer what comes there.
+        const mail = { publicMail: true, answers: true };
+        return [200, { busy, release, protocol: PROTOCOL_VERSION, ...mail }];
       }
       if (request.method === "GET" && first === "link" && second !== undefined) {
         if (!CODE_PATTERN.test(second)) throw new Refusal(404, "not-found");
@@ -428,6 +453,12 @@ export function createApi(options: ApiOptions): Api {
         }
       } else if (third !== undefined && second === "mails") {
         if (request.method === "GET") return [200, { mails: await mails.list(third) }];
+      } else if (third !== undefined && second === "talks") {
+        if (request.method === "GET") return [200, await talks.read(third)];
+        if (request.method === "DELETE") {
+          await talks.delete(third);
+          return [204];
+        }
       } else if (third !== undefined && second === "bookings") {
         if (request.method === "PUT") {
           return [200, await bookings.move(third, (await body(request)).start)];
@@ -463,8 +494,23 @@ export function createApi(options: ApiOptions): Api {
           // Whatever is wrong with it, the bookings are shown.
           const alerts = await watch.view().catch(() => undefined);
           const aside = await database.atomically((tx) => tx.aside());
-          const more = { tests: await tests.list(), refunds, alerts, ...(aside ? { aside } : {}) };
+          const waiting = await database.atomically((tx) => talks.waiting(tx));
+          const more = {
+            ...{ tests: await tests.list(), refunds, alerts, talks: { waiting } },
+            ...(aside ? { aside } : {}),
+          };
           return [200, { bookings: found, receiving, ...more }];
+        }
+        if (what === "GET /operator/talks") {
+          return [200, { ...talks.state, talks: await talks.list() }];
+        }
+        if (what === "POST /operator/talks") {
+          await talks.answer(await body(request, MAX_ANSWER_BODY));
+          return [204];
+        }
+        if (what === "PUT /operator/talks") {
+          await talks.settle((await body(request)).talk);
+          return [204];
         }
         if (what === "GET /operator/now") return [200, await overview.view()];
         if (what === "POST /operator/alerts") {
@@ -591,6 +637,7 @@ export function createApi(options: ApiOptions): Api {
       if (what === "DELETE /account") {
         await bookings.checkDelete(email, told);
         await pictures.deleteAll(email, () => bookings.delete(email));
+        await talks.forget(email);
         await signIn.forget(email);
         return [204];
       }
