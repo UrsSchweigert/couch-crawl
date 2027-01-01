@@ -9,6 +9,7 @@ name: Deploy to AWS
 # an earlier release to go back to that one. Only a commit on `main` whose CI has succeeded is
 # deployed; while CI is running, this waits. It also waits while a session is running or due within
 # two hours (infra/aws/release.mjs): whoever reloads then could get a page that the server refuses.
+# If a published release does not go live, an issue tells the owner (infra/aws/stopped.mjs).
 on:
   workflow_dispatch:
     inputs:
@@ -44,6 +45,8 @@ jobs:
       actions: read
     outputs:
       commit: ${{ steps.release.outputs.commit }}
+      ci: ${{ steps.ci.outcome }}
+      why: ${{ steps.session.outputs.why }}
     steps:
       # The history without the files of old commits.
       - uses: actions/checkout@v6
@@ -66,12 +69,14 @@ jobs:
           fi
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - name: Wait for CI
+        id: ci
         if: ${{ !inputs.skip_ci_check }}
         env:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ steps.release.outputs.commit }}
         run: node infra/aws/ci-gate.mjs "$COMMIT"
       - name: Wait until no session is running or due
+        id: session
         if: ${{ !inputs.during_session }}
         env:
           ACCOUNT_URL: ${{ vars.ACCOUNT_URL }}
@@ -107,6 +112,9 @@ jobs:
     runs-on: ubuntu-latest
     # 12 of them for a session that has just begun, 6 for the server to start again.
     timeout-minutes: 50
+    outputs:
+      publish: ${{ steps.publish.outcome }}
+      why: ${{ steps.again.outputs.why || steps.fits.outputs.why }}
     # The role trusts only jobs in this environment.
     environment:
       name: aws
@@ -135,6 +143,7 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" tools/art/compress.py
       # Again: the preparations take minutes, and another deploy may have been in the way.
       - name: Ask once more whether a session is running or due
+        id: again
         if: ${{ !inputs.during_session }}
         env:
           ACCOUNT_URL: ${{ vars.ACCOUNT_URL }}
@@ -144,6 +153,7 @@ jobs:
           ROLE: ${{ secrets.AWS_DEPLOY_ROLE }}
         run: infra/aws/oidc.sh
       - run: infra/aws/publish.sh
+        id: publish
         env:
           VITE_COMPRESSED: "1"
           VERSION: ${{ inputs.tag }}
@@ -152,8 +162,32 @@ jobs:
           DISTRIBUTION_ID: ${{ vars.AWS_DISTRIBUTION_ID }}
       # A release from before there was this question does not say what it is.
       - name: See whether pages, account service and game server fit together
+        id: fits
         if: ${{ hashFiles('infra/aws/release.mjs') != '' }}
         env:
           ACCOUNT_URL: ${{ vars.ACCOUNT_URL }}
           COMMIT: ${{ needs.check.outputs.commit }}
         run: node now/infra/aws/release.mjs fits "$COMMIT"
+
+  # Only for a published release: GitHub starts that run itself and mails nobody when it fails. Who
+  # starts one by hand gets a mail from GitHub.
+  tell:
+    needs: [check, deploy]
+    if: ${{ failure() && inputs.only_latest }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: infra/aws
+      - name: Tell the owner that the release did not go live
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: node infra/aws/stopped.mjs
