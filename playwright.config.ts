@@ -12,6 +12,7 @@ export default defineConfig({
     "offer.spec.ts",
     "operator.spec.ts",
     "discounts.spec.ts",
+    "talks.spec.ts",
     "feedback.spec.ts",
     "overview.spec.ts",
     "reports.spec.ts",
