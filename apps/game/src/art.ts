@@ -185,6 +185,10 @@ let party: readonly HeroFigure[] = PARTY;
 const halved = new Set<string>();
 /** The size each page was last asked for in: half or not. */
 const sizes = new Map<string, boolean>();
+/** The same of the pages that are there: another size may still be on its way. */
+const shown = new Map<string, boolean>();
+/** The last request for each page, by its `wanted`. */
+const latest = new Map<string, () => boolean>();
 
 /** A weapon, armour or figure that nobody has worn for this long gives its memory back. */
 const UNWORN_MS = 10_000;
@@ -246,13 +250,26 @@ function request(scene: Phaser.Scene, pages: readonly string[], anew = false): v
     const half = halved.has(page);
     sizes.set(page, half);
     const wanted = (): boolean => asked.has(page) && halved.has(page) === half;
+    latest.set(page, wanted);
+    // A page that came when nobody wanted it is not there: it has to be asked for again, and one that
+    // is there is still of the size it was.
+    const settle = (): void => {
+      if (latest.get(page) !== wanted) return;
+      if (hasPage(scene, page)) sizes.set(page, shown.get(page) ?? false);
+      else {
+        asked.delete(page);
+        sizes.delete(page);
+      }
+    };
     loadPage(scene, page, wanted, half, anew)
-      .then(() => fetched.add(page))
+      .then(() => {
+        fetched.add(page);
+        if (wanted()) shown.set(page, half);
+        settle();
+      })
       .catch((error: unknown) => {
         console.warn("page of the atlas not loaded", error);
-        setTimeout(() => {
-          if (!hasPage(scene, page)) asked.delete(page);
-        }, RETRY_MS);
+        setTimeout(settle, RETRY_MS);
       })
       .finally(() => loading--);
   }
