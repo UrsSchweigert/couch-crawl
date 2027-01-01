@@ -331,7 +331,6 @@ describe("receiving mails", { timeout: 240_000 }, () => {
     });
 
     it("--off takes only itself out of rules that were changed by hand", () => {
-      const on = run(ready, "--contact").aws;
       const changed = other((a) => {
         const rules = a.replies.sets["crawl-mail"]!;
         const named = (name: string) => rules.find((r) => r.Name === name)!;
@@ -339,16 +338,66 @@ describe("receiving mails", { timeout: 240_000 }, () => {
           ...{ Recipients: ["help@wickwardens.com", "Info@Wickwardens.com"], TlsPolicy: "Require" },
         });
         named("crawl-replies").Recipients = [INFO, REPLIES];
-        rules.push({ Name: "theirs", Recipients: [INFO] });
-      }, on);
+        rules.push({ Name: "theirs", Recipients: ["other.test", ".wickwardens.com"] });
+      }, run(ready, "--contact").aws);
       const off = run(changed, "--contact", "--off");
       expect(off.ok).toBe(true);
       expect(rulesOf(off.aws)).toEqual({
-        ...{ ...ANSWERS, "crawl-contact": ["help@wickwardens.com"], theirs: [INFO] },
+        ...{ ...ANSWERS, "crawl-contact": ["help@wickwardens.com"] },
+        theirs: ["other.test", ".wickwardens.com"],
       });
       const rule = off.aws.replies.sets["crawl-mail"]!.find((r) => r.Name === "crawl-contact");
       expect(rule).toMatchObject({ TlsPolicy: "Require", ScanEnabled: true });
       expect(run(off.aws, "--contact", "--off").aws.changes).toEqual([]);
+    });
+
+    it("--off does not claim success while another way in is left", () => {
+      const on = run(ready, "--contact").aws;
+      const change = (name: string, Recipients: string[], Enabled = true) =>
+        other((a) => {
+          const rules = a.replies.sets["crawl-mail"]!;
+          const rule = rules.find((r) => r.Name === name);
+          if (rule) Object.assign(rule, { Recipients, Enabled });
+          else rules.push({ Name: name, Recipients, Enabled } as Rule);
+        }, on);
+      for (const [aws, words] of [
+        [
+          change("crawl-replies", [REPLIES, "wickwardens.com"]),
+          "crawl-replies takes wickwardens.com",
+        ],
+        [change("crawl-contact", [INFO, "Wickwardens.com"]), "crawl-contact takes wickwardens.com"],
+        [change("crawl-replies", []), "crawl-replies has no recipients"],
+        [change("crawl-contact", []), "crawl-contact has no recipients"],
+        [change("theirs", [INFO]), `theirs takes ${INFO}`],
+      ] as const) {
+        const { ok, said, aws: after } = run(aws, "--contact", "--off");
+        expect(ok, words).toBe(false);
+        expect(said).toContain(words);
+        expect(said).not.toContain("are refused from now on");
+        // Nobody else's rule is touched, and --check says the same.
+        expect(rulesOf(after).theirs).toEqual(rulesOf(aws).theirs);
+        if (!rulesOf(after)["crawl-contact"]) {
+          expect(run(after, "--check").said).toContain(`mail to ${INFO}: still taken: the rule`);
+        }
+      }
+      // One that is switched off takes nothing.
+      expect(run(change("theirs", [INFO], false), "--contact", "--off").ok).toBe(true);
+    });
+
+    it("--check does not pass off a part of the mails as all of them", () => {
+      const filled = (held: number, inbox: number) =>
+        other((a) => {
+          const objects: Record<string, string> = {};
+          for (let i = 0; i < held; i++) objects[`${HELD}spam/${i}`] = "";
+          for (let i = 0; i < inbox; i++) objects[`${PUBLIC_INBOX}${i}`] = "";
+          a.replies.bucket!.objects = objects;
+        });
+      const few = run(filled(99, 2), "--check").said;
+      expect(few).toContain("mails held back: 99 (");
+      expect(few).toContain("mails to be picked up: 2 (");
+      const many = run(filled(150, 120), "--check").said;
+      expect(many).toContain("mails held back: 100 or more (");
+      expect(many).toContain("mails to be picked up: 100 or more (");
     });
 
     it("stops before any change where something is missing or not ours", () => {

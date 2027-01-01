@@ -293,7 +293,8 @@ if "replies" in s:
         bucket[command] = given[0]
         done(change=changed)
     if name == "s3api list-objects-v2":
-        done({"Contents": [{"Key": k} for k in bucket["objects"] if k.startswith(o["prefix"])]} if bucket["objects"] else {})
+        found = [{"Key": k} for k in bucket["objects"] if k.startswith(o["prefix"])][:int(o["max-items"])]
+        done({"Contents": found} if found else {})
     if name == "s3api get-object":
         with open(o["range"][1], "w") as f:
             f.write(bucket["objects"][o["key"]])

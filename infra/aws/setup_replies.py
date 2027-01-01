@@ -105,8 +105,17 @@ def s3(account, command, *args, missing=None):
                missing=missing)
 
 
+MOST = 100
+
+
 def listed(account, prefix):
-    return s3(account, "list-objects-v2", "--prefix", prefix, "--max-items", "100").get("Contents", [])
+    return s3(account, "list-objects-v2", "--prefix", prefix, "--max-items", str(MOST)).get("Contents", [])
+
+
+def how_many(account, *prefixes):
+    """In words: no more than MOST of each are looked at."""
+    found = [len(listed(account, prefix)) for prefix in prefixes]
+    return f"{sum(found)} or more" if max(found) >= MOST else str(sum(found))
 
 
 # --- looking ---
@@ -186,6 +195,16 @@ def wanted_rule(name):
 
 def takes_contact(rule):
     return CONTACT in map(plain, rule.get("Recipients", []))
+
+
+def still_taken(rules):
+    """Which rules let mails to the public address in, whoever they belong to, in words."""
+    def why(rule):
+        recipients = [plain(r) for r in rule.get("Recipients", [])]
+        if not recipients:
+            return "has no recipients, so it takes every mail"
+        return next((f"takes {r}" for r in recipients if r in (SITE, CONTACT)), None)
+    return "; ".join(f"the rule {r['Name']} {why(r)}" for r in rules if r.get("Enabled", True) and why(r))
 
 
 def rule_as_wanted(rule):
@@ -274,13 +293,15 @@ def check():
         return "no" + (", but answers to earlier mails still arrive" if found.get("MAIL_BUCKET") else "")
 
     def contact():
-        rule, mx = rule_named(active_set()[1], CONTACT_RULE), is_there(zone_id(), mx_record(SITE))
+        found = active_set()[1]
+        rule, mx = rule_named(found, CONTACT_RULE), is_there(zone_id(), mx_record(SITE))
         if rule and not rule_as_wanted(rule):
             return "its rule was changed by hand: run this with --contact"
         if rule and mx:
             return "arrives"
         if mx:
-            return "refused, no rule takes it"
+            taken = still_taken(found)
+            return f"still taken: {taken}" if taken else "refused, no rule takes it"
         return "not set up" + (", its MX record is missing" if rule else "")
 
     def release():
@@ -291,14 +312,13 @@ def check():
         who = account()
         if not bucket_is_ours(who):
             return "none"
-        return f"{len(listed(who, HELD))} (suspected spam, unusable senders, over the day's limit; 14 days)"
+        return f"{how_many(who, HELD)} (suspected spam, unusable senders, over the day's limit; 14 days)"
 
     def waiting():
         who = account()
         if not bucket_is_ours(who):
             return "none"
-        found = len(listed(who, INBOX)) + len(listed(who, CONTACT_INBOX))
-        return f"{found} (normally none is left after five minutes)"
+        return f"{how_many(who, INBOX, CONTACT_INBOX)} (normally none is left after five minutes)"
 
     for label, look in (
         ("zone", lambda: "found" if zone_id() else ""),
@@ -565,6 +585,10 @@ def contact_off():
         else:
             # Never one without recipients: that would take every mail.
             aws("ses", "delete-receipt-rule", "--rule-set-name", name, "--rule-name", rule["Name"])
+    taken = still_taken(active_set()[1])
+    if taken:
+        raise Failed(f"mails to {CONTACT} can still arrive: {taken}. Somebody has made it so by hand. Take "
+                     f"that out in the SES console (Email receiving, the set {name}), then run this again")
     # The MX record stays: with it SES refuses a mail at once, and the sender hears of it.
     print(f"Mails to {CONTACT} are refused from now on, and their senders are told. Answers to our mails "
           "still arrive.")
