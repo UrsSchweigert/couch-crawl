@@ -142,13 +142,18 @@ async function tapTooEarly(page: Page, panel: string, button: string): Promise<v
   await expect(fresh).toBeVisible();
 }
 
-/** Every run begins with the intro; then what to do, until that has been read once in this browser. */
-async function gotIt(page: Page): Promise<void> {
+/** Every run begins with the intro. */
+async function skipIntro(page: Page): Promise<void> {
   const intro = page.locator("#prologue");
   await expect(intro).toContainText("There was once a town that never got dark.");
   await ready(page, "#prologue");
   await intro.getByRole("button", { name: "Skip" }).tap();
   await expect(intro).toBeHidden();
+}
+
+/** The intro; then what to do, until that has been read once in this browser. */
+async function gotIt(page: Page): Promise<void> {
+  await skipIntro(page);
   if (await page.evaluate(() => localStorage.getItem("cc.welcome") !== null)) return;
   const welcome = page.locator("#welcome");
   await expect(welcome).toContainText("Bring the lights back.");
@@ -1207,6 +1212,8 @@ for (const [width, height, heroClass] of [
     await again.tap();
     await expect(page.locator("#summary")).toBeHidden();
     expect(await world(page, (w) => w.room.level)).toBe(2);
+    // A new run, so the intro again.
+    await skipIntro(page);
     await page.locator("#help-hint").tap();
     await ready(page, "#help");
     await page.getByRole("button", { name: "Change class, healers or floor" }).tap();
