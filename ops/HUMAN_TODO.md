@@ -187,6 +187,11 @@ What it is: `docs/specs/solo-app.md`. Only you can do these; nothing here is nee
 - [ ] EU trader details in App Store Connect: name, address or P.O. box, phone and email, which the store shows to everybody
 - [ ] Ask the tax adviser how Apple's payouts fit with § 19 UStG
 - [ ] Confirm the limits after 90 days on sale (`docs/04-monetization.md`, "The app for gamers") and whether later campaigns belong to the 6.99 EUR
+- [ ] Read the new wording for the app: the screen "Privacy and contact", help and privacy on the website (`apps/site/app-*.html`, `de/`), the store texts (`apps/solo/store`). Nothing of it is live
+- [ ] Have a lawyer check the app's privacy text (`apps/site/app-privacy.html`, `de/`): above all what Apple shows us, how long mails to us are kept, which must be what you really do, and the line about refunds on the help page
+- [ ] Apple wants real contact details behind the support address. The page links to the imprint, as the website does; say if an email address shall stand on the page itself, and which
+- [ ] App Store Connect: paste the texts, "Data Not Collected", the age rating and the note for the reviewers from `apps/solo/store/README.md`; give your own phone and email for the review there, never in the repository. Only after a release of the website has the two pages
+- [ ] Say whether the store page names AI (last line of the description); on the website you had it taken out
 - [ ] Have two or three gamers play it before the release, then press "Submit"
 
 ## Sessions that failed through our fault (#129)
