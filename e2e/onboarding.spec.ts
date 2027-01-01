@@ -91,7 +91,7 @@ test("without motion the intro stands still, is scrolled by hand, and speaks Ger
   // So low that it does not fit.
   const page = await (
     await browser.newContext({
-      viewport: { width: 760, height: 400 },
+      viewport: { width: 480, height: 320 },
       reducedMotion: "reduce",
       locale: "de-DE",
     })

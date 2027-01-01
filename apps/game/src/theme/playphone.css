@@ -779,7 +779,9 @@ body[data-around="none"] #prologue:is(*, .still) {
   pointer-events: auto;
 }
 body[data-around="none"] #prologue.still {
-  padding-top: 12px;
+  padding-top: 8px;
+  /* All of it at once on most phones. */
+  font-size: calc(15px * var(--device));
   background: #0c0a0df2;
 }
 #prologue.still .body {

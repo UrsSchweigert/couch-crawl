@@ -1282,7 +1282,7 @@ body[data-around="none"]:has(#chat.open) {
   padding: 0 min(80px, 9%) 12px;
   font-size: 20px;
   line-height: 1.35;
-  background: linear-gradient(90deg, transparent, #0c0a0de6 12%, #0c0a0de6 88%, transparent);
+  background: linear-gradient(90deg, transparent, #0c0a0de6 9%, #0c0a0de6 91%, transparent);
   pointer-events: none;
 }
 #prologue[hidden] {
@@ -1309,6 +1309,7 @@ body[data-around="none"]:has(#chat.open) {
 }
 #prologue p {
   margin: 0 0 1em;
+  text-wrap: pretty;
 }
 /* The mission. */
 #prologue p:last-child {
@@ -1347,14 +1348,14 @@ body:has(#prologue:not([hidden])) #top {
   z-index: 2;
 }
 body[data-around="none"] #prologue {
-  /* Above the skills. */
+  /* Between the buttons and the skills, which lie on the game there. */
+  top: calc(var(--y) + 48px);
   bottom: calc(100vh - var(--y) - var(--h) + 150px * var(--k));
   font-size: clamp(14px, 20px * var(--k), 20px);
 }
 body[data-around="none"] #prologue.still {
-  top: calc(var(--y) + 4px);
   bottom: auto;
-  max-height: calc(var(--h) - 8px);
+  max-height: calc(var(--h) - 52px);
 }
 
 /*
@@ -2112,7 +2113,7 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
     --card-from: 216px;
   }
   /* The help panel opens the class guide too. */
-  body:has(#practice:not([hidden])) #guide-open {
+  body:has(:is(#practice, #prologue):not([hidden])) #guide-open {
     display: none;
   }
   body[data-around="none"] #chat {
