@@ -132,11 +132,13 @@ export const MAX_RAW_MAIL = 6 * 1024 * 1024;
 export const MAX_MAIL_TEXT = 20_000;
 /**
  * Received in a day: from one account; from all accounts that have no confirmed booking, together;
- * from anybody else. Beyond that a mail is held back. One account cannot use up what another has.
+ * from anybody else, and from them at the public address. Beyond that a mail is held back. One
+ * cannot use up what another has.
  */
 export const MAILS_PER_ACCOUNT: Rule[] = [{ ms: DAY, max: 30 }];
 export const MAILS_UNCONFIRMED: Rule[] = [{ ms: DAY, max: 60 }];
 export const MAILS_FROM_STRANGERS: Rule[] = [{ ms: DAY, max: 20 }];
+export const MAILS_TO_PUBLIC: Rule[] = [{ ms: DAY, max: 40 }];
 /** How often the operator is told that mails are held back. */
 export const HELD_NOTICES: Rule[] = [{ ms: DAY, max: 1 }];
 

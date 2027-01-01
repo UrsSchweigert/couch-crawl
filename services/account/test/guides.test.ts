@@ -132,6 +132,29 @@ describe("the guides in the mails", () => {
   });
 });
 
+describe("a mail with headers of its own", () => {
+  it("is sent raw, with and without files", async () => {
+    const bodies: string[] = [];
+    const sender = sesSender({
+      ...{ region: "eu-central-1", from: "a@example.test", configurationSet: "x" },
+      credentials: () => ({ accessKeyId: "a", secretAccessKey: "b", sessionToken: "c" }),
+      fetch: async (_, init) => {
+        bodies.push(init!.body as string);
+        return new Response("{}");
+      },
+    });
+    const plain = { subject: "S", text: "T", replyTo: "b@example.test" };
+    await sender.send(EMAIL, { ...plain, headers: { "Auto-Submitted": "auto-forwarded" } });
+    await sender.send(EMAIL, plain);
+    const [raw, simple] = bodies.map((body) => JSON.parse(body).Content);
+    const text = Buffer.from(raw.Raw.Data, "base64").toString();
+    expect(text).toContain("\r\nAuto-Submitted: auto-forwarded\r\n");
+    expect(text).toContain("\r\nReply-To: b@example.test\r\n");
+    expect(text).toContain(Buffer.from("T").toString("base64"));
+    expect(simple.Simple).toBeDefined();
+  });
+});
+
 describe("the guides in the operator panel", () => {
   const service = testService();
 

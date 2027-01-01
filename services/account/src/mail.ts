@@ -8,6 +8,8 @@ export interface Mail {
   text: string;
   replyTo?: string;
   attachments?: Attachment[];
+  /** More headers, of plain characters. */
+  headers?: Record<string, string>;
   /** How long the mail service may take, in ms, where another try follows. */
   within?: number;
 }

@@ -162,8 +162,8 @@ export function testService({
     watch: (up: boolean | undefined): Promise<void> => server.watchServer(up),
 
     /** A mail as the mail service puts it down, and the timer that picks it up. */
-    async arrives(mail: string | Buffer, name = `m${++arrived}`): Promise<void> {
-      await service.received.put(`${INBOX}${name}`, Buffer.from(mail));
+    async arrives(mail: string | Buffer, name = `m${++arrived}`, inbox = INBOX): Promise<void> {
+      await service.received.put(`${inbox}${name}`, Buffer.from(mail));
       await server.sweep();
     },
 

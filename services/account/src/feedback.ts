@@ -48,6 +48,8 @@ export interface FeedbackOptions {
   secrets: Secrets;
   now: () => number;
   accountPage?: string | undefined;
+  /** Where answers to our mails arrive. */
+  replyDomain?: string | undefined;
 }
 
 /** Whether there was a session to write about: it was played, or we have mailed pictures of it. */
@@ -145,7 +147,7 @@ export class FeedbackBox {
    * gets a mail to forward. `mailed`: whether that one went out.
    */
   async give(email: string, to: string): Promise<{ until: string; mailed: boolean }> {
-    const { database, mail, now, accountPage } = this.options;
+    const { database, mail, now, accountPage, replyDomain } = this.options;
     const until = germanMonthsAfter(now(), GIFT_MONTHS);
     const sent = await database.atomically((tx) => {
       const account = this.accountOf(tx, email);
@@ -159,7 +161,8 @@ export class FeedbackBox {
         account_page: accountPage ?? "",
         privacy_page: accountPage ? new URL("../#privacy", accountPage).href : "",
       };
-      const replyTo = tx.settings()?.replyTo;
+      // Not the operator's own mailbox where there is an address that leads to it.
+      const replyTo = replyDomain ? `Wickwardens <answers@${replyDomain}>` : tx.settings()?.replyTo;
       return toMail(render(tx.templates(), "gift", values), replyTo ? { replyTo } : {});
     });
     try {

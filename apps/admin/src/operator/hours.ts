@@ -144,6 +144,8 @@ const OPERATOR_PROBLEMS: Record<string, string> = {
   "bad-start": "Starts are on quarter hours.",
   "bad-settings":
     "Check the invoice details: IBAN, BIC, VAT ID, email addresses and a payment term of 1 to 60 days.",
+  "own-address":
+    '"Replies to mails go to" needs a mailbox of your own: mails to an address of this website come back here.',
   "no-settings": "Fill in the invoice details first.",
   "bad-billing": "Check the invoice address: company, street, postcode and city are needed.",
   "no-billing": "Enter whom the invoice goes to.",
