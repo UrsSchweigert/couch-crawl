@@ -151,6 +151,16 @@ export const SKILL_TEXT: Record<HeroClassValue, readonly [string, string, string
     "Press {skill2}: a net that slows fiends. It waits until there is one.",
     "Press {skill3}: fiends cannot see you, until you attack.",
   ],
+  [HeroClass.Battlemage]: [
+    "Press {skill1}: moonlight falls on a group.",
+    "Press {skill2}: a wave pushes fiends away.",
+    "Press {skill3}: a ray through everybody in a line.",
+  ],
+  [HeroClass.Rogue]: [
+    "Press {skill1}: you leap at a fiend and back.",
+    "Press {skill2}: fiends in front of you stumble.",
+    "Press {skill3}: fiends cannot see you, and your next hit counts double.",
+  ],
 };
 /** Small, under the first skill. */
 export const RIGHT_CLICK = "A right click uses it too; Help can give it another.";

@@ -1,6 +1,7 @@
 /**
- * The three classes as data: health, recovery, resource, basic attack, skills and the ultimate. The
- * rules are in docs/specs/warrior.md, cleric.md and ranger.md; what the actions do is in abilities.ts.
+ * The classes as data: health, recovery, resource, basic attack, skills and the ultimate. The rules are
+ * in docs/specs/warrior.md, cleric.md, ranger.md and new-classes.md; what the actions do is in
+ * abilities.ts.
  */
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 
@@ -26,6 +27,18 @@ export const Action = {
   Guardian: 17,
   NewDawn: 18,
   ArrowRain: 19,
+  Orb: 20,
+  Pillar: 21,
+  Tide: 22,
+  Beam: 23,
+  Mark: 24,
+  Moonrise: 25,
+  TwinCut: 26,
+  Lunge: 27,
+  Trip: 28,
+  Soot: 29,
+  QuickHands: 30,
+  Everywhere: 31,
 } as const;
 export type ActionValue = (typeof Action)[keyof typeof Action];
 
@@ -53,6 +66,13 @@ export interface ClassKit {
   attack: Attack;
   /** The basic attack flies; its range is how far. */
   ranged: boolean;
+  /** How many the basic attack hits at most, the nearest first; left out: everybody in its arc. */
+  most?: number;
+  /**
+   * The third skill makes unseen: for how long, and the wait that starts when it ends. `ambush`: for so
+   * long after that the next blow deals double.
+   */
+  stealth?: { ticks: number; cooldown: number; ambush?: number };
   /** Keys 1 to 5; the last is the ultimate, which costs nothing but its long wait. */
   skills: readonly [Skill, Skill, Skill, Skill, Skill];
 }
@@ -131,6 +151,32 @@ export const SNARE_SLOW = 0.25;
 export const STEALTH_TICKS = 1800;
 export const STEALTH_COOLDOWN = 7200;
 
+/** The Battlemage's orb: how far around whom it hits it bursts, and the percent of its damage there. */
+export const ORB_BURST = 40;
+export const ORB_BURST_PERCENT = 50;
+/** Pillar and Moonrise: how wide the moonlight is, and how long after the cast it strikes. */
+export const PILLAR_RADIUS = 80;
+export const PILLAR_TICKS = 30;
+export const MOONRISE_RADIUS = 140;
+export const MOONRISE_TICKS = 60;
+/** How far to each side of the aim the Beam goes. */
+export const BEAM_SIDE = 20;
+/** Percent more damage that a marked fiend takes from everybody, and for how long. */
+export const MARK_PERCENT = 15;
+export const MARK_TICKS = 360;
+
+/** Percent more that a Rogue deals to whoever is after somebody else. */
+export const BLIND_SIDE_PERCENT = 20;
+/** How long whoever she trips does nothing, and how long after that it cannot be tripped again. */
+export const TRIP_TICKS = 90;
+export const TRIP_PAUSE_TICKS = 240;
+/** Quick Hands: for how long, and the ticks from one Twin Cut to the next meanwhile. */
+export const QUICK_TICKS = 360;
+export const QUICK_COOLDOWN = 18;
+/** Everywhere at Once: how long, and how often she strikes. */
+export const DANCE_TICKS = 96;
+export const DANCE_EVERY = 12;
+
 export const CLASSES: Record<HeroClassValue, ClassKit> = {
   [HeroClass.Warrior]: {
     maxHealth: 180,
@@ -166,6 +212,7 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
     resourceTicks: 9,
     attack: { action: Action.Shot, range: 300, cos: 1, damage: 11, cooldown: 30 },
     ranged: true,
+    stealth: { ticks: STEALTH_TICKS, cooldown: STEALTH_COOLDOWN },
     skills: [
       { action: Action.Volley, range: 260, cos: 0.5, damage: 12, cost: 35, cooldown: 240 },
       { action: Action.Snare, range: 300, cos: 0.5, damage: 0, cost: 30, cooldown: 480 },
@@ -180,6 +227,44 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
         cost: 0,
         cooldown: 5400,
       },
+    ],
+  },
+  [HeroClass.Battlemage]: {
+    maxHealth: 80,
+    speed: 90,
+    restTicks: 0,
+    fightTicks: 0,
+    resourceTicks: 9,
+    attack: { action: Action.Orb, range: 320, cos: 1, damage: 12, cooldown: 42 },
+    ranged: true,
+    skills: [
+      { action: Action.Pillar, range: 320, cos: 0.5, damage: 32, cost: 30, cooldown: 300 },
+      { action: Action.Tide, range: 110, cos: -1, damage: 10, cost: 30, cooldown: 480 },
+      { action: Action.Beam, range: 320, cos: 1, damage: 30, cost: 30, cooldown: 480 },
+      { action: Action.Mark, range: 320, cos: 0.5, damage: 0, cost: 20, cooldown: 960 },
+      { action: Action.Moonrise, range: 320, cos: 0.5, damage: 140, cost: 0, cooldown: 5400 },
+    ],
+  },
+  [HeroClass.Rogue]: {
+    maxHealth: 95,
+    speed: 120,
+    restTicks: 0,
+    fightTicks: 0,
+    resourceTicks: 5,
+    attack: { action: Action.TwinCut, range: 50, cos: Math.SQRT1_2, damage: 14, cooldown: 30 },
+    ranged: false,
+    most: 2,
+    stealth: { ticks: 240, cooldown: 1200, ambush: 60 },
+    skills: [
+      {
+        ...{ action: Action.Lunge, range: 130, cos: Math.SQRT1_2 },
+        ...{ damage: 30, cost: 20, cooldown: 240 },
+      },
+      { action: Action.Trip, range: 80, cos: 0.5, damage: 8, cost: 20, cooldown: 480 },
+      // Its cooldown starts when it ends (`stealth`).
+      { action: Action.Soot, range: 0, cos: -1, damage: 0, cost: 20, cooldown: 0 },
+      { action: Action.QuickHands, range: 0, cos: -1, damage: 0, cost: 25, cooldown: 1200 },
+      { action: Action.Everywhere, range: 180, cos: -1, damage: 25, cost: 0, cooldown: 5400 },
     ],
   },
 };

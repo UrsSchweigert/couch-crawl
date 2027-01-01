@@ -9,6 +9,7 @@ import {
   CHARGE_HIT_DISTANCE,
   EnemyState,
   EnemyType,
+  MOONRISE_RADIUS,
   REVIVE_HEALTH,
   isBoss,
 } from "@couch-crawl/sim";
@@ -43,6 +44,8 @@ export interface SoundFrame {
   /** The doors and the barrels of the floor, where the caller knows them. */
   doors?: readonly { x: number; y: number; open: boolean }[];
   containers?: readonly { x: number; y: number; broken: boolean }[];
+  /** The Battlemages' moonlight on the floor, which strikes when its time is up. */
+  moons?: readonly { id: number; x: number; y: number; radius: number; left: number }[];
   gold: number;
   /** Rarities of the own gear, added up. */
   gear: number;
@@ -94,6 +97,11 @@ const REVIVE_SLACK = 5;
 /** A charge has hit a hero this near it; wider than the rule, as a client smooths positions. */
 const RAM_RANGE = CHARGE_HIT_DISTANCE * 2;
 
+/** Moonlight gone with more than this share of its time left has only left the view. */
+const FALLING = 0.25;
+/** Of the moonlight that falls near. */
+const MOON_GAIN = 0.8;
+
 /** What is heard of the own hero's actions. */
 const OWN_ACTIONS: Record<number, CueName> = {
   [Action.Swing]: "swing",
@@ -114,9 +122,23 @@ const OWN_ACTIONS: Record<number, CueName> = {
   [Action.NewDawn]: "newDawn",
   [Action.FireArrow]: "fireArrow",
   [Action.ArrowRain]: "arrowRain",
+  [Action.Orb]: "orb",
+  [Action.Pillar]: "moonCast",
+  [Action.Tide]: "tide",
+  [Action.Beam]: "beam",
+  [Action.Mark]: "mark",
+  [Action.Moonrise]: "moonCast",
+  [Action.TwinCut]: "twinCut",
+  [Action.Lunge]: "lunge",
+  [Action.Trip]: "trip",
+  [Action.Soot]: "soot",
+  [Action.QuickHands]: "quickHands",
+  [Action.Everywhere]: "everywhere",
 };
 /** These do something for the friends near: they hear it, a little less loud. */
-const FOR_FRIENDS: readonly number[] = [Action.Guardian, Action.Inspire, Action.NewDawn];
+const FOR_FRIENDS: readonly number[] = [
+  ...[Action.Guardian, Action.Inspire, Action.NewDawn, Action.Mark],
+];
 const FRIENDS_GAIN = 0.7;
 
 export class SoundWatcher {
@@ -134,6 +156,7 @@ export class SoundWatcher {
       enemies: frame.enemies.map((e) => ({ ...e })),
       doors: frame.doors?.map((d) => ({ ...d })),
       containers: frame.containers?.map((c) => ({ ...c })),
+      moons: frame.moons?.map((m) => ({ ...m })),
     };
     if (!before || before.floor !== frame.floor || before.ownSlot !== frame.ownSlot) return [];
 
@@ -242,6 +265,12 @@ export class SoundWatcher {
     for (const [i, barrel] of (frame.containers ?? []).entries()) {
       const was = before.containers?.[i];
       if (was && !was.broken && barrel.broken && near(barrel) > 0) cue("smash", near(barrel));
+    }
+
+    for (const moon of before.moons ?? []) {
+      if (moon.left > FALLING || frame.moons?.some((m) => m.id === moon.id)) continue;
+      const gain = near(moon) * MOON_GAIN;
+      if (gain > 0) cue(moon.radius >= MOONRISE_RADIUS ? "moonrise" : "pillar", gain);
     }
 
     // Everybody has to hear that they are wanted, wherever they are.

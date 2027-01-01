@@ -687,7 +687,7 @@ describe("own state and actions", () => {
         running: [0, 0],
         stealthUntil: 0,
         windUntil: 0,
-        boons: Array(13).fill(0),
+        boons: Array(19).fill(0),
         offer: [],
         picked: -1,
         gear: [0, 0, 0],
@@ -729,14 +729,17 @@ describe("classes", () => {
   };
   const classes = (s: Session) => s.world.heroes.filter((h) => !!h).map((h) => h.heroClass);
 
-  it("gives two of each to six players who do not choose, and the chosen one to who does", () => {
+  it("gives each role in turn to who does not choose, and the chosen class to who does", () => {
     const { network, s } = surface();
-    for (let i = 0; i < 6; i++) joined(network);
-    expect(classes(s)).toEqual([0, 1, 2, 0, 1, 2]);
+    for (let i = 0; i < 9; i++) joined(network);
+    const given = classes(s);
+    expect(given.map((c) => Math.min(c, 2))).toEqual([0, 1, 2, 0, 1, 2, 0, 1, 2]);
+    // For the damage each of the three, in the order of this run.
+    expect([given[2], given[5], given[8]].sort()).toEqual([2, 3, 4]);
     const client = network.connect("client");
     client.sendReliable(encodeMessage(joinMessage("", undefined, undefined, HeroClass.Ranger)));
     network.advance(1);
-    expect(classes(s)[6]).toBe(HeroClass.Ranger);
+    expect(classes(s)[9]).toBe(HeroClass.Ranger);
   });
 
   it("gives who does not choose what the party has the fewest of", () => {

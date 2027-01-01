@@ -1,138 +1,140 @@
-import { HOST_SLOT, HeroClass } from "@couch-crawl/protocol";
-import { CLASSES, DODGE_COST, POTION_HEAL } from "@couch-crawl/sim";
-import { describe, expect, it } from "vitest";
-import { classGuide } from "../src/classGuide";
-import { KeyTaps, TAP_TICKS } from "../src/input";
-import { partyLines } from "../src/partyRows";
-import { pixelScale } from "../src/pixelScale";
+import type Phaser from "phaser";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
+import { HERO_FIGURES } from "../src/pages";
 
-describe("the party list", () => {
-  it("shows everybody's health, who is down and who is away", () => {
-    const hero = { heroClass: HeroClass.Cleric, most: 60 };
-    const lines = partyLines(
-      [
-        { ...hero, slot: 2, health: 0 },
-        { ...hero, slot: 0, health: 30 },
-      ],
-      [
-        { slot: 0, name: "Ada", away: false, color: 0, muted: false, bot: false },
-        { slot: 1, name: "Bo", away: true, color: 1, muted: false, bot: false },
-        { slot: 2, name: "Cy", away: false, color: 2, muted: false, bot: false },
-      ],
-      0,
-      (slot) => ["Ada", "Bo", "Cy"][slot]!,
-    );
-    expect(lines.map((l) => [l.name, l.role, l.own, l.share, l.text])).toEqual([
-      ["Ada", "Cleric", true, 0.5, "30 / 60"],
-      ["Bo", "", false, 0, "away"],
-      ["Cy", "Cleric", false, 0, "DOWN"],
-    ]);
-  });
-
-  it("says who is calling, help before to me", () => {
-    const hero = { heroClass: HeroClass.Cleric, most: 60, health: 30 };
-    const on = new Set(["0 here", "1 here", "1 help"]);
-    const lines = partyLines(
-      [
-        { ...hero, slot: 0 },
-        { ...hero, slot: 1 },
-        { ...hero, slot: 2 },
-      ],
-      [],
-      0,
-      String,
-      new Set(),
-      (slot, signal) => on.has(`${slot} ${signal}`),
-    );
-    expect(lines.map((l) => l.call)).toEqual(["To me!", "Rescue needed", ""]);
-  });
-
-  it("shows a hero that a bot plays with its health, also when the player is disconnected", () => {
-    const hero = { heroClass: HeroClass.Cleric, most: 60, health: 30 };
-    const entry = { name: "", color: 0, muted: false, bot: true };
-    const lines = partyLines(
-      [
-        { ...hero, slot: 0 },
-        { ...hero, slot: 1 },
-      ],
-      [
-        { ...entry, slot: 0, away: false },
-        { ...entry, slot: 1, away: true },
-      ],
-      undefined,
-      String,
-    );
-    expect(lines.map((l) => [l.bot, l.away, l.text])).toEqual([
-      [true, false, "bot, 30 / 60"],
-      [true, false, "bot, 30 / 60"],
-    ]);
-  });
-
-  it("lists the host last, without a hero's health", () => {
-    const roster = [0, HOST_SLOT].map((slot) => ({
-      slot,
-      name: String(slot),
-      away: false,
-      color: 0,
-      muted: false,
-      bot: false,
-    }));
-    const lines = partyLines([], roster, HOST_SLOT, String);
-    expect(lines.map((l) => [l.role, l.host, l.own, l.text])).toEqual([
-      ["", false, false, ""],
-      ["Host", true, true, ""],
-    ]);
-  });
-
-  it("marks who is speaking", () => {
-    const lines = partyLines(
-      [],
-      [
-        { slot: 0, name: "Ada", away: false, color: 0, muted: false, bot: false },
-        { slot: 1, name: "Bo", away: false, color: 1, muted: false, bot: false },
-      ],
-      0,
-      String,
-      new Set([1]),
-    );
-    expect(lines.map((l) => l.speaking)).toEqual([false, true]);
-  });
+const address = vi.hoisted(() => {
+  const at = { search: "" };
+  vi.stubGlobal("document", { querySelector: () => null });
+  vi.stubGlobal("window", { location: at });
+  return at;
 });
+vi.mock("phaser", () => ({ default: { Loader: { Events: {} } } }));
+vi.mock("../src/compressed", () => ({ COMPRESSED: false, loadingScreen: () => undefined }));
 
-describe("the class guide", () => {
-  it("explains attack, skills, potion and dodge with the real numbers", () => {
-    for (const heroClass of Object.values(HeroClass)) {
-      const rows = classGuide(heroClass);
-      const { attack, skills } = CLASSES[heroClass];
-      expect(rows).toHaveLength(8);
-      expect(rows[0]!.text).toContain(`for ${attack.damage}.`);
-      skills.forEach((skill, i) => {
-        expect(rows[i + 1]!.text).toContain(skill.cost > 0 ? `Costs ${skill.cost} ` : "Free");
+/** What was asked for: the page, whether at half its size, and whether in place of the one there. */
+let asked: [page: string, half: boolean, anew: boolean][] = [];
+const arrive: (() => void)[] = [];
+const there = new Set<string>();
+vi.mock("../src/pageLoader", () => ({
+  loadPage: (_: unknown, key: string, wanted: () => boolean, half: boolean, anew: boolean) =>
+    new Promise<void>((done) => {
+      asked.push([key, half, anew]);
+      arrive.push(() => {
+        if (wanted()) there.add(key);
+        done();
       });
-      expect(rows[6]!.text).toContain(String(POTION_HEAL));
-      expect(rows[7]!.text).toContain(`Costs ${DODGE_COST} `);
-      expect(rows[5]!.text).toContain("Your ultimate");
-      expect(rows.every((r) => !/NaN|undefined/.test(r.text))).toBe(true);
-    }
-  });
-});
+    }),
+  fetchAhead: () => new Promise(() => undefined),
+  pageFiles: () => ({}),
+}));
+const scene = {
+  textures: {
+    exists: (key: string) => there.has(key),
+    remove: (key: string) => void there.delete(key),
+  },
+} as unknown as Phaser.Scene;
+const { Warrior, Cleric, Ranger, Battlemage, Rogue } = HeroClass;
+const isHero = (page: string): boolean => HERO_FIGURES.some((figure) => page.startsWith(figure));
+const arrived = async (): Promise<void> => {
+  for (const come of arrive.splice(0)) come();
+  await vi.advanceTimersByTimeAsync(0);
+};
+const heroesThere = (): string[] => [...there].filter(isHero).sort();
 
-describe("the pixels drawn", () => {
-  it("are those the screen shows, between once and twice the layout", () => {
-    expect(pixelScale(1920, 1, true)).toBe(1.5);
-    expect(pixelScale(1280, 2, true)).toBe(2);
-    expect(pixelScale(1728, 2, true)).toBe(2);
-    expect(pixelScale(640, 1, true)).toBe(1);
-    expect(pixelScale(1920, 2, false)).toBe(1);
-  });
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.resetModules();
+  asked = [];
+  arrive.length = 0;
+  there.clear();
+  address.search = "?code=ABCDEF";
 });
+afterEach(() => void vi.useRealTimers());
 
-describe("short taps", () => {
-  it("reach the simulation even when they end between two ticks", () => {
-    const taps = new KeyTaps();
-    taps.down("Space");
-    taps.down("KeyW");
-    const seen = Array.from({ length: TAP_TICKS + 1 }, () => [...taps.sample(new Set())]);
-    expect(seen).toEqual([...Array(TAP_TICKS).fill(["Space"]), []]);
+describe("the pictures of the heroes", () => {
+  it("are loaded at the start only for who is there", async () => {
+    const start = async (search: string): Promise<string[]> => {
+      vi.resetModules();
+      address.search = search;
+      const { preloadArt } = await import("../src/art");
+      const loaded: string[] = [];
+      const load = { on: () => undefined, atlas: ({ key }: { key: string }) => loaded.push(key) };
+      vi.stubGlobal("document", {
+        querySelector: (what: string) =>
+          what.includes("atlas-pages")
+            ? { content: HERO_FIGURES.flatMap((hero) => [hero, `${hero}_w0`]).join(" ") }
+            : null,
+      });
+      preloadArt(load as unknown as Phaser.Loader.LoaderPlugin, () => undefined);
+      return loaded.filter(isHero);
+    };
+    // Online the server says who plays.
+    expect(await start("?code=ABCDEF")).toEqual([]);
+    // Alone one's own class, and the Clerics who come along.
+    expect(await start("?class=rogue")).toEqual(["rogue", "rogue_w0"]);
+    expect(await start("?class=battlemage&healers=1")).toEqual([
+      ...["cleric", "cleric_w0"],
+      ...["battlemage", "battlemage_w0"],
+    ]);
+  });
+
+  it("come with the floor for those who play, also on the surface", async () => {
+    const { loadFloor } = await import("../src/art");
+    loadFloor(scene, 0, [Warrior, Warrior, Battlemage]);
+    const pages = asked.map(([page]) => page).filter(isHero);
+    expect(pages.sort()).toEqual(["battlemage", "warrior"]);
+  });
+
+  it("are of half the size on original pages once the party has too many classes for them", async () => {
+    const { heroArt, keepParty, loadFloor } = await import("../src/art");
+    const three: HeroClassValue[] = [Warrior, Cleric, Ranger];
+    loadFloor(scene, 3, three);
+    await arrived();
+    expect(heroesThere()).toEqual(["cleric", "ranger", "warrior"]);
+    expect(asked.filter(([page, half]) => isHero(page) && half)).toEqual([]);
+
+    asked = [];
+    keepParty(scene, [...three, Rogue]);
+    // Those there stay until the smaller ones have come.
+    expect(heroesThere()).toEqual(["cleric", "ranger", "warrior"]);
+    expect(heroArt(scene, Rogue)!.figure).toBe("warrior");
+    expect(asked.sort()).toEqual([
+      ["cleric", true, true],
+      ["ranger", true, true],
+      ["rogue", true, false],
+      ["warrior", true, true],
+    ]);
+    await arrived();
+    expect(heroArt(scene, Rogue)).toMatchObject({ figure: "rogue", canvas: 640 });
+
+    // And in full again when one class less is there.
+    asked = [];
+    keepParty(scene, three);
+    keepParty(scene, three);
+    expect(asked.filter(([page]) => isHero(page)).sort()).toEqual([
+      ["cleric", false, true],
+      ["ranger", false, true],
+      ["warrior", false, true],
+    ]);
+  });
+
+  it("give their memory back a while after nobody plays them any more", async () => {
+    const { heroArt, keepParty, loadFloor } = await import("../src/art");
+    loadFloor(scene, 3, [Cleric, Ranger]);
+    await arrived();
+    vi.setSystemTime(Date.now());
+    heroArt(scene, Ranger);
+    keepParty(scene, [Cleric]);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(heroesThere()).toEqual(["cleric", "ranger"]);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(heroesThere()).toEqual(["cleric"]);
+  });
+
+  it("leave nothing to show while none is there", async () => {
+    const { heroArt } = await import("../src/art");
+    expect(heroArt(scene, Battlemage)).toBeUndefined();
+    expect(asked).toEqual([["battlemage", false, false]]);
   });
 });

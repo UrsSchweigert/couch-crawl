@@ -24,6 +24,22 @@ export const ATTACK_PICTURES: Readonly<Record<HeroClassValue, string>> = {
     glass("M12 48L44 16L48 20L16 52Z", "#e0b060") +
     glass("M40 9L58 6L55 24Z", "#dfe6ea") +
     glass("M12 48L16 52L11 60L8 55L3 53Z", "#a9b7c2"),
+  // A ball of violet light with the edge of a moon, and what trails behind it.
+  [HeroClass.Battlemage]:
+    glass("M4 60L18 36L28 46Z", "#5d4186") +
+    glass("M14 62L30 45L36 54Z", "#8a68b8") +
+    glass("M40 6A19 19 0 1 1 39.9 6Z", "#9a78d8") +
+    glass("M40 6A19 19 0 0 1 40 44A25 25 0 0 0 40 6Z", "#eef2fb"),
+  // Two daggers, crossed.
+  [HeroClass.Rogue]:
+    glass("M58 4L60 12L30 42L22 34Z", "#dfe6ea") +
+    glass("M58 4L26 38L22 34Z", "#a9b7c2") +
+    glass("M15 30L34 49L30 53L11 34Z", "#c97b4a") +
+    glass("M18 45L22 49L10 60L4 54Z", "#5c3524") +
+    glass("M6 4L4 12L34 42L42 34Z", "#dfe6ea") +
+    glass("M6 4L38 38L42 34Z", "#a9b7c2") +
+    glass("M49 30L30 49L34 53L53 34Z", "#c97b4a") +
+    glass("M46 45L42 49L54 60L60 54Z", "#5c3524"),
 };
 
 const DOOR = glass("M12 60V24C12 12 22 6 32 4C42 6 52 12 52 24V60Z", "#5c4a38");

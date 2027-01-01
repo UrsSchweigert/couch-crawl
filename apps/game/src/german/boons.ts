@@ -51,6 +51,27 @@ export const CAMP_DE: Words<typeof CAMP_WORDS> = {
       name: "Scharfe Pfeile",
       text: "Jeder 4. Pfeil macht doppelten Schaden",
     },
+    [Boon.HeavyOrb]: {
+      name: "Schwere Kugel",
+      text: "Deine Mondkugel macht 3 mehr Schaden und ringsum die Hälfte davon",
+    },
+    [Boon.WideMoon]: { name: "Weiter Mond", text: "Pillar und Moonrise treffen weiter herum" },
+    [Boon.LongMark]: {
+      name: "Langes Mal",
+      text: "Mark gibt 3\u00a0% mehr Schaden und hält 1\u00a0s länger",
+    },
+    [Boon.LongLunge]: {
+      name: "Langer Satz",
+      text: "Lunge reicht weiter und macht 6 mehr Schaden",
+    },
+    [Boon.LongStumble]: {
+      name: "Langes Stolpern",
+      text: "Trip reicht weiter, und die Gegner stolpern länger",
+    },
+    [Boon.SoftSpot]: {
+      name: "Wunder Punkt",
+      text: "6\u00a0% mehr Schaden an Gegnern, die hinter anderen her sind",
+    },
   },
   keener: ["Jeder 3. Pfeil macht doppelten Schaden", "Jeder 2. Pfeil macht doppelten Schaden"],
 };

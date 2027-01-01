@@ -4,6 +4,9 @@ include("warrior.py")
 make_hero = {"warrior": make_warrior}
 include("heroes.py")
 make_hero.update(HEROES)
+include("battlemage.py")
+include("rogue.py")
+make_hero.update({"battlemage": make_battlemage, "rogue": make_rogue})
 include("redress.py")
 include("final.py")
 
@@ -343,6 +346,8 @@ SCENES = {
     "site-warrior": (alone("warrior", 9, "idle", 0.1, 0.45), *FULL),
     "site-cleric": (alone("cleric", 3, "idle", 0.2, 0.25), *FULL),
     "site-ranger": (alone("ranger", 2, "swing", 0.15, 0.95), *FULL),
+    "site-battlemage": (alone("battlemage", 4, "idle", 0.1, 0.3), *FULL),
+    "site-rogue": (alone("rogue", 5, "idle", 0.1, 0.35), *FULL),
 }
 
 

@@ -3,12 +3,13 @@ import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
   BRACE_TICKS,
   CLASSES,
+  DANCE_TICKS,
   DODGE_COOLDOWN,
   DODGE_COST,
   GUARDIAN_TICKS,
   INSPIRE_TICKS,
   POTION_COOLDOWN,
-  STEALTH_COOLDOWN,
+  QUICK_TICKS,
   STEALTH_TICKS,
   TICK_RATE,
   cooldownOf,
@@ -36,6 +37,16 @@ export const ICONS = [
   "guardian",
   "newDawn",
   "arrowRain",
+  "pillar",
+  "tide",
+  "beam",
+  "mark",
+  "moonrise",
+  "lunge",
+  "trip",
+  "soot",
+  "quickHands",
+  "everywhere",
 ] as const;
 export type IconName = (typeof ICONS)[number];
 
@@ -43,7 +54,10 @@ interface ClassLook {
   name: string;
   /** For the choice of a class, in a few words anybody understands. */
   role: string;
-  /** The bar under the health: Grit is yellow, Mana blue (owner), Focus violet. */
+  /**
+   * The bar under the health: Grit is yellow, Mana blue (owner), Focus violet, Moonlight silver and Nerve
+   * copper.
+   */
   resource: string;
   color: number;
   skills: readonly (readonly [icon: IconName, name: string])[];
@@ -89,6 +103,32 @@ export const LOOKS: Record<HeroClassValue, ClassLook> = {
       ["arrowRain", "arrow rain"],
     ],
   },
+  [HeroClass.Battlemage]: {
+    name: "Battlemage",
+    role: "strikes whole groups from afar. Falls quickly",
+    resource: "moonlight",
+    color: 0xd5dcea,
+    skills: [
+      ["pillar", "pillar"],
+      ["tide", "tide"],
+      ["beam", "beam"],
+      ["mark", "mark"],
+      ["moonrise", "moonrise"],
+    ],
+  },
+  [HeroClass.Rogue]: {
+    name: "Rogue",
+    role: "fast, deadly to one fiend at a time. Falls quickly",
+    resource: "nerve",
+    color: 0xcb7a48,
+    skills: [
+      ["lunge", "lunge"],
+      ["trip", "trip"],
+      ["soot", "soot"],
+      ["quickHands", "quick hands"],
+      ["everywhere", "everywhere"],
+    ],
+  },
 };
 
 export interface Slot {
@@ -127,11 +167,14 @@ const LASTS: Partial<Record<IconName, number>> = {
   brace: BRACE_TICKS,
   inspire: INSPIRE_TICKS,
   guardian: GUARDIAN_TICKS,
+  soot: CLASSES[HeroClass.Rogue].stealth!.ticks,
+  quickHands: QUICK_TICKS,
+  everywhere: DANCE_TICKS,
 };
 
 export function hudSlots(state: SlotState): Slot[] {
   const { heroClass, resource, ready, stealth, gear, potions, running } = state;
-  const { skills } = CLASSES[heroClass];
+  const { skills, stealth: unseen } = CLASSES[heroClass];
   const goesOn = [0, 0, stealth, ...running];
   const slots: (Pick<Slot, "key" | "icon" | "name" | "count"> & {
     cooldown: number;
@@ -143,7 +186,8 @@ export function hudSlots(state: SlotState): Slot[] {
       name,
       cooldown: cooldownOf(
         { heroClass, gear },
-        icon === "stealth" ? STEALTH_COOLDOWN : skills[i]!.cooldown,
+        // That of Stealth and Soot runs from their end.
+        (i === 2 && unseen?.cooldown) || skills[i]!.cooldown,
       ),
       cost: skills[i]!.cost,
     })),

@@ -4,7 +4,7 @@
  * by tests; never part of the built game. What they can and cannot do is written in
  * docs/playtests/m1-balance.md.
  */
-import { Button, HeroClass } from "@couch-crawl/protocol";
+import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import {
   Ailment,
   TURNED_TICKS,
@@ -31,12 +31,16 @@ import {
   TICK_RATE,
   Ware,
   chargeOf,
+  battlemageSkill,
   isBoss,
   lineOfSight,
+  lyingLow,
   maxHealth,
   hallOf,
   plateAt,
   propose,
+  rogueSkill,
+  rogueTarget,
   secretFound,
   shopState,
   solvers,
@@ -78,6 +82,18 @@ export interface Profile {
   heeds: number;
   /** Teammates closer than this are stepped away from; 0: bots may stand on each other. */
   spread?: number;
+}
+
+/** The classes by their letters, in the order of `HeroClass`: Battlemage is b, Rogue the one with daggers, d. */
+export const LETTERS = "wcrbd";
+
+/** A party from its letters, such as `wcr`. */
+export function partyOf(letters: string): HeroClassValue[] {
+  return [...letters].map((letter) => {
+    const found = LETTERS.indexOf(letter);
+    if (found < 0) throw new Error(`unknown class ${letter}`);
+    return found as HeroClassValue;
+  });
 }
 
 export const PROFILES: Record<string, Profile> = {
@@ -150,11 +166,13 @@ export function guard(world: World): void {
   if (last) last.invulnTicks = Math.max(last.invulnTicks, 2);
 }
 
-/** By class, the boons that raise the damage, the best first: Warrior, Cleric, Ranger. */
+/** By class, the boons that raise the damage, the best first. */
 const DAMAGE_BOONS: readonly (readonly number[])[] = [
   [Boon.Sharp, Boon.WideSwing],
   [Boon.BrightBolt, Boon.Sharp],
   [Boon.KeenArrows, Boon.FullQuiver, Boon.Sharp],
+  [Boon.HeavyOrb, Boon.WideMoon, Boon.Sharp],
+  [Boon.SoftSpot, Boon.LongLunge, Boon.Sharp],
 ];
 
 /** Which of the three cards: any, or with `damage` the one that hurts most, if there is one. */
@@ -424,6 +442,13 @@ export function decide(
     const d = distance(hero, foe);
     if (d < nearest && lineOfSight(world.room, hero, foe)) [near, nearest] = [foe, d];
   }
+  if (hero.heroClass === HeroClass.Rogue && near) {
+    near = rogueTarget(
+      hero,
+      foes.filter((f) => lineOfSight(world.room, hero, f)),
+    )!;
+    nearest = distance(hero, near);
+  }
 
   const kit = CLASSES[hero.heroClass];
   const full = maxHealth(hero);
@@ -458,7 +483,7 @@ export function decide(
     // Round the corner too, when a wall is between them.
     if (distance(hero, fallen) > 36 || !lineOfSight(world.room, hero, fallen))
       walkTo = ways.towards(hero, fallen);
-  } else if (near && kit.ranged && nearest < KEEP_AWAY) {
+  } else if (near && (kit.ranged || lyingLow(hero)) && nearest < KEEP_AWAY) {
     // Back off, and shoot on the way.
     const d = nearest || 1;
     walkTo = { x: hero.x - ((near.x - hero.x) / d) * 60, y: hero.y - ((near.y - hero.y) / d) * 60 };
@@ -515,7 +540,12 @@ export function decide(
   const within = (range: number): number => foes.filter((f) => distance(hero, f) <= range).length;
   if (hero.heroClass === HeroClass.Warrior) buttons |= warrior();
   else if (hero.heroClass === HeroClass.Cleric) buttons |= cleric();
-  else buttons |= ranger();
+  else if (hero.heroClass === HeroClass.Ranger) buttons |= ranger();
+  else {
+    const choose = hero.heroClass === HeroClass.Battlemage ? battlemageSkill : rogueSkill;
+    const sighted = foes.filter((f) => lineOfSight(world.room, hero, f));
+    buttons |= choose(hero, sighted, near, ready);
+  }
   // Poison goes with a potion; those who never drink one wait for its end.
   const poisoned = hero.ailment === Ailment.Poisoned && profile.potionAt > 0 && sees(hero);
   const drinks = hero.potions > 0 && hero.potionCooldown === 0;
@@ -523,7 +553,8 @@ export function decide(
     buttons |= Button.Potion;
   }
   // Hidden to get away: no shot until the wounds have closed, which takes a while.
-  if (hero.stealthTicks > 0 && hero.health < full * 0.7) {
+  const hides = hero.heroClass === HeroClass.Rogue ? lyingLow(hero) : hero.health < full * 0.7;
+  if (hero.stealthTicks > 0 && hides) {
     buttons &= Button.Skill3 | Button.Potion | Button.Dodge;
   }
 

@@ -4,13 +4,11 @@ import { HeroClass, type HeroClassValue, type Holiday } from "@couch-crawl/proto
 import {
   BELL_PAGE,
   FIRST_PAGE,
-  GEAR_PAGES,
   HERO_FIGURES as HEROES,
   HOLIDAY_PAGE,
   HOST_PAGE,
   KEEPER_PAGE,
   NAMED_PAGE,
-  PLAIN_PAGES,
   QUEST_PAGE,
   SECRET_PAGE,
   SHRINE_PAGE,
@@ -19,7 +17,9 @@ import {
   THROWS_PAGES,
   floorPages,
   gearPage,
+  halvedHeroes,
   halvedPages,
+  heroPages,
   keptPages,
   nearPages,
   STAFF_PAGE,
@@ -38,7 +38,7 @@ import {
   loadingScreen,
   takeOriginals,
 } from "./compressed";
-import { startClass, startHealers } from "./start";
+import { startClass, startHealers, wantsOnline } from "./start";
 import { holidayFrames } from "./surprise";
 import { TOUCH } from "./touch";
 import { VIEW_SCALE } from "./view";
@@ -56,27 +56,31 @@ const CORE = (
 const GEAR: readonly string[] = (
   document.querySelector<HTMLMetaElement>('meta[name="gear-pages"]')?.content ?? ""
 ).split(" ");
-/** Those of the start. */
-const PLAIN = PLAIN_PAGES.filter((page) => GEAR.includes(page));
-/** Who can be there at the start: on a phone the class is chosen before anything is loaded. */
-const PARTY: readonly HeroFigure[] = TOUCH
-  ? HEROES.filter((figure) => {
+/**
+ * Who is there at the start: in local play one's own class and the Clerics who come along. Online the
+ * server says who plays, and their pictures are loaded with the floor.
+ */
+const PARTY: readonly HeroFigure[] = wantsOnline()
+  ? []
+  : HEROES.filter((figure) => {
       const own = Object.entries(HeroClass).find(([, value]) => value === startClass())?.[0];
       return figure === own?.toLowerCase() || (figure === "cleric" && startHealers() > 0);
-    })
-  : HEROES;
+    });
 const isOf = (figures: readonly string[], page: string): boolean =>
   figures.some((figure) => page === figure || page.startsWith(`${figure}_`));
 /** Loaded before there is a game. A phone never begins on the surface. */
-const START = TOUCH
-  ? CORE.filter((page) => !isOf(HEROES, page) || isOf(PARTY, page))
-  : [...CORE, FIRST_PAGE];
+const START = [
+  ...CORE.filter((page) => !isOf(HEROES, page) || isOf(PARTY, page)),
+  ...(TOUCH ? [] : [FIRST_PAGE]),
+];
 /** A phone has room for the pages of one floor only, compressed or not. */
 const ROOMY = COMPRESSED && !TOUCH;
 /** Every sprite is rendered on a square canvas with its ground point at this place. */
 const ORIGIN = { x: 0.5, y: 204 / 320 };
 /** The canvas a size of 1 stands for. Figures and tiles are rendered on one twice as large. */
 const CANVAS = 320;
+/** And that of the heroes, whatever size their pages are shown at. */
+const HERO_CANVAS = 640;
 /** Tiles were rendered for this view scale. */
 const RENDERED_SCALE = 2;
 const SPRITE_SCALE = VIEW_SCALE / RENDERED_SCALE;
@@ -166,21 +170,25 @@ const FIGURES = {
   [HeroClass.Warrior]: "warrior",
   [HeroClass.Cleric]: "cleric",
   [HeroClass.Ranger]: "ranger",
+  [HeroClass.Battlemage]: "battlemage",
+  [HeroClass.Rogue]: "rogue",
 } as const satisfies Record<HeroClassValue, HeroFigure>;
 /** Until a page that did not arrive is tried again. */
 const RETRY_MS = 3000;
 
 /** Pages that come and go, as far as they are loaded or on their way. */
-const asked = new Set<string>(
-  TOUCH ? START.filter((page) => isOf(HEROES, page)) : [FIRST_PAGE, ...HEROES, ...PLAIN],
-);
+const asked = new Set<string>(START.filter((page) => page === FIRST_PAGE || isOf(HEROES, page)));
+/** The figures of those who play now. */
+let party: readonly HeroFigure[] = PARTY;
 
-/** Of those the ones at half their size: another floor may want the same page in full. */
+/** Of those the ones at half their size: another floor or party may want the same page in full. */
 const halved = new Set<string>();
+/** The size each page was last asked for in: half or not. */
+const sizes = new Map<string, boolean>();
 
-/** A weapon or armour that nobody has worn for this long gives its memory back. */
+/** A weapon, armour or figure that nobody has worn for this long gives its memory back. */
 const UNWORN_MS = 10_000;
-/** When each page of weapons and armour was last drawn. */
+/** When each page of a hero was last drawn. */
 const wornAt = new Map<string, number>();
 const isWorn = (page: string): boolean =>
   performance.now() - (wornAt.get(page) ?? -Infinity) < UNWORN_MS;
@@ -229,13 +237,16 @@ function fetchNear(level: number): void {
     });
 }
 
-function request(scene: Phaser.Scene, pages: readonly string[]): void {
+/** `anew`: a page that is there is shown until the other size of it has come. */
+function request(scene: Phaser.Scene, pages: readonly string[], anew = false): void {
   for (const page of pages) {
-    if (asked.has(page)) continue;
+    if (asked.has(page) && !anew) continue;
     asked.add(page);
     loading++;
     const half = halved.has(page);
-    loadPage(scene, page, () => asked.has(page) && halved.has(page) === half, half)
+    sizes.set(page, half);
+    const wanted = (): boolean => asked.has(page) && halved.has(page) === half;
+    loadPage(scene, page, wanted, half, anew)
       .then(() => fetched.add(page))
       .catch((error: unknown) => {
         console.warn("page of the atlas not loaded", error);
@@ -371,19 +382,16 @@ let neighbours: ReturnType<typeof setInterval> | undefined;
  * Loads what a floor needs, then quietly what the next one and the one before need: compressed
  * pages for good, but of the last hall and of all original ones only the files, into the browser's
  * cache. All else
- * gives its graphics memory back: other floors, and below floor 0, where nobody changes class,
- * heroes nobody plays. Nothing may show those any more.
+ * gives its graphics memory back: other floors, and after a while heroes nobody plays any more. Nothing
+ * may show those.
  */
 export function loadFloor(
   scene: Phaser.Scene,
   level: number,
   classes: readonly HeroClassValue[],
 ): void {
-  const party = classes.map((heroClass) => FIGURES[heroClass]);
-  const kept: readonly string[] = [
-    ...keptPages(level, ROOMY),
-    ...((level === 0 && !TOUCH) || !party.length ? [...HEROES, ...PLAIN] : party),
-  ];
+  party = [...new Set(classes.map((heroClass) => FIGURES[heroClass]))];
+  const floors: readonly string[] = keptPages(level, ROOMY);
   const drop = (old: string): void => {
     // One still on its way is dropped when it arrives.
     asked.delete(old);
@@ -391,13 +399,14 @@ export function loadFloor(
   };
   const dropUnworn = (): void => {
     for (const old of asked) {
-      if (GEAR_PAGES.includes(old) && !kept.includes(old) && !isWorn(old)) drop(old);
+      if (isOf(HEROES, old) && !party.includes(old as HeroFigure) && !isWorn(old)) drop(old);
     }
   };
   const half = halvedPages(level, COMPRESSED);
   for (const old of asked) {
+    if (isOf(HEROES, old)) continue;
     const stays =
-      (kept.includes(old) && half.includes(old) === halved.has(old)) ||
+      (floors.includes(old) && half.includes(old) === halved.has(old)) ||
       [QUEST_PAGE, HOST_PAGE, SHRINE_PAGE, BELL_PAGE, SMALLS_PAGE, KEEPER_PAGE].includes(old) ||
       // These see to themselves: what shows them lets go of them first.
       old.startsWith(STAFF_PAGE) ||
@@ -405,10 +414,11 @@ export function loadFloor(
       old.startsWith(SECRET_PAGE) ||
       old.startsWith(NAMED_PAGE) ||
       old.startsWith(THROWS_PAGE);
-    if (!stays && !GEAR_PAGES.includes(old)) drop(old);
+    if (!stays) drop(old);
   }
-  halved.clear();
+  for (const page of [...halved]) if (!isOf(HEROES, page)) halved.delete(page);
   for (const page of half) halved.add(page);
+  halveHeroes(scene);
   dropUnworn();
   const own = [...floorPages(level), ...party];
   // What this floor needs goes first.
@@ -431,10 +441,37 @@ export function loadFloor(
   neighbours = setInterval(() => {
     dropUnworn();
     if (loading) return;
-    const page = [SMALLS_PAGE, ...kept].find((key) => !asked.has(key));
+    const page = [SMALLS_PAGE, ...floors, ...party].find((key) => !asked.has(key));
     if (page) request(scene, [page]);
     else fetchNear(level);
   }, NEXT_PAGE_MS);
+}
+
+/**
+ * The pages of the heroes in the size that this party has room for. One of the other size stays until
+ * that has come, so that nobody is gone meanwhile.
+ */
+function halveHeroes(scene: Phaser.Scene): void {
+  const smaller = halvedHeroes(party, COMPRESSED || TOUCH);
+  const changed: string[] = [];
+  for (const figure of HEROES) {
+    const half = smaller.includes(figure);
+    for (const page of heroPages(figure)) {
+      if (half) halved.add(page);
+      else halved.delete(page);
+      const other = half !== (sizes.get(page) ?? false);
+      if (other && asked.has(page) && party.includes(figure)) changed.push(page);
+    }
+  }
+  request(scene, changed, true);
+}
+
+/** To be told all the time who plays: somebody may join, leave or change class on any floor. */
+export function keepParty(scene: Phaser.Scene, classes: readonly HeroClassValue[]): void {
+  const now = new Set(classes.map((heroClass) => FIGURES[heroClass]));
+  if (now.size === party.length && party.every((figure) => now.has(figure))) return;
+  party = [...now];
+  halveHeroes(scene);
 }
 
 export interface HeroArt {
@@ -444,16 +481,18 @@ export interface HeroArt {
   canvas: number;
 }
 
-/** The figure of a class; another one stands in while its page is loading. */
-export function heroArt(scene: Phaser.Scene, heroClass: HeroClassValue): HeroArt {
+/**
+ * The figure of a class; another one stands in while its page is loading, and undefined while there is
+ * none at all.
+ */
+export function heroArt(scene: Phaser.Scene, heroClass: HeroClassValue): HeroArt | undefined {
   const own = FIGURES[heroClass];
   if (!hasPage(scene, own)) request(scene, [own]);
   const figure = [own, ...HEROES].find((page) => hasPage(scene, page));
-  if (!figure) return { figure: own, page: ATLAS, canvas: CANVAS };
-  const { realWidth } = scene.textures.getFrame(figure, `${figure}_idle_0_00`)!;
-  // A phone has them at half their size (halfPages.ts).
-  const canvas = TOUCH ? realWidth * 2 : realWidth;
-  return { figure, page: figure, canvas };
+  if (!figure) return undefined;
+  wornAt.set(figure, performance.now());
+  // All are rendered on the same canvas; what is shown may be half of it (halfPages.ts).
+  return { figure, page: figure, canvas: HERO_CANVAS };
 }
 
 /**

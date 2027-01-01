@@ -31,6 +31,12 @@ export const COLORS = {
   wood: 0x7c5430,
   rope: 0xc4a470,
   stone: 0x8c8794,
+  /** The Battlemage's moonlight, and the violet round it. */
+  moon: 0xe2e9ff,
+  violet: 0xa487f5,
+  /** A Rogue's blow on somebody who looks at another: more orange than the red of the warnings. */
+  copper: 0xd98f52,
+  soot: 0x5f5c66,
   /** The Lantern King's fire: gold, not red. */
   lantern: 0xffb54a,
 } as const;

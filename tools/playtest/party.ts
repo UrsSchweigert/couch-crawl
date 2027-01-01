@@ -24,6 +24,7 @@ import {
 } from "@couch-crawl/sim";
 import { FloorPlan, botShops, guard, newBot, type Bot, type Profile } from "./bots";
 
+/** The films and pictures of `tools/media` go by seed and tick with these six: leave them as they are. */
 export const WATCHED: readonly HeroClassValue[] = [
   HeroClass.Warrior,
   HeroClass.Warrior,
@@ -46,12 +47,18 @@ export interface PartyOptions {
 }
 
 /** A new run with the party in it, from floor 0 or further down. */
-export function watchedWorld(seed: number, level: number, puzzle = 0, quests = 0): World {
+export function watchedWorld(
+  seed: number,
+  level: number,
+  puzzle = 0,
+  quests = 0,
+  classes: readonly HeroClassValue[] = WATCHED,
+): World {
   const world = createWorld(seed, generateFloor(seed, level));
   world.spawnPacks = true;
   world.puzzle = puzzle;
   world.quests = quests;
-  WATCHED.forEach((heroClass, slot) => {
+  classes.forEach((heroClass, slot) => {
     addHero(world, slot, heroClass);
     catchUp(world, world.heroes[slot]!);
   });

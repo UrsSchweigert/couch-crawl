@@ -14,6 +14,8 @@ import {
   FLOOR_PAGES,
   GEAR_PAGES,
   HERO_FIGURES,
+  HERO_MIB,
+  HEROES_MIB,
   HOLIDAY_PAGE,
   HOST_PAGE,
   KEEPER_PAGE,
@@ -28,6 +30,7 @@ import {
   staffPageOf,
   VILLAGE_PAGE,
   floorPages,
+  halvedHeroes,
   halvedPages,
   keptPages,
   type HeroFigure,
@@ -181,13 +184,18 @@ describe("the atlas", () => {
   };
   const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
   const plain = (figure: HeroFigure): number => memory(figure) + memory(`${figure}_w0`);
-  /** What a party's figures and plain weapons take. */
-  const heroes = (party: readonly HeroFigure[]): number => sum(party.map(plain));
+  /** What a party's figures and plain weapons take, as the game shows them. */
+  const heroes = (party: readonly HeroFigure[], compressed: boolean): number => {
+    const half = halvedHeroes(party, compressed);
+    return sum(party.map((figure) => plain(figure) / (half.includes(figure) ? 4 : 1)));
+  };
 
   it("downloads in under 10 MB at the start, and under 7 MB for what a floor adds", () => {
-    expect(sum([...CORE, "surface", ...HERO_FIGURES, ...PLAIN_PAGES].map(download))).toBeLessThan(
-      10 * 2 ** 20,
-    );
+    for (const figure of HERO_FIGURES) {
+      // One's own class, and the Clerics who come along; who else joins is loaded later.
+      const own = [...new Set([figure, "cleric"])].flatMap((hero) => [hero, `${hero}_w0`]);
+      expect(sum([...CORE, "surface", ...own].map(download)), figure).toBeLessThan(10 * 2 ** 20);
+    }
     // The village comes after the start, under the loading screen.
     expect(download(VILLAGE_PAGE)).toBeLessThan(2 * 2 ** 20);
     for (const level of LEVELS.slice(1)) {
@@ -221,7 +229,7 @@ describe("the atlas", () => {
         (secrets ? memory(secrets) : 0);
       const room = sum(pages.map(memory)) + besides;
       for (const party of PARTIES) {
-        const held = room + heroes(party);
+        const held = room + heroes(party, compressed);
         const limit = compressed && !isFirst(party) ? MOST_PARTY_MIB : most;
         expect(held, `floor ${level}, ${named(party)}`).toBeLessThan(limit * 2 ** 20);
       }
@@ -245,7 +253,7 @@ describe("the atlas", () => {
     );
     const holiday = Math.max(...HOLIDAY_PAGES.map(memory));
     for (const party of PARTIES) {
-      const all = held + holiday + heroes(party);
+      const all = held + holiday + heroes(party, compressed);
       const limit = compressed && !isFirst(party) ? MOST_PARTY_HALL_MIB : most;
       expect(all / 2 ** 20, named(party)).toBeLessThan(limit);
     }
@@ -261,7 +269,7 @@ describe("the atlas", () => {
 
   it("does not hold the last hall's pages before the party is there", () => {
     const most = (level: number): number =>
-      (sum([...CORE, ...keptPages(level, true)].map(memory)) + heroes(FIRST)) / 2 ** 20;
+      (sum([...CORE, ...keptPages(level, true)].map(memory)) + heroes(FIRST, true)) / 2 ** 20;
     // 594 each when the hall was loaded ahead.
     expect(Math.ceil(most(9))).toBe(462);
     expect(Math.ceil(most(10))).toBe(310);
@@ -389,11 +397,28 @@ describe("the atlas", () => {
     expect(missing).toEqual([]);
   });
 
+  it("shows a party at half size whose figures would be too much as original pages", () => {
+    for (const figure of HERO_FIGURES) {
+      expect(HERO_MIB[figure], figure).toBeCloseTo(plain(figure) / 2 ** 20, 0);
+    }
+    for (const party of PARTIES) {
+      expect(halvedHeroes(party, true), named(party)).toEqual([]);
+      const all = sum(party.map((figure) => HERO_MIB[figure]));
+      expect(halvedHeroes(party, false), named(party)).toEqual(all > HEROES_MIB ? party : []);
+      if (party.length > 3) expect(all, named(party)).toBeGreaterThan(HEROES_MIB);
+    }
+    // Nothing changes for those who were there first.
+    expect(halvedHeroes(FIRST, false)).toEqual([]);
+  });
+
   it("adds little for better weapons and armour, even if a party wears all of them at once", () => {
     const worn = (party: readonly HeroFigure[]): string[] =>
       GEAR.filter((page) => party.some((figure) => page.startsWith(`${figure}_`)));
     for (const party of PARTIES) {
       const pages = worn(party);
+      const half = halvedHeroes(party, false).length > 0;
+      const original = sum(pages.map(memory)) / (half ? 4 : 1);
+      expect(original, named(party)).toBeLessThan(MOST_GEAR_MIB * 2 ** 20);
       const [most, mb] = isFirst(party)
         ? [MOST_GEAR_MIB, 8]
         : [MOST_PARTY_GEAR_MIB, MOST_PARTY_GEAR_MB];

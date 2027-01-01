@@ -13,6 +13,12 @@ import {
 import { CASTING_HALL, PUZZLES, isFloor, questMask } from "@couch-crawl/sim";
 import { SOLO_APP } from "./soloApp";
 
+/** True with `?online` or `?code=` in the address; otherwise the app runs in local mode. */
+export function wantsOnline(): boolean {
+  const params = new URLSearchParams(window.location.search);
+  return params.has("online") || params.has("code");
+}
+
 const param = (name: string): string | null =>
   import.meta.env.DEV ? new URLSearchParams(window.location.search).get(name) : null;
 

@@ -52,6 +52,8 @@ const AIMED: Record<HeroClassValue, number> = {
   [HeroClass.Warrior]: Button.Skill1 | Button.Skill2,
   [HeroClass.Cleric]: 0,
   [HeroClass.Ranger]: Button.Skill1 | Button.Skill2 | Button.Skill4 | Button.Skill5,
+  [HeroClass.Battlemage]: Button.Skill1 | Button.Skill3 | Button.Skill4 | Button.Skill5,
+  [HeroClass.Rogue]: Button.Skill1 | Button.Skill2,
 };
 /** How much nearer than its range a clicked enemy is shot at: it may step back. */
 export const SHOT_SLACK = 20;

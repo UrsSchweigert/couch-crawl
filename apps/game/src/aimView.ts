@@ -4,7 +4,7 @@
  */
 import type Phaser from "phaser";
 import type { HeroClassValue } from "@couch-crawl/protocol";
-import { CLASSES, type Point } from "@couch-crawl/sim";
+import { Action, BEAM_SIDE, CLASSES, type Point } from "@couch-crawl/sim";
 import { pointer } from "./practice";
 import { ringWidth } from "./ringView";
 import type { Aiming } from "./thumbView";
@@ -85,7 +85,7 @@ export class AimView {
 
   /** How far a skill gets, and which way if it is aimed. */
   private skill({ hero, heroClass }: AimScene, { skill, way }: Aiming): void {
-    const { range, cos } = CLASSES[heroClass].skills[skill]!;
+    const { action, range, cos } = CLASSES[heroClass].skills[skill]!;
     const kind = kindOf(heroClass, skill);
     if (range === 0 || kind === "friend" || (kind === "way" && !way)) return;
     const to = way && screenDirToWorld(way.x, way.y);
@@ -98,6 +98,20 @@ export class AimView {
     );
     const { x, y } = toScreen(hero.x, hero.y);
     const g = this.floor;
+    if (action === Action.Beam) {
+      // Everybody in a lane, not the first in a line.
+      const [dx, dy] = [Math.cos(middle), Math.sin(middle)];
+      const corner = (far: number, side: number): Point =>
+        toScreen(hero.x + dx * far - dy * side, hero.y + dy * far + dx * side);
+      const [from, ...rest] = [
+        ...[corner(0, -BEAM_SIDE), corner(range, -BEAM_SIDE)],
+        ...[corner(range, BEAM_SIDE), corner(0, BEAM_SIDE)],
+      ];
+      g.fillStyle(GOLD, 0.18).lineStyle(3, GOLD, 0.95).beginPath().moveTo(from!.x, from!.y);
+      for (const p of rest) g.lineTo(p.x, p.y);
+      g.closePath().fillPath().strokePath();
+      return;
+    }
     g.fillStyle(GOLD, 0.18).lineStyle(3, GOLD, 0.95).beginPath();
     if (kind === "way") g.moveTo(x, y);
     edge.forEach((p, i) => (i === 0 && kind !== "way" ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));

@@ -2,27 +2,35 @@
 import { HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { Boon, type BoonValue } from "./boons";
 import {
+  BLIND_SIDE_PERCENT,
   BRACE_PERCENT,
   CIRCLE_RADIUS,
   CIRCLE_TICKS,
   GUARDIAN_PERCENT,
   INSPIRE_ARMOUR,
   INSPIRE_MIGHT,
+  MARK_PERCENT,
+  MARK_TICKS,
   MEND_AFTER,
   MEND_HEAL,
+  ORB_BURST,
   SHIELD_KEEPS,
   SHIELD_PERCENT,
   SNARE_RADIUS,
   SNARE_TICKS,
   TAUNT_TICKS,
+  TRIP_TICKS,
   VOLLEY_ARROWS,
   kitOf,
+  type Skill,
 } from "./classes";
 import {
   hasKnack,
   KNACK_ARROWS,
+  KNACK_BURST,
   KNACK_CIRCLE,
   KNACK_CIRCLE_TICKS,
+  KNACK_CUTS,
   KNACK_REACH,
   Shrine,
 } from "./shrines";
@@ -76,8 +84,18 @@ export const might = (hero: Build): number =>
   (hero.shrine === Shrine.Ember ? SHRINE_PERCENT : 0) +
   (hero.inspireTicks ? INSPIRE_MIGHT : 0);
 
-export const mighty = (hero: Build, amount: number): number =>
-  Math.round((amount * might(hero)) / 100);
+/** `more`: further percent, which are added to the others. */
+export const mighty = (hero: Build, amount: number, more = 0): number =>
+  Math.round((amount * (might(hero) + more)) / 100);
+
+/** Percent more that a Rogue deals to whoever is after another hero. */
+export const blindSide = (
+  hero: Build & { slot: number },
+  target: { targetSlot: number },
+): number =>
+  hero.heroClass === HeroClass.Rogue && target.targetSlot >= 0 && target.targetSlot !== hero.slot
+    ? BLIND_SIDE_PERCENT + 6 * held(hero, Boon.SoftSpot)
+    : 0;
 
 /** A skill's cooldown as this hero has it. */
 export const cooldownOf = (hero: Build, ticks: number): number =>
@@ -131,6 +149,30 @@ export const shielded = (hero: Build & { resource: number }, amount: number): nu
     : 0;
 export const boltDamage = (hero: Build, damage: number): number =>
   mighty(hero, damage + 3 * held(hero, Boon.BrightBolt));
+export const orbDamage = (hero: Build, damage: number): number =>
+  mighty(hero, damage + 3 * held(hero, Boon.HeavyOrb));
+export const orbBurst = (hero: Build): number =>
+  ORB_BURST * (hasKnack(hero, "battlemage") ? KNACK_BURST : 1);
+/** Of Pillar and Moonrise. */
+export const moonRadius = (hero: Build, radius: number): number =>
+  radius + 10 * held(hero, Boon.WideMoon);
+export const markOf = (hero: Build): { percent: number; ticks: number } => ({
+  percent: MARK_PERCENT + 3 * held(hero, Boon.LongMark),
+  ticks: MARK_TICKS + TICK_RATE * held(hero, Boon.LongMark),
+});
+/** How many a basic attack hits at most. */
+export const cutsMost = (hero: Build): number =>
+  hasKnack(hero, "rogue") ? KNACK_CUTS : (kitOf(hero).most ?? Infinity);
+export const tripTicks = (hero: Build): number => TRIP_TICKS + 20 * held(hero, Boon.LongStumble);
+/** A skill as this hero has it: how far it goes and what it does. */
+export const skillOf = (hero: Build, index: number): Skill => {
+  const skill = kitOf(hero).skills[index]!;
+  if (hero.heroClass !== HeroClass.Rogue || index > 1) return skill;
+  const [lunge, stumble] = [held(hero, Boon.LongLunge), held(hero, Boon.LongStumble)];
+  return index === 0
+    ? { ...skill, range: skill.range + 20 * lunge, damage: skill.damage + 6 * lunge }
+    : { ...skill, range: skill.range + 10 * stumble };
+};
 export const volleyArrows = (hero: Build): number =>
   VOLLEY_ARROWS + 2 * held(hero, Boon.FullQuiver) + (hasKnack(hero, "ranger") ? KNACK_ARROWS : 0);
 /** Every so many arrows one deals double; 0: none does. */

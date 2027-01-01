@@ -15,11 +15,7 @@ import { codeIn, playersLink } from "./link";
 import { DEAD_LINKS, type DeadLink } from "./trouble";
 import { laterOf, untilOpen, type AccountAnswer, type ServerAnswer } from "./waiting";
 
-/** True with `?online` or `?code=` in the address; otherwise the app runs in local mode. */
-export function wantsOnline(): boolean {
-  const params = new URL(window.location.href).searchParams;
-  return params.has("online") || params.has("code");
-}
+export { wantsOnline } from "./start";
 
 const adminKeyName = (code: string): string => `cc.admin.${code}`;
 

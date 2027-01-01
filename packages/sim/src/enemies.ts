@@ -32,7 +32,7 @@ import {
 } from "./room";
 import { damageHero } from "./abilities";
 import { snared } from "./bolts";
-import { SNARE_SLOW } from "./classes";
+import { SNARE_SLOW, TRIP_PAUSE_TICKS } from "./classes";
 import {
   CASTING_HALL,
   FINAL_FLOOR,
@@ -116,6 +116,11 @@ export interface Enemy {
   burnTicks: number;
   burnDamage: number;
   burnBy: number;
+  /** Marked by a Battlemage: for how long, and the percent more that everybody's blows do to it. */
+  markTicks: number;
+  markPercent: number;
+  /** A Rogue cannot trip it again for so long. */
+  tripPause: number;
 }
 
 export interface Shot {
@@ -402,6 +407,9 @@ export function dummyEnemy(id: number, x: number, y: number, health = 36, radius
     burnTicks: 0,
     burnDamage: 0,
     burnBy: -1,
+    markTicks: 0,
+    markPercent: 0,
+    tripPause: 0,
   };
 }
 
@@ -477,6 +485,13 @@ export function interrupt(enemy: Enemy): void {
   const { Windup, Charge, Cast } = EnemyState;
   if (![Windup, Charge, Cast].some((state) => state === enemy.state)) return;
   enter(enemy, EnemyState.Recover, INTERRUPT_TICKS);
+}
+
+/** Stumbles, whatever it was about to do, and does nothing for so long. Not a boss, nor one that just got up. */
+export function trip(enemy: Enemy, ticks: number): void {
+  if (isBoss(enemy.type) || enemy.tripPause > 0) return;
+  enter(enemy, EnemyState.Recover, ticks);
+  enemy.tripPause = ticks + TRIP_PAUSE_TICKS;
 }
 
 /** From now on it goes for this hero; an attack already under way is finished first. */

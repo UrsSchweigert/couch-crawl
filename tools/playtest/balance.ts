@@ -60,6 +60,7 @@ import {
   guard,
   nearest,
   newBot,
+  partyOf,
   type Bot,
   type PlanOptions,
 } from "./bots";
@@ -301,8 +302,8 @@ const newRun = (room: Room, players: number): Run => ({
   downs: 0,
   revives: 0,
   damage: { Mudling: 0, Puffcap: 0, Boulderback: 0, trap: 0, burrs: 0, poison: 0, bell: 0 },
-  lost: [0, 0, 0],
-  fell: [0, 0, 0],
+  lost: [0, 0, 0, 0, 0],
+  fell: [0, 0, 0, 0, 0],
   healed: 0,
   potions: 0,
   fallsTo: { elite: [], pack: 0, boss: 0 },
@@ -523,12 +524,12 @@ export function summarise(players: number, runs: Run[]): Record<string, string |
     "Mud/Puff/Boul/trap/burrs/poison/bell %": damage
       .map((d) => Math.round((100 * d) / total))
       .join("/"),
-    "lost W/C/R per min": [0, 1, 2]
+    "lost W/C/R/B/D per min": [0, 1, 2, 3, 4]
       .map((c) =>
         Math.round((60 * sum(runs.map((r) => r.lost[c]!))) / sum(runs.map((r) => r.seconds))),
       )
       .join("/"),
-    "downs W/C/R": [0, 1, 2]
+    "downs W/C/R/B/D": [0, 1, 2, 3, 4]
       .map((c) => (sum(runs.map((r) => r.fell[c]!)) / runs.length).toFixed(1))
       .join("/"),
     "healed/min": Math.round(
@@ -555,11 +556,7 @@ function main(): void {
   const split = Number(arg("split", "0")) || undefined;
   const levels = list("levels", "1").map(Number);
   const letters = arg("party", "wcr");
-  const party = [...letters].map((letter): HeroClassValue => {
-    const found = "wcr".indexOf(letter);
-    if (found < 0) throw new Error(`unknown class ${letter}`);
-    return found as HeroClassValue;
-  });
+  const party = partyOf(letters);
   const difficulty = arg("difficulty", "relaxed") as DifficultyValue;
   if (!Object.values(Difficulty).includes(difficulty)) throw new Error(`unknown ${difficulty}`);
   if (!VARIANTS[variant]) throw new Error(`unknown variant ${variant}`);

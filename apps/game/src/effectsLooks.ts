@@ -4,7 +4,18 @@
  * warnings (enemyView.ts).
  */
 import { HeroClass } from "@couch-crawl/protocol";
-import { CLASSES, EnemyType, HAMMER_RADIUS, Missile, SKILLS, SWING } from "@couch-crawl/sim";
+import {
+  BEAM_SIDE,
+  CLASSES,
+  EnemyType,
+  HAMMER_RADIUS,
+  MOONRISE_RADIUS,
+  Missile,
+  ORB_BURST,
+  PILLAR_RADIUS,
+  SKILLS,
+  SWING,
+} from "@couch-crawl/sim";
 import { BOSS_COLORS, COLORS } from "./effectsColors";
 import type { Effect, EffectKind } from "./effectsEvents";
 import type { EffectStore } from "./effectsParticles";
@@ -20,6 +31,9 @@ const OWN_JOLT: Partial<Record<EffectKind, number>> = {
   flash: 0.004,
   guardian: 0.006,
   newDawn: 0.004,
+  tide: 0.004,
+  beam: 0.004,
+  everywhere: 0.004,
   downed: 0.008,
 };
 const BOSS_JOLT: Partial<Record<EffectKind, number>> = {
@@ -34,6 +48,7 @@ const BOSS_JOLT: Partial<Record<EffectKind, number>> = {
 
 export function joltOf(e: Effect): number {
   if (e.own && e.kind === "hurt" && e.big) return 0.005;
+  if (e.own && e.kind === "moonFalls") return e.big ? 0.009 : 0.004;
   if (e.own && OWN_JOLT[e.kind]) return OWN_JOLT[e.kind]!;
   return (e.boss && BOSS_JOLT[e.kind]) || 0;
 }
@@ -396,6 +411,9 @@ export function look(s: EffectStore, e: Effect, color: number): void {
         s.flash(e, COLORS.ember, 110, 44, 0.18);
         s.sparks(e, COLORS.ember, 6, { z: 44, angle: e.angle + Math.PI, half: 1.3 });
         s.mark(e, "scorch", 14, DARK, 0.9, 0.7);
+      } else if (e.type === Missile.Orb) {
+        s.flash(e, main(COLORS.violet), 140, 44, 0.18);
+        s.sparks(e, spark(COLORS.moon), 7, { z: 44, angle: e.angle + Math.PI, half: 1.3 });
       } else if (e.type === Missile.Light) {
         s.flash(e, main(COLORS.light), 110, 44, 0.18);
         s.sparks(e, spark(COLORS.light), 6, { z: 44, angle: e.angle + Math.PI, half: 1.3 });
@@ -413,7 +431,10 @@ export function look(s: EffectStore, e: Effect, color: number): void {
       s.dust(e, 1, 30, 12);
       break;
     case "fizzle":
-      if (e.type === Missile.Light) {
+      if (e.type === Missile.Orb) {
+        s.flash(e, main(COLORS.violet), 70, 44, 0.15);
+        s.sparks(e, spark(COLORS.moon), 3, { z: 44, speed: 80, up: 40 });
+      } else if (e.type === Missile.Light) {
         s.flash(e, main(COLORS.light), 60, 44, 0.15);
         s.sparks(e, spark(COLORS.light), 3, { z: 44, speed: 80, up: 40 });
       } else {
@@ -469,6 +490,183 @@ export function look(s: EffectStore, e: Effect, color: number): void {
         alpha: 0.9,
       });
       s.motes(e, 0xd9c4ff, 3, 16, 24);
+      break;
+
+    // The Battlemage.
+    case "orb":
+      s.flash({ ...e, ...ahead(e, 16) }, main(COLORS.violet), 110, 52, 0.18);
+      s.sparks(e, spark(COLORS.moon), 4, { z: 52, angle: e.angle, half: 0.6, up: 30, ring: 14 });
+      break;
+    case "orbTrail":
+      s.burst(e, {
+        sprite: "mote",
+        tint: main(COLORS.violet),
+        count: 1,
+        speed: 16,
+        up: 10,
+        gravity: 0,
+        life: 0.4,
+        from: 12,
+        to: 4,
+        z: 46,
+        ring: 4,
+        alpha: 0.7,
+      });
+      break;
+    case "orbBursts":
+      s.flash(e, main(COLORS.violet), 190, chest, 0.2);
+      s.flash(e, COLORS.moon, 80, chest, 0.16);
+      s.shape(e, "ring", ORB_BURST, Math.PI, 0, COLORS.moon, 0.32);
+      s.sparks(e, spark(COLORS.moon), 9, { z: chest, speed: 190, up: 50 });
+      s.smoke(e, 1, 16, chest);
+      break;
+    case "moonCast":
+      s.flash({ ...e, ...ahead(e, 12) }, COLORS.moon, 150, 70, 0.3);
+      s.motes(e, COLORS.moon, 5, 12, 50);
+      break;
+    case "moonLaid": {
+      const radius = e.radius || PILLAR_RADIUS;
+      s.shape(e, "ring", radius, Math.PI, 0, COLORS.moon, 0.35);
+      s.motes(e, COLORS.moon, radius >= MOONRISE_RADIUS ? 14 : 6, radius * 0.8);
+      break;
+    }
+    case "moonFalls": {
+      const radius = e.radius || PILLAR_RADIUS;
+      const big = !!e.big;
+      s.shape(e, "column", radius, Math.PI, 0, COLORS.moon, big ? 0.9 : 0.55);
+      s.shape(e, "wave", radius * (big ? 1.15 : 1.05), Math.PI, 0, COLORS.moon, big ? 0.6 : 0.4);
+      s.flash(e, COLORS.moon, radius * 4, 20, big ? 0.35 : 0.24);
+      s.flash(e, COLORS.violet, radius * 5, 50, big ? 0.5 : 0.3);
+      s.beams(e, COLORS.moon, big ? 14 : 6, radius * 0.8, big ? 200 : 130);
+      s.dust(e, big ? 12 : 6, radius, 26, radius * 0.6);
+      s.sparks(e, COLORS.moon, big ? 16 : 8, { ring: radius * 0.6, speed: 130, up: 130, z: 4 });
+      s.mark(e, "branch", radius * (big ? 0.8 : 0.6), DARK, big ? 3 : 1.8, 0.6);
+      break;
+    }
+    case "tide": {
+      const { range } = CLASSES[HeroClass.Battlemage].skills[1];
+      s.shape(e, "wave", range, Math.PI, 0, COLORS.moon, 0.55);
+      s.shape(e, "ring", range * 0.7, Math.PI, 0, COLORS.violet, 0.45);
+      s.flash(e, main(COLORS.moon), 260, 40, 0.24);
+      s.burst(e, {
+        sprite: "puff",
+        tint: COLORS.moon,
+        count: 12,
+        speed: 190,
+        up: 6,
+        gravity: 0,
+        life: 0.5,
+        from: 12,
+        to: 26,
+        z: 5,
+        ring: 22,
+        alpha: 0.4,
+      });
+      s.dust(e, 7, 130, 22, 20);
+      break;
+    }
+    case "beam":
+      s.shape(e, "ray", BEAM_SIDE, Math.PI, 44, COLORS.moon, 0.42);
+      s.flash({ ...e, ...ahead(e, 14) }, main(COLORS.moon), 170, 48, 0.24);
+      if (e.to) {
+        const end = { ...e, x: e.to.x, y: e.to.y };
+        s.flash(end, COLORS.violet, 130, 44, 0.24);
+        s.sparks(end, COLORS.moon, 7, { z: 44, angle: e.angle + Math.PI, half: 1.2, speed: 190 });
+      }
+      break;
+    case "mark":
+      s.flash({ ...e, ...ahead(e, 12) }, COLORS.moon, 120, 64, 0.3);
+      s.motes(e, COLORS.violet, 4, 10, 54);
+      break;
+    case "moonlit":
+      s.flash(e, COLORS.moon, 120, chest, 0.2);
+      s.sparks(e, COLORS.moon, 6, { z: chest, speed: 190, up: 70 });
+      s.motes(e, COLORS.violet, 2, 8, chest);
+      break;
+
+    // The Rogue.
+    case "twinCut": {
+      const { range, cos } = CLASSES[HeroClass.Rogue].attack;
+      s.shape(e, "cuts", range * 0.95, Math.acos(cos), 30, color, 0.26);
+      s.dust(e, 1, 26, 12, 8);
+      break;
+    }
+    case "lunge":
+      if (e.to) {
+        // Her scarf marks the way there and back.
+        s.stream(e, "cloth", color, 9);
+        s.dust({ ...e, x: e.to.x, y: e.to.y }, 4, 60, 20, 8);
+      }
+      s.dust(e, 4, 60, 20, 8);
+      break;
+    case "stab":
+      s.flash(e, e.blind ? COLORS.copper : main(COLORS.silver), e.blind ? 130 : 85, chest, 0.16);
+      for (const way of [0.8, -0.8]) {
+        const to = { z: chest, angle: e.angle + way, half: 0.2, speed: 240, up: 20 };
+        s.sparks(e, e.blind ? COLORS.copper : spark(COLORS.silver), e.blind ? 5 : 3, to);
+      }
+      s.smoke(e, 1, 12, chest);
+      break;
+    case "trip": {
+      const { range, cos } = CLASSES[HeroClass.Rogue].skills[1];
+      // Low over the floor, and the dust it throws up.
+      s.shape(e, "claw", range, Math.acos(cos), 4, COLORS.bone, 0.3);
+      s.burst(e, {
+        sprite: "puff",
+        tint: COLORS.dust,
+        count: 11,
+        speed: 120,
+        up: 8,
+        gravity: 0,
+        life: 0.55,
+        from: 12,
+        to: 28,
+        z: 4,
+        ring: 30,
+        angle: e.angle,
+        half: Math.acos(cos),
+        alpha: 0.75,
+      });
+      break;
+    }
+    case "tripped":
+      s.dust(e, 4, 60, 20, 8);
+      s.sparks(e, COLORS.bone, 3, { z: 8, speed: 90, up: 60 });
+      break;
+    case "soot":
+      s.burst(e, {
+        sprite: "puff",
+        tint: COLORS.soot,
+        count: 18,
+        speed: 74,
+        up: 34,
+        gravity: 0,
+        life: 0.8,
+        from: 18,
+        to: 44,
+        z: 14,
+        ring: 10,
+        alpha: 0.9,
+      });
+      s.dust(e, 4, 60, 22, 10);
+      break;
+    case "quickHands":
+      s.shape(e, "rays", 20, Math.PI, 0, COLORS.copper, 0.5);
+      s.flash(e, COLORS.copper, 130, 40, 0.25);
+      s.sparks(e, COLORS.copper, 8, { ring: 20, turn: QUARTER, speed: 130, up: 30, z: 34 });
+      break;
+    case "quickTrail":
+      s.sparks(e, COLORS.copper, 1, { angle: e.angle + Math.PI, half: 0.5, z: 26, speed: 50 });
+      break;
+    case "everywhere":
+      s.shape(e, "wave", CLASSES[HeroClass.Rogue].skills[4].range, Math.PI, 0, COLORS.copper, 0.6);
+      s.shape(e, "swirl", 60, Math.PI, 0, COLORS.bone, 0.6);
+      s.flash(e, COLORS.silver, 200, 40, 0.25);
+      s.dust(e, 8, 110, 24, 12);
+      break;
+    case "afterImage":
+      // The figure itself is drawn by afterImages.ts.
+      s.dust(e, 2, 50, 14, 6);
       break;
 
     // Every hero.

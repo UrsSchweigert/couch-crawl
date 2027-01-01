@@ -9,11 +9,11 @@
 import { MAX_PLAYERS, isHeroClass } from "@couch-crawl/protocol";
 import { Ailment, ALL_HAZARDS } from "./ailments";
 import { Missile, type Bolt, type Zone } from "./bolts";
-import { BOON_COUNT, BOON_STACKS, OFFER_SIZE } from "./boons";
+import { BOONS_BEFORE, BOON_COUNT, BOON_STACKS, OFFER_SIZE, withNewBoons } from "./boons";
 import { MAX_INTERVENTIONS, isBoss, type Boss } from "./bosses";
 import type { Chest } from "./chests";
 import { POTIONS_AT_START, POTIONS_MOST } from "./abilities";
-import { Action, BURN_TICKS, MEND_TICKS, RESOURCE_MAX } from "./classes";
+import { Action, BURN_TICKS, DANCE_TICKS, MEND_TICKS, QUICK_TICKS, RESOURCE_MAX } from "./classes";
 import { openDoor } from "./doors";
 import { EnemyState, EnemyType, type Enemy, type Shot } from "./enemies";
 import { EXPLORE_CELL, exploreColumns } from "./explore";
@@ -54,7 +54,7 @@ import type { Hero, Movable, World } from "./world";
  *    and fiends.
  * 7. Which heroes are the computer's own (`helper`).
  */
-export const WORLD_FORMAT = 7;
+export const WORLD_FORMAT = 8;
 
 /** What `packWorld` makes: nothing but numbers, strings, booleans, null, lists and records. */
 export interface PackedWorld {
@@ -360,6 +360,9 @@ const heroIn = (room: Room): Read<Hero> =>
     inspireTicks: count,
     guardianTicks: count,
     guarded: flag,
+    quickTicks: whole(0, QUICK_TICKS),
+    danceTicks: whole(0, DANCE_TICKS),
+    ambushTicks: count,
     shrine: oneOf(Shrine),
     shrineTicks: count,
     speed: whole(1, 1000),
@@ -418,6 +421,9 @@ const enemyIn = (room: Room): Read<Enemy> =>
     burnTicks: whole(0, BURN_TICKS),
     burnDamage: count,
     burnBy: anySlot,
+    markTicks: count,
+    markPercent: whole(0, 100),
+    tripPause: count,
   });
 
 const shot = record<Shot>({
@@ -439,7 +445,7 @@ const shot = record<Shot>({
 
 const bolt = record<Bolt>({
   id: count,
-  kind: one(Missile.Light, Missile.Arrow, Missile.FireArrow),
+  kind: one(Missile.Light, Missile.Arrow, Missile.FireArrow, Missile.Orb),
   x: anywhere,
   y: anywhere,
   dx: part,
@@ -448,11 +454,12 @@ const bolt = record<Bolt>({
   damage: count,
   owner: slot,
   burn: maybe(count),
+  burst: maybe(count),
 });
 
 const zone = record<Zone>({
   id: count,
-  kind: one(Missile.Circle, Missile.Net, Missile.Patch, Missile.Rain),
+  kind: one(Missile.Circle, Missile.Net, Missile.Patch, Missile.Rain, Missile.Pillar),
   x: anywhere,
   y: anywhere,
   ticks: count,
@@ -460,6 +467,7 @@ const zone = record<Zone>({
   radius: count,
   might: count,
   owner: anySlot,
+  damage: maybe(count),
 });
 
 const trap = record<TrapState>({ phase: oneOf(TrapPhase), ticks: count });
@@ -693,8 +701,22 @@ function fits(named: Named, room: Room): boolean {
 /** A world of any format that is still read, by the names of this one. */
 function inWordsOfNow(format: unknown, world: Record<string, unknown>): Record<string, unknown> {
   if (format === WORLD_FORMAT) return world;
-  return beforeHelpers(format === 6 ? world : inWordsOf6(format, world));
+  return beforeNewClasses(format === 7 ? world : inWordsOf7(format, world));
 }
+
+const inWordsOf7 = (format: unknown, world: Record<string, unknown>): Record<string, unknown> =>
+  beforeHelpers(format === 6 ? world : inWordsOf6(format, world));
+
+/** Format 8 knows the Battlemage and the Rogue: what they leave on heroes and fiends, and their boons. */
+const beforeNewClasses = (world: Record<string, unknown>): Record<string, unknown> => ({
+  ...world,
+  heroes: eachWith(world["heroes"], { quickTicks: 0, danceTicks: 0, ambushTicks: 0 }).map((hero) =>
+    typeof hero === "object" && hero !== null
+      ? { ...hero, boons: withNewBoons(exactly(BOONS_BEFORE, count)((hero as Hero).boons)) }
+      : hero,
+  ),
+  enemies: eachWith(world["enemies"], { markTicks: 0, markPercent: 0, tripPause: 0 }),
+});
 
 const inWordsOf6 = (format: unknown, world: Record<string, unknown>): Record<string, unknown> =>
   beforeUltimates(format === 5 ? world : beforeMend(inWordsOf4(format, world)));

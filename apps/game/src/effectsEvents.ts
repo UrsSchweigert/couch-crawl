@@ -2,19 +2,26 @@
  * Which effects are due, from what changed between two frames. Like soundEvents.ts it reads
  * only what a client knows in local and in online play. No DOM or Phaser imports.
  */
+import { HeroClass } from "@couch-crawl/protocol";
 import {
   Action,
   BELL_RADIUS,
+  CLASSES,
+  DANCE_EVERY,
   ENEMY_KINDS,
   EnemyState,
   EnemyType,
   HAMMER_RADIUS,
+  MOONRISE_RADIUS,
   Missile,
+  PILLAR_TICKS,
+  QUICK_TICKS,
   SHOT_RADIUS,
   SKILLS,
+  TICK_SECONDS,
   TrapPhase,
 } from "@couch-crawl/sim";
-import { HitFinder, type Impact } from "./effectsHits";
+import { HitFinder, type Impact, edge, open, radiusOf } from "./effectsHits";
 import { type WeaponColors, weaponColors } from "./weaponColors";
 
 export interface EffectHero {
@@ -123,6 +130,28 @@ export type EffectKind =
   | "newDawn"
   | "fireArrow"
   | "arrowRain"
+  // The Battlemage.
+  | "orb"
+  | "orbTrail"
+  | "orbBursts"
+  | "moonCast"
+  | "moonLaid"
+  | "moonFalls"
+  | "tide"
+  | "beam"
+  | "mark"
+  | "moonlit"
+  // The Rogue.
+  | "twinCut"
+  | "lunge"
+  | "trip"
+  | "soot"
+  | "quickHands"
+  | "quickTrail"
+  | "everywhere"
+  | "afterImage"
+  | "stab"
+  | "tripped"
   | "hurt"
   | "downed"
   | "reviving"
@@ -194,7 +223,9 @@ export interface Effect {
   big?: boolean;
   /** Of the weapon it is done with; without, a plain one's or none's. */
   weapon?: WeaponColors;
-  /** Where a stream ends. */
+  /** A blow on a fiend that looks at somebody else. */
+  blind?: boolean;
+  /** Where a stream, a ray or a leap ends. */
   to?: Place;
 }
 
@@ -225,7 +256,23 @@ const ACTIONS: Record<number, EffectKind> = {
   [Action.NewDawn]: "newDawn",
   [Action.FireArrow]: "fireArrow",
   [Action.ArrowRain]: "arrowRain",
+  [Action.Orb]: "orb",
+  [Action.Pillar]: "moonCast",
+  [Action.Tide]: "tide",
+  [Action.Beam]: "beam",
+  [Action.Mark]: "mark",
+  [Action.Moonrise]: "moonCast",
+  [Action.TwinCut]: "twinCut",
+  [Action.Lunge]: "lunge",
+  [Action.Trip]: "trip",
+  [Action.Soot]: "soot",
+  [Action.QuickHands]: "quickHands",
+  [Action.Everywhere]: "everywhere",
 };
+/** What flies and ends where it hits. */
+const FLYING: readonly number[] = [Missile.Arrow, Missile.Light, Missile.FireArrow, Missile.Orb];
+/** Moonlight this wide is a Moonrise: a Pillar never gets there, whatever its upgrades. */
+const WIDE_MOON = MOONRISE_RADIUS;
 /** Who laid what lies on the floor, and what it looks like when it comes; a patch is a boss's. */
 const LAID: Record<number, { action: number; kind: EffectKind }> = {
   [Missile.Circle]: { action: Action.HealingCircle, kind: "circleLaid" },
@@ -266,7 +313,49 @@ export function spitter(frame: EffectFrame, shot: EffectShot): Place {
   return best;
 }
 
+/** The Battlemage's ray, and the Rogue's leap and dance. */
+const BEAM = CLASSES[HeroClass.Battlemage].skills[2];
+const LUNGE = CLASSES[HeroClass.Rogue].skills[0];
+const DANCE = CLASSES[HeroClass.Rogue].skills[4];
+/** Steps in which a ray is followed to the wall that ends it. */
+const RAY_STEP = 10;
+/** Milliseconds from one blow of the dance to the next. */
+const DANCE_MS = DANCE_EVERY * TICK_SECONDS * 1000;
+/** So many others' after-images are drawn beside the own hero's, of the nearest Rogues. */
+const OTHERS_IMAGES = 2;
+/** Moonlight gone sooner than this after it was first seen has only left the view. */
+const MOON_MS = PILLAR_TICKS * TICK_SECONDS * 1000 * 0.6;
+
+/** The fiend a leap goes to: the nearest in reach of the aim. */
+export function leapTo(
+  { x, y, aimX, aimY }: Pick<EffectHero, "x" | "y" | "aimX" | "aimY">,
+  enemies: readonly EffectEnemy[],
+): EffectEnemy | undefined {
+  let best: EffectEnemy | undefined;
+  let nearest = Infinity;
+  for (const e of enemies) {
+    const [dx, dy] = [e.x - x, e.y - y];
+    const away = Math.hypot(dx, dy);
+    if (away >= nearest || away > LUNGE.range + radiusOf(e) + 20 || !open(e)) continue;
+    if (away > 1 && (dx * aimX + dy * aimY) / away < LUNGE.cos - 0.1) continue;
+    [best, nearest] = [e, away];
+  }
+  return best;
+}
+
+/** Whether a fiend looks away from a hero, which is what the page can see of a blind side. */
+function looksAway(enemy: EffectEnemy, hero: Place): boolean {
+  const to = Math.atan2(hero.y - enemy.y, hero.x - enemy.x);
+  return Math.cos(enemy.facing - to) < 0.6;
+}
+
 export class EffectWatcher {
+  /** By slot: since when somebody is everywhere at once, and how many blows have been shown. */
+  /** Until when Quick Hands last, by slot, from when they were seen to begin. */
+  private readonly quick = new Map<number, number>();
+  private readonly dances = new Map<number, { from: number; shown: number }>();
+  /** By missile id: when moonlight on the floor was first seen. */
+  private readonly moons = new Map<number, number>();
   private last: EffectFrame | undefined;
   /** By enemy id: the tick the running windup was first seen. */
   private windups = new Map<number, number>();
@@ -294,6 +383,9 @@ export class EffectWatcher {
       this.windups.clear();
       this.hits.clear();
       this.gains.clear();
+      this.quick.clear();
+      this.dances.clear();
+      this.moons.clear();
       return [];
     }
     const effects: Effect[] = [];
@@ -303,6 +395,7 @@ export class EffectWatcher {
     if (slow) this.slowAt = now;
     this.actions(before, frame, trail, now, effects);
     this.missiles(before, frame, trail, slow, now, effects);
+    this.dance(frame, now, effects);
     this.health(before, frame, slow, now, effects);
     this.enemies(before, frame, tick, trail, slow, now, effects);
     this.shots(before, frame, effects);
@@ -318,8 +411,10 @@ export class EffectWatcher {
     type = 0,
     look = frame.heroes.find((h) => h.slot === slot)?.looks?.[0],
   ): Effect {
+    const by = kind === "stab" ? frame.heroes.find((h) => h.slot === slot) : undefined;
     return {
       ...worn(look),
+      ...(by && enemy && looksAway(enemy, by) ? { blind: true } : {}),
       kind,
       x,
       y,
@@ -351,7 +446,7 @@ export class EffectWatcher {
       if (hero.action !== old.action) {
         const kind = ACTIONS[hero.action];
         if (kind) {
-          add(kind, aim);
+          effects.push({ ...heroEffect(kind, hero, aim, frame), ...goesTo(hero, frame) });
           for (const hit of this.hits.strike(hero, frame.enemies, now)) {
             effects.push(this.impact(hit, frame));
           }
@@ -362,7 +457,47 @@ export class EffectWatcher {
         if (old.action === Action.Dodge && hero.health > 0) add("dodgeEnd", heading);
       }
       if (hero.action === Action.Dodge && trail && moved > 0.05) add("dodgeTrail", heading);
+      if (hero.action === Action.QuickHands && old.action !== Action.QuickHands) {
+        this.quick.set(hero.slot, now + QUICK_TICKS * TICK_SECONDS * 1000);
+      }
+      if (hero.health === 0 || now > (this.quick.get(hero.slot) ?? 0)) this.quick.delete(hero.slot);
+      if (this.quick.has(hero.slot) && trail && moved > 0.05) add("quickTrail", heading);
       if (old.hidden && !hero.hidden && hero.health > 0) add("appear", aim);
+    }
+  }
+
+  /** The blows of whoever is everywhere at once, on those around them in turn, the nearest first. */
+  private dance(frame: EffectFrame, now: number, effects: Effect[]): void {
+    const own = frame.heroes.find((h) => h.slot === frame.ownSlot);
+    const away = (h: EffectHero): number => (own ? Math.hypot(h.x - own.x, h.y - own.y) : 0);
+    const dancers = frame.heroes
+      .filter((h) => h.action === Action.Everywhere && h.health > 0)
+      .sort((a, b) => away(a) - away(b));
+    for (const slot of this.dances.keys()) {
+      if (!dancers.some((h) => h.slot === slot)) this.dances.delete(slot);
+    }
+    const imaged = dancers.filter((h) => h !== own).slice(0, OTHERS_IMAGES);
+    for (const hero of dancers) {
+      const dance = this.dances.get(hero.slot) ?? { from: now, shown: 0 };
+      this.dances.set(hero.slot, dance);
+      if (now - dance.from < dance.shown * DANCE_MS) continue;
+      const far = (e: EffectEnemy): number => Math.hypot(e.x - hero.x, e.y - hero.y);
+      const near = frame.enemies
+        .filter((e) => open(e) && far(e) <= DANCE.range + radiusOf(e))
+        .sort((a, b) => far(a) - far(b));
+      const enemy = near[dance.shown++ % near.length];
+      if (!enemy) continue;
+      // From another side each time.
+      const angle = Math.atan2(enemy.y - hero.y, enemy.x - hero.x) + dance.shown * 2.4;
+      const hit: Impact = { kind: "stab", slot: hero.slot, angle, enemy, ...edge(enemy, angle) };
+      effects.push(this.impact(hit, frame));
+      if (hero !== own && !imaged.includes(hero)) continue;
+      const back = radiusOf(enemy) + 16;
+      effects.push({
+        ...heroEffect("afterImage", hero, angle, frame),
+        x: enemy.x - Math.cos(angle) * back,
+        y: enemy.y - Math.sin(angle) * back,
+      });
     }
   }
 
@@ -439,8 +574,7 @@ export class EffectWatcher {
   ): void {
     const old = new Set(before.missiles?.map((m) => m.id));
     const present = new Set(frame.missiles?.map((m) => m.id));
-    const flies = (m: EffectMissile): boolean =>
-      m.kind === Missile.Arrow || m.kind === Missile.Light || m.kind === Missile.FireArrow;
+    const flies = (m: EffectMissile): boolean => FLYING.includes(m.kind);
     for (const m of frame.missiles ?? []) {
       const { kind: type, x, y, angle, radius } = m;
       const add = (kind: EffectKind, slot: number): void => {
@@ -452,11 +586,20 @@ export class EffectWatcher {
         // The lightning throws sparks by itself (missiles.ts).
         if (trail && m.kind === Missile.Arrow) add("arrowTrail", this.hits.ownerOf(m));
         if (trail && m.kind === Missile.FireArrow) add("emberTrail", this.hits.ownerOf(m));
+        if (trail && m.kind === Missile.Orb) add("orbTrail", this.hits.ownerOf(m));
         continue;
       }
       if (m.kind === Missile.Circle && slow) add("circleMotes", -1);
       if (m.kind === Missile.Rain && trail) add("rainFalls", -1);
       if (old.has(m.id)) continue;
+      if (m.kind === Missile.Pillar) {
+        const wide = radius >= WIDE_MOON;
+        const by = this.hits.caster(wide ? Action.Moonrise : Action.Pillar, now)?.slot ?? -1;
+        this.moons.set(m.id, now);
+        this.hits.own(m, by);
+        add("moonLaid", by);
+        continue;
+      }
       const laid = LAID[m.kind];
       if (!laid) {
         add("patchLands", -1);
@@ -466,6 +609,10 @@ export class EffectWatcher {
       add(laid.kind, caster?.slot ?? -1);
       // The rain comes from above.
       if (caster && m.kind !== Missile.Rain) effects.push(stream(caster, m, m.kind, frame));
+    }
+    for (const m of before.missiles ?? []) {
+      if (m.kind === Missile.Pillar && !present.has(m.id))
+        this.moonlight(m, before, frame, now, effects);
     }
     const own = frame.heroes.find((h) => h.slot === frame.ownSlot);
     const away = (m: EffectMissile): number => (own ? Math.hypot(m.x - own.x, m.y - own.y) : 0);
@@ -479,6 +626,31 @@ export class EffectWatcher {
       if (present.has(m.id) || away(m) >= seen) continue;
       const hit = this.hits.ended(m, before.enemies, frame.solid, now);
       effects.push(this.impact(hit, frame, m.kind, m.look ?? 0));
+    }
+  }
+
+  /** Moonlight on the floor has run out: it strikes whoever is in it. */
+  private moonlight(
+    m: EffectMissile,
+    before: EffectFrame,
+    frame: EffectFrame,
+    now: number,
+    effects: Effect[],
+  ): void {
+    const since = this.moons.get(m.id) ?? now;
+    this.moons.delete(m.id);
+    const slot = this.hits.ownerOf(m);
+    this.hits.forget(m);
+    if (now - since < MOON_MS) return;
+    const { x, y, radius } = m;
+    const own = slot >= 0 && slot === frame.ownSlot;
+    const big = radius >= WIDE_MOON ? { big: true } : {};
+    effects.push({ kind: "moonFalls", x, y, angle: 0, slot, type: m.kind, own, radius, ...big });
+    for (const enemy of before.enemies) {
+      const away = Math.hypot(enemy.x - x, enemy.y - y);
+      if (!open(enemy) || away > radius + radiusOf(enemy)) continue;
+      const at = { x: enemy.x, y: enemy.y, angle: 0 };
+      effects.push(this.impact({ kind: "moonlit", slot, enemy, ...at }, frame));
     }
   }
 
@@ -576,6 +748,22 @@ export class EffectWatcher {
       if (container && before.broken && !before.broken.has(i)) add("smash", container);
     }
   }
+}
+
+/** How far a ray goes before a wall stops it, and where a leap ends. */
+function goesTo(hero: EffectHero, frame: EffectFrame): Pick<Effect, "to"> {
+  const { x, y, aimX, aimY } = hero;
+  if (hero.action === Action.Lunge) {
+    const enemy = leapTo(hero, frame.enemies);
+    return enemy ? { to: { x: enemy.x, y: enemy.y } } : {};
+  }
+  if (hero.action !== Action.Beam) return {};
+  const long = Math.hypot(aimX, aimY) || 1;
+  let far = 0;
+  while (far < BEAM.range && !frame.solid?.(x + (aimX / long) * far, y + (aimY / long) * far)) {
+    far += RAY_STEP;
+  }
+  return { to: { x: x + (aimX / long) * far, y: y + (aimY / long) * far } };
 }
 
 function landing(shot: EffectShot, boss: number | undefined): EffectKind {

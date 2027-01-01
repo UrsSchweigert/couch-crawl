@@ -150,7 +150,7 @@ export const namedPageOf = (level: number): string | undefined =>
 export const HOST_PAGE = "hostghost";
 
 /** The figures of the heroes, a page each. */
-export const HERO_FIGURES = ["warrior", "cleric", "ranger"] as const;
+export const HERO_FIGURES = ["warrior", "cleric", "ranger", "battlemage", "rogue"] as const;
 export type HeroFigure = (typeof HERO_FIGURES)[number];
 /** Weapons by look, then the armour added to the plain one (tools/blender/sculpt.py). */
 const LAYERS = ["w0", "w1", "w2", "a1", "a2"] as const;
@@ -161,14 +161,39 @@ export const gearPage = (figure: HeroFigure, part: "w" | "a", look: number): str
 export const GEAR_PAGES: readonly string[] = HERO_FIGURES.flatMap((figure) =>
   LAYERS.map((layer) => `${figure}_${layer}`),
 );
-/** Those every hero starts with, loaded at the start with the figures. */
+/** Those every hero starts with, loaded with the figure. */
 export const PLAIN_PAGES: readonly string[] = GEAR_PAGES.filter((page) => page.endsWith("_w0"));
+
+/** A hero's figure, weapons and armour: loaded while somebody plays one (art.ts). */
+export const heroPages = (figure: HeroFigure): readonly string[] => [
+  figure,
+  ...GEAR_PAGES.filter((page) => page.startsWith(`${figure}_`)),
+];
+/** What a figure and its plain weapon take of the graphics memory as original pages, in MiB. */
+export const HERO_MIB: Readonly<Record<HeroFigure, number>> = {
+  ...{ warrior: 60.5, cleric: 55, ranger: 40.5 },
+  ...{ battlemage: 70.8, rogue: 49 },
+};
+/** So much of it is left for all heroes on the fullest floor (floor 9). */
+export const HEROES_MIB = 161;
+/**
+ * The heroes of a party that a computer without compressed pages shows at half their size, a quarter of
+ * the memory: all or none. That is so with four or five classes, and with three of the larger ones.
+ */
+export const halvedHeroes = (
+  party: readonly HeroFigure[],
+  compressed: boolean,
+): readonly HeroFigure[] => {
+  const figures = [...new Set(party)];
+  const all = figures.reduce((sum, figure) => sum + HERO_MIB[figure], 0);
+  return compressed || all <= HEROES_MIB ? [] : figures;
+};
 
 /** The pages of weapons and armour there are, from the names of the files. */
 export const gearPages = (files: readonly string[]): string[] =>
   GEAR_PAGES.filter((page) => files.includes(`${page}.json`));
 
-/** The pages to load at the start, from the names of the files. */
+/** The pages to load at the start, of the heroes those who are in the party, from the names of the files. */
 export const atlasPages = (files: readonly string[]): string[] =>
   files
     .filter((file) => file.endsWith(".json"))

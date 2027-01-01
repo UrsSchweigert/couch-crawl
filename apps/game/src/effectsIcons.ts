@@ -179,6 +179,81 @@ const PICTURES: Record<IconName, string> = {
     falling(14, 0) +
     falling(32, 8) +
     falling(50, 0),
+  // Moonlight that falls into a circle.
+  pillar:
+    `<ellipse cx="32" cy="52" rx="27" ry="9" fill="#5d6a86" ${LEAD}/>` +
+    glass("M22 3H42L46 52A14 5 0 0 1 18 52Z", "#b9c6e2") +
+    glass("M28 3H36L38 54H26Z", "#fbfcff"),
+  // A wave that breaks to both sides.
+  tide:
+    glass("M4 46C6 24 20 12 32 12V24C24 26 18 34 18 46Z", "#b9c6e2") +
+    glass("M60 46C58 24 44 12 32 12V24C40 26 46 34 46 46Z", "#8796bd") +
+    glass(
+      "M4 46C10 40 14 40 18 46C22 52 28 52 32 46C36 40 42 40 46 46C50 52 56 52 60 46V58H4Z",
+      "#dfe6f4",
+    ) +
+    disc(6, "#9a78d8"),
+  // A ray from corner to corner, through everything.
+  beam:
+    glass("M4 52L12 60L60 12L52 4Z", "#9a78d8") +
+    glass("M7 54L10 57L58 9L55 6Z", "#fbf8ff") +
+    glass("M14 14L26 18L18 26Z", "#5d4186") +
+    glass("M50 50L38 46L46 38Z", "#5d4186"),
+  // Half a moon over an eye.
+  mark:
+    glass("M39 3A15 15 0 1 0 46 27A18 18 0 0 1 39 3Z", "#eef2fb") +
+    glass("M6 47C16 34 48 34 58 47C48 60 16 60 6 47Z", "#8a68b8") +
+    `<circle cx="32" cy="47" r="7.5" fill="#eef2fb" ${LEAD}/>` +
+    `<circle cx="32" cy="47" r="2.8" fill="#17121f"/>`,
+  // The whole moon, risen, and its rays.
+  moonrise:
+    rays(8, 20, ["#8796bd", "#5d6a86"]) +
+    disc(19, "#eef2fb") +
+    light(
+      "M25 22A5 5 0 1 1 24.9 22ZM38 33A6 6 0 1 1 37.9 33ZM26 38A3.5 3.5 0 1 1 25.9 38Z",
+      "#b9c6e2",
+    ),
+  // A dagger at the tip of a leap.
+  lunge:
+    glass("M4 56C8 34 20 22 36 20L37 29C24 32 15 41 13 58Z", "#c97b4a") +
+    glass("M10 30C14 20 22 13 32 11L33 17C26 19 21 24 18 32Z", "#8a4f30") +
+    glass("M34 14L60 24L38 36Z", "#dfe6ea") +
+    glass("M34 25L60 24L38 36Z", "#a9b7c2"),
+  // A foot that catches on a leg put in its way.
+  trip:
+    glass("M24 4L38 7L33 32L19 29Z", "#8d8579") +
+    glass("M19 29L33 32L31 40L12 41L10 36Z", "#b9b0a0") +
+    glass("M4 46L50 40L60 48L58 55L6 56Z", "#c97b4a") +
+    glass("M50 40L60 48L58 55L46 55Z", "#5c3524") +
+    glass("M42 12L46 20L55 20L48 26L51 35L42 30L37 34L39 26Z", "#f3dc9a"),
+  // A puff of soot, and two eyes that look out of it.
+  soot:
+    glass(
+      "M10 42A11 11 0 0 1 14 24A15 15 0 0 1 41 15A13 13 0 0 1 56 33A10 10 0 0 1 50 50H16A9 9 0 0 1 10 42Z",
+      "#6f6a74",
+    ) +
+    glass(
+      "M16 50A8 8 0 0 1 22 40A10 10 0 0 1 40 40A8 8 0 0 1 48 50A7 7 0 0 1 42 58H22A7 7 0 0 1 16 50Z",
+      "#3d3942",
+    ) +
+    light("M22 30L30 33.5L24 36.5Z", "#f0b080") +
+    light("M44 30L36 33.5L42 36.5Z", "#f0b080"),
+  // Three blades, one after the other.
+  quickHands:
+    glass("M6 22L40 6L44 14L12 30Z", "#a9b7c2") +
+    glass("M8 38L48 20L52 28L14 46Z", "#c9d3da") +
+    glass("M10 54L56 34L60 42L16 62Z", "#eef3f6") +
+    glass("M4 20L14 20L14 32L6 32Z", "#8a4f30") +
+    glass("M6 36L16 36L16 48L8 48Z", "#a86240") +
+    glass("M8 52L18 52L18 63L10 63Z", "#c97b4a"),
+  // Blades that come from all sides.
+  everywhere:
+    Array.from({ length: 8 }, (_, i) =>
+      glass(
+        `M${at((i - 0.28) / 8, 30)}L${at((i + 0.28) / 8, 30)}L${at(i / 8, 12)}Z`,
+        i % 2 ? "#c97b4a" : "#dfe6ea",
+      ),
+    ).join("") + disc(7, "#f0b080"),
 };
 
 const svg = (picture: string): string =>

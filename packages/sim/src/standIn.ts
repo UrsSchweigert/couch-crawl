@@ -9,6 +9,7 @@
 import { Button, HeroClass } from "@couch-crawl/protocol";
 import { HELP_RANGE as BESIDE, HELP_TICKS, counter, needsFriend, treatable } from "./ailments";
 import { isBoss } from "./bosses";
+import { battlemageSkill, lyingLow, rogueSkill, rogueTarget } from "./choices";
 import { RAIN_RADIUS, kitOf } from "./classes";
 import {
   Ailment,
@@ -216,6 +217,14 @@ function skillFor(world: World, hero: Hero, foes: readonly Enemy[]): number {
     }
     return ready(2) && within(70) >= 2 ? Button.Skill3 : 0;
   }
+  const { Battlemage, Rogue } = HeroClass;
+  if (hero.heroClass === Battlemage || hero.heroClass === Rogue) {
+    const sighted = foes.filter((f) => lineOfSight(world.room, hero, f));
+    const can = (key: 1 | 2 | 3 | 4 | 5): boolean => ready((key - 1) as 0 | 1 | 2 | 3 | 4);
+    return hero.heroClass === Battlemage
+      ? battlemageSkill(hero, sighted, nearest(hero, sighted), can)
+      : rogueSkill(hero, sighted, rogueTarget(hero, sighted), can);
+  }
   // Never Stealth: that would leave the others alone.
   const seen = near(skills[3].range - 40).filter((f) => lineOfSight(world.room, hero, f));
   const prey = nearest(hero, seen);
@@ -242,10 +251,8 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
     others.filter((h) => h.health <= 0 && (!friend || apart(h, hero) <= HELP_RANGE)),
   );
   const foes = world.enemies.filter(fightable);
-  const foe = nearest(
-    hero,
-    foes.filter((f) => apart(f, hero) <= FIGHT_RANGE && lineOfSight(room, hero, f)),
-  );
+  const seen = foes.filter((f) => apart(f, hero) <= FIGHT_RANGE && lineOfSight(room, hero, f));
+  const foe = hero.heroClass === HeroClass.Rogue ? rogueTarget(hero, seen) : nearest(hero, seen);
   const { ranged, attack } = kitOf(hero);
   const red = dangers(world);
   const threats = red.filter(({ hits }) => hits(hero));
@@ -293,7 +300,7 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
     if (!there) to = towards(room, ways, hero, beside);
   } else if (friend && apart(hero, friend) > LEASH) {
     to = towards(room, ways, hero, friend);
-  } else if (foe && ranged && apart(hero, foe) < KEEP_AWAY) {
+  } else if (foe && (ranged || lyingLow(hero)) && apart(hero, foe) < KEEP_AWAY) {
     to = { x: 2 * hero.x - foe.x, y: 2 * hero.y - foe.y };
   } else if (foe && (!friend || apart(foe, friend) <= FIGHT_RANGE)) {
     const reach = ranged ? attack.range - 60 : 30 + foe.radius;
@@ -321,7 +328,7 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
   }
   buttons &= ~(hero.prevButtons & PRESSED);
   // Only a new press ends the Stealth that the player has left the hero in.
-  if (hero.stealthTicks > 0 && hero.strikesHeld) buttons &= ~STRIKES;
+  if (hero.stealthTicks > 0 && (hero.strikesHeld || lyingLow(hero))) buttons &= ~STRIKES;
   const aim = foe ?? { x: hero.x, y: hero.y };
   // A Mend goes to the wounded first; with none it is for whoever has an ailment.
   const range = kitOf(hero).skills[0].range;

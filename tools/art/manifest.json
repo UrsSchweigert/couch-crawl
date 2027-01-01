@@ -257,6 +257,44 @@
       "status": "done"
     },
     {
+      "id": "battlemage",
+      "kind": "character",
+      "milestone": "later",
+      "script": "battlemage.py",
+      "prompt": "tall gaunt man in a long midnight coat, open in front over a blackened breast plate: high flared collar, ash-grey hair swept back, pointed beard, one plated shoulder, a heavy book on the hip, a war staff with a moon-shaped blade round a violet crystal, a spell turning over the left hand; collar, cuffs, sash and the lining and hem of the coat in the player's colour",
+      "scale": 0.55,
+      "sharp": 2,
+      "samples": 32,
+      "directions": 8,
+      "layers": ["w0", "w1", "w2", "a1", "a2"],
+      "animations": {
+        "idle": 4,
+        "run": 8,
+        "swing": 8,
+        "down": 4
+      },
+      "status": "done"
+    },
+    {
+      "id": "rogue",
+      "kind": "character",
+      "milestone": "later",
+      "script": "rogue.py",
+      "prompt": "slight quick woman in slate leather with bone-white wrappings, always half crouched: copper ponytail, a thick scarf with two long ends streaming behind, scaled guard on one shoulder, a dagger in each hand, the left one point down; scarf, hip wrap and arm bands in the player's colour",
+      "scale": 0.55,
+      "sharp": 2,
+      "samples": 32,
+      "directions": 8,
+      "layers": ["w0", "w1", "w2", "a1", "a2"],
+      "animations": {
+        "idle": 4,
+        "run": 8,
+        "swing": 8,
+        "down": 4
+      },
+      "status": "done"
+    },
+    {
       "id": "mudling",
       "kind": "enemy",
       "milestone": "M1",
@@ -873,6 +911,26 @@
       "milestone": "M1",
       "script": "site.py",
       "prompt": "website: a ranger alone, bow drawn, cut out, by torchlight",
+      "samples": 128,
+      "cutout": true,
+      "status": "done"
+    },
+    {
+      "id": "site-battlemage",
+      "kind": "scene",
+      "milestone": "later",
+      "script": "site.py",
+      "prompt": "a battlemage alone, staff in hand, a spell over the other, cut out, by torchlight: for the small faces",
+      "samples": 128,
+      "cutout": true,
+      "status": "done"
+    },
+    {
+      "id": "site-rogue",
+      "kind": "scene",
+      "milestone": "later",
+      "script": "site.py",
+      "prompt": "a rogue alone, half crouched, a dagger in each hand, cut out, by torchlight: for the small faces",
       "samples": 128,
       "cutout": true,
       "status": "done"

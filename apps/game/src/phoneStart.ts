@@ -30,11 +30,15 @@ const CLASSES = {
   warrior: HeroClass.Warrior,
   cleric: HeroClass.Cleric,
   ranger: HeroClass.Ranger,
+  battlemage: HeroClass.Battlemage,
+  rogue: HeroClass.Rogue,
 } as const satisfies Record<PhoneClass, number>;
 const WORDS: Record<PhoneClass, string> = {
   warrior: "Tough, fights up close",
   cleric: "Heals from a distance",
   ranger: "Shoots from afar",
+  battlemage: "Strikes whole groups from afar",
+  rogue: "Fast, deadly to one fiend",
 };
 const form = document.querySelector<HTMLFormElement>("#phone-start")!;
 

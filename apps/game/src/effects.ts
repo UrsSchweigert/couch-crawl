@@ -3,6 +3,7 @@
  * (effectsTexture.ts), Graphics for marks and shapes (effectsShapes.ts), and what fiends and bosses throw on its way. Everything on the floor
  * stays under the warnings (enemyView.ts), which must remain the clearest thing on screen.
  */
+import { AfterImages } from "./afterImages";
 import { isCalm } from "./calm";
 import { SPAT_SIZE, SPAT_TURNS, Smalls, spatFrame } from "./smalls";
 import Phaser from "phaser";
@@ -68,6 +69,7 @@ export class Effects {
   private readonly shown = { solid: 0, shining: 0 };
   private trailAt = 0;
   private readonly spat: Smalls;
+  private readonly afterImages: AfterImages;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -75,6 +77,7 @@ export class Effects {
   ) {
     this.throws = new ThrowView(scene, lit);
     this.spat = new Smalls(scene, lit, SPAT_LIGHT);
+    this.afterImages = new AfterImages(scene);
     makeTexture(scene);
     const layer = (depth: number): Phaser.GameObjects.Graphics =>
       scene.add.graphics().setDepth(depth);
@@ -123,10 +126,12 @@ export class Effects {
     for (const effect of effects) {
       if (own && Math.hypot(effect.x - own.x, effect.y - own.y) > OFF_SCREEN) continue;
       this.store.emit(effect, colorOf(effect.slot));
+      if (effect.kind === "afterImage") this.afterImages.add(effect, time);
       jolt = Math.max(jolt, joltOf(effect));
     }
     const camera = this.scene.cameras.main;
     if (jolt > 0 && !isCalm()) camera.shake(jolt > 0.006 ? 220 : 130, jolt / camera.zoom);
+    this.afterImages.update(time);
     this.drawBalls(frame, own, time);
     this.drawParticles();
     for (const layer of Object.values(this.layers)) layer.clear();

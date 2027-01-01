@@ -63,11 +63,17 @@ export const KNACK_REACH = 12;
 export const KNACK_CIRCLE = 40;
 export const KNACK_CIRCLE_TICKS = 2 * TICK_RATE;
 export const KNACK_ARROWS = 4;
+/** The orb bursts as many times as wide, and the daggers reach so many fiends at once. */
+export const KNACK_BURST = 2;
+export const KNACK_CUTS = 5;
 
 export const hasKnack = (
   hero: { shrine?: number; heroClass: number },
-  of: "warrior" | "cleric" | "ranger",
+  of: Lowercase<keyof typeof HeroClass>,
 ) =>
   hero.shrine === Shrine.Knack &&
   hero.heroClass ===
-    { warrior: HeroClass.Warrior, cleric: HeroClass.Cleric, ranger: HeroClass.Ranger }[of];
+    {
+      ...{ warrior: HeroClass.Warrior, cleric: HeroClass.Cleric, ranger: HeroClass.Ranger },
+      ...{ battlemage: HeroClass.Battlemage, rogue: HeroClass.Rogue },
+    }[of];
