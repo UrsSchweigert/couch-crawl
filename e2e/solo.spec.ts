@@ -587,7 +587,7 @@ test("a new run has no choice of the floor, and leads back to the title", async 
       }),
     ),
   );
-  expect(new Set(paintings.map(([url]) => url)).size).toBe(3);
+  expect(new Set(paintings.map(([url]) => url)).size).toBe(5);
   for (const [, width] of paintings) expect(width).toBeGreaterThan(400);
   await tapIn(page, "#phone-start", "Back");
   await expect(page.locator("#title")).toBeVisible();
