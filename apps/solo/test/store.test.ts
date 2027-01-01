@@ -29,6 +29,8 @@ const MOST: Readonly<Record<string, number>> = {
   "Purchase, display name": 30,
   "Purchase, description": 45,
 };
+/** In the texts before they are in the game: #168 brings them. Then this list goes. */
+const COMING = ["Battlemage", "Rogue"];
 const AMOUNT = /\d\s*(?:EUR|Euro|USD|€|\$)|(?:EUR|USD|€|\$)\s*\d/;
 
 describe.each(languages)("the store texts in %s", (language) => {
@@ -71,7 +73,14 @@ describe.each(languages)("the store texts in %s", (language) => {
         ? ["Floors 1 and 2 are free", "floors 3 to 10", "Ten floors", "Six quests", "four healers"]
         : ["Ebenen 1 und 2 sind kostenlos", "Ebenen 3 bis 10", "Zehn Ebenen", "Sechs Quests"];
     for (const fact of facts) expect(description).toContain(fact);
-    for (const { name } of Object.values(LOOKS)) expect(description).toContain(`- ${name}: `);
+  });
+
+  it("list the classes of the game, and no others but those that are coming", () => {
+    const names = Object.values(LOOKS).map(({ name }) => name);
+    const [, list = ""] =
+      /^(?:WHO GOES DOWN|WER GEHT HINUNTER\?)\n((?:- .+\n)+)/m.exec(description) ?? [];
+    const listed = [...list.matchAll(/^- (.+?): /gm)].map(([, name]) => name!);
+    expect(listed.filter((name) => names.includes(name) || !COMING.includes(name))).toEqual(names);
   });
 
   it("warn of flashes, and lead to pages that are there", () => {

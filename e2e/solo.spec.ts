@@ -610,6 +610,15 @@ test("settings, how to play and licences are there before a game", async ({ page
   await expect(page.locator("#leaf h1")).toBeFocused();
   await expect(page.locator("#leaf")).toContainText("This app collects no data about you.");
   await expect(page.locator("#leaf a")).toHaveCount(2);
+  // With a finger and, as a controller does it, without one. An empty answer leaves the app where it is.
+  const imprint = "https://derschweigert.de/impressum";
+  await page.route(imprint, (route) => route.fulfill({ status: 204 }));
+  const link = page.locator("#leaf a").first();
+  await Promise.all([page.waitForRequest(imprint), link.tap()]);
+  await Promise.all([
+    page.waitForRequest(imprint),
+    link.evaluate((to) => (to as HTMLElement).click()),
+  ]);
   // Each screen begins at its top, also after one that was scrolled.
   const scrolled = (to?: number): Promise<number> =>
     page.locator("#leaf .body").evaluate((body, to) => {

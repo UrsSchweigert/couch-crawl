@@ -103,9 +103,8 @@ function showPrivacy(back: () => void): void {
       const link = document.createElement("a");
       link.textContent = words;
       link.href = to;
-      // Out of the app: the system opens it in the browser.
-      link.target = "_blank";
-      link.rel = "noopener";
+      // Out of the app: Capacitor hands it to the system, which opens the browser. Not as a new window:
+      // that takes a finger, and a press on the controller (gamepad.ts) is none.
       return link;
     }),
   );
