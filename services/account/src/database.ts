@@ -23,6 +23,9 @@ import {
   MAX_KEPT_MAILS,
   MAX_KEPT_MAIL_TEXT,
   MAX_MAILS_PER_BOOKING,
+  MAX_MAILS_PER_TALK,
+  MAX_TALK_MAILS,
+  MAX_TALKS,
   TEST_SESSION_MS,
 } from "./limits";
 import { asideOf, enter, hasReal, type Aside, type Mode, type TriedBy } from "./mode";
@@ -417,7 +420,46 @@ export interface KeptMail {
     doubtful?: boolean;
     /** The operator's own inbox has a copy. */
     forwarded?: boolean;
+    /** It was written to the public address: the conversation it is in too, under the same id. */
+    talk?: string;
   };
+}
+
+/** A conversation at the public address, whose texts are in the mail store (`talks.ts`). */
+export interface Talk {
+  id: string;
+  /** Of its first mail. */
+  subject: string;
+  /** Oldest first, never empty. */
+  mails: TalkMail[];
+  /** Something in it is not answered, and nobody has said that it needs no answer. */
+  waits?: true;
+}
+
+/** Conversations that went before their time, for lack of room: how many, and about when last. */
+export interface TalksDropped {
+  n: number;
+  at: number;
+}
+
+export interface TalkMail {
+  id: string;
+  at: number;
+  /** Who wrote it, or whom our answer went to. Empty: it came without a usable address. */
+  with: string;
+  ours?: true;
+  /** A fingerprint of its Message-ID, by which answers to it are found. */
+  ref?: string;
+  /** Of ours: the mail service has not said whether it took it. */
+  unsure?: true;
+  /** Of ours: a mail server has sent it back. */
+  returned?: true;
+  /** A program answered, such as out of office: nobody waits for an answer to it. */
+  auto?: true;
+  /** The checks speak against the sender's address, or nothing speaks for it. */
+  doubt?: "fails" | "unproven";
+  /** The operator's own inbox has a copy. */
+  forwarded?: true;
 }
 
 /** A weekly window in UTC: `day` 0 is Sunday, `from` and `to` are minutes after midnight. */
@@ -526,6 +568,12 @@ export interface Tx {
   mails(): KeptMail[];
   /** The oldest ones go if there are too many. */
   putMail(mail: KeptMail): void;
+  talks(): Talk[];
+  /** Others go if there are too many: `talksByWorth` says which. */
+  putTalk(talk: Talk): void;
+  /** With what its mails have left with a booking. */
+  deleteTalk(id: string): void;
+  talksDropped(): TalksDropped | undefined;
   invoices(): InvoiceEntry[];
   putInvoice(entry: InvoiceEntry): void;
   bills(): Bill[];
@@ -567,6 +615,8 @@ export interface Data {
   settings?: InvoiceSettings;
   templates: Templates;
   mails: Map<string, KeptMail>;
+  talks: Map<string, Talk>;
+  talksDropped?: TalksDropped;
   invoices: Map<string, InvoiceEntry>;
   bills: Map<string, Bill>;
   refunds: Map<string, Refund>;
@@ -590,6 +640,7 @@ export const emptyData = (): Data => ({
   doomed: new Map(),
   templates: {},
   mails: new Map(),
+  talks: new Map(),
   invoices: new Map(),
   bills: new Map(),
   refunds: new Map(),
@@ -599,7 +650,7 @@ export const emptyData = (): Data => ({
 
 const MAPS = [
   ...["accounts", "bookings", "challenges", "counters", "tokens", "invoices", "doomed", "mails"],
-  ...["tests", "bills", "refunds", "discounts", "feedback"],
+  ...["tests", "bills", "refunds", "discounts", "feedback", "talks"],
 ] as const;
 
 export const encodeData = (data: Data): string =>
@@ -666,6 +717,58 @@ function forgetMails(data: Data, now: number): void {
   for (const { id, booking, at } of data.mails.values()) {
     if (at < now - MAIL_DAYS * DAY || !data.bookings.has(booking)) data.mails.delete(id);
   }
+}
+
+export const lastOf = ({ mails }: Talk): number => mails.at(-1)?.at ?? 0;
+
+/** Conversations whose last mail is too old. */
+function forgetTalks(data: Data, now: number): void {
+  for (const talk of data.talks.values()) {
+    if (lastOf(talk) < now - MAIL_DAYS * DAY) data.talks.delete(talk.id);
+  }
+  if (data.talksDropped && data.talksDropped.at < now - MAIL_DAYS * DAY) delete data.talksDropped;
+}
+
+/** Answered by us, else by the best that the checks say about one of its mails. */
+function worthOf({ mails }: Talk): number {
+  if (mails.some(({ ours }) => ours)) return 3;
+  if (mails.some(({ doubt }) => !doubt)) return 2;
+  return mails.some(({ doubt }) => doubt === "unproven") ? 1 : 0;
+}
+/** What is kept longest first; of the same worth the newest. */
+const talksByWorth = (data: Data): Talk[] =>
+  [...data.talks.values()].sort((a, b) => worthOf(b) - worthOf(a) || lastOf(b) - lastOf(a));
+
+/** For lack of room, which the panel says. */
+function dropTalks(data: Data, talks: Talk[]): void {
+  if (talks.length === 0) return;
+  // The newest mail is as good as a clock here.
+  const at = Math.max(...[...data.talks.values()].map(lastOf));
+  data.talksDropped = { n: (data.talksDropped?.n ?? 0) + talks.length, at };
+  for (const { id } of talks) data.talks.delete(id);
+}
+
+/** `newest` stays in any case: it is being written. */
+function capTalks(data: Data, newest: string): void {
+  const mine = data.talks.get(newest)!;
+  mine.mails = mine.mails.slice(-MAX_MAILS_PER_TALK);
+  let all = 1;
+  let mails = mine.mails.length;
+  const over = talksByWorth(data).filter(({ id, mails: own }) => {
+    if (id === newest) return false;
+    if (all >= MAX_TALKS || mails + own.length > MAX_TALK_MAILS) return true;
+    all++;
+    mails += own.length;
+    return false;
+  });
+  dropTalks(data, over);
+}
+
+/** Half of what strangers wrote goes before anything about a booking does. False: there is none. */
+export function shedTalks(data: Data): boolean {
+  const talks = talksByWorth(data);
+  dropTalks(data, talks.slice(Math.floor(talks.length / 2)));
+  return talks.length > 0;
 }
 
 const newestMails = (data: Data): KeptMail[] =>
@@ -819,6 +922,7 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
       forgetOld(data, now);
       forgetRefunds(data);
       forgetMails(data, now);
+      forgetTalks(data, now);
     },
     settings: () => copy(data.settings),
     putSettings: (settings) => void (data.settings = copy(settings)),
@@ -829,6 +933,16 @@ export function over(data: Data, documents: Map<string, Buffer>): Tx {
       data.mails.set(mail.id, copy(mail));
       capMails(data);
     },
+    talks: () => copy([...data.talks.values()]),
+    putTalk: (talk) => {
+      data.talks.set(talk.id, copy(talk));
+      capTalks(data, talk.id);
+    },
+    deleteTalk: (id) => {
+      for (const mail of data.talks.get(id)?.mails ?? []) data.mails.delete(mail.id);
+      data.talks.delete(id);
+    },
+    talksDropped: () => copy(data.talksDropped),
     invoices: () => copy([...data.invoices.values()]),
     putInvoice: (entry) => void data.invoices.set(entry.number, copy(entry)),
     bills: () => copy([...data.bills.values()].filter(counts)),

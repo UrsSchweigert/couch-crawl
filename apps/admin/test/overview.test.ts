@@ -42,6 +42,16 @@ const awake = (more: object = {}): ServerNow => ({ state: "awake", players: 0, .
 const card = (id: string, more: Partial<Found>) =>
   cardsOf(found(more), NOW).find((one) => one.id === id);
 
+describe("mails to the public address", () => {
+  it("have a card that leads to them, and none with a service that knows of none", () => {
+    expect(card("talks", {})).toBeUndefined();
+    expect(card("talks", { talks: { waiting: 0 } })).toMatchObject({ main: "All answered" });
+    const some = card("talks", { talks: { waiting: 2 } });
+    expect(some).toMatchObject({ main: "2", warn: "Wait for your answer" });
+    expect(some!.href).toBe("operator.html#mails");
+  });
+});
+
 describe("what goes on now", () => {
   it("says how old the figures are", () => {
     expect([0, 25_000, 60_000, 150_000, 2 * HOUR].map(ageText)).toEqual([

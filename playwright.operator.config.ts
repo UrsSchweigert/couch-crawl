@@ -13,7 +13,7 @@ export default defineConfig({
   testDir: "e2e",
   testMatch: [
     ...["operator.spec.ts", "overview.spec.ts", "reports.spec.ts", "stripe.spec.ts"],
-    ...["discounts.spec.ts", "feedback.spec.ts"],
+    ...["discounts.spec.ts", "feedback.spec.ts", "talks.spec.ts"],
   ],
   timeout: 2 * 60_000,
   expect: { timeout: 30_000 },

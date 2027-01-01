@@ -39,6 +39,7 @@ export interface Found {
   tests?: TestSession[] | undefined;
   refunds?: Refund[] | undefined;
   alerts?: Alert[] | undefined;
+  talks?: { waiting: number } | undefined;
   aside?: Aside | undefined;
   stripe?: StripeView | undefined;
   invoices: Invoice[];
@@ -374,6 +375,14 @@ function invoiceCards(invoices: Invoice[]): Card[] {
   ];
 }
 
+/** Mails to the public address. */
+const talksCard = ({ waiting }: { waiting: number }): Card => ({
+  ...{ id: "talks", title: "Mails", main: waiting === 0 ? "All answered" : String(waiting) },
+  lines: [],
+  ...(waiting > 0 ? { warn: `${waiting === 1 ? "Waits" : "Wait"} for your answer` } : {}),
+  href: `${PANEL}#mails`,
+});
+
 /** Every table of the panel, in its order there. */
 export function cardsOf(found: Found, now: number): Card[] {
   const { bookings, stripe, refunds = [], report, invoices } = found;
@@ -396,6 +405,7 @@ export function cardsOf(found: Found, now: number): Card[] {
           },
         ]
       : []),
+    ...(found.talks ? [talksCard(found.talks)] : []),
     refundCard(refunds, now),
     ...(stripe ? [stripeCard(stripe)] : []),
     ...asideCards(found),

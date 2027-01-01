@@ -356,8 +356,12 @@ describe("mails received from a team lead", () => {
       ...{ "Auto-Submitted": "auto-forwarded", "X-Auto-Response-Suppress": "All" },
     });
     expect(copy!.mail.attachments![0]!.data.toString()).toBe(raw);
-    expect(service.received.files.size).toBe(0);
-    expect(service.database.dump()).not.toContain(OTHER);
+    // Without the right to write as the address, the copy says what it always said.
+    expect(copy!.mail.text).toMatch(
+      new RegExp(`^A mail to Wickwardens. Your answer goes to ${OTHER}`),
+    );
+    // Its text alone is kept, for the panel (`talks.test.ts`).
+    expect([...service.received.files.keys()]).toEqual([expect.stringMatching(/^talks\//)]);
   });
 
   it("do not go round in circles: our own and automatic answers are dropped", async () => {

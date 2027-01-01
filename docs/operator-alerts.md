@@ -64,7 +64,7 @@ Over: after an hour in which everything was saved.
 
 ## Mails are refused
 
-Amazon's mail service did not take a mail, or did not answer: a sign-in code, a mail to a team lead or an invitation from a session's controls. A mail that was taken and bounces later is not seen here.
+Amazon's mail service did not take a mail, or did not answer: a sign-in code, a mail to a team lead or an invitation from a session's controls. A mail that was taken and bounces later is not seen here; for an answer from `info@` the panel says so under "Mails".
 
 1. In the panel, column Mails: write yourself to a team lead whose mail did not go out.
 2. One mail only: probably a wrong address. Many: AWS console, SES, Frankfurt, Account dashboard says whether sending is paused.

@@ -394,7 +394,7 @@ export class Watch {
     return {
       send: async (address, words) => {
         try {
-          await mail.send(address, words);
+          return await mail.send(address, words);
         } catch (error) {
           // A try with little time is followed by another one, which counts.
           if (words.within === undefined) await this.note("mails-refused");

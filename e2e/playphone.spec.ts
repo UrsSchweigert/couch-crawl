@@ -292,9 +292,10 @@ test("a phone chooses, walks, attacks and uses a skill by touch", async ({ page,
   await page.locator("#bar .slots button").first().tap();
   await expect.poll(() => world(page, (w) => w.heroes[0]!.skillCooldown[0])).toBeGreaterThan(0);
 
-  expect(requests.filter((url) => /\/sessions|8787|\/surface\.(webp|etc2|json)/.test(url))).toEqual(
-    [],
-  );
+  // The port with its colon: the random id in a blob: address may hold "8787" too.
+  expect(
+    requests.filter((url) => /\/sessions|:8787|\/surface\.(webp|etc2|json)/.test(url)),
+  ).toEqual([]);
   expect(errors).toEqual([]);
 });
 

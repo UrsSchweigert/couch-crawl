@@ -72,13 +72,14 @@ export function sesSender(options: SesSenderOptions): MailSender {
   return {
     async send(address, mail) {
       const { attachments = [], replyTo, headers: own } = mail;
+      const sender = mail.from ?? from;
       const raw = attachments.length > 0 || !!own;
       const body = JSON.stringify({
-        FromEmailAddress: from,
+        FromEmailAddress: sender,
         Destination: { ToAddresses: [address] },
         ...(replyTo && !raw ? { ReplyToAddresses: [replyTo] } : {}),
         Content: raw
-          ? { Raw: { Data: Buffer.from(rawMail(from, address, mail)).toString("base64") } }
+          ? { Raw: { Data: Buffer.from(rawMail(sender, address, mail)).toString("base64") } }
           : { Simple: { Subject: text(mail.subject), Body: { Text: text(mail.text) } } },
         ConfigurationSetName: configurationSet,
       });
@@ -88,7 +89,13 @@ export function sesSender(options: SesSenderOptions): MailSender {
         mail.within ?? (attachments.length > 0 ? RAW_MS : SIMPLE_MS),
       );
       const response = await ask(url, { method: "POST", headers, body, signal });
-      if (response.ok) return;
+      if (response.ok) {
+        // It has gone out, whatever becomes of the answer.
+        const { MessageId: id } = (await response.json().catch(() => ({}))) as {
+          MessageId?: unknown;
+        };
+        return typeof id === "string" ? `<${id}@${region}.amazonses.com>` : undefined;
+      }
       // Only the kind of error: its message repeats the address.
       const kind = /^[A-Za-z]{1,60}/.exec(response.headers.get("x-amzn-errortype") ?? "")?.[0];
       console.error(`account: SES answered ${response.status} ${kind ?? ""}`.trim());

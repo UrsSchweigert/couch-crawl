@@ -153,6 +153,49 @@ export function wordsOfHtml(html: string): string {
     .join("\n");
 }
 
+/** What a mail server says about a mail of ours that it did not deliver (RFC 3464). */
+export interface Report {
+  /** Every Message-ID in it: that of the mail it is about is among them. */
+  ids: string[];
+  /** Whom that was for, in small letters. */
+  recipients: string[];
+  /** Such as `5.1.1`; empty if it gave none. */
+  status: string;
+  /** The words of whichever server refused it, if it gave any: a stranger's, as all in a mail. */
+  why: string;
+}
+
+const MAX_REPORT = 200_000;
+const MAX_WHY = 300;
+
+/**
+ * Who wrote it is for the caller to find out. Nothing if it is no such report, or says that the mail
+ * is only late or has arrived.
+ */
+export function readReport(raw: Buffer): Report | undefined {
+  const text = raw.toString("latin1", 0, MAX_REPORT).replace(/\r\n/g, "\n");
+  const [headers, body] = split(text);
+  const type = headers.get("content-type")?.[0] ?? "";
+  if (!/^multipart\/report\b.*\bdelivery-status\b/i.test(type)) return undefined;
+  const lines = body.replace(/\n[ \t]+/g, " ").split("\n");
+  const all = (name: RegExp): string[] =>
+    lines.flatMap((line) => {
+      const colon = line.indexOf(":");
+      return colon > 0 && name.test(line.slice(0, colon)) ? [line.slice(colon + 1).trim()] : [];
+    });
+  if (!all(/^action$/i).some((action) => /^failed\b/i.test(action))) return undefined;
+  // `rfc822; kim@example.test`, and `smtp; 550 5.1.1 user unknown`.
+  const value = (field: string): string => field.slice(field.indexOf(";") + 1).trim();
+  return {
+    ids: all(/^(original-)?message-id$/i).slice(0, 20),
+    recipients: all(/^(final|original)-recipient$/i)
+      .slice(0, 20)
+      .map((field) => value(field).replace(/^<|>$/g, "").toLowerCase()),
+    status: /^[245]\.\d{1,3}\.\d{1,3}\b/.exec(all(/^status$/i)[0] ?? "")?.[0] ?? "",
+    why: oneLine(headerWords(value(all(/^diagnostic-code$/i)[0] ?? "")), MAX_WHY),
+  };
+}
+
 export function readMail(raw: Buffer): ReadMail {
   const [headers, body] = split(raw.toString("latin1").replace(/\r\n/g, "\n"));
   const texts: string[] = [];

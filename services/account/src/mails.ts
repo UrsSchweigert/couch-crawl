@@ -3,8 +3,9 @@
  *
  * Sent ones are written down as they go out. Received ones are put into a private store by the mail
  * service; the timer picks them up here, finds the booking they are about, keeps their text and
- * sends a copy to the operator's own inbox, so that nothing depends on the panel. What they say is
- * a stranger's: it is only ever text (`mime.ts`).
+ * sends a copy to the operator's own inbox, so that nothing depends on the panel. Those to the public
+ * address are put into their conversation too (`talks.ts`). What they say is a stranger's: it is only
+ * ever text (`mime.ts`).
  */
 import { inviteAddress } from "@couch-crawl/protocol";
 import { createHash, createHmac, randomBytes } from "node:crypto";
@@ -29,9 +30,10 @@ import {
   type MailSender,
 } from "./mail";
 import { guidesNote } from "./guides";
-import { readMail, type ReadMail } from "./mime";
+import { readMail, readReport, type ReadMail } from "./mime";
 import { countWithin } from "./rate";
 import { Refusal } from "./refusal";
+import type { Talks } from "./talks";
 import { withParagraph } from "./templates";
 import { isLive } from "./times";
 
@@ -105,6 +107,7 @@ export interface MailView {
   guessed?: boolean;
   doubtful?: boolean;
   forwarded?: boolean;
+  talk?: string;
 }
 
 export interface CustomerMailOptions {
@@ -120,6 +123,10 @@ export interface CustomerMailOptions {
   key: string;
   operators: string[];
   now: () => number;
+  /** Where mails to the public address are put too. */
+  talks: Talks;
+  /** The panel's address, for the copies; empty if it is not known. */
+  panel: string;
 }
 
 /**
@@ -163,8 +170,9 @@ export class CustomerMails {
     const replyTo = replyDomain && `Wickwardens <${this.tokenOf(booking.id)}@${replyDomain}>`;
     let outcome: KeptMail["outcome"];
     let mail = plain;
-    const hand = (): Promise<void> =>
-      this.options.mail.send(booking.email, replyTo ? { ...mail, replyTo } : mail);
+    const hand = async (): Promise<void> => {
+      await this.options.mail.send(booking.email, replyTo ? { ...mail, replyTo } : mail);
+    };
     try {
       if (guides.length > 0) {
         const text = withParagraph(plain.text, guidesNote(guides));
@@ -268,7 +276,10 @@ export class CustomerMails {
       left = await this.takeFrom(files, inbox, left, began);
     }
     // Once an hour, as the timer comes every five minutes.
-    if (now() % HOUR < 5 * 60_000) await this.tidy(files);
+    if (now() % HOUR < 5 * 60_000) {
+      await this.tidy(files);
+      await this.options.talks.tidy(files);
+    }
   }
 
   /** At most `left` of them, and says how many more a look may take. */
@@ -315,7 +326,7 @@ export class CustomerMails {
     files: MailFiles,
     { key, size, at }: { key: string; size: number; at: number },
   ): Promise<void> {
-    const { database, now } = this.options;
+    const { database, now, talks } = this.options;
     const raw = await files.get(key, MAX_RAW_MAIL);
     // The mail service leaves one such note when it is set up.
     if (!raw || size === 0 || key.endsWith("AMAZON_SES_SETUP_NOTIFICATION")) {
@@ -331,6 +342,10 @@ export class CustomerMails {
     const unscanned = !infected && scan !== "" && !/^PASS/i.test(scan);
     const from = inviteAddress(mail.from)?.toLowerCase() ?? "";
     const id = createHash("sha256").update(key).digest("hex").slice(0, 16);
+    // First of all: such a report has an odd sender, and is a program's.
+    if (key.startsWith(PUBLIC_INBOX) && isReport(mail)) {
+      return this.takeReport(files, key, raw, mail);
+    }
     const found = await database.atomically((tx) => {
       const { booking, guessed } = this.bookingOf(tx, mail, from);
       if (!booking) {
@@ -347,6 +362,14 @@ export class CustomerMails {
           const tell = countWithin(tx, now(), [["mails held, told", HELD_NOTICES]]);
           return { held: true as const, tell, replyTo: tx.settings()?.replyTo };
         }
+        const doubt = checksFail(mail) ? "fails" : isProven(mail, from) ? undefined : "unproven";
+        const talk = key.startsWith(PUBLIC_INBOX)
+          ? talks.join(tx, mail, {
+              ...{ id, at, from },
+              ...(doubt ? { doubt } : {}),
+              ...(isAutomatic(mail) ? { auto: true as const } : {}),
+            })
+          : undefined;
         if (booking) {
           tx.putMail({
             ...{ id, booking: booking.id, at, subject: mail.subject },
@@ -354,7 +377,8 @@ export class CustomerMails {
             received: {
               from,
               ...(guessed ? { guessed } : {}),
-              ...(checksFail(mail) || (guessed && !isProven(mail, from)) ? { doubtful: true } : {}),
+              ...(doubt === "fails" || (guessed && doubt) ? { doubtful: true } : {}),
+              ...(talk ? { talk } : {}),
             },
           });
         }
@@ -363,6 +387,8 @@ export class CustomerMails {
       return {
         booking,
         guessed,
+        // Missing if the operator has deleted it since the first try.
+        talk: talks.of(tx, id)?.id,
         tried: tried.length,
         replyTo: tx.settings()?.replyTo,
         zone: booking && tx.account(booking.email)?.zone,
@@ -378,6 +404,7 @@ export class CustomerMails {
     }
     if (found.held) return this.holdBack(files, key, raw, found);
     if (found.booking) await files.put(keyOf(id), Buffer.from(textWithNote(mail)));
+    if (found.talk) await talks.keep(files, id, mail, textWithNote(mail));
     // The mail service takes some files from nobody: the second try goes without.
     const whole =
       !infected && !unscanned && size <= MAX_RAW_MAIL && found.tried === 0 ? raw : undefined;
@@ -391,7 +418,54 @@ export class CustomerMails {
       tx.deleteCounter(triesOf(key));
       const kept = tx.mails().find((m) => m.id === id);
       if (kept?.received) tx.putMail({ ...kept, received: { ...kept.received, forwarded: true } });
+      talks.markForwarded(tx, id);
     });
+  }
+
+  /**
+   * A report on a mail of ours. Only the mail service's own counts, as it tells the sender of every
+   * answer that does not arrive: from anybody else it would be their words under our name.
+   */
+  private async takeReport(
+    files: MailFiles,
+    key: string,
+    raw: Buffer,
+    mail: ReadMail,
+  ): Promise<void> {
+    const { database, now, talks, panel } = this.options;
+    const drop = (what: string): Promise<void> => {
+      console.log(`account: a received mail was dropped: ${what}`);
+      return files.remove([key]);
+    };
+    const from = inviteAddress(mail.from)?.toLowerCase() ?? "";
+    if (!isOfMailService(mail, from)) {
+      return drop("an automatic answer, a delivery report that is not from the mail service");
+    }
+    const report = readReport(raw);
+    const back =
+      report &&
+      (await database.atomically((tx) => {
+        const tried = tx.counter(triesOf(key))?.times ?? [];
+        // Marked already, but the operator was not told: only then once more.
+        const found = talks.returned(tx, report, tried.length > 0);
+        if (!found) return undefined;
+        tx.putCounter(triesOf(key), { times: [...tried, now()], expires: now() + TRIED_MS });
+        return { ...found, replyTo: tx.settings()?.replyTo };
+      }));
+    if (!back) return drop("an automatic answer, a delivery report with nothing to do");
+    await talks.keepWhy(files, back.id, report!.why);
+    // In nobody's words but ours. What the other server says is in the panel only.
+    const notice: Mail = {
+      subject: "Wickwardens: an answer came back",
+      text:
+        `Your answer to ${back.to} from the operator panel came back: it was not delivered.\n` +
+        (report!.status ? `Code of the mail server: ${report!.status}\n` : "") +
+        (panel ? `${panel}#mails/${back.talk}\n` : ""),
+      headers: FORWARDED,
+    };
+    for (const inbox of this.inboxes(back.replyTo)) await this.options.mail.send(inbox, notice);
+    await files.remove([key]);
+    await database.atomically((tx) => tx.deleteCounter(triesOf(key)));
   }
 
   /** What a mail counts against. */
@@ -462,6 +536,20 @@ export class CustomerMails {
     return entered.length > 0 ? entered : operators.filter(outside);
   }
 
+  /** The first words of a copy. */
+  private whereToAnswer(from: string, talk: string | undefined): string {
+    const { talks, panel } = this.options;
+    const { address, answering } = talks.state;
+    if (!talk || !answering || !panel || !from) {
+      return `A mail to Wickwardens. Your answer goes to ${from || "nobody: there is no address"}.`;
+    }
+    return (
+      `A mail to ${address}. Answer it in the operator panel, then the answer comes from ` +
+      `${address}:\n${panel}#mails/${talk}\n\nIf you answer this copy instead, your answer goes to ` +
+      `${from} and shows the address of your own mailbox.`
+    );
+  }
+
   private copyOf(
     mail: ReadMail,
     from: string,
@@ -469,7 +557,13 @@ export class CustomerMails {
       booking,
       guessed,
       zone,
-    }: { booking?: Booking | undefined; guessed?: true | undefined; zone?: string | undefined },
+      talk,
+    }: {
+      booking?: Booking | undefined;
+      guessed?: true | undefined;
+      zone?: string | undefined;
+      talk?: string | undefined;
+    },
     whole: Buffer | undefined,
     infected: boolean,
   ): Mail {
@@ -491,7 +585,7 @@ export class CustomerMails {
     return {
       subject: `Fwd: ${mail.subject || "(no subject)"}`,
       text:
-        `A mail to Wickwardens. Your answer goes to ${from || "nobody: there is no address"}.\n\n` +
+        `${this.whereToAnswer(from, talk)}\n\n` +
         `From: ${from || "unknown"}${doubt}\nBooking: ${about}\n${files}${original}\n\n` +
         `----------\n\n${textWithNote(mail)}\n`,
       ...(from ? { replyTo: from } : {}),
@@ -555,7 +649,26 @@ function isProven(mail: ReadMail, from: string): boolean {
  */
 const isAutomatic = (mail: ReadMail): boolean =>
   /^auto-replied\b/i.test(mail.header("auto-submitted")[0] ?? "") ||
+  /^auto_reply\b/i.test(mail.header("precedence")[0] ?? "") ||
+  [...mail.header("x-autoreply"), ...mail.header("x-autorespond")].length > 0 ||
+  isReport(mail);
+
+/** "Could not be delivered", or that it is late. */
+const isReport = (mail: ReadMail): boolean =>
   /^multipart\/report\b.*\bdelivery-status\b/i.test(mail.header("content-type")[0] ?? "");
+
+/** Where the mail service writes its own reports from. */
+const MAIL_SERVICE = ["amazonses.com"];
+
+/**
+ * Whether the mail service itself wrote this. Anybody can write a report that looks like one. Two
+ * senders are none: a check may be about the one and the page show the other.
+ */
+const isOfMailService = (mail: ReadMail, from: string): boolean =>
+  mail.header("from").length === 1 &&
+  isOurs(from, MAIL_SERVICE) &&
+  !checksFail(mail) &&
+  isProven(mail, from);
 
 const textWithNote = ({ text, cut }: ReadMail): string =>
   cut ? `${text}\n\n[The rest is cut off here.]` : text || "[No text.]";
