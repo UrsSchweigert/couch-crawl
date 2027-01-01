@@ -230,7 +230,7 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
     ],
   },
   [HeroClass.Battlemage]: {
-    maxHealth: 80,
+    maxHealth: 95,
     speed: 90,
     restTicks: 0,
     fightTicks: 0,
@@ -246,12 +246,12 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
     ],
   },
   [HeroClass.Rogue]: {
-    maxHealth: 95,
+    maxHealth: 125,
     speed: 120,
     restTicks: 0,
     fightTicks: 0,
     resourceTicks: 5,
-    attack: { action: Action.TwinCut, range: 50, cos: Math.SQRT1_2, damage: 14, cooldown: 30 },
+    attack: { action: Action.TwinCut, range: 50, cos: Math.SQRT1_2, damage: 17, cooldown: 30 },
     ranged: false,
     most: 2,
     stealth: { ticks: 240, cooldown: 1200, ambush: 60 },
@@ -260,7 +260,7 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
         ...{ action: Action.Lunge, range: 130, cos: Math.SQRT1_2 },
         ...{ damage: 30, cost: 20, cooldown: 240 },
       },
-      { action: Action.Trip, range: 80, cos: 0.5, damage: 8, cost: 20, cooldown: 480 },
+      { action: Action.Trip, range: 80, cos: 0.5, damage: 8, cost: 20, cooldown: 360 },
       // Its cooldown starts when it ends (`stealth`).
       { action: Action.Soot, range: 0, cos: -1, damage: 0, cost: 20, cooldown: 0 },
       { action: Action.QuickHands, range: 0, cos: -1, damage: 0, cost: 25, cooldown: 1200 },

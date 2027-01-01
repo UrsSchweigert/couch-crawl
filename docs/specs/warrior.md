@@ -2,18 +2,18 @@
 
 Hold Space and your hero keeps swinging while you walk, hitting everything in front. Keys 1 to 3 are three big, obvious moves: hit all around, shove away, shout the enemies over to you; 4 makes you hard to hurt for a moment, and 5 is the big one: all your friends stand behind your shield. Shift gets you out of trouble for some Grit and Q patches you up. Nothing roots you, and a press that comes a little early still counts.
 
-Units: ticks (60 per second) and world units. Health, damage and Grit are integers. The other classes are in `cleric.md` and `ranger.md`; the rules below hold for them too unless they say otherwise. Numbers are in `packages/sim/src/classes.ts`.
+Units: ticks (60 per second) and world units. Health, damage and Grit are integers. The other classes are in `cleric.md`, `ranger.md` and `new-classes.md` (Battlemage and Rogue); the rules below hold for them too unless they say otherwise. Numbers are in `packages/sim/src/classes.ts`.
 
 ## The classes
 
-| | Warrior | Cleric | Ranger |
-| --- | --- | --- | --- |
-| Health | 180 | 60 | 100 |
-| 1 health every, at rest | none | 6 ticks | none |
-| 1 health every, with an enemy within 400 | none | 15 ticks | none |
-| Resource | Grit, yellow | Mana, blue | Focus, violet |
+| | Warrior | Cleric | Ranger | Battlemage | Rogue |
+| --- | --- | --- | --- | --- | --- |
+| Health | 180 | 85 | 100 | 95 | 125 |
+| 1 health every, at rest | none | 6 ticks | none | none | none |
+| 1 health every, with an enemy within 400 | none | 15 ticks | none | none | none |
+| Resource | Grit, yellow | Mana, blue | Focus, violet | Moonlight, silver | Nerve, copper |
 
-The reference is a party of two of each (owner, 2026-12-22). Who does not choose on the join screen gets Warrior, Cleric, Ranger in turn by slot. On floor 0 a player can change class (buttons at the lower left, or C); below it is fixed. A change brings full health and resource, but does not raise a downed hero.
+The reference is a party of two of each (owner, 2026-12-22). Who does not choose on the join screen gets what the party lacks: a Warrior, a Cleric, then one for the damage (Ranger, Battlemage or Rogue in turn; owner, 2027-01-01). On floor 0 a player can change class (buttons at the lower left, or C); below it is fixed. A change brings full health and resource, but does not raise a downed hero.
 
 ## Actions
 

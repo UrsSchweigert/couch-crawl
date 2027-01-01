@@ -42,6 +42,8 @@ import {
 
 const { Warrior, Cleric, Ranger, Battlemage, Rogue } = HeroClass;
 const { Attack, Skill1, Skill2, Skill3, Skill4, Skill5 } = Button;
+/** Balance: one of her cuts. What follows from it is what these tests are about. */
+const CUT = CLASSES[Rogue].attack.damage;
 const KEYS = [Skill1, Skill2, Skill3, Skill4, Skill5];
 
 const press = (buttons = 0, more: Partial<HeroInput> = {}): HeroInput => ({
@@ -114,8 +116,8 @@ describe("the table of both classes", () => {
   it("has as much health and speed, and its resource comes back as quickly, as written", () => {
     const { world, heroes } = party(Battlemage, Rogue);
     expect(heroes.map((h) => [h.health, h.speed])).toEqual([
-      [80, 90],
-      [95, 120],
+      [95, 90],
+      [125, 120],
     ]);
     for (const hero of heroes) Object.assign(hero, { resource: 0, resourceTicks: 0 });
     run(world, press(), 90);
@@ -260,14 +262,14 @@ describe("the Rogue", () => {
     const { world } = party(Rogue);
     const all = [foe(world, 245), foe(world, 230), foe(world, 238, 190)];
     run(world, press(Attack));
-    expect(all.map(lost)).toEqual([0, 14, 14]);
+    expect(all.map(lost)).toEqual([0, CUT, CUT]);
   });
 
   it("does more to whoever is after somebody else, and no other class does", () => {
     for (const [heroClass, whose, damage] of [
-      [Rogue, 1, 17],
-      [Rogue, 0, 14],
-      [Rogue, -1, 14],
+      [Rogue, 1, Math.round(CUT * 1.2)],
+      [Rogue, 0, CUT],
+      [Rogue, -1, CUT],
       [Warrior, 1, CLASSES[Warrior].attack.damage],
     ] as const) {
       const { world } = party(heroClass, Warrior);
@@ -335,10 +337,10 @@ describe("the Rogue", () => {
     run(world, press());
     expect([own.stealthTicks, own.skillCooldown[2], own.ambushTicks]).toEqual([0, 1200, 60]);
     run(world, press(Attack));
-    expect(lost(enemy)).toBe(28);
+    expect(lost(enemy)).toBe(2 * CUT);
     run(world, press(), 30);
     run(world, press(Attack));
-    expect(lost(enemy)).toBe(28 + 14);
+    expect(lost(enemy)).toBe(3 * CUT);
   });
 
   it("leaves the Soot with a new press, which is doubled; not after 60 ticks", () => {
@@ -370,10 +372,10 @@ describe("the Rogue", () => {
     expect(runningOf(own)[0]).toBe(QUICK_TICKS);
     run(world, press(), 12);
     run(world, press(Attack), 18 * 5);
-    expect(lost(enemy)).toBe(14 * 5);
+    expect(lost(enemy)).toBe(CUT * 5);
     run(world, press(), QUICK_TICKS);
     run(world, press(Attack), 90);
-    expect(lost(enemy)).toBe(14 * 8);
+    expect(lost(enemy)).toBe(CUT * 8);
   });
 
   it("is everywhere at once: eight blows, and nothing hurts her", () => {
@@ -387,10 +389,10 @@ describe("the Rogue", () => {
       damageHero(own, 50);
       expect(own.action).toBe(Action.Everywhere);
     }
-    expect([lost(enemy), own.health]).toEqual([200, 95]);
+    expect([lost(enemy), own.health]).toEqual([200, 125]);
     run(world, press(), 2);
     damageHero(own, 50);
-    expect(own.health).toBe(45);
+    expect(own.health).toBe(75);
   });
 
   it("shares the eight blows among eight", () => {
@@ -426,7 +428,9 @@ describe("the Rogue", () => {
     Object.assign(own, { shrine: Shrine.Knack, shrineTicks: 1000, actionTicks: 0 });
     for (const each of all) each.targetSlot = 1;
     run(world, press(Attack));
-    expect(all.map(lost).sort((a, b) => a - b)).toEqual([0, 19, 19, 19, 19, 19]);
+    // Her blind side with three picks: 20 and 3 times 6 percent.
+    const cut = Math.round(CUT * 1.38);
+    expect(all.map(lost).sort((a, b) => a - b)).toEqual([0, cut, cut, cut, cut, cut]);
     Object.assign(own, { actionTicks: 0 });
     run(world, press(Skill2));
     expect(all[0]!.tripPause).toBe(TRIP_TICKS + 40 + TRIP_PAUSE_TICKS - 1);

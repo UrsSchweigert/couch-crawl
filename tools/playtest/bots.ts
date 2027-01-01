@@ -408,6 +408,8 @@ const KEEP_AWAY = 90;
 const FOLLOW = 170;
 /** This far from the Warrior nobody takes a step the way back has to undo. */
 const LEASH_END = FOLLOW - 30;
+/** A Rogue fights only this near to a Warrior. */
+const WARRIOR_FIRST = 130;
 /** Whoever is this close to where the party goes has arrived, in the loose ring around it. */
 const AT_GOAL = 60;
 
@@ -454,8 +456,9 @@ export function decide(
   const full = maxHealth(hero);
   // The unarmoured stay by the nearest Warrior, if there is one.
   // Not around the last boss, where they would trample on the plates.
+  const rogue = hero.heroClass === HeroClass.Rogue;
   const friend =
-    kit.ranged && !hallOf(world) && !post
+    (kit.ranged || rogue) && !hallOf(world) && !post
       ? world.heroes
           .filter((h): h is Hero => !!h && h.health > 0 && h.heroClass === HeroClass.Warrior)
           .sort((a, b) => distance(a, hero) - distance(b, hero))[0]
@@ -487,10 +490,30 @@ export function decide(
     // Back off, and shoot on the way.
     const d = nearest || 1;
     walkTo = { x: hero.x - ((near.x - hero.x) / d) * 60, y: hero.y - ((near.y - hero.y) / d) * 60 };
+  } else if (rogue && friend && near && hunted(near)) {
+    // Hurt, she takes whoever is after her to the Warrior, and round behind him.
+    const d = distance(near, friend) || 1;
+    const behind = {
+      x: friend.x + ((friend.x - near.x) / d) * 50,
+      y: friend.y + ((friend.y - near.y) / d) * 50,
+    };
+    const open = lineOfSight(world.room, hero, behind);
+    walkTo = open ? behind : ways.towards(hero, friend);
   } else if (friend && distance(hero, friend) > FOLLOW) {
     walkTo = ways.towards(hero, friend);
+  } else if (
+    rogue &&
+    friend &&
+    near &&
+    distance(near, friend) > WARRIOR_FIRST &&
+    lineOfSight(world.room, friend, near)
+  ) {
+    // She lets him begin, and strikes at whoever turns to him.
+    if (distance(hero, friend) > AT_GOAL) walkTo = ways.towards(hero, friend);
   } else if (near && nearest < 320) {
-    const reach = kit.ranged ? kit.attack.range - 60 : 30 + near.radius;
+    // A Rogue stays at the end of her reach, so that the Warrior is the nearer one.
+    const arm = rogue ? kit.attack.range - 6 : 30;
+    const reach = kit.ranged ? kit.attack.range - 60 : arm + near.radius;
     if (nearest > reach) walkTo = ways.towards(hero, near);
   } else if (post) {
     if (distance(hero, post) > 4) walkTo = ways.towards(hero, post);
@@ -556,6 +579,10 @@ export function decide(
   const hides = hero.heroClass === HeroClass.Rogue ? lyingLow(hero) : hero.health < full * 0.7;
   if (hero.stealthTicks > 0 && hides) {
     buttons &= Button.Skill3 | Button.Potion | Button.Dodge;
+  }
+
+  function hunted(by: Enemy): boolean {
+    return by.targetSlot === hero.slot && !isBoss(by.type) && hero.health < full * 0.6;
   }
 
   function sees(ill: Hero): boolean {

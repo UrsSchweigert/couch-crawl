@@ -8,7 +8,7 @@
 - 1 Pillar: moonlight strikes down on a group. 2 Tide: pushes everybody around him away.
 - 3 Beam: a ray through everybody in a line. 4 Mark: for a few seconds the whole party hurts one fiend more.
 - 5 Moonrise, the big one: one huge blow on a whole group.
-- Fragile: less health than anybody else, slow on his feet, and nothing comes back by itself.
+- Fragile: little health, slow on his feet, and nothing comes back by itself.
 - Against the Ranger: he is clearly better against groups. She is better against a single fiend and a boss, faster, tougher, can walk unseen and can hold a pack with her net.
 - His reach is only a little longer than hers: the screen ends there, and nobody should shoot at what they cannot see.
 
@@ -19,7 +19,7 @@
 - 3 Soot: unseen for 4 seconds, and the next blow counts double. 4 Quick Hands: cuts much faster for a while.
 - 5 Everywhere at Once, the big one: eight blows from all sides, and nothing can hurt her meanwhile.
 - Hurts a fiend more while it is after somebody else. So she and a Warrior are a good pair.
-- The fastest of all, with about half the Warrior's health.
+- The fastest of all, with about two thirds of the Warrior's health.
 - Against the Warrior: he holds the crowd, protects the others and hits everybody in front. She picks one and finishes it.
 
 **For you to decide** (without an answer we do what is recommended):
@@ -39,7 +39,7 @@ Units: ticks (60 per second) and world units. Whatever is not named works as in 
 
 ## Battlemage (class 3)
 
-**Role line:** "strikes whole groups from afar. Falls quickly". Health **80**, speed **90**. Resource **Moonlight** (silver bar): 0 to 100, +1 every 9 ticks.
+**Role line:** "strikes whole groups from afar. Falls quickly". Health **95**, speed **90**. Resource **Moonlight** (silver bar): 0 to 100, +1 every 9 ticks.
 
 | Action | Key | Effect | Range | Cost | Cooldown |
 | --- | --- | --- | --- | --- | --- |
@@ -54,19 +54,19 @@ Units: ticks (60 per second) and world units. Whatever is not named works as in 
 - Two Marks on one enemy do not add up; a new one starts the time again and the higher percent counts.
 - **Why 320.** On a computer the view ends 226 units to the sides, 255 up and down and 320 towards the corners of the isometric grid, on a phone earlier. The Ranger has 300.
 
-**What the player sees.** The staff thrust for every action, the burst of light at its tip. Orb: a violet ball with a moon's edge and a small ring where it bursts. Pillar and Moonrise: a silver circle on the floor at once (never red), then a column of light. Tide: one silver wave. Beam: a thin white-violet line. Mark: a turning half moon over the fiend, for everybody, so that a team can say "hit the one with the moon".
+**What the player sees.** The staff thrust for every action, the burst of light at its tip. Orb: a violet ball with a moon's edge and a small ring where it bursts. Pillar and Moonrise: a silver circle on the floor at once (never red), then a column of violet light that swells, never a white flash. Tide: one silver wave. Beam: a thin white-violet line. Mark: a turning half moon over the fiend, for everybody, so that a team can say "hit the one with the moon".
 
 **Bot.** Keeps 90 away like every unarmoured class. Moonrise on a boss or 4 in the circle; Mark on a boss, elite or anybody with 150 health or more without one; Tide with 2 within 90; Beam with 2 in the lane to the nearest; Pillar on 2 or more, or on one with 60 Moonlight.
 
 ## Rogue (class 4)
 
-**Role line:** "fast, deadly to one fiend at a time. Falls quickly". Health **95**, speed **120**. Resource **Nerve** (copper bar): 0 to 100, +1 every 5 ticks.
+**Role line:** "fast, deadly to one fiend at a time. Falls quickly". Health **125**, speed **120**. Resource **Nerve** (copper bar): 0 to 100, +1 every 5 ticks.
 
 | Action | Key | Effect | Range | Cost | Cooldown |
 | --- | --- | --- | --- | --- | --- |
-| Twin Cut | Space | 14 to the nearest 2 enemies in the arc | 50, half-angle 45 deg | 0 | 30 |
+| Twin Cut | Space | 17 to the nearest 2 enemies in the arc | 50, half-angle 45 deg | 0 | 30 |
 | Lunge | 1 | 30 to the nearest enemy ahead, and back again | 130, half-angle 45 deg | 20 | 240 |
-| Trip | 2 | 8 to all in the arc; they stumble and do nothing for 90 ticks. Not bosses | 80, half-angle 60 deg | 20 | 480 |
+| Trip | 2 | 8 to all in the arc; they stumble and do nothing for 90 ticks. Not bosses | 80, half-angle 60 deg | 20 | 360 |
 | Soot | 3 | Stealth for 240 ticks; the first blow within 60 ticks of its end deals double | | 20 | 1200, from its end |
 | Quick Hands | 4 | for 360 ticks Twin Cut has a cooldown of 18 | | 25 | 1200 |
 | Everywhere at Once, ultimate | 5 | for 96 ticks a blow of 25 every 12 ticks, 8 in all, to the enemies within 180 in turn, the nearest first; nothing hurts her meanwhile | 180, all around | 0 | 5400 |
@@ -79,7 +79,7 @@ Units: ticks (60 per second) and world units. Whatever is not named works as in 
 
 **What the player sees.** Twin Cut: two crossing cuts, copper-coloured when the fiend looks at somebody else (the page works that out from its facing). Lunge: the figure darts to the fiend and back in 200 ms, with the scarf behind. Trip: a low sweep, dust, fiends swaying as after a charge. Soot: a grey puff, then half transparent. Ultimate: pale after-images of her at each fiend hit. No blood.
 
-**Bot.** Takes the nearest fiend within 120 that is after somebody else, else the nearest. Ultimate on a boss or 3 within 180; Soot below half health with 2 within 100, then no blow for 60 ticks; Trip with 2 in reach or a windup under way; Quick Hands on a boss, an elite or 3 within 100; else Lunge.
+**Bot.** Takes the nearest fiend within 120 that is after somebody else, else the nearest. Ultimate on a boss or 3 within 180; Soot below half health with 2 within 100, then no blow for 60 ticks; Trip with 2 in reach or a windup under way; Quick Hands on a boss, an elite or 3 within 100; else Lunge. The bots of the playtests also let a Warrior begin (they fight within 130 of him), strike from the end of their reach, and below 60% health lead whoever is after them round behind him.
 
 ## Against the other classes
 
@@ -87,9 +87,9 @@ Worked out, not measured: no gear, every key used as often as it pays.
 
 | Damage a second | Warrior | Ranger | Battlemage | Rogue |
 | --- | --- | --- | --- | --- |
-| One fiend or boss | 33 | 32 | 26 | 46, blind side 55 |
-| Four close together, all of them counted | 133 | 38 | 65 | 82, blind side 98 |
-| Health / speed | 180 / 100 | 100 / 110 | 80 / 90 | 95 / 120 |
+| One fiend or boss | 33 | 32 | 26 | 52, blind side 62 |
+| Four close together, all of them counted | 133 | 38 | 65 | 94, blind side 113 |
+| Health / speed | 180 / 100 | 100 / 110 | 95 / 90 | 125 / 120 |
 | What only they do | Taunt, Guardian | 30 s unseen, net, fire | Mark, blows on far groups | Trip, double blow |
 
 | Heroes | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
