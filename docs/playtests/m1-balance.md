@@ -8,6 +8,46 @@ npx tsx tools/playtest/balance.ts --seeds 1,2,3,4,5,6,7,8
 
 Options: `--sizes`, `--profiles`, `--route full|rush`, `--split n`, `--difficulty relaxed|normal`, `--variant softhits|smallpacks|morebig`. Floor seeds are 1 to 8, the bot seeds follow from floor, party size and slot, so the same command prints the same numbers. The full table takes about 80 s.
 
+## Battlemage and Rogue (2027-01-01, #168)
+
+Casual bots, whole runs, settings as in the pass below: `npx tsx tools/playtest/runs.ts --damage --shop --loot 40 --brief --profiles casual --runs 32 --first 90001 --sizes 3 --party wcb,wcd`. One letter for each hero: `b` Battlemage, `d` Rogue. The fiends and the three old classes are as before. **32 runs for each party, on the seeds that the values were chosen with,** where the spec asks for 96: each percentage may be 15 to 20 points off.
+
+| Heroes | Party | Won | Falls of one hero in a run |
+| --- | --- | --- | --- |
+| 3 | `wcr`, to compare | 15 of 32 | Ranger 2.3 |
+| 3 | `wcb` | 20 of 32 | Battlemage 3.2 |
+| 3 | `wcd` | 10 of 32 | Rogue 2.5 |
+| 6 | `wcbwcd` | 19 of 32 | Battlemage 8.8, Rogue 13.8 |
+| 6 | `wcrwcd` | 12 of 32 | Ranger 7.8, Rogue 10.8 |
+
+The aim is 40 to 60 percent, at most 10 points from the same size with Rangers, and at most 1.5 times the Ranger's falls.
+
+- **The Rogue's parties win too seldom:** 31 percent with three heroes, 38 percent with a Ranger beside her. She herself falls little more than a Ranger; the party is too slow against the swarms of floors 7 to 9.
+- **The Battlemage's party of three wins a little too often:** 63 percent. With his Pillar at 32 in place of 29 it was 41 of 64, and `wcrwcb` won 20 of 32.
+- **Not measured with these values:** `wcrwcb`, ten heroes of five classes, one player with two healers of the computer, which is how the app is played, and a second series of seeds.
+
+One hero alone, practised, 40 fights each (`npx tsx tools/playtest/bosses.ts --floor 3 --parties b,d --runs 40 --damage`), aim 1 to 15 won:
+
+| Won | Old Clapper | Mother Morel | The Hoarfrost Hog |
+| --- | --- | --- | --- |
+| Battlemage | 6 | 8 | 4 |
+| Rogue | 14 | 15 | 13 |
+
+With nearly these values both beat the Lantern King alone in 20 of 20 fights, as the other classes do.
+
+### What made the difference
+
+| Rogue, three heroes, 32 runs each | Won | Her falls |
+| --- | --- | --- |
+| The spec's values, the bot runs ahead | 2 | 23.9 |
+| The bot lets the Warrior begin | 6 | 7.5 |
+| 125 health in place of 95 | 5 | 5.9 |
+| The bot strikes from the end of her reach and leads whoever is after her round behind the Warrior | 9 | 3.5 |
+| Cuts for 17 in place of 14, Trip every 360 ticks in place of 480 | 16, then 13 on seeds 95001 on | 4.1, 4.4 |
+| 140 health, cuts for 18, Soot again after 900 ticks in place of 1200 | 10 | 2.5 |
+
+How she is played matters more than her numbers. A person who runs ahead of the Warrior will fall as often as the first bot did.
+
 ## Stronger fiends (2026-12-31, #167 and #161)
 
 The healer, the rewards (#166) and the new abilities (#167) had made it far too easy. The owner: "the enemies need to be much stronger", everybody takes damage at every choice, "a realistic chance to fail", elite packs "should be able to take out a few players", and one hero alone before a boss: "it will be just really hard. no artificial gate please". The aim: casual bots win 40 to 60 percent of whole runs with 3 to 10 heroes. The numbers are in `../specs/enemies.md`, `run.md` and `foundry.md`.

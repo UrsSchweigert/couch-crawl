@@ -42,8 +42,9 @@ import {
 
 const { Warrior, Cleric, Ranger, Battlemage, Rogue } = HeroClass;
 const { Attack, Skill1, Skill2, Skill3, Skill4, Skill5 } = Button;
-/** Balance: one of her cuts. What follows from it is what these tests are about. */
+/** Balance: one of her cuts and his Pillar. What follows from them is what these tests are about. */
 const CUT = CLASSES[Rogue].attack.damage;
+const PILLAR = CLASSES[Battlemage].skills[0].damage;
 const KEYS = [Skill1, Skill2, Skill3, Skill4, Skill5];
 
 const press = (buttons = 0, more: Partial<HeroInput> = {}): HeroInput => ({
@@ -117,7 +118,7 @@ describe("the table of both classes", () => {
     const { world, heroes } = party(Battlemage, Rogue);
     expect(heroes.map((h) => [h.health, h.speed])).toEqual([
       [95, 90],
-      [125, 120],
+      [140, 120],
     ]);
     for (const hero of heroes) Object.assign(hero, { resource: 0, resourceTicks: 0 });
     run(world, press(), 90);
@@ -160,9 +161,9 @@ describe("the Battlemage", () => {
     run(world, press(), PILLAR_TICKS - 2);
     expect([first, second, alone].map(lost)).toEqual([0, 0, 0]);
     run(world, press());
-    expect([first, second, alone].map(lost)).toEqual([32, 0, 0]);
+    expect([first, second, alone].map(lost)).toEqual([PILLAR, 0, 0]);
     run(world, press(), 60);
-    expect([lost(first), world.zones.length]).toEqual([32, 0]);
+    expect([lost(first), world.zones.length]).toEqual([PILLAR, 0]);
   });
 
   it("lets a Moonrise strike after 60 ticks within 140", () => {
@@ -335,7 +336,11 @@ describe("the Rogue", () => {
     run(world, press(), 239);
     expect([own.stealthTicks, own.skillCooldown[2]]).toEqual([1, 0]);
     run(world, press());
-    expect([own.stealthTicks, own.skillCooldown[2], own.ambushTicks]).toEqual([0, 1200, 60]);
+    expect([own.stealthTicks, own.skillCooldown[2], own.ambushTicks]).toEqual([
+      0,
+      CLASSES[Rogue].stealth!.cooldown,
+      60,
+    ]);
     run(world, press(Attack));
     expect(lost(enemy)).toBe(2 * CUT);
     run(world, press(), 30);
@@ -389,10 +394,10 @@ describe("the Rogue", () => {
       damageHero(own, 50);
       expect(own.action).toBe(Action.Everywhere);
     }
-    expect([lost(enemy), own.health]).toEqual([200, 125]);
+    expect([lost(enemy), own.health]).toEqual([200, 140]);
     run(world, press(), 2);
     damageHero(own, 50);
-    expect(own.health).toBe(75);
+    expect(own.health).toBe(90);
   });
 
   it("shares the eight blows among eight", () => {

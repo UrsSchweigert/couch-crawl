@@ -19,7 +19,7 @@
 - 3 Soot: unseen for 4 seconds, and the next blow counts double. 4 Quick Hands: cuts much faster for a while.
 - 5 Everywhere at Once, the big one: eight blows from all sides, and nothing can hurt her meanwhile.
 - Hurts a fiend more while it is after somebody else. So she and a Warrior are a good pair.
-- The fastest of all, with about two thirds of the Warrior's health.
+- The fastest of all, with about three quarters of the Warrior's health.
 - Against the Warrior: he holds the crowd, protects the others and hits everybody in front. She picks one and finishes it.
 
 **For you to decide** (without an answer we do what is recommended):
@@ -44,7 +44,7 @@ Units: ticks (60 per second) and world units. Whatever is not named works as in 
 | Action | Key | Effect | Range | Cost | Cooldown |
 | --- | --- | --- | --- | --- | --- |
 | Orb | Space | flies like a bolt; 12 to the first enemy, 6 to all others within 40 of it | 320 | 0 | 42 |
-| Pillar | 1 | on the enemy ahead with the most others near: after 30 ticks 32 to everybody within 80 of that spot | 320, half-angle 60 deg | 30 | 300 |
+| Pillar | 1 | on the enemy ahead with the most others near: after 30 ticks 29 to everybody within 80 of that spot | 320, half-angle 60 deg | 30 | 300 |
 | Tide | 2 | 10 all around, pushes 96 away and interrupts, like Flash | 110 | 30 | 480 |
 | Beam | 3 | 30 to everybody in a lane 20 to each side of the aim; walls stop it | 320 | 30 | 480 |
 | Mark | 4 | the nearest enemy ahead takes 15% more damage from everybody for 360 ticks; bosses too | 320, half-angle 60 deg | 20 | 960 |
@@ -60,14 +60,14 @@ Units: ticks (60 per second) and world units. Whatever is not named works as in 
 
 ## Rogue (class 4)
 
-**Role line:** "fast, deadly to one fiend at a time. Falls quickly". Health **125**, speed **120**. Resource **Nerve** (copper bar): 0 to 100, +1 every 5 ticks.
+**Role line:** "fast, deadly to one fiend at a time. Falls quickly". Health **140**, speed **120**. Resource **Nerve** (copper bar): 0 to 100, +1 every 5 ticks.
 
 | Action | Key | Effect | Range | Cost | Cooldown |
 | --- | --- | --- | --- | --- | --- |
-| Twin Cut | Space | 17 to the nearest 2 enemies in the arc | 50, half-angle 45 deg | 0 | 30 |
+| Twin Cut | Space | 18 to the nearest 2 enemies in the arc | 50, half-angle 45 deg | 0 | 30 |
 | Lunge | 1 | 30 to the nearest enemy ahead, and back again | 130, half-angle 45 deg | 20 | 240 |
 | Trip | 2 | 8 to all in the arc; they stumble and do nothing for 90 ticks. Not bosses | 80, half-angle 60 deg | 20 | 360 |
-| Soot | 3 | Stealth for 240 ticks; the first blow within 60 ticks of its end deals double | | 20 | 1200, from its end |
+| Soot | 3 | Stealth for 240 ticks; the first blow within 60 ticks of its end deals double | | 20 | 900, from its end |
 | Quick Hands | 4 | for 360 ticks Twin Cut has a cooldown of 18 | | 25 | 1200 |
 | Everywhere at Once, ultimate | 5 | for 96 ticks a blow of 25 every 12 ticks, 8 in all, to the enemies within 180 in turn, the nearest first; nothing hurts her meanwhile | 180, all around | 0 | 5400 |
 
@@ -87,9 +87,9 @@ Worked out, not measured: no gear, every key used as often as it pays.
 
 | Damage a second | Warrior | Ranger | Battlemage | Rogue |
 | --- | --- | --- | --- | --- |
-| One fiend or boss | 33 | 32 | 26 | 52, blind side 62 |
-| Four close together, all of them counted | 133 | 38 | 65 | 94, blind side 113 |
-| Health / speed | 180 / 100 | 100 / 110 | 95 / 90 | 125 / 120 |
+| One fiend or boss | 33 | 32 | 25 | 54, blind side 64 |
+| Four close together, all of them counted | 133 | 38 | 63 | 98, blind side 118 |
+| Health / speed | 180 / 100 | 100 / 110 | 95 / 90 | 140 / 120 |
 | What only they do | Taunt, Guardian | 30 s unseen, net, fire | Mark, blows on far groups | Trip, double blow |
 
 | Heroes | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |

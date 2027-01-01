@@ -8,7 +8,7 @@ Units: ticks (60 per second) and world units. Health, damage and Grit are intege
 
 | | Warrior | Cleric | Ranger | Battlemage | Rogue |
 | --- | --- | --- | --- | --- | --- |
-| Health | 180 | 85 | 100 | 95 | 125 |
+| Health | 180 | 85 | 100 | 95 | 140 |
 | 1 health every, at rest | none | 6 ticks | none | none | none |
 | 1 health every, with an enemy within 400 | none | 15 ticks | none | none | none |
 | Resource | Grit, yellow | Mana, blue | Focus, violet | Moonlight, silver | Nerve, copper |

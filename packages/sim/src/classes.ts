@@ -238,7 +238,7 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
     attack: { action: Action.Orb, range: 320, cos: 1, damage: 12, cooldown: 42 },
     ranged: true,
     skills: [
-      { action: Action.Pillar, range: 320, cos: 0.5, damage: 32, cost: 30, cooldown: 300 },
+      { action: Action.Pillar, range: 320, cos: 0.5, damage: 29, cost: 30, cooldown: 300 },
       { action: Action.Tide, range: 110, cos: -1, damage: 10, cost: 30, cooldown: 480 },
       { action: Action.Beam, range: 320, cos: 1, damage: 30, cost: 30, cooldown: 480 },
       { action: Action.Mark, range: 320, cos: 0.5, damage: 0, cost: 20, cooldown: 960 },
@@ -246,15 +246,15 @@ export const CLASSES: Record<HeroClassValue, ClassKit> = {
     ],
   },
   [HeroClass.Rogue]: {
-    maxHealth: 125,
+    maxHealth: 140,
     speed: 120,
     restTicks: 0,
     fightTicks: 0,
     resourceTicks: 5,
-    attack: { action: Action.TwinCut, range: 50, cos: Math.SQRT1_2, damage: 17, cooldown: 30 },
+    attack: { action: Action.TwinCut, range: 50, cos: Math.SQRT1_2, damage: 18, cooldown: 30 },
     ranged: false,
     most: 2,
-    stealth: { ticks: 240, cooldown: 1200, ambush: 60 },
+    stealth: { ticks: 240, cooldown: 900, ambush: 60 },
     skills: [
       {
         ...{ action: Action.Lunge, range: 130, cos: Math.SQRT1_2 },
