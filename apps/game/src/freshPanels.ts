@@ -12,7 +12,7 @@ const MARK = "data-fresh";
  * to be in the page before `guardFreshPanels` runs, which looks for them once.
  */
 export const PANELS =
-  "#camp, #intro, #summary, #help, #deed, #title, #leaf, #phone-start, #unlock, #welcome";
+  "#camp, #intro, #summary, #help, #deed, #title, #leaf, #phone-start, #unlock, #prologue, #welcome";
 /** Classes with which a panel puts other buttons under the finger: the camp's; the title's, the film's. */
 const TURNS = ["chosen", "asking"];
 

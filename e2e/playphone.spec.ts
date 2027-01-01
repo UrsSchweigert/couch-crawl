@@ -142,8 +142,13 @@ async function tapTooEarly(page: Page, panel: string, button: string): Promise<v
   await expect(fresh).toBeVisible();
 }
 
-/** The page that says what to do comes first, until it has been read once in this browser. */
+/** Every run begins with the intro; then what to do, until that has been read once in this browser. */
 async function gotIt(page: Page): Promise<void> {
+  const intro = page.locator("#prologue");
+  await expect(intro).toContainText("There was once a town that never got dark.");
+  await ready(page, "#prologue");
+  await intro.getByRole("button", { name: "Skip" }).tap();
+  await expect(intro).toBeHidden();
   if (await page.evaluate(() => localStorage.getItem("cc.welcome") !== null)) return;
   const welcome = page.locator("#welcome");
   await expect(welcome).toContainText("Bring the lights back.");

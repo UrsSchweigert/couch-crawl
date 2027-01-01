@@ -21,9 +21,20 @@ test("the card comes once, and the story is told", async ({ browser }) => {
   await expect(card).toBeHidden();
   await page.locator("#join input[name=name]").fill("Ada");
   await page.locator("#join input[name=name]").press("Enter");
-  // First the page that says what to do. The game goes on under it, and the rest waits.
+  // First the intro scrolls up the screen. The game goes on under it, and the rest waits.
+  const intro = page.locator("#prologue");
+  await expect(intro).toContainText("There was once a town that never got dark.");
+  const title = intro.getByRole("heading");
+  const before = (await title.boundingBox())!.y;
+  await expect.poll(async () => (await title.boundingBox())!.y).toBeLessThan(before - 5);
+  await expect(page.locator("#welcome")).toBeHidden();
+  await expect(card).toBeHidden();
+  await expect(page.locator("#story")).toBeHidden();
+  await intro.getByRole("button", { name: "Skip (X)" }).click();
+  await expect(intro).toBeHidden();
+  // Then the page that says what to do.
   const welcome = page.locator("#welcome");
-  await expect(welcome).toContainText("Ten floors down waits the Lantern King.");
+  await expect(welcome).toContainText("Stay together.");
   await expect(card).toBeHidden();
   await expect(page.locator("#story")).toBeHidden();
   await welcome.getByRole("button", { name: "Got it" }).click();
@@ -51,8 +62,16 @@ test("the card comes once, and the story is told", async ({ browser }) => {
   await expect(page.locator("#story")).toBeVisible();
   await expect(card).toBeHidden();
   await expect(welcome).toBeHidden();
+  await expect(intro).toBeHidden();
 
-  // From the help both can be had again.
+  // From the help all of it can be had again; the intro stands still then.
+  await page.keyboard.press("h");
+  await page.getByRole("button", { name: "How it all began" }).click();
+  await expect(page.locator("#help")).toBeHidden();
+  await expect(intro).toHaveClass("still");
+  await expect(intro.getByText("Bring the lights home.")).toBeInViewport();
+  await intro.getByRole("button", { name: "Go on (X)" }).click();
+  await expect(intro).toBeHidden();
   await page.keyboard.press("h");
   await page.getByRole("button", { name: "What to do" }).click();
   await expect(page.locator("#help")).toBeHidden();
@@ -64,4 +83,36 @@ test("the card comes once, and the story is told", async ({ browser }) => {
   await expect(page.locator("#help")).toBeHidden();
   await expect(card).toContainText("Walk: click the ground");
   expect(errors).toEqual([]);
+});
+
+test("without motion the intro stands still, is scrolled by hand, and speaks German", async ({
+  browser,
+}) => {
+  // So low that it does not fit.
+  const page = await (
+    await browser.newContext({
+      viewport: { width: 760, height: 400 },
+      reducedMotion: "reduce",
+      locale: "de-DE",
+    })
+  ).newPage();
+  await page.goto(`${GAME}/?lights=off`);
+  const intro = page.locator("#prologue");
+  await expect(intro).toHaveClass("still");
+  await expect(intro.getByRole("heading")).toHaveText("Die Stadt ohne Licht");
+  const mission = intro.getByText("Bringt die Lichter nach Hause.");
+  const top = (await mission.boundingBox())!.y;
+  await page.waitForTimeout(1000);
+  expect((await mission.boundingBox())!.y).toBe(top);
+  await expect(mission).not.toBeInViewport();
+  await intro.locator(".body").hover();
+  await page.mouse.wheel(0, 2000);
+  await expect(mission).toBeInViewport();
+  await intro.getByRole("button", { name: "Weiter (X)" }).click();
+  await expect(intro).toBeHidden();
+  // It has told how it began, so no caption says it again.
+  await page.locator("#welcome button").click();
+  await expect(page.locator("#practice")).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.locator("#story")).toBeHidden();
 });

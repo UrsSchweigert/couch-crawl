@@ -41,6 +41,7 @@ import {
 } from "../../../packages/sim/src/strength";
 import { CAMP_DE } from "../src/german/boons";
 import { KEEPER_DE } from "../src/german/keeper";
+import { PROLOGUE_DE } from "../src/german/prologue";
 import { QUESTS_DE } from "../src/german/quests";
 import { SECRET_WORDS_DE } from "../src/german/secrets";
 import { GEAR_DE, SHOP_DE } from "../src/german/shop";
@@ -68,6 +69,7 @@ import { STORY, campLine } from "../src/storyText";
 import { endScreen } from "../src/summary";
 import { LINE_LENGTH } from "../src/villageTalk";
 import { TALK_HINTS, VILLAGE_TALK, talkOf } from "../src/villageText";
+import { PROLOGUE } from "../src/prologueText";
 import { WELCOME } from "../src/welcomeText";
 
 afterEach(() => speak("en"));
@@ -88,12 +90,12 @@ const ENGLISH = all({
     shop: SHOP_WORDS,
     gear: GEAR_WORDS,
   },
-  ...{ shrines: SHRINE_WORDS, stairs: LAST_STAIRS, welcome: WELCOME },
+  ...{ shrines: SHRINE_WORDS, stairs: LAST_STAIRS, welcome: WELCOME, prologue: PROLOGUE },
 });
 const GERMAN = all({
   ...{ story: STORY_DE, quests: QUESTS_DE, village: VILLAGE_TALK_DE, hints: TALK_HINTS_DE },
   ...{ secrets: SECRET_WORDS_DE, keeper: KEEPER_DE, camp: CAMP_DE, shop: SHOP_DE, gear: GEAR_DE },
-  ...{ shrines: SHRINES_DE, stairs: STAIRS_DE, welcome: WELCOME_DE },
+  ...{ shrines: SHRINES_DE, stairs: STAIRS_DE, welcome: WELCOME_DE, prologue: PROLOGUE_DE },
 });
 
 /** Names are the same in both. */

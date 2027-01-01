@@ -5,7 +5,6 @@ import { inLanguage } from "./language";
 export const WELCOME = {
   title: "Bring the lights back.",
   lines: [
-    "Ten floors down waits the Lantern King.",
     "Stay together. Help up whoever has fallen: just stand beside them.",
     "Each floor hides a secret. Each one weakens the bosses and brings better gear.",
     "Better gear puts itself on. Spend your gold together at the merchant.",
@@ -16,7 +15,7 @@ export const WELCOME = {
 export const welcomeWords = inLanguage(WELCOME, WELCOME_DE);
 
 /**
- * It comes by itself where a run begins, until somebody has said "Got it" once in this browser, and
+ * It comes by itself where a run begins, after the intro (prologueText.ts), which says who waits below, until somebody has said "Got it" once in this browser, and
  * goes when the party goes down. From the help it can be had again on any floor.
  */
 export class Welcome {

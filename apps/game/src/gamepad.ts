@@ -131,7 +131,7 @@ export function playWith(thumbs: Thumbs, { down, up, way }: Pressed): void {
 /** The first that can be seen lies over the others. */
 const PANELS = [
   ...["#unlock", "#help", "#intro", "#summary", "#camp"],
-  ...["#leaf", "#title", "#phone-start", "#welcome"],
+  ...["#leaf", "#title", "#phone-start", "#prologue", "#welcome"],
 ];
 const CHOICES = "button:enabled, input:enabled, summary, #leaf a";
 /** What B does in a panel, the first of these that is there: a page back goes before out of the panel. */

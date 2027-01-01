@@ -6,6 +6,8 @@ export const MUSIC_STORE = "cc.music";
 export const AUTO_STORE = "cc.auto";
 /** The short page on entering has been read. */
 export const WELCOME_STORE = "cc.welcome";
+/** In the tab: the run whose intro has been there, and whether it was read to its end. */
+export const PROLOGUE_STORE = "cc.prologue";
 /** What the own blows and heals do, in numbers. */
 export const NUMBERS_STORE = "cc.numbers";
 /** Dangerous spots on the floor in stronger colours. */
