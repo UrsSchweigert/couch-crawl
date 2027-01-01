@@ -13,14 +13,25 @@ beforeAll(async () => void (app = await builtApp()), 120_000);
 /** Of Phaser and the page's own formats: names, not places that anything is fetched from. */
 const NAMES = [/^http:\/\/www\.w3\.org\//, /^https:\/\/phaser\.io\/?$/, /^(capacitor|file):\/\/$/];
 
+/** Opened in the browser, outside the app, by whoever taps them on the screen "Privacy and contact". */
+const PAGES = [
+  "https://derschweigert.de/impressum",
+  "https://wickwardens.com/app-privacy.html",
+  "https://wickwardens.com/de/app-privacy.html",
+];
+
+/** Ours for the players, on the same screen; a tap opens the mail app. */
+const MAIL = "info@wickwardens.com";
+
 describe("the built app", () => {
-  it("has no address but names", () => {
+  it("has no address but names, and the pages that Apple asks for", () => {
     const addresses = `${app.html}\n${app.scripts}\n${app.styles}`.match(
       /\b[a-z][a-z+.-]*:\/\/[^\s"'`<>)\\]*/gi,
     );
     const others = (addresses ?? []).filter((one) => !NAMES.some((name) => name.test(one)));
-    expect(others).toEqual([]);
-    expect(app.scripts).not.toMatch(/wickwardens\.com|couch-?crawl|amazonaws|localhost/i);
+    expect(others.sort()).toEqual(PAGES);
+    const rest = [...PAGES, MAIL].reduce((text, page) => text.replaceAll(page, ""), app.scripts);
+    expect(rest).not.toMatch(/wickwardens\.com|couch-?crawl|amazonaws|localhost/i);
   });
 
   it("knows no way to a server", () => {

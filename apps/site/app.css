@@ -1,0 +1,21 @@
+/* The pages of the app for iPhone and iPad: help and privacy. Text to read, and nothing else. */
+.app {
+  width: min(100% - 2.5rem, 44rem);
+  margin-inline: auto;
+  padding-block: var(--space-5);
+}
+.app h1 {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-section);
+}
+.app h2 {
+  max-width: none;
+  margin: var(--space-4) 0 var(--space-1);
+  font-family: var(--font-body);
+  font-size: var(--text-title);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.app p + p {
+  margin-top: 0.75em;
+}

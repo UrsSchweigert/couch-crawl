@@ -190,6 +190,10 @@ body[data-around="none"] :is(#plight, #deed),
   gap: 8px 16px;
   padding: var(--above) var(--edge) var(--low-edge);
 }
+/* The game's button lies under these screens: not seen, so not to be read out or reached either. */
+body:has(> :is(#title, #leaf, #phone-start, #unlock):not([hidden])) #right {
+  visibility: hidden;
+}
 .leads-back {
   min-width: 96px;
 }
@@ -221,9 +225,34 @@ body[data-around="none"] :is(#plight, #deed),
 #leaf h2 {
   margin-bottom: 8px;
 }
-#leaf .licences {
+#leaf h1:focus {
+  outline: none;
+}
+#leaf .body > .more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-top: 16px;
+  border: 0;
+}
+#leaf .more button {
   padding: 0 22px;
+}
+#leaf .flashes {
+  margin: 0 0 12px;
+  color: #cfc4ad;
+}
+#leaf .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+}
+/* As high as a finger wants it. */
+#leaf .links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--gold);
 }
 #leaf :is(details, .body > div) {
   padding: 4px 0;
@@ -250,6 +279,13 @@ body[data-around="none"] :is(#plight, #deed),
 }
 #leaf .body > div:not(.rows) p {
   margin: 2px 0;
+}
+#leaf .body > div[lang] {
+  border: 0;
+}
+#leaf .body > div[lang] p {
+  max-width: 68ch;
+  margin: 0 0 10px;
 }
 #leaf pre {
   margin: 4px 0 12px;
