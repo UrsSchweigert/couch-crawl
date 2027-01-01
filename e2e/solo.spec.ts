@@ -605,15 +605,17 @@ test("settings, how to play and licences are there before a game", async ({ page
   await tapIn(page, "#leaf", "Back");
   await tapIn(page, "#title", "Settings");
   await tapIn(page, "#leaf", "Privacy and contact");
-  // Whoever hears the screen is led to it, and there are the two ways out of the app.
+  // Whoever hears the screen is led to it, and there are the ways out of the app.
   await expect(page.getByRole("region", { name: "Privacy and contact" })).toBeVisible();
   await expect(page.locator("#leaf h1")).toBeFocused();
   await expect(page.locator("#leaf")).toContainText("This app collects no data about you.");
-  await expect(page.locator("#leaf a")).toHaveCount(2);
+  await expect(page.locator("#leaf a")).toHaveCount(3);
+  const mail = page.getByRole("link", { name: "info@wickwardens.com" });
+  await expect(mail).toHaveAttribute("href", "mailto:info@wickwardens.com");
   // With a finger and, as a controller does it, without one. An empty answer leaves the app where it is.
   const imprint = "https://derschweigert.de/impressum";
   await page.route(imprint, (route) => route.fulfill({ status: 204 }));
-  const link = page.locator("#leaf a").first();
+  const link = page.getByRole("link", { name: "Imprint and contact" });
   await Promise.all([page.waitForRequest(imprint), link.tap()]);
   await Promise.all([
     page.waitForRequest(imprint),

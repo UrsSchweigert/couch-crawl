@@ -23,6 +23,7 @@ Nothing here is submitted by a workflow. The texts are in `en.md` and `de.md`, o
 | Made for Kids | No |
 | Content of others | Yes, with the rights to it: fonts and libraries, listed in the app under "Licences". Open points: `docs/specs/solo-app.md`, "Licences" |
 | Encryption | None (`ITSAppUsesNonExemptEncryption` is set, so Apple does not ask) |
+| Contact for players | `info@wickwardens.com`, on the help page behind the support address and in the app. It has to receive mail before anything is submitted (`ops/HUMAN_TODO.md`) |
 | Sign-in for the review | Not needed |
 | What's new | Not asked for with the first version |
 
@@ -73,7 +74,7 @@ This is a complete game for one player. It works offline; no account and no sign
 
 The purchase: on the title screen open "Settings", then "Unlock the full game". "Restore purchase" is beside it. In the game it is offered on the stairs from floor 2 to floor 3: floors 1 and 2 are free. The single non-consumable product is com.wickwardens.game.full.
 
-Privacy policy and contact are in the app too: "Settings", then "Privacy and contact". The two links there open in the browser.
+Privacy policy and contact are in the app too: "Settings", then "Privacy and contact". The address info@wickwardens.com there opens the mail app, the two links open in the browser.
 
 "Wickwardens Lead", if you find it under our account, is a different product: a remote control for team sessions that a company has booked. It contains no game, and this app has nothing of it.
 

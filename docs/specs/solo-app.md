@@ -182,8 +182,8 @@ Built with S1-09. The smallest screen is 568x320 points: an iPhone SE with "Larg
 
 Built with S1-14. Apple wants the privacy text and a way to reach us within the app (5.1.1(i), 1.5), and a privacy and a support address in the store.
 
-- **In the app:** "Privacy and contact" in the settings on the title. The whole text is in the app and reads without a network, in the language of the story; two links open the browser: the imprint and the same text on the website. The app itself still connects to nothing. The test of the built app allows these three addresses (the text has one for each language) and no other.
-- **On the website:** `apps/site/app-support.html` and `app-privacy.html`, and both under `de/`. They stand apart from the team's pages: no link to those, no word of them. `noindex`, and not in the sitemap, until the app is in the store.
+- **In the app:** "Privacy and contact" in the settings on the title. The whole text is in the app and reads without a network, in the language of the story; `info@wickwardens.com` opens the mail app, and two links open the browser: the imprint and the same text on the website. The app itself still connects to nothing. The test of the built app allows these addresses (the text has one for each language) and no other.
+- **On the website:** `apps/site/app-support.html` and `app-privacy.html`, and both under `de/`. The help page gives `info@wickwardens.com` (owner, 2027-01-01). They stand apart from the team's pages: no link to those, no word of them. `noindex`, and not in the sitemap, until the app is in the store.
 - **One text:** `apps/game/src/appPrivacy.ts`; `apps/solo/test/privacy.test.ts` compares it with the website word for word. It is a legal text: changed only with the owner, and not checked by a lawyer yet.
 - **The privacy file** (`PrivacyInfo.xcprivacy`) names no data and no reasons, as neither our Swift nor Capacitor's uses a system function for which Apple wants one. `projects.test.ts` looks through all of it, also after an update of Capacitor. Whether Apple accepts it, only an upload says.
 

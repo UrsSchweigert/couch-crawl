@@ -30,9 +30,10 @@ describe.each(Object.keys(LANGUAGES) as Language[])("the privacy text in %s", (l
     ]);
   });
 
-  it("leads to that page and to the imprint", () => {
+  it("leads to our address, the imprint and that page", () => {
     speak(language);
     expect(appPrivacy().links.map(({ to }) => to)).toEqual([
+      "mailto:info@wickwardens.com",
       "https://derschweigert.de/impressum",
       `https://wickwardens.com/${PAGES[language]}`,
     ]);

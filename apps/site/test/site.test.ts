@@ -29,10 +29,10 @@ const words = (page: string): string =>
     .replace(/&nbsp;|\s+/g, " ");
 
 /** Built by others and put beside the site (infra/aws/publish.sh). */
-const ELSEWHERE = /^(https:|data:|admin\/|play\/)/;
+const ELSEWHERE = /^(https:|data:|mailto:|admin\/|play\/)/;
 /** A link of a page as seen from the root. A folder is answered by its index page. */
 const fromRoot = (page: string, link: string): string =>
-  /^https:|^data:/.test(link) ? link : normalize(join(page, "..", link));
+  /^(https|data|mailto):/.test(link) ? link : normalize(join(page, "..", link));
 /** The files an attribute names: a srcset may name several, each with its width. */
 const named = (attribute: string, value: string): string[] =>
   attribute === "srcset" ? value.split(",").map((one) => one.trim().split(/\s+/)[0]!) : [value];
@@ -644,6 +644,8 @@ describe.each([...german, ...appPages.filter(isGerman)])(
 );
 
 describe("the pages of the app", () => {
+  const WRITE = "mailto:info@wickwardens.com";
+
   it("are help and privacy, in both languages", () => {
     expect(appPages.sort()).toEqual(
       ["app-privacy.html", "app-support.html"].flatMap((file) => [file, `de/${file}`]).sort(),
@@ -653,7 +655,7 @@ describe("the pages of the app", () => {
   // The app links to them, and it neither names nor links the team sessions (docs/04-monetization.md).
   it.each(appPages)("%s leads to no page of the team product and does not speak of it", (page) => {
     for (const link of all(read(page), /<a\b[^>]*?href="([^"]+)"/g))
-      expect(ofTheApp(link) || link.startsWith("https://"), link).toBe(true);
+      expect(ofTheApp(link) || link === WRITE || link.startsWith("https://"), link).toBe(true);
     expect(read(page)).not.toMatch(/\b(team|session|book(ing)?|trial|buchen|Teamleitung)\b/i);
   });
 
@@ -663,6 +665,10 @@ describe("the pages of the app", () => {
     expect(html).toContain('href="https://derschweigert.de/impressum"');
     expect(html).toContain('<meta name="robots" content="noindex" />');
     expect(html).toContain(`<link rel="canonical" href="https://wickwardens.com/${page}" />`);
+  });
+
+  it.each(appPages.filter((page) => page.includes("support")))("%s gives our address", (page) => {
+    expect(read(page)).toContain(`<a href="${WRITE}">info@wickwardens.com</a>`);
   });
 
   it("warn of flashing lights in the owner's words", () => {

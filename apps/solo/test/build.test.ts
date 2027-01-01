@@ -20,6 +20,9 @@ const PAGES = [
   "https://wickwardens.com/de/app-privacy.html",
 ];
 
+/** Ours for the players, on the same screen; a tap opens the mail app. */
+const MAIL = "info@wickwardens.com";
+
 describe("the built app", () => {
   it("has no address but names, and the pages that Apple asks for", () => {
     const addresses = `${app.html}\n${app.scripts}\n${app.styles}`.match(
@@ -27,7 +30,7 @@ describe("the built app", () => {
     );
     const others = (addresses ?? []).filter((one) => !NAMES.some((name) => name.test(one)));
     expect(others.sort()).toEqual(PAGES);
-    const rest = PAGES.reduce((text, page) => text.replaceAll(page, ""), app.scripts);
+    const rest = [...PAGES, MAIL].reduce((text, page) => text.replaceAll(page, ""), app.scripts);
     expect(rest).not.toMatch(/wickwardens\.com|couch-?crawl|amazonaws|localhost/i);
   });
 

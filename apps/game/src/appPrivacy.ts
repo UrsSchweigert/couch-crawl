@@ -7,6 +7,8 @@
 import { inLanguage } from "./language";
 
 const IMPRINT = "https://derschweigert.de/impressum";
+/** The owner's choice, 2027-01-01; also on the help pages of the website. */
+const MAIL = "mailto:info@wickwardens.com";
 
 export const appPrivacy = inLanguage(
   {
@@ -21,6 +23,7 @@ export const appPrivacy = inLanguage(
     controller:
       "Wickwardens is run by DerSchweigert, who is also the controller for your data. Operator, address and contact are in the imprint.",
     links: [
+      { words: "Write to us: info@wickwardens.com", to: MAIL },
       { words: "Imprint and contact", to: IMPRINT },
       { words: "This text on the web", to: "https://wickwardens.com/app-privacy.html" },
     ],
@@ -37,6 +40,7 @@ export const appPrivacy = inLanguage(
     controller:
       "DerSchweigert betreibt Wickwardens und ist auch für deine Daten verantwortlich. Betreiber, Anschrift und Kontakt stehen im Impressum.",
     links: [
+      { words: "Schreib uns: info@wickwardens.com", to: MAIL },
       { words: "Impressum und Kontakt", to: IMPRINT },
       { words: "Dieser Text im Web", to: "https://wickwardens.com/de/app-privacy.html" },
     ],
