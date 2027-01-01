@@ -6,11 +6,17 @@ import { FAILED_MINUTES, TRIAL_PLAYERS } from "@couch-crawl/protocol";
 
 const SITE = join(import.meta.dirname, "..");
 const read = (file: string): string => readFileSync(join(SITE, file), "utf8");
-const english = readdirSync(SITE).filter((file) => file.endsWith(".html"));
-const german = readdirSync(join(SITE, "de"))
-  .filter((file) => file.endsWith(".html"))
-  .map((file) => `de/${file}`);
+/** Help and privacy for the app on iPhone and iPad (docs/specs/solo-app.md), apart from the team's site. */
+const ofTheApp = (file: string): boolean => /(^|\/)app-/.test(file);
+const htmlIn = (folder: string): string[] =>
+  readdirSync(join(SITE, folder))
+    .filter((file) => file.endsWith(".html"))
+    .map((file) => folder + file);
+const english = htmlIn("").filter((file) => !ofTheApp(file));
+const german = htmlIn("de/").filter((file) => !ofTheApp(file));
 const pages = [...english, ...german];
+const appPages = [...htmlIn(""), ...htmlIn("de/")].filter(ofTheApp);
+const isGerman = (page: string): boolean => page.startsWith("de/");
 const styles = readdirSync(SITE).filter((file) => file.endsWith(".css"));
 const all = (text: string, pattern: RegExp): string[] =>
   [...text.matchAll(pattern)].map((match) => match[1]!);
@@ -143,7 +149,7 @@ describe("the website", () => {
   });
 
   it("has no long passages of text outside the legal texts and the owner's own", () => {
-    for (const page of pages) {
+    for (const page of [...pages, ...appPages]) {
       const main = read(page).replace(/<section id="privacy">[\s\S]*?<\/section>/, "");
       const own = main.replace(/<div id="cancelling"[\s\S]*?<\/details>/, "");
       const theirs = [CONTROLS, KONTROLLEN];
@@ -169,7 +175,7 @@ describe("the website", () => {
     }
   });
 
-  it.each(pages)("%s points only to what is there", (page) => {
+  it.each([...pages, ...appPages])("%s points only to what is there", (page) => {
     const html = read(page);
     const links = [...html.matchAll(/\b(href|src|srcset|poster)="([^"]+)"/g)].flatMap(
       ([, attribute, value]) => named(attribute!, value!),
@@ -253,7 +259,7 @@ describe("what search engines are told", () => {
 });
 
 describe("the first screen on a slow phone", () => {
-  it.each(pages)("asks for every font at once on %s", (page) => {
+  it.each([...pages, ...appPages])("asks for every font at once on %s", (page) => {
     const preloaded = all(read(page), /rel="preload"\s+href="([^"]+)"\s+as="font"/g);
     const used = all(read("site.css"), /src: url\("([^"]+\.woff2)"\)/g);
     expect(preloaded.map((link) => fromRoot(page, link)).sort()).toEqual(
@@ -464,7 +470,7 @@ const AMOUNT = /\d\s*(?:EUR|Euro|€)|(?:EUR|€)\s*\d/;
 
 // No prices on the website: a price is asked for (owner, 2026-12-30).
 describe("the price on the website", () => {
-  it.each([...pages])("is not named on %s", (page) => {
+  it.each([...pages, ...appPages])("is not named on %s", (page) => {
     expect(read(page).replace(/&nbsp;/g, " ")).not.toMatch(AMOUNT);
   });
 
@@ -512,123 +518,159 @@ describe("what a buyer copies into a mail to get it approved", () => {
 });
 
 /** The German page is the English one in other words: whatever changes on one is due on the other. */
-describe.each(german)("%s says what the English page says", (page) => {
-  const other = page.slice("de/".length);
-  /** Without what is said for the German reader alone, and without what each language has of its own. */
-  const bare = (file: string): string =>
-    read(file)
-      .replace(/<!--[\s\S]*?-->/g, "")
-      .replace(/<(\w+)[^>]* data-only="de"[^>]*>[\s\S]*?<\/\1>/g, "")
-      .replace(/<span class="lang"[\s\S]*?<\/span\s*>/, "")
-      // Checked below: each page names itself and the other.
-      .replace(/<link\s+rel="(?:alternate|canonical)"[^>]*>/g, "")
-      // The sheet for the IT department in the other language.
-      .replace(/<a href="[^"]+\.pdf" hreflang="\w+">/g, "<a>")
-      // Invitations from before the game moved name the root, never the German page.
-      .replace(/<script>\s*if \(\/\[\?&\][\s\S]*?<\/script>/, "")
-      .replace(/&nbsp;/g, " ");
-  /** Each element with what it shows or leads to. */
-  const tags = (file: string): string[] =>
-    [...bare(file).matchAll(/<(\/?[a-z]\w*)((?:"[^"]*"|[^">])*)>/gi)].map(
-      ([, name, attributes]) => {
-        const kept = [...attributes!.matchAll(/([\w-]+)="([^"]*)"/g)]
-          .filter(([, key]) => !["alt", "aria-label", "content", "lang", "hreflang"].includes(key!))
-          .map(([, key, value]) =>
-            ["href", "src", "srcset", "poster"].includes(key!)
-              ? `${key}=${named(key!, value!)
-                  .map((link) =>
-                    fromRoot(file, link).replace(german.includes(file) ? /^de\// : /^\.\//, ""),
-                  )
-                  .join(" ")} ${value!.match(/\s\d+w\b/g) ?? ""}`
-              : `${key}=${value!.replace(/\s+/g, " ")}`,
-          );
-        return [
-          name,
-          ...kept,
-          /\sopen\b/.test(attributes!.replace(/"[^"]*"/g, "")) ? "open" : "",
-        ].join(" ");
-      },
-    );
-  /** The text of each paragraph, list item, cell and heading, and the descriptions of pictures. */
-  const blocks = (file: string): string[] =>
-    bare(file)
-      .replace(/<script[\s\S]*?<\/script>/g, "")
-      .replace(/<img[^>]*?\balt="([^"]*)"[^>]*>/g, "<p>$1</p>")
-      .replace(/<\/?(?:a|b|strong|small)\b[^>]*>/g, "")
-      .split(/<[^>]+>/)
-      .map((text) => text.replace(/\s+/g, " ").trim())
-      .filter((text) => text !== "");
-  /** Numbers, articles of the law and names of others: these are facts, not words. */
-  const facts = (text: string): string[] =>
-    text
-      .replace(
-        /Art\. 6\(1\)((?:\(\w\)| and )+)/g,
-        (_, letters: string) =>
-          `Art. 6 1 ${all(letters, /\((\w)\)/g)
-            .map((letter) => `letter-${letter}`)
-            .join(" ")} `,
-      )
-      .replace(
-        /Art\. 6 Abs\. 1 Buchst\. (\w)(?: und (\w)\b)?/g,
-        (_, one: string, two?: string) => `Art. 6 1 letter-${one} ${two ? `letter-${two}` : ""}`,
-      )
-      .match(
-        /letter-\w|\d+|%|\bEUR\b|§|UStG|\bStripe\b|Amazon SES|Amazon Web Services|Frankfurt|Dublin|\bUSA\b|BayLDA|Firefox|Safari|Chrome\b|Chromium|Edge|WebGL|HTTPS|WebSockets|UDP|TCP|on\.aws|DerSchweigert|Warrior|Cleric|Ranger|\bCrypt\b|Mossworks|Icehouse|Old Clapper|Mother Morel|Hoarfrost Hog|Lantern King/gi,
-      )
-      ?.map((fact) => fact.toLowerCase())
-      .sort() ?? [];
+describe.each([...german, ...appPages.filter(isGerman)])(
+  "%s says what the English page says",
+  (page) => {
+    const other = page.slice("de/".length);
+    /** Without what is said for the German reader alone, and without what each language has of its own. */
+    const bare = (file: string): string =>
+      read(file)
+        .replace(/<!--[\s\S]*?-->/g, "")
+        .replace(/<(\w+)[^>]* data-only="de"[^>]*>[\s\S]*?<\/\1>/g, "")
+        .replace(/<span class="lang"[\s\S]*?<\/span\s*>/, "")
+        // Checked below: each page names itself and the other.
+        .replace(/<link\s+rel="(?:alternate|canonical)"[^>]*>/g, "")
+        // The sheet for the IT department in the other language.
+        .replace(/<a href="[^"]+\.pdf" hreflang="\w+">/g, "<a>")
+        // Invitations from before the game moved name the root, never the German page.
+        .replace(/<script>\s*if \(\/\[\?&\][\s\S]*?<\/script>/, "")
+        .replace(/&nbsp;/g, " ");
+    /** Each element with what it shows or leads to. */
+    const tags = (file: string): string[] =>
+      [...bare(file).matchAll(/<(\/?[a-z]\w*)((?:"[^"]*"|[^">])*)>/gi)].map(
+        ([, name, attributes]) => {
+          const kept = [...attributes!.matchAll(/([\w-]+)="([^"]*)"/g)]
+            .filter(
+              ([, key]) => !["alt", "aria-label", "content", "lang", "hreflang"].includes(key!),
+            )
+            .map(([, key, value]) =>
+              ["href", "src", "srcset", "poster"].includes(key!)
+                ? `${key}=${named(key!, value!)
+                    .map((link) =>
+                      fromRoot(file, link).replace(isGerman(file) ? /^de\// : /^\.\//, ""),
+                    )
+                    .join(" ")} ${value!.match(/\s\d+w\b/g) ?? ""}`
+                : `${key}=${value!.replace(/\s+/g, " ")}`,
+            );
+          return [
+            name,
+            ...kept,
+            /\sopen\b/.test(attributes!.replace(/"[^"]*"/g, "")) ? "open" : "",
+          ].join(" ");
+        },
+      );
+    /** The text of each paragraph, list item, cell and heading, and the descriptions of pictures. */
+    const blocks = (file: string): string[] =>
+      bare(file)
+        .replace(/<script[\s\S]*?<\/script>/g, "")
+        .replace(/<img[^>]*?\balt="([^"]*)"[^>]*>/g, "<p>$1</p>")
+        .replace(/<\/?(?:a|b|strong|small)\b[^>]*>/g, "")
+        .split(/<[^>]+>/)
+        .map((text) => text.replace(/\s+/g, " ").trim())
+        .filter((text) => text !== "");
+    /** Numbers, articles of the law and names of others: these are facts, not words. */
+    const facts = (text: string): string[] =>
+      text
+        .replace(
+          /Art\. 6\(1\)((?:\(\w\)| and )+)/g,
+          (_, letters: string) =>
+            `Art. 6 1 ${all(letters, /\((\w)\)/g)
+              .map((letter) => `letter-${letter}`)
+              .join(" ")} `,
+        )
+        .replace(
+          /Art\. 6 Abs\. 1 Buchst\. (\w)(?: und (\w)\b)?/g,
+          (_, one: string, two?: string) => `Art. 6 1 letter-${one} ${two ? `letter-${two}` : ""}`,
+        )
+        .match(
+          /letter-\w|\d+|%|\bEUR\b|§|UStG|\bStripe\b|Amazon SES|Amazon Web Services|Frankfurt|Dublin|\bUSA\b|BayLDA|iPhone|iPadOS|iPad|iOS|Dungeon Run|Casting Hall|Firefox|Safari|Chrome\b|Chromium|Edge|WebGL|HTTPS|WebSockets|UDP|TCP|on\.aws|DerSchweigert|Warrior|Cleric|Ranger|\bCrypt\b|Mossworks|Icehouse|Old Clapper|Mother Morel|Hoarfrost Hog|Lantern King/gi,
+        )
+        ?.map((fact) => fact.toLowerCase())
+        .sort() ?? [];
 
-  it("has every section, picture, link and row, in the same order", () => {
-    expect(tags(page)).toEqual(tags(other));
-  });
-
-  it("has a text for each text, with the same numbers and names in it", () => {
-    const [de, en] = [blocks(page), blocks(other)];
-    expect(de).toHaveLength(en.length);
-    de.forEach((text, i) => {
-      expect(facts(text), `${en[i]} | ${text}`).toEqual(facts(en[i]!));
+    it("has every section, picture, link and row, in the same order", () => {
+      expect(tags(page)).toEqual(tags(other));
     });
+
+    it("has a text for each text, with the same numbers and names in it", () => {
+      const [de, en] = [blocks(page), blocks(other)];
+      expect(de).toHaveLength(en.length);
+      de.forEach((text, i) => {
+        expect(facts(text), `${en[i]} | ${text}`).toEqual(facts(en[i]!));
+      });
+    });
+
+    it("has nothing left in English", () => {
+      // Names and what is the same in both languages.
+      const same =
+        /^(Wickwardens|Browser|Tracking|Hosting|Installation|Chat|Proxy:|Download:|Quests|Warrior|Cleric|Ranger|Old Clapper|Mother Morel|Hoarfrost Hog|Mudlings|Puffcaps|Boulderbacks|Bramblets|Bogbellies|Stumphorns|Frostlings|Rime Spitters|Snowrollers|Amazon Web Services\.|[\d ]+(EUR)?|[,.])$/;
+      const [de, en] = [blocks(page), blocks(other)];
+      for (const [i, text] of de.entries()) if (!same.test(text)) expect(text).not.toBe(en[i]);
+      expect(words(page)).not.toMatch(/\b(the|and|with|your|you)\b/);
+      for (const text of all(read(page), /(?:alt|aria-label|content)="([^"]+)"/g))
+        expect(text).not.toMatch(/\b(the|and|with|your|you)\b/);
+    });
+
+    it("names its language and the page in the other", () => {
+      const address = (file: string): string =>
+        `https://wickwardens.com/${file.replace("index.html", "")}`;
+      for (const [file, lang] of [
+        [page, "de"],
+        [other, "en"],
+      ] as const) {
+        const html = read(file);
+        expect(html).toContain(`<html lang="${lang}">`);
+        for (const [name, target] of [
+          ["en", other],
+          ["de", page],
+          ["x-default", other],
+        ])
+          expect(html).toContain(
+            `<link rel="alternate" hreflang="${name}" href="${address(target!)}" />`,
+          );
+        const menu = html.match(/<nav aria-label="Men[uü]">([\s\S]*?)<\/nav>/)![1]!;
+        const [link = ""] = all(menu, /<a href="([^"]+)" lang="\w+" hreflang/g);
+        const there = lang === "de" ? other : page;
+        expect(
+          fromRoot(file, link)
+            .replace(/(^\.|\/)$/, "$1/index.html")
+            .replace("//", "/"),
+        ).toBe(there === "index.html" ? "./index.html" : there);
+        // By choice only.
+        expect(html).not.toContain("navigator.language");
+      }
+    });
+  },
+);
+
+describe("the pages of the app", () => {
+  it("are help and privacy, in both languages", () => {
+    expect(appPages.sort()).toEqual(
+      ["app-privacy.html", "app-support.html"].flatMap((file) => [file, `de/${file}`]).sort(),
+    );
   });
 
-  it("has nothing left in English", () => {
-    // Names and what is the same in both languages.
-    const same =
-      /^(Wickwardens|Browser|Tracking|Hosting|Installation|Chat|Proxy:|Download:|Quests|Warrior|Cleric|Ranger|Old Clapper|Mother Morel|Hoarfrost Hog|Mudlings|Puffcaps|Boulderbacks|Bramblets|Bogbellies|Stumphorns|Frostlings|Rime Spitters|Snowrollers|Amazon Web Services\.|[\d ]+(EUR)?|[,.])$/;
-    const [de, en] = [blocks(page), blocks(other)];
-    for (const [i, text] of de.entries()) if (!same.test(text)) expect(text).not.toBe(en[i]);
-    expect(words(page)).not.toMatch(/\b(the|and|with|your|you)\b/);
-    for (const text of all(read(page), /(?:alt|aria-label|content)="([^"]+)"/g))
-      expect(text).not.toMatch(/\b(the|and|with|your|you)\b/);
+  // The app links to them, and it neither names nor links the team sessions (docs/04-monetization.md).
+  it.each(appPages)("%s leads to no page of the team product and does not speak of it", (page) => {
+    for (const link of all(read(page), /<a\b[^>]*?href="([^"]+)"/g))
+      expect(ofTheApp(link) || link.startsWith("https://"), link).toBe(true);
+    expect(read(page)).not.toMatch(/\b(team|session|book(ing)?|trial|buchen|Teamleitung)\b/i);
   });
 
-  it("names its language and the page in the other", () => {
-    const address = (file: string): string =>
-      `https://wickwardens.com/${file.replace("index.html", "")}`;
-    for (const [file, lang] of [
-      [page, "de"],
-      [other, "en"],
-    ] as const) {
-      const html = read(file);
-      expect(html).toContain(`<html lang="${lang}">`);
-      for (const [name, target] of [
-        ["en", other],
-        ["de", page],
-        ["x-default", other],
-      ])
-        expect(html).toContain(
-          `<link rel="alternate" hreflang="${name}" href="${address(target!)}" />`,
-        );
-      const menu = html.match(/<nav aria-label="Men[uü]">([\s\S]*?)<\/nav>/)![1]!;
-      const [link = ""] = all(menu, /<a href="([^"]+)" lang="\w+" hreflang/g);
-      const there = lang === "de" ? other : page;
-      expect(
-        fromRoot(file, link)
-          .replace(/(^\.|\/)$/, "$1/index.html")
-          .replace("//", "/"),
-      ).toBe(there === "index.html" ? "./index.html" : there);
-      // By choice only.
-      expect(html).not.toContain("navigator.language");
-    }
+  it.each(appPages)("%s says who is behind it, and is not listed before the app is out", (page) => {
+    const html = read(page);
+    expect(html).toContain("DerSchweigert");
+    expect(html).toContain('href="https://derschweigert.de/impressum"');
+    expect(html).toContain('<meta name="robots" content="noindex" />');
+    expect(html).toContain(`<link rel="canonical" href="https://wickwardens.com/${page}" />`);
+  });
+
+  it("warn of flashing lights in the owner's words", () => {
+    const [warning, warnung] = [CONTROLS, KONTROLLEN].map(
+      (text) => text.match(/(?:The game contains|Das Spiel enthält) .*$/)![0],
+    );
+    expect(words("app-support.html")).toContain(warning);
+    expect(words("de/app-support.html")).toContain(warnung);
   });
 });
 
