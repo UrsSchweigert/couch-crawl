@@ -596,10 +596,29 @@ test("a new run has no choice of the floor, and leads back to the title", async 
 
 test("settings, how to play and licences are there before a game", async ({ page }) => {
   const { lacking, errors } = await open(page);
+  // The game's own button is under the title, where nobody sees it: it is not read out either.
+  await expect(page.locator("#title")).toBeVisible();
+  await expect(page.getByRole("button")).toHaveText(["New run", "Settings", "How to play"]);
   await tapIn(page, "#title", "How to play");
   await expect(page.locator("#leaf h1")).toHaveText("How to play");
+  await expect(page.locator("#leaf .flashes")).toContainText("photosensitive epilepsy");
   await tapIn(page, "#leaf", "Back");
   await tapIn(page, "#title", "Settings");
+  await tapIn(page, "#leaf", "Privacy and contact");
+  // Whoever hears the screen is led to it, and there are the two ways out of the app.
+  await expect(page.getByRole("region", { name: "Privacy and contact" })).toBeVisible();
+  await expect(page.locator("#leaf h1")).toBeFocused();
+  await expect(page.locator("#leaf")).toContainText("This app collects no data about you.");
+  await expect(page.locator("#leaf a")).toHaveCount(2);
+  // Each screen begins at its top, also after one that was scrolled.
+  const scrolled = (to?: number): Promise<number> =>
+    page.locator("#leaf .body").evaluate((body, to) => {
+      if (to !== undefined) body.scrollTop = to;
+      return body.scrollTop;
+    }, to);
+  expect(await scrolled(100)).toBe(100);
+  await tapIn(page, "#leaf", "Back");
+  expect(await scrolled()).toBe(0);
   await tapIn(page, "#leaf", "Size of the buttons: usual");
   await tapIn(page, "#leaf", "Text: usual");
   await tapIn(page, "#leaf", "Licences");
@@ -1112,13 +1131,13 @@ const wrongIn = (page: Page, panel: string, side: number): Promise<string[]> =>
       const root = document.querySelector(selector)!;
       const seen = (e: Element): boolean =>
         e.checkVisibility({ checkVisibilityCSS: true }) && e.getBoundingClientRect().width > 2;
-      const controls = [...root.querySelectorAll("button, label, summary")].filter(seen);
+      const controls = [...root.querySelectorAll("button, label, summary, a")].filter(seen);
       const parts = controls.map((of) => ({ of, control: true, box: of.getBoundingClientRect() }));
       const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       while (texts.nextNode()) {
         const of = texts.currentNode.parentElement!;
         if (!texts.currentNode.textContent!.trim() || !seen(of) || of.closest("legend")) continue;
-        if (of.closest("button, label, summary")) continue;
+        if (of.closest("button, label, summary, a")) continue;
         const range = document.createRange();
         range.selectNodeContents(texts.currentNode);
         parts.push({ of, control: false, box: range.getBoundingClientRect() });
@@ -1195,6 +1214,9 @@ test("every screen before a game is whole at every size of the window", async ({
   await tapIn(page, "#leaf", "Unlock the full game");
   await fits(page, "#unlock", "purchase");
   await tapIn(page, "#unlock", "Back");
+  await tapIn(page, "#leaf", "Privacy and contact");
+  await fits(page, "#leaf", "privacy");
+  await tapIn(page, "#leaf", "Back");
   await tapIn(page, "#leaf", "Licences");
   await fits(page, "#leaf", "licences");
   await tapIn(page, "#leaf", "Back");

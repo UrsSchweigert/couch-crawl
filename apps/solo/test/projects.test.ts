@@ -2,6 +2,7 @@
 /** The iOS project and what builds it. Whether it compiles, only a Mac can say (solo.yml). */
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import lead from "../../mobile/capacitor.config";
 import config from "../capacitor.config";
@@ -62,6 +63,28 @@ describe("the iOS project", () => {
     const privacy = read("ios/App/App/PrivacyInfo.xcprivacy");
     expect(privacy).toMatch(/<key>NSPrivacyCollectedDataTypes<\/key>\s*<array\/>/);
     expect(privacy).toMatch(/<key>NSPrivacyTracking<\/key>\s*<false\/>/);
+  });
+
+  it("uses no system function for which Apple wants a reason, so the privacy file names none", () => {
+    // Apple's list, "Describing use of required reason API": file times, time since the start of the
+    // device, free space, keyboards, UserDefaults. Here and in the parts that are built into the app.
+    const asked =
+      /\b(?:NS)?UserDefaults\b|\b@?AppStorage\b|\bSceneStorage\b|\bsystemUptime\b|\bmach_absolute_time\b|\b(?:f|l)?stat(?:fs|vfs|at)?\(|\bgetattrlist|(?:creation|(?:contentM|m)odification)Date(?:Key)?\b|fileModificationDate|attributesOf(?:Item|FileSystem)|volume(?:Available|Total)Capacity|systemFreeSize|systemSize\b|activeInputModes/i;
+    const modules = at("../../node_modules/@capacitor/");
+    const sources = [at("ios/App"), `${modules}ios/Sources`, `${modules}haptics/ios/Sources`]
+      .flatMap((folder) =>
+        readdirSync(folder, { recursive: true, withFileTypes: true }).map((file) =>
+          join(file.parentPath, file.name),
+        ),
+      )
+      .filter((file) => /\.(swift|m|mm|h|c)$/.test(file));
+    expect(sources.length).toBeGreaterThan(30);
+    expect(sources.filter((file) => asked.test(readFileSync(file, "utf8")))).toEqual([]);
+    const privacy = read("ios/App/App/PrivacyInfo.xcprivacy");
+    expect(privacy).toMatch(/<key>NSPrivacyAccessedAPITypes<\/key>\s*<array\/>/);
+    expect(privacy).toMatch(/<key>NSPrivacyTrackingDomains<\/key>\s*<array\/>/);
+    // In the app, not only in the folder.
+    expect(project).toContain("PrivacyInfo.xcprivacy in Resources */,");
   });
 
   it("holds no page and no file of the lead's app", () => {
