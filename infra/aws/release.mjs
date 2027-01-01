@@ -9,9 +9,11 @@
  * It asks the account service (ACCOUNT_URL, `GET /release`) whether a booked or test session is
  * running or due, and the game server (`GET /health`) whether somebody is there. Both say yes or no,
  * and so does this: the logs of the workflow are public. Without an answer nothing is deployed.
+ * Why it stopped is also the step's output `why`, for the issue that stopped.mjs opens.
  */
 /* global AbortSignal, fetch */
 import console from "node:console";
+import { appendFileSync } from "node:fs";
 import process from "node:process";
 import { setTimeout } from "node:timers";
 import { pathToFileURL } from "node:url";
@@ -32,6 +34,12 @@ const PATIENCE_MS = 6 * MINUTE;
 const LOOK_AGAIN_MS = 20_000;
 /** The server switches itself off after 1800 seconds without players: one so near to that may be off. */
 const SLEEPY_S = 1700;
+
+/** What to do about a release that was held. */
+const ONCE_IT_IS_OVER =
+  'Nothing is deployed. Run the workflow again with this tag once the session is over: it may take longer than this can wait. Or end a test session, or decline an open request, in the operator panel. Only in an emergency: tick "during_session".';
+const ONCE_IT_ANSWERS =
+  'Nothing is deployed, because a team could be playing. See whether you can sign in to the operator panel, and run the workflow again with this tag once you can. If you cannot, and you know that no session is running or due, tick "during_session".';
 
 /**
  * @typedef {{ status: number, body: Record<string, unknown> }} Answer
@@ -90,14 +98,16 @@ export async function waitUntilFree({ most, sleep, now, say, ...asking }) {
     if (found === "unknown") {
       unknownSince ??= now();
       if (now() - unknownSince >= PATIENCE_MS) {
-        throw new Error("The account service does not say whether a session is running or due.");
+        throw new Error(
+          `The account service does not say whether a session is running or due. ${ONCE_IT_ANSWERS}`,
+        );
       }
       await sleep(LOOK_AGAIN_MS);
       continue;
     }
     unknownSince = undefined;
     if (now() - begun >= most) {
-      throw new Error("A session is running or due within two hours.");
+      throw new Error(`A session is running or due within two hours. ${ONCE_IT_IS_OVER}`);
     }
     if (!told) say("A session is running or due within two hours. Waiting until it is over.");
     told = true;
@@ -209,15 +219,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   };
   const fail = (/** @type {string} */ text) => {
     console.error(`::error::${text}`);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `why=${text}\n`);
     process.exit(1);
   };
   if (what === "wait" || what === "again") {
     const most = what === "wait" ? WAIT_MS : WAIT_AGAIN_MS;
-    await waitUntilFree({ ...options, most }).catch((error) =>
-      fail(
-        `${error.message} Nothing is deployed. Run the workflow again with this tag once the session is over: it may take longer than this can wait. Or end a test session, or decline an open request, in the operator panel. Only in an emergency: tick "during_session".`,
-      ),
-    );
+    await waitUntilFree({ ...options, most }).catch((error) => fail(error.message));
   } else if (what === "fits" && /^[0-9a-f]{40}$/.test(commit)) {
     await waitUntilFits(commit, options).catch((error) =>
       fail(`The release is live, but not all of it fits together. ${error.message}`),

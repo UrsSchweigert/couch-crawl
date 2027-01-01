@@ -83,6 +83,7 @@ describe("before a deploy", () => {
     const world = () => ({ account: busy, server: undefined });
     const again = await run("again", world);
     expect(again.outcome).toContain("running or due");
+    expect(again.outcome).toContain("once the session is over");
     expect(again.minutes).toBe(12);
     const { outcome, minutes } = await run("wait", world);
     expect(outcome).toContain("running or due");
@@ -110,6 +111,9 @@ describe("before a deploy", () => {
     for (const account of [undefined, down, { status: 429, body: {} }, ok({ busy: "no" })]) {
       const { outcome, minutes } = await run("wait", () => ({ account, server: empty }));
       expect(outcome).toContain("does not say");
+      // What to do about it is not to wait for the end of a session.
+      expect(outcome).toContain("sign in to the operator panel");
+      expect(outcome).not.toContain("session is over");
       expect(minutes).toBe(6);
     }
     const blip = await run("again", (m) => ({ account: m < 3 ? undefined : quiet, server: empty }));
