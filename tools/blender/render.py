@@ -1,4 +1,4 @@
-"""Renders what tools/art/manifest.json lists, into tools/blender/out/<id>/. An entry whose
+"""Renders what tools/art/manifest.json and waiting.json list, into tools/blender/out/<id>/. An entry whose
 description and scripts have not changed since its last full render is skipped.
 
 Run one at a time:  blender -b --factory-startup -P tools/blender/render.py -- 160
@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 import time
 
 from mathutils import Euler
@@ -17,7 +18,9 @@ _here = os.path.dirname(os.path.abspath(__file__))
 exec(compile(open(os.path.join(_here, "stage.py")).read(), "stage.py", "exec"), globals())
 include("parts.py")
 
-manifest = json.load(open(os.path.join(HERE, "..", "art", "manifest.json")))
+sys.path.insert(0, os.path.join(HERE, "..", "art"))
+from entries import renderable
+
 style = json.load(open(os.path.join(HERE, "..", "art", "style.json")))
 assert W == style["tileWidth"], f"render with -- {style['tileWidth']}"
 SHARED = ["stage.py", "parts.py", "stonework.py", "study/gen.py"]
@@ -49,7 +52,7 @@ BUILDS_ON = {"warrior.py": ["sculpt.py"], "heroes.py": ["sculpt.py"],
              "quests.py": ["cage.py", "gates.py", "villagers.py", "heroes.py", "sculpt.py", "fiends.py", "redress.py", "regalia.py"]}
 only = re.compile(os.environ["ONLY"]) if os.environ.get("ONLY") else None
 
-for entry in manifest["assets"]:
+for entry in renderable():
     if os.environ.get("ID") and entry["id"] != os.environ["ID"]:
         continue
     out = os.path.join(HERE, "out", entry["id"])

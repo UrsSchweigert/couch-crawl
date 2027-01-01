@@ -59,121 +59,23 @@ with its stone and 357 with the first three heroes, under the limit of 480; 72 f
 
 Measured with four threads on 2027-01-01, with these entries and the real `render.py`: a floor 9 to 12 seconds, a
 wall 4, a thing 3 to 5, a frame of a fiend about 3. That is 195 pictures of stone and things (117 for
-`foundry`, 78 for `casting`) and 832 frames of fiends. On one spot c7i.8xlarge about 25 minutes and 0.35 USD.
-`crypt` and `finale` go along, because `pack.py` copies doors, barrel, crate and the King's plates from their
-renders, which are not kept. The same pictures take about an hour and a half on a machine with four cores.
+`foundry`, 78 for `casting`) and 832 frames of fiends. On one spot c7i.8xlarge about 25 minutes and 0.35 USD,
+or about an hour and a half on a machine with four cores.
 
-## Entries for the manifest
+The entries are in `tools/art/waiting.json`, which the render scripts read beside the manifest
+(`tools/art/README.md`). The workflow "Render on AWS" renders them from `main`:
 
-They go into `tools/art/manifest.json` together with the game's wiring: the atlas tests ask for the pictures
-of every figure listed there. The render server reads the manifest on
-`main`, so it can only start once they are there (`render.py` knows the scripts already).
+| Input | Value |
+| --- | --- |
+| `ids` | `foundry casting hotbramblet hotfrostling hotbogbelly hotrimespitter hotsnowroller` |
+| `type` | `c7i.8xlarge` |
+| `hours` | `1` |
+| `only` | empty |
+| `draft` | off |
 
-```json
-[
-  {
-    "id": "foundry",
-    "kind": "tile",
-    "milestone": "M4",
-    "script": "foundry.py",
-    "prompt": "floors 11 and 12: cool grey basalt with riveted iron plates and worn brick, walls of sooty brick under an iron coping; cells of yellow and orange slag under black crust with basalt kerbs; a round iron drain that throws slag; a casting ladle full of melt between two trestles; a brick shaft furnace for a pillar; stacked pigs of iron, a heap of coke, a rack of unlit lamps, an anvil, moulding boxes, a bed of sand with the prints of lamps; tools and a hoist on the walls",
-    "sharp": 2,
-    "status": "pending"
-  },
-  {
-    "id": "casting",
-    "kind": "tile",
-    "milestone": "M4",
-    "script": "foundry.py",
-    "prompt": "the Casting Hall: large pale fireclay slabs in squares between cold bronze runnels, walls of heavy dark blocks with furnace mouths, melt behind bars and a pipe above; a crucible of seething melt in a bronze cradle, lit and cold",
-    "sharp": 2,
-    "status": "pending"
-  },
-  {
-    "id": "hotbramblet",
-    "kind": "enemy",
-    "milestone": "M4",
-    "script": "foundryfiends.py",
-    "prompt": "small and spiky: a ball of gunmetal wound in rusty barbed wire, bristling with nails that glow orange at their tips, narrow yellow eyes under a scowl, uneven fangs before a fire, clawed fists",
-    "scale": 0.652,
-    "sharp": 2,
-    "samples": 24,
-    "directions": 8,
-    "animations": {
-      "walk": 8,
-      "attack": 8,
-      "die": 4
-    },
-    "status": "pending"
-  },
-  {
-    "id": "hotfrostling",
-    "kind": "enemy",
-    "milestone": "M4",
-    "script": "foundryfiends.py",
-    "prompt": "small and round: an imp of orange melt under rafts of black crust, plates of crust on its back, horns of black slag glass with hot tips, narrow ice-blue eyes, melt dripping from its brow, uneven fangs",
-    "scale": 0.668,
-    "sharp": 2,
-    "samples": 24,
-    "directions": 8,
-    "animations": {
-      "walk": 8,
-      "attack": 8,
-      "die": 4
-    },
-    "status": "pending"
-  },
-  {
-    "id": "hotbogbelly",
-    "kind": "enemy",
-    "milestone": "M4",
-    "script": "foundryfiends.py",
-    "prompt": "low and wide: a fat toad of scorched copper with brass rivets, a furnace for a belly glowing behind iron bars, short chimneys on its back, slit yellow eyes under heavy brows, a turned-down mouth of fangs",
-    "scale": 0.782,
-    "sharp": 2,
-    "samples": 24,
-    "directions": 8,
-    "animations": {
-      "walk": 8,
-      "attack": 8,
-      "die": 4
-    },
-    "status": "pending"
-  },
-  {
-    "id": "hotrimespitter",
-    "kind": "enemy",
-    "milestone": "M4",
-    "script": "foundryfiends.py",
-    "prompt": "hunched ash-grey vulture: singed feathers with embers at their ends, a sooty ruff, a bare scalded head with a long hooked brass beak, an iron collar with a piece of chain, glowing spurs, dragging wings in rags",
-    "scale": 0.788,
-    "sharp": 2,
-    "samples": 24,
-    "directions": 8,
-    "animations": {
-      "walk": 8,
-      "attack": 8,
-      "die": 4
-    },
-    "status": "pending"
-  },
-  {
-    "id": "hotsnowroller",
-    "kind": "enemy",
-    "milestone": "M4",
-    "script": "foundryfiends.py",
-    "prompt": "big and round: a four-legged brute of violet tempered steel with a sooty bone scowl, hot horns and yellow eyes, carrying a huge ball of black slag with glowing cracks in two riveted iron hoops",
-    "scale": 0.853,
-    "sharp": 2,
-    "samples": 24,
-    "directions": 8,
-    "animations": {
-      "walk": 8,
-      "attack": 8,
-      "charge": 4,
-      "die": 4
-    },
-    "status": "pending"
-  }
-]
-```
+`crypt` and `finale` do not go along: their pictures are rendered already and stand in the packed pages. The
+new pages need some of them (doors, torches, chains, barrel, crate; the King's plates). `pack.py` takes those
+from the renders, which are not kept, so with the game's wiring it has to learn to lift them from
+`crypt.webp` and `final.webp`, whose `.json` files have the boxes of every picture.
+
+With the wiring the entries move from `waiting.json` to `manifest.json`.
