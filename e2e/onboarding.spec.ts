@@ -124,7 +124,24 @@ test("without motion the intro stands still, is scrolled by hand, and speaks Ger
   await expect(mission).toBeInViewport();
   await intro.getByRole("button", { name: "Weiter (X)" }).click();
   await expect(intro).toBeHidden();
-  // Closed so soon it has not been read, so the caption says it in short.
+});
+
+// A test of its own: after 15 s the still page counts as read, and the walk above takes longer
+// than that on a slow machine.
+test("an intro closed at once has not been read, so the caption says it in short", async ({
+  browser,
+}) => {
+  const page = await (
+    await browser.newContext({
+      viewport: { width: 480, height: 320 },
+      reducedMotion: "reduce",
+      locale: "de-DE",
+    })
+  ).newPage();
+  await page.goto(`${GAME}/?lights=off`);
+  const intro = page.locator("#prologue");
+  await intro.getByRole("button", { name: "Weiter (X)" }).click();
+  await expect(intro).toBeHidden();
   await expect(page.locator("#welcome")).toBeVisible();
   await page.keyboard.press("x");
   await expect(page.locator("#practice")).toBeVisible();

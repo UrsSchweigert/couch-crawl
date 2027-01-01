@@ -85,6 +85,8 @@ test("a key of one's own is taken, kept and named, and one used twice is refused
   await page.keyboard.press("p");
   await expect(page.locator("#help")).toBeHidden();
   await page.reload();
+  // Played alone, a reload begins a new run, so the intro comes again.
+  await skipIntro(page);
   await expect(page.locator("#help-hint")).toHaveText("Help (P)");
   await expect(card).toContainText("or use I J K O.");
   await expect(page.locator("#bar")).toContainText("C");
