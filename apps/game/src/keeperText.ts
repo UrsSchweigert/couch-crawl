@@ -23,6 +23,16 @@ export const KEEPER_WORDS = {
   short: "My map shows where. It costs {price} gold, and you have none.",
   mine: "You want to buy his map of this floor: {price} gold",
   theirs: "{name} wants to buy the floorkeeper's map: {price} gold",
+  /** The map of the floor below. */
+  next: {
+    mapped: "You have my map of the next floor.",
+    offer: "My map of the next floor costs {price} gold.",
+    short: "My map of the next floor costs {price} gold, and you have none.",
+    mine: "You want to buy his map of the next floor: {price} gold",
+    theirs: "{name} wants to buy the floorkeeper's map of the next floor: {price} gold",
+    buy: "Buy the next map",
+    propose: "Propose the next map",
+  },
   agreed: "You said yes: {votes} of {needed}",
   /** On the button after the first press of the key, which buys nothing yet. */
   again: "press {key} again",
@@ -48,14 +58,22 @@ export interface KeeperSight {
   nameOf: (slot: number) => string;
 }
 
-export interface KeeperPanel {
-  name: string;
+/** One of his maps: of this floor, or of the one below. */
+export interface KeeperOffer {
+  ware: typeof Ware.FloorMap | typeof Ware.NextMap;
   lines: string[];
   /** What the button does; without one there is none. */
   press?: ShopAct;
   label: string;
   /** The own yes can be taken back. */
   back: boolean;
+}
+
+export interface KeeperPanel {
+  name: string;
+  /** What the floor still holds; empty for who is only asked about the next floor's map. */
+  left: string;
+  offers: KeeperOffer[];
 }
 
 /** "1 secret, 2 shrines"; no line ends between a number and its word. */
@@ -74,39 +92,65 @@ const count = (mask: number): number => {
   return bits;
 };
 
-/** For who stands by him, and for everybody while his map is up for the vote. */
+/** For who stands by him, and for everybody while one of his maps is up for the vote. */
 export function keeperPanel(sight: KeeperSight): KeeperPanel | undefined {
-  const { left, near, mapped, shop, gold, own, nameOf } = sight;
-  const proposal = mapped ? undefined : shop.proposals.find(([ware]) => ware === Ware.FloorMap);
-  if (!near && !proposal) return undefined;
+  const { left, near, mapped } = sight;
+  const offers = [
+    ...(anyLeft(left) ? mapOffer(sight, Ware.FloorMap, mapped) : []),
+    ...mapOffer(
+      sight,
+      Ware.NextMap,
+      sight.shop.bought.some(([ware]) => ware === Ware.NextMap),
+    ),
+  ];
+  const asked = sight.shop.proposals.some(([ware]) => ware === Ware.FloorMap) && !mapped;
+  if (!near && !asked && offers.length === 0) return undefined;
   const words = keeperWords();
-  const quiet = { name: words.name, label: "", back: false };
-  if (!anyLeft(left)) return { ...quiet, lines: [words.nothing] };
-  const list = fill(words.left, { things: leftList(left) });
-  if (mapped) return { ...quiet, lines: [list, words.mapped] };
-  const offer = shop.offers.find(([ware]) => ware === Ware.FloorMap);
+  const list = anyLeft(left) ? fill(words.left, { things: leftList(left) }) : words.nothing;
+  return { name: words.name, left: near || asked ? list : "", offers };
+}
+
+/** What he says of one of his maps; nothing where there is nothing to say of it. */
+function mapOffer(
+  { near, shop, gold, own, nameOf }: KeeperSight,
+  ware: KeeperOffer["ware"],
+  has: boolean,
+): KeeperOffer[] {
+  const all = keeperWords();
+  const words = ware === Ware.NextMap ? all.next : { ...all, ...all.buttons };
+  const quiet = { ware, label: "", back: false };
+  const proposal = has ? undefined : shop.proposals.find((p) => p[0] === ware);
+  if (!near && !proposal) return [];
+  if (has) return [{ ...quiet, lines: [words.mapped] }];
+  const offer = shop.offers.find((o) => o[0] === ware);
   const price = offer?.[2] ?? mapPrice(gold);
   if (proposal) {
     const [, by, , yes] = proposal;
     const agreed = (yes & (1 << own)) !== 0;
     const votes = { votes: count(yes), needed: shop.needed };
     const asked = fill(by === own ? words.mine : words.theirs, { name: nameOf(by), price });
-    return {
-      ...quiet,
-      lines: agreed ? [list, asked, fill(words.agreed, votes)] : [list, asked],
-      ...(agreed ? {} : { press: "yes" as const, label: fill(words.buttons.yes, votes) }),
-      back: agreed,
-    };
+    return [
+      {
+        ...quiet,
+        lines: agreed ? [asked, fill(all.agreed, votes)] : [asked],
+        ...(agreed ? {} : { press: "yes" as const, label: fill(all.buttons.yes, votes) }),
+        back: agreed,
+      },
+    ];
   }
-  if (price > gold) return { ...quiet, lines: [list, fill(words.short, { price })] };
-  return {
-    ...quiet,
-    lines: [list, fill(words.offer, { price })],
-    // Until the server has seen the hero there it would refuse.
-    ...(offer ? { press: "propose" as const } : {}),
-    label: shop.needed > 1 ? words.buttons.propose : words.buttons.buy,
-  };
+  // Only who runs the floor knows whether there is anything on the next one.
+  if (ware === Ware.NextMap && !offer) return [];
+  if (price > gold) return [{ ...quiet, lines: [fill(words.short, { price })] }];
+  return [
+    {
+      ...quiet,
+      lines: [fill(words.offer, { price })],
+      // Until the server has seen the hero there it would refuse.
+      ...(offer ? { press: "propose" as const } : {}),
+      label: shop.needed > 1 ? words.propose : words.buy,
+    },
+  ];
 }
 
-/** The target of all that is said about the map. */
+/** The target of all that is said about his maps. */
 export const MAP_FOR = EVERYBODY;

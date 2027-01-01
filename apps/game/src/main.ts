@@ -91,7 +91,6 @@ import {
   type World,
   stairsHinted,
   KEEPER_RADIUS,
-  Ware,
   hasFloorMap,
   keeperSpot,
   whatIsLeft,
@@ -274,7 +273,14 @@ import { underAttack } from "./story";
 import { campLine } from "./storyText";
 import { followFocus, leaveFocus } from "./focus";
 import { HeldKeys, isGameKey, isPressing, isTyping, sampleInput } from "./input";
-import { MINIMAP_WIDTH, Minimap, WAY_DOWN_COLOR, WAY_UP_COLOR, fightHidesMap } from "./minimap";
+import {
+  MINIMAP_WIDTH,
+  Minimap,
+  WAY_DOWN_COLOR,
+  WAY_UP_COLOR,
+  fightHidesMap,
+  secretMarks,
+} from "./minimap";
 import { RING_COLORS } from "./ringLooks";
 import { RingView, ringWidth } from "./ringView";
 import { type DoorTarget, type Friend, MouseControl, type Target, watchPresence } from "./mouse";
@@ -792,7 +798,7 @@ class GameScene extends Phaser.Scene {
       () => this.scenery.lit,
       (image, on) => this.scenery.stand(image, 0.9, on),
       HUD_DEPTH - 1,
-      (act) => this.shop(act, Ware.FloorMap, MAP_FOR),
+      (act, ware) => this.shop(act, ware, MAP_FOR),
     );
     this.stealthTime = this.add
       .text(0, 0, "", {
@@ -1544,6 +1550,11 @@ class GameScene extends Phaser.Scene {
     return this.exitOpen() || this.cleared() ? keeperSpot(this.room()) : undefined;
   }
 
+  /** The map shows what is still to do for the quests. */
+  private questsTold(): boolean {
+    return this.online ? (this.net?.questsHinted ?? false) : questsHinted(this.world);
+  }
+
   private floorMapped(): boolean {
     return this.online ? (this.net?.floorMapped ?? false) : hasFloorMap(this.world);
   }
@@ -1647,11 +1658,11 @@ class GameScene extends Phaser.Scene {
     // On a phone the quests stand beside the open menu too.
     if (TOUCH) this.help.toggle(false);
     if (!sight?.own || !this.ownHealth() || this.covered || this.over()) return;
-    const hinted = this.online ? this.net?.questsHinted : questsHinted(this.world);
+    const hinted = this.questsTold();
     const explored = this.online ? (this.net?.explored ?? NOTHING) : this.world.explored;
     // Until the map shows the quests' places, only to those the party has been to.
     const ask = (): Point | string =>
-      nextStep(sight, quest, ({ x, y }) => !!hinted || explored.has(exploreCell(sight.room, x, y)));
+      nextStep(sight, quest, ({ x, y }) => hinted || explored.has(exploreCell(sight.room, x, y)));
     const next = ask();
     if (typeof next === "string") {
       this.quests.say(() => {
@@ -2146,7 +2157,8 @@ class GameScene extends Phaser.Scene {
             run: seed - level,
             level,
             lobby: this.online && this.net?.phase === "lobby",
-            covered: this.covered || this.over() || this.welcome.open,
+            // Over the floorkeeper's panel a caption would push it down onto the sign at the stairs.
+            covered: this.covered || this.over() || this.welcome.open || this.floorkeeper.open,
             // Only a boss has something to say.
             enemies: room.arena ? this.enemyViews().enemies : [],
             exitOpen: this.exitOpen(),
@@ -2650,9 +2662,8 @@ class GameScene extends Phaser.Scene {
       ownSlot,
       places: [
         ...plateMarks(this.room(), hall),
-        ...(sight && (this.online ? this.net?.questsHinted : questsHinted(this.world))
-          ? questMarks(sight)
-          : []),
+        ...(sight ? questMarks(sight, this.questsTold()) : []),
+        ...secretMarks(this.room(), secrets?.found ?? 0),
         ...this.shrineMarks(shrines, explored),
         ...chestMarks(chests, ownSlot),
         ...(this.floorMapped() ? lootMarks(this.dropsLeft()) : []),

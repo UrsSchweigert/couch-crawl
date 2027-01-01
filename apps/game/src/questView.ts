@@ -19,6 +19,7 @@ import {
 } from "@couch-crawl/sim";
 import { fit, leaveStaff, questPage, sprite, staffPage } from "./art";
 import { FONT } from "./fonts";
+import type { MapMark } from "./minimap";
 import { MARK_SHAPES } from "./questMarks";
 import {
   NewsQueue,
@@ -558,8 +559,8 @@ export class QuestView {
   }
 }
 
-export const questMarks = (sight: QuestSight): (Point & { color: number })[] =>
-  questPlaces(sight).map(({ x, y, elite }) => ({ x, y, color: elite ? GOLD : WHITE }));
+export const questMarks = (sight: QuestSight, told: boolean): MapMark[] =>
+  questPlaces(sight, told).map(({ elite, ...at }) => ({ ...at, color: elite ? GOLD : WHITE }));
 
 /** How far below its middle a ring on the floor reaches, on the screen. */
 const ringLow = (range: number): number =>

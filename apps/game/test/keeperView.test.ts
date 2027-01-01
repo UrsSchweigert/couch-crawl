@@ -23,8 +23,9 @@ class Fake {
     if (!this.inside.has(name)) this.inside.set(name, new Fake());
     return this.inside.get(name)!;
   }
+  /** Two maps, two lines each. */
   querySelectorAll(name: string): Fake[] {
-    return [1, 2, 3].map((i) => this.querySelector(name + i));
+    return [0, 1].map((i) => this.querySelector(name + i));
   }
   blur(): void {}
 }
@@ -32,6 +33,7 @@ class Fake {
 let now = 0;
 let box: Fake;
 let acts: ShopAct[];
+let wares: number[];
 let view: KeeperView;
 let sight: KeeperSight;
 
@@ -43,7 +45,9 @@ const shop = (more: Partial<ShopState> = {}): ShopState => ({
 /** Jonas asks for the map, and the own hero has not said yes. */
 const vote = (): ShopState => shop({ proposals: [[Ware.FloorMap, 1, EVERYBODY, 0b10]], needed: 2 });
 
-const main = (): Fake => box.querySelector(".main");
+const main = (map = 0): Fake => box.querySelectorAll(".offer")[map]!.querySelector(".main");
+const NEXT: ShopState["offers"][number] = [Ware.NextMap, EVERYBODY, 12, -1, 0];
+const both = (): ShopState => shop({ offers: [...shop().offers, NEXT] });
 const draw = (more: Partial<KeeperSight> = {}): void => {
   sight = { ...sight, ...more };
   const at = { x: 0, y: 0 };
@@ -64,6 +68,7 @@ beforeEach(() => {
   touch = false;
   now = 10_000;
   acts = [];
+  wares = [];
   box = new Fake();
   vi.spyOn(performance, "now").mockImplementation(() => now);
   vi.stubGlobal("document", { querySelector: () => box });
@@ -79,7 +84,10 @@ beforeEach(() => {
     () => false,
     () => {},
     0,
-    (act) => acts.push(act),
+    (act, ware) => {
+      acts.push(act);
+      wares.push(ware);
+    },
   );
 });
 afterEach(() => {
@@ -191,5 +199,65 @@ describe("the button at the top", () => {
     wait(1000);
     main().onclick();
     expect(acts).toEqual(["propose"]);
+  });
+});
+
+describe("two maps", () => {
+  it("has the key for this floor's first, and then for the next floor's", () => {
+    draw({ shop: both() });
+    wait(1000);
+    expect(view.useful).toBe("map");
+    expect(main(0).textContent).toBe("Buy the map (E)");
+    expect(main(1).textContent).toBe("Buy the next map");
+    pressKey();
+    wait(400);
+    pressKey();
+    draw({ mapped: true, shop: shop({ offers: [NEXT] }) });
+    expect(view.useful).toBe("nextMap");
+    expect(main(1).textContent).toBe("Buy the next map (E)");
+    // It means something else now: to be read first, and pressed twice again.
+    wait(900);
+    pressKey();
+    pressKey();
+    expect(wares).toEqual([Ware.FloorMap]);
+    wait(100);
+    pressKey();
+    wait(400);
+    pressKey();
+    expect(wares).toEqual([Ware.FloorMap, Ware.NextMap]);
+  });
+
+  it("buys with a click the one it was on", () => {
+    draw({ shop: both() });
+    wait(1000);
+    main(1).onclick();
+    expect([acts, wares]).toEqual([["propose"], [Ware.NextMap]]);
+  });
+
+  it("leaves the second to its own button on a phone", () => {
+    touch = true;
+    draw({ shop: both() });
+    wait(1000);
+    expect([main(0).hidden, main(1).hidden]).toEqual([true, false]);
+    main(1).onclick();
+    expect(wares).toEqual([Ware.NextMap]);
+    draw({ mapped: true, shop: shop({ offers: [NEXT] }) });
+    expect(main(1).hidden).toBe(true);
+    expect(view.useful).toBe("nextMap");
+  });
+
+  it("takes back the yes for the one it was on", () => {
+    const proposals: ShopState["proposals"] = [[Ware.NextMap, 0, EVERYBODY, 1]];
+    draw({ shop: { ...both(), proposals, needed: 2 } });
+    wait(1000);
+    box.querySelectorAll(".offer")[1]!.querySelector(".takeback").onclick();
+    expect([acts, wares]).toEqual([["no"], [Ware.NextMap]]);
+  });
+
+  it("says whether the panel is there, for the captions that wait meanwhile", () => {
+    draw({ shop: both() });
+    expect(view.open).toBe(true);
+    draw({ near: false, shop: both() });
+    expect(view.open).toBe(false);
   });
 });

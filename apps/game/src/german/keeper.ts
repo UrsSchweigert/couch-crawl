@@ -17,6 +17,15 @@ export const KEEPER_DE: Words<typeof KEEPER_WORDS> = {
   short: "Meine Karte zeigt, wo. Sie kostet {price} Gold, und ihr habt keins.",
   mine: "Du willst seine Karte dieser Ebene kaufen: {price} Gold",
   theirs: "{name} will die Karte des Treppenwarts kaufen: {price} Gold",
+  next: {
+    mapped: "Meine Karte der nächsten Ebene habt ihr.",
+    offer: "Meine Karte der nächsten Ebene kostet {price} Gold.",
+    short: "Meine Karte der nächsten Ebene kostet {price} Gold, und ihr habt keins.",
+    mine: "Du willst seine Karte der nächsten Ebene kaufen: {price} Gold",
+    theirs: "{name} will die Karte des Treppenwarts von der nächsten Ebene kaufen: {price} Gold",
+    buy: "Nächste Karte kaufen",
+    propose: "Nächste Karte vorschlagen",
+  },
   agreed: "Dein Ja: {votes} von {needed}",
   again: "nochmal {key} drücken",
   buttons: {

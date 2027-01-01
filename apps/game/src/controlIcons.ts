@@ -28,6 +28,13 @@ export const ATTACK_PICTURES: Readonly<Record<HeroClassValue, string>> = {
 
 const DOOR = glass("M12 60V24C12 12 22 6 32 4C42 6 52 12 52 24V60Z", "#5c4a38");
 
+/** A sheet unrolled, with a way to a cross. */
+const MAP =
+  glass("M10 12L26 6L40 12L56 6V50L40 56L26 50L10 56Z", "#e2cd9a") +
+  `<path d="M26 6V50M40 12V56" stroke="#0b090d" stroke-width="2"/>` +
+  `<path d="M15 45C20 34 28 40 33 31" fill="none" stroke="#7a5a34" stroke-width="3" stroke-dasharray="5 4"/>` +
+  light("M41 19L44 16L48 20L52 16L55 19L51 23L55 27L52 30L48 26L44 30L41 27L45 23Z", "#b8402c");
+
 /** What the button with words is for. */
 export const USE_PICTURES: Readonly<Record<UseKind, string>> = {
   down: glass("M22 6H42V32H56L32 58L8 32H22Z", "#8fb55a") + light("M26 10H31V34H26Z", "#c4dc9a"),
@@ -38,12 +45,9 @@ export const USE_PICTURES: Readonly<Record<UseKind, string>> = {
     glass("M18 36L20 28H44L46 36Z", "#b9b0a0") +
     glass("M32 3C42 13 43 27 32 28C21 27 22 13 32 3Z", "#e2933a") +
     light("M32 13C37 19 36 25 32 25.5C28 25 27 19 32 13Z", "#fbe3a0"),
-  // A sheet unrolled, with a way to a cross.
-  map:
-    glass("M10 12L26 6L40 12L56 6V50L40 56L26 50L10 56Z", "#e2cd9a") +
-    `<path d="M26 6V50M40 12V56" stroke="#0b090d" stroke-width="2"/>` +
-    `<path d="M15 45C20 34 28 40 33 31" fill="none" stroke="#7a5a34" stroke-width="3" stroke-dasharray="5 4"/>` +
-    light("M41 19L44 16L48 20L52 16L55 19L51 23L55 27L52 30L48 26L44 30L41 27L45 23Z", "#b8402c"),
+  map: MAP,
+  // With an arrow down over its corner.
+  nextMap: MAP + glass("M39 30H51V43H60L45 60L30 43H39Z", "#8fb55a"),
   // A bubble of speech.
   talk:
     glass("M6 8H58V42H32L18 57V42H6Z", "#ece0c6") +

@@ -3,7 +3,16 @@
  * the one over the game (minimap.ts), which is drawn by Phaser. The game waits meanwhile.
  */
 import type { Point, Room } from "@couch-crawl/sim";
-import { paintGround, paintRim, stairsSeen, type MapMark } from "./minimap";
+import {
+  SECRET_COLOR,
+  TICK,
+  TICK_EDGE,
+  TICK_WIDE,
+  paintGround,
+  paintRim,
+  stairsSeen,
+  type MapMark,
+} from "./minimap";
 import { colorOf, cssColor } from "./playerColors";
 import { minimapPoint } from "./view";
 
@@ -61,6 +70,18 @@ export function drawMap(canvas: HTMLCanvasElement, across: number, sight: MapSig
   for (const place of places) {
     const { x, y } = on(place);
     c.beginPath();
+    if (place.done) {
+      for (const p of TICK) c.lineTo(x + p.x * size, y + p.y * size);
+      for (const [wide, color] of [
+        [TICK_EDGE, "#000"],
+        [TICK_WIDE, cssColor(place.color)],
+      ] as const) {
+        c.lineWidth = wide * size;
+        c.strokeStyle = color;
+        c.stroke();
+      }
+      continue;
+    }
     const across = (place.lies ? 4 : 7) * size;
     c.ellipse(x, y, across, across * (place.lies ? 0.65 : 0.5), 0, 0, 2 * Math.PI);
     if (place.lies) {
@@ -79,7 +100,7 @@ export function drawMap(canvas: HTMLCanvasElement, across: number, sight: MapSig
     c.lineWidth = 4;
     c.strokeStyle = "#000";
     c.strokeText("?", x, y);
-    c.fillStyle = "#f0c766";
+    c.fillStyle = cssColor(SECRET_COLOR);
     c.fillText("?", x, y);
   }
   // The own dot last, so that nobody hides it.

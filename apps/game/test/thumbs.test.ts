@@ -326,11 +326,12 @@ describe("the button with words", () => {
   });
 
   it("buys the floorkeeper's map, but not where the stairs or a shrine are in reach", () => {
-    const beside = { ...nothing, map: true };
+    const beside = { ...nothing, map: "map" as const };
     expect(useNear(HERO, beside)).toBe("map");
     expect(useNear(HERO, { ...beside, down: off(30) })).toBe("down");
     expect(useNear(HERO, { ...beside, shrines: [off(20)] })).toBe("shrine");
-    expect(useNear(HERO, { ...nothing, map: false })).toBeUndefined();
+    expect(useNear(HERO, { ...nothing, map: "nextMap" })).toBe("nextMap");
+    expect(useNear(HERO, { ...nothing, map: undefined })).toBeUndefined();
   });
 
   it("does not offer to shut a door somebody stands in", () => {

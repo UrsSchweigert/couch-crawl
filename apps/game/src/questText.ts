@@ -21,6 +21,7 @@ import {
   isPair,
   keyMark,
   markOf,
+  doneSpots,
   markedSpots,
   nodeOf,
   openSpots as spotsOf,
@@ -574,13 +575,21 @@ export class NewsQueue {
 /** The arch stands between its locks. */
 export const archAt = (lock: Point): Point => ({ x: lock.x + PARTNER_AWAY / 2, y: lock.y });
 
-/** For the minimap: what can be done here, and where the keys to the cages are. */
-export function questPlaces(sight: QuestSight): (Point & { elite?: true })[] {
+/**
+ * For the minimap: what is done here, from the moment it is, and, once the map gives it away (`told`),
+ * what can still be done and where the keys to the cages are.
+ */
+export function questPlaces(
+  sight: QuestSight,
+  told: boolean,
+): (Point & { elite?: true; done?: true })[] {
   const { room, quest, beaten } = sight;
+  const done = doneSpots(room, quest).map(({ x, y }) => ({ x, y, done: true as const }));
+  if (!told) return done;
   const spots = markedSpots(room, quest, beaten);
   const elites = quest.elitesAhead.flatMap((i) => {
     const pack = room.packs[i];
     return pack ? [{ x: pack.x, y: pack.y, elite: true as const }] : [];
   });
-  return [...spots.map(({ x, y }) => ({ x, y })), ...elites];
+  return [...done, ...spots.map(({ x, y }) => ({ x, y })), ...elites];
 }

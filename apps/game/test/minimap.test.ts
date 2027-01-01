@@ -7,7 +7,7 @@ import {
   wayUp,
 } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
-import { fightHidesMap, openCells, stairsSeen } from "../src/minimap";
+import { fightHidesMap, openCells, secretMarks, stairsSeen } from "../src/minimap";
 
 describe("minimap ground", () => {
   it("draws every open cell of the floor in exactly one square", () => {
@@ -33,6 +33,16 @@ describe("the stairs on the map", () => {
     expect(stairsSeen(room, new Set(), true).map(({ way }) => way)).toEqual([1]);
     const seen = new Set([square(room.exit!), square(wayUp(room)!)]);
     expect(stairsSeen(room, seen, false).map(({ way }) => way)).toEqual([1, -1]);
+  });
+});
+
+describe("the secret on the map", () => {
+  it("has a tick at its chamber once it is found, and only on its own floor", () => {
+    const room = generateFloor(3, 2);
+    const { x, y } = room.secret!.chamber;
+    expect(secretMarks(room, 0b101)).toEqual([]);
+    expect(secretMarks(room, 0b010)).toMatchObject([{ x, y, done: true }]);
+    expect(secretMarks(generateFloor(3, 0), 0b111)).toEqual([]);
   });
 });
 

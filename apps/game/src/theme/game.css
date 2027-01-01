@@ -1783,13 +1783,13 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
   padding: 6px 22px;
   font-weight: 700;
 }
-/* The floorkeeper: what is still on the floor, and his map. */
+/* The floorkeeper: what is still on the floor, his map of it, and the one of the next floor. */
 #keeper {
   box-sizing: border-box;
   max-width: min(470px, var(--w) - var(--from) - var(--to));
   margin: 0 var(--to) 0 var(--from);
-  padding: 6px 14px 8px;
-  font-size: 17px;
+  padding: 4px 10px 6px;
+  font-size: 16px;
   line-height: 1.25;
   text-align: center;
   text-wrap: balance;
@@ -1800,12 +1800,42 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
 #keeper b {
   color: var(--gold);
 }
+/* Low: the stairs with their sign, he and the hero are right below it. */
+#keeper :is(b, b + p) {
+  display: inline;
+}
+#keeper b::after {
+  content: ": ";
+}
 #keeper p {
-  margin: 2px 0;
+  margin: 1px 0;
+}
+/* What he says of a map, and its button beside it. */
+#keeper .offer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+  margin-top: 4px;
+  padding-top: 4px;
+  text-align: left;
+  border-top: 1px solid #6e543080;
+}
+#keeper .offer > p {
+  grid-column: 1;
+}
+#keeper .offer > p:has(+ p[hidden]) {
+  grid-row: 1 / span 2;
+}
+#keeper .offer > div {
+  grid-area: 1 / 2 / span 2;
+}
+#keeper .offer:has(> div[hidden]) {
+  display: block;
+  text-align: center;
 }
 #keeper button {
-  margin-top: 4px;
-  padding: 4px 14px;
+  padding: 3px 10px;
   font-weight: 700;
   pointer-events: auto;
 }

@@ -296,15 +296,30 @@ describe("what is marked", () => {
     const room = floor(2);
     const active = both.active | STAFF;
     const elites = room.packs.flatMap((p, i) => (p.elite ? [i] : []));
-    const places = questPlaces(sight(2, { active, elitesAhead: elites }));
+    const places = questPlaces(sight(2, { active, elitesAhead: elites }), true);
     expect(places.filter((p) => p.elite)).toHaveLength(elites.length);
     expect(places).toHaveLength(questSpots(room).length + elites.length);
     const taken = spotsOf(2, "key")[0]!;
     const keyHolder = LYING.map((k, i) => (i === taken.node - FIRST_KEY ? 3 : k));
     expect(openSpots(sight(2, { active, keyHolder }))).toHaveLength(questSpots(room).length - 1);
     expect(openSpots(sight(2, { active: 0 }))).toEqual([]);
-    const told = questPlaces(sight(2, { rubbed: 1 }));
+    const told = questPlaces(sight(2, { rubbed: 1 }), true);
     expect(told.length).toBeLessThanOrEqual(questSpots(room).length);
+  });
+
+  it("is what is done from the moment it is, and what is not only once the map tells", () => {
+    const [plain, winched] = spotsOf(2, "cage").filter(({ part }) => part === 0);
+    const cage = (told: boolean, done: number) =>
+      questPlaces(sight(2, { active: 1 << Quest.Fifty, done: [done, 0, 0, 0, 0, 0] }), told);
+    expect(cage(false, 0)).toEqual([]);
+    const tick = { x: plain!.x, y: plain!.y, done: true };
+    expect(cage(false, 1 << plain!.node)).toEqual([tick]);
+    // The winch has a ring of its own while there is something to do, but one tick is enough.
+    const both = (1 << plain!.node) | (1 << winched!.node);
+    expect(cage(false, both)).toHaveLength(2);
+    const some = cage(true, 1 << plain!.node);
+    expect(some[0]).toEqual(tick);
+    expect(some.slice(1).map((p) => p.done)).toEqual([undefined, undefined]);
   });
 
   it("matches what the simulation tells", () => {

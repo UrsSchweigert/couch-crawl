@@ -690,12 +690,9 @@ body {
   padding: 4px 10px 6px;
   font-size: calc(13px * var(--c));
 }
-/* Low, for he and the hero stand right below it. */
-#keeper :is(b, b + p) {
-  display: inline;
-}
-#keeper b::after {
-  content: ": ";
+/* His map of this floor has its button below, not here: its words still start where the others do. */
+#keeper .offer:has(> div[hidden]) {
+  text-align: left;
 }
 #keeper button {
   min-height: 40px;

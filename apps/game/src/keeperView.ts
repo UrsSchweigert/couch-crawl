@@ -1,14 +1,14 @@
 /**
  * The floorkeeper by the stairs down: his figure, the name over his head, and the panel above the
- * game with what he knows and his map. The panel stays the same elements, so that a vote coming in
+ * game with what he knows and his maps. The panel stays the same elements, so that a vote coming in
  * does not swallow a click.
  */
 import Phaser from "phaser";
 import type { ShopAct } from "@couch-crawl/protocol";
-import type { Point } from "@couch-crawl/sim";
+import { Ware, type Point } from "@couch-crawl/sim";
 import { fit, keeperPage, sprite } from "./art";
 import { FONT } from "./fonts";
-import { keeperPanel, keeperWords, type KeeperPanel, type KeeperSight } from "./keeperText";
+import { keeperPanel, keeperWords, type KeeperOffer, type KeeperSight } from "./keeperText";
 import { keyMap } from "./keymap";
 import { fill } from "./language";
 import { hide, write } from "./onPage";
@@ -37,17 +37,32 @@ const READ_MS = 1000;
 /** So long the button waits for the second press of the key. */
 const ARMED_MS = 5000;
 
+/** The elements for one of his maps: what he says of it, and the buttons. */
+interface Part {
+  box: HTMLElement;
+  lines: HTMLElement[];
+  buttons: HTMLElement;
+  main: HTMLButtonElement;
+  back: HTMLButtonElement;
+}
+
 export class KeeperView {
   private readonly box = document.querySelector<HTMLElement>("#keeper")!;
   private readonly name = this.box.querySelector<HTMLElement>("b")!;
-  private readonly lines = [...this.box.querySelectorAll<HTMLElement>("p")];
-  private readonly buttons = this.box.querySelector<HTMLElement>("div")!;
-  private readonly main = this.box.querySelector<HTMLButtonElement>(".main")!;
-  private readonly back = this.box.querySelector<HTMLButtonElement>(".takeback")!;
+  private readonly left = this.box.querySelector<HTMLElement>("p")!;
+  private readonly parts = [...this.box.querySelectorAll<HTMLElement>(".offer")].map(
+    (box): Part => ({
+      box,
+      lines: [...box.querySelectorAll<HTMLElement>("p")],
+      buttons: box.querySelector<HTMLElement>("div")!,
+      main: box.querySelector<HTMLButtonElement>(".main")!,
+      back: box.querySelector<HTMLButtonElement>(".takeback")!,
+    }),
+  );
   private readonly calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   private readonly tag: Phaser.GameObjects.Text;
   private body: Phaser.GameObjects.Image | undefined;
-  private panel: KeeperPanel | undefined;
+  private offers: readonly KeeperOffer[] = [];
   private near = false;
   private meaning = "";
   private changed = 0;
@@ -60,17 +75,20 @@ export class KeeperView {
     private readonly lit: () => boolean,
     private readonly stand: (image: Phaser.GameObjects.Image, on: boolean) => void,
     depth: number,
-    private readonly act: (act: ShopAct) => void,
+    private readonly act: (act: ShopAct, ware: number) => void,
   ) {
-    this.main.onclick = () => {
-      // Or the space bar would press it again.
-      this.main.blur();
-      this.use();
-    };
-    this.back.onclick = () => {
-      this.back.blur();
-      if (this.panel?.back && this.settled(SETTLE_MS)) this.act("no");
-    };
+    this.parts.forEach(({ main, back }, i) => {
+      main.onclick = () => {
+        // Or the space bar would press it again.
+        main.blur();
+        this.use(this.offers[i]);
+      };
+      back.onclick = () => {
+        back.blur();
+        const offer = this.offers[i];
+        if (offer?.back && this.settled(SETTLE_MS)) this.act("no", offer.ware);
+      };
+    });
     this.tag = scene.add
       .text(0, 0, "", {
         fontFamily: FONT,
@@ -86,9 +104,15 @@ export class KeeperView {
       .setVisible(false);
   }
 
-  /** Something can be done by the key or the button with words of a phone. */
-  get useful(): boolean {
-    return this.near && this.panel?.press !== undefined;
+  /** His panel is there. */
+  get open(): boolean {
+    return !this.box.hidden;
+  }
+
+  /** The map that the key and the button with words of a phone are for: this floor's goes first. */
+  get useful(): "map" | "nextMap" | undefined {
+    const offer = this.near ? this.first() : undefined;
+    return offer && (offer.ware === Ware.NextMap ? "nextMap" : "map");
   }
 
   /**
@@ -100,10 +124,10 @@ export class KeeperView {
     const fresh = down && !this.pressed;
     this.pressed = down;
     if (!fresh || !this.useful || !this.settled(READ_MS)) return;
-    if (TOUCH) this.use();
+    if (TOUCH) this.use(this.first());
     else if (!this.isArmed()) this.armed = performance.now();
     // Pressed twice in a hurry is still the first press.
-    else if (performance.now() - this.armed! >= SETTLE_MS) this.use();
+    else if (performance.now() - this.armed! >= SETTLE_MS) this.use(this.first());
   }
 
   /** Once per drawn frame. `at`: where he stands, undefined while there is nobody. */
@@ -124,11 +148,11 @@ export class KeeperView {
       const { x, y } = toScreen(at.x, at.y);
       this.tag.setText(keeperWords().name).setPosition(x, y - NAME_UP);
     }
-    this.panel = panel;
+    this.offers = panel?.offers ?? [];
     const arrived = !!sight?.near && !this.near;
     this.near = !!sight?.near;
     hide(this.box, !panel);
-    const meaning = `${panel?.press} ${panel?.back}`;
+    const meaning = this.offers.map((o) => `${o.ware} ${o.press} ${o.back}`).join();
     // For who walks up while a vote is open the button is there already, but not the key.
     if (meaning !== this.meaning || arrived) {
       this.meaning = meaning;
@@ -138,17 +162,30 @@ export class KeeperView {
     if (!this.near) this.armed = undefined;
     if (!panel) return;
     write(this.name, panel.name);
-    this.lines.forEach((line, i) => {
-      hide(line, panel.lines[i] === undefined);
-      write(line, panel.lines[i] ?? "");
+    hide(this.left, panel.left === "");
+    write(this.left, panel.left);
+    this.parts.forEach((part, i) => this.show(part, this.offers[i]));
+  }
+
+  private show(part: Part, offer: KeeperOffer | undefined): void {
+    hide(part.box, !offer);
+    if (!offer) return;
+    part.lines.forEach((line, i) => {
+      hide(line, offer.lines[i] === undefined);
+      write(line, offer.lines[i] ?? "");
     });
+    const keyed = this.near && offer === this.first();
     // For who stands by him the button with words of a phone does the same.
-    const main = !!panel.press && !(TOUCH && this.near);
-    hide(this.buttons, !main && !panel.back);
-    hide(this.main, !main);
-    hide(this.back, !panel.back);
-    write(this.main, panel.label + (this.near && !TOUCH ? ` (${this.keyWords()})` : ""));
-    write(this.back, keeperWords().buttons.takeBack);
+    const main = !!offer.press && !(TOUCH && keyed);
+    hide(part.buttons, !main && !offer.back);
+    hide(part.main, !main);
+    hide(part.back, !offer.back);
+    write(part.main, offer.label + (keyed && !TOUCH ? ` (${this.keyWords()})` : ""));
+    write(part.back, keeperWords().buttons.takeBack);
+  }
+
+  private first(): KeeperOffer | undefined {
+    return this.offers.find(({ press }) => press !== undefined);
   }
 
   private settled(ms: number): boolean {
@@ -164,11 +201,10 @@ export class KeeperView {
     return this.isArmed() ? fill(keeperWords().again, { key }) : key;
   }
 
-  private use(): void {
-    const act = this.panel?.press;
-    if (!act || !this.settled(READ_MS)) return;
+  private use(offer: KeeperOffer | undefined): void {
+    if (!offer?.press || !this.settled(READ_MS)) return;
     this.armed = undefined;
-    this.act(act);
+    this.act(offer.press, offer.ware);
   }
 
   private figure(at: Point | undefined, own: Point | undefined, middle: Point, time: number): void {

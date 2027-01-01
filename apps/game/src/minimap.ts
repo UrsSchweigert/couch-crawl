@@ -4,7 +4,7 @@
  * because thousands of shapes are too dear every frame.
  */
 import type Phaser from "phaser";
-import { colorOf } from "./playerColors";
+import { colorOf, cssColor } from "./playerColors";
 import {
   EXPLORE_CELL,
   EnemyState,
@@ -12,6 +12,7 @@ import {
   exploreColumns,
   inArena,
   isBoss,
+  secretDone,
   wayUp,
   type Arena,
   type Point,
@@ -34,8 +35,29 @@ const BACK_COLOR = "rgba(0, 0, 0, 0.45)";
 export const WAY_DOWN_COLOR = RING_COLORS.green;
 export const WAY_UP_COLOR = RING_COLORS.wayUp;
 
-/** A place of note: a ring, or a small spot for what only lies there. */
-export type MapMark = Point & { color: number; lies?: boolean };
+/**
+ * A place of note: a ring where there is something to do, a tick where it is done, or a small spot for
+ * what only lies there.
+ */
+export type MapMark = Point & { color: number; lies?: boolean; done?: boolean };
+
+/** What the secret's "?" and its tick are painted in. */
+export const SECRET_COLOR = 0xf0c766;
+/** The tick around the middle of its place, at the size of the small map's rings. */
+export const TICK: readonly Point[] = [
+  { x: -6, y: -0.5 },
+  { x: -1.5, y: 4 },
+  { x: 6, y: -5 },
+];
+/** How wide it is, and how wide the dark line behind it. */
+export const TICK_WIDE = 2.5;
+export const TICK_EDGE = 5.5;
+
+/** The place of the floor's secret, from the moment it is found. */
+export const secretMarks = (room: Room, found: number): MapMark[] =>
+  room.secret && secretDone(room, found)
+    ? [{ x: room.secret.chamber.x, y: room.secret.chamber.y, color: SECRET_COLOR, done: true }]
+    : [];
 
 /** The middles of the open floor cells in one explored square. */
 export function openCells(room: Room, square: number): Point[] {
@@ -162,7 +184,7 @@ export class Minimap {
         fontFamily: "sans-serif",
         fontStyle: "bold",
         fontSize: "22px",
-        color: "#f0c766",
+        color: cssColor(SECRET_COLOR),
         stroke: "#000000",
         strokeThickness: 4,
       })
@@ -216,7 +238,8 @@ export class Minimap {
       if (place.lies) {
         this.marks.fillStyle(place.color, 1).fillEllipse(at.x, at.y, 8, 5);
         this.marks.lineStyle(1, 0x000000, 1).strokeEllipse(at.x, at.y, 8, 5);
-      } else this.marks.lineStyle(2, place.color, 1).strokeEllipse(at.x, at.y, 14, 7);
+      } else if (place.done) this.tick(at, place.color);
+      else this.marks.lineStyle(2, place.color, 1).strokeEllipse(at.x, at.y, 14, 7);
     }
     // The own dot last, so a crowd cannot hide it.
     const ordered = [...heroes].sort(
@@ -242,6 +265,19 @@ export class Minimap {
   private place(at: Point, room: Room): Point {
     const { x, y } = minimapPoint(at.x, at.y, MINIMAP_WIDTH, room);
     return { x: x + this.x, y: y + this.y };
+  }
+
+  private tick({ x, y }: Point, color: number): void {
+    const [from, ...to] = TICK;
+    for (const [wide, paint] of [
+      [TICK_EDGE, 0x000000],
+      [TICK_WIDE, color],
+    ] as const) {
+      this.marks.lineStyle(wide, paint, 1).beginPath();
+      this.marks.moveTo(x + from!.x, y + from!.y);
+      for (const p of to) this.marks.lineTo(x + p.x, y + p.y);
+      this.marks.strokePath();
+    }
   }
 
   /** The dark lozenge of a floor nobody has seen yet. */

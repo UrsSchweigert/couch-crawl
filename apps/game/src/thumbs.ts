@@ -333,12 +333,13 @@ function aimAt(input: HeroInput, way: Point | undefined): void {
   if (way) [input.aimX, input.aimY] = [way.x, way.y];
 }
 
-export type UseKind = "down" | "up" | "shrine" | "map" | "talk" | "shut" | "open";
+export type UseKind = "down" | "up" | "shrine" | "map" | "nextMap" | "talk" | "shut" | "open";
 export const USE_WORDS: Readonly<Record<UseKind, string>> = {
   down: "Go down",
   up: "Go up",
   shrine: "Use the shrine",
   map: "Buy the map",
+  nextMap: "Buy the next map",
   talk: "Talk",
   shut: "Shut the door",
   open: "Open the door",
@@ -349,8 +350,8 @@ export interface Useful {
   down?: Point | undefined;
   up?: Point | undefined;
   shrines: readonly Point[];
-  /** The floorkeeper has a map to sell, and the hero is by him (keeperView.ts). */
-  map?: boolean;
+  /** The floorkeeper has this map to sell, and the hero is by him (keeperView.ts). */
+  map?: "map" | "nextMap" | undefined;
   people: readonly (Point & { reach: number })[];
   doors: readonly (Point & { open: boolean; cells: readonly Point[] })[];
   /** Everybody who may stand in a doorway: such a door cannot be shut. */
@@ -375,7 +376,7 @@ export function useNear(
   if (at(down, STAIR_RADIUS)) return "down";
   if (at(up, STAIR_RADIUS)) return "up";
   if (shrines.some((shrine) => at(shrine, SHRINE_RADIUS))) return "shrine";
-  if (map) return "map";
+  if (map) return map;
   if (people.some((person) => at(person, person.reach))) return "talk";
   // The simulation uses the nearest.
   const door = doors

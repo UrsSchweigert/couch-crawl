@@ -853,7 +853,7 @@ test("the purchase fits on small and large screens, also with larger text", asyn
   }
 });
 
-test("the floorkeeper sells his map, and the saved run keeps it", async ({ page }) => {
+test("the floorkeeper sells his maps, and the saved run keeps it", async ({ page }) => {
   const world = createWorld(11, generateFloor(11, 2));
   addHero(world, 0, HeroClass.Warrior);
   catchUp(world, world.heroes[0]!);
@@ -871,10 +871,15 @@ test("the floorkeeper sells his map, and the saved run keeps it", async ({ page 
   await page.waitForTimeout(1200);
   await page.locator("#use").tap();
   await expect(page.locator("#keeper")).toContainText("It is all on your map.");
+  // The next floor's has a button of its own in his panel until this floor's is bought.
+  await expect(page.locator("#use")).toHaveText("Buy the next map");
+  await page.waitForTimeout(1200);
+  await page.locator("#use").tap();
+  await expect(page.locator("#keeper")).toContainText("You have my map of the next floor.");
   await page.screenshot({ path: test.info().outputPath("bought.png") });
   await leave(page);
   const { gold, floorMaps } = (await saved(page))!.world.body.world as Record<string, unknown>;
-  expect([gold, floorMaps]).toEqual([85, 1 << 2]);
+  expect([gold, floorMaps]).toEqual([76, (1 << 2) | (1 << 3)]);
   expect(lacking).toEqual([]);
   expect(errors).toEqual([]);
 });

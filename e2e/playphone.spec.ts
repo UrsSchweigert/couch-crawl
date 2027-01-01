@@ -900,7 +900,7 @@ test("the button with words says what is near and does it", async ({ page }) => 
   await expect(page.locator("#camp")).toBeVisible({ timeout: 3 * 60_000 });
 });
 
-test("the floorkeeper says what is left, and sells his map once", async ({ page }) => {
+test("the floorkeeper says what is left, and sells both of his maps once", async ({ page }) => {
   await begin(page, "?healers=0&floor=2");
   await page.evaluate(() => {
     const { couchScene: scene } = window as unknown as {
@@ -919,8 +919,15 @@ test("the floorkeeper says what is left, and sells his map once", async ({ page 
   await page.waitForTimeout(1200);
   await use.tap();
   await expect(panel).toContainText("It is all on your map.");
-  await expect(use).toBeHidden();
   expect(await world(page, (w) => w.gold)).toBe(36);
+  // Then the button is for the next floor's.
+  await expect(panel).toContainText("My map of the next floor costs 4 gold.");
+  await expect(use).toHaveText("Buy the next map");
+  await page.waitForTimeout(1200);
+  await use.tap();
+  await expect(panel).toContainText("You have my map of the next floor.");
+  await expect(use).toBeHidden();
+  expect(await world(page, (w) => w.gold)).toBe(32);
 });
 
 test("nothing used beside the stairs up on floor 1 ends the run", async ({ page }) => {
