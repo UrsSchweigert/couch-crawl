@@ -244,7 +244,7 @@ As read on 2026-12-29 on developer.apple.com, for the report on prices and for t
 | Seller in the EU | Name, address, phone and email of the owner are shown in the store |
 | Window sizes | An app built with the iOS 27 tools can be resized on iPad and iPhone even if it asks for the full screen (`UIRequiresFullScreen` no longer prevents it, technical note TN3192). It is resized in one step. See "iPad and windows" |
 
-Art, sound and text made by AI need no label by Apple's rules; the store page says it in one sentence all the same.
+Art, sound and text made by AI need no label by Apple's rules, and the store page has none, as on the website (owner).
 
 ## Tasks
 

@@ -54,7 +54,6 @@ Die Ebenen 1 und 2 sind kostenlos, mit jeder Klasse. Ein einziger Kauf in der Ap
 GUT ZU WISSEN
 - Geschichte, Quests, Gaben, Ausrüstung und die Händlerin gibt es auf Deutsch oder Englisch. Knöpfe und Menüs sind auf Englisch.
 - Das Spiel enthält Lichtblitze; Menschen mit photosensitiver Epilepsie wird zur Vorsicht geraten.
-- Bilder, Töne und Texte des Spiels sind mit Hilfe von KI entstanden.
 ```
 
 ## Keywords

@@ -54,7 +54,6 @@ Floors 1 and 2 are free, with every class. One purchase in the app opens the res
 GOOD TO KNOW
 - Story, quests, upgrades, gear and the merchant are in English or German. Buttons and menus are in English.
 - The game contains flashes of light; people with photosensitive epilepsy are advised to be cautious.
-- Pictures, sounds and texts of the game were made with the help of AI.
 ```
 
 ## Keywords

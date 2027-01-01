@@ -9,7 +9,6 @@ Nothing here is submitted by a workflow. The texts are in `en.md` and `de.md`, o
 | Line | When |
 | --- | --- |
 | "Battlemage" and "Rogue" in both descriptions | Take both lines out if the build that is submitted does not have the two classes (#168). Nothing else in the texts counts or names them |
-| The last line of both descriptions, about AI | Apple asks for none. `docs/specs/solo-app.md` proposes it; on the website the owner had such a notice taken out (2026-12-29). Theirs to say |
 | "(full game)" in the captions | Stays: Apple wants pictures to say what has to be bought (2.3.2) |
 
 ## The same in all languages
