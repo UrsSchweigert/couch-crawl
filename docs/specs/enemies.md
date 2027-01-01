@@ -14,7 +14,7 @@ A world is created `relaxed` (the default, for players who are not gamers) or `n
 | Potion | one drinks itself at 35 percent of health or less, while there are any; Q still works | Q only |
 | Traps | 20 | 20 |
 
-- **Recovery** is the same on both: only the Cleric has any (`cleric.md`); the Warrior and the Ranger get no health back by themselves.
+- **Recovery** is the same on both: only the Cleric has any (`cleric.md`); all others get no health back by themselves.
 - **Out of combat:** no living enemy (spawning ones count, dying ones do not) within 400 units of the hero, centre to centre, walls ignored.
 - **Downed** heroes get neither: only a revive helps.
 - Applied after all damage of the tick (`recovery.ts`), so a hit that takes a hero to 0 is not saved by the potion. The potion's cooldown and no-waste rule are the same either way.
@@ -103,7 +103,7 @@ The charge of a boss takes the share for missing Clerics too, but never does mor
 
 Not for one hero alone, whose packs are made for that, and who has a share of their own at a boss (`run.md`). A Cleric who is down or away still counts. It is not told to the players. A pack keeps what it had when it appeared, and a boss what it had when it woke; see `run.md`.
 
-The damage percent is set for a party of two Warriors, two Clerics and two Rangers on relaxed; the floor multiplies on top, and the first two floors of a place have fewer kinds of fiend, see `run.md`. Traps do not scale.
+The damage percent is set for a party of two Warriors, two Clerics and two for the damage on relaxed; the floor multiplies on top, and the first two floors of a place have fewer kinds of fiend, see `run.md`. Traps do not scale.
 
 ## Walls, sight and the exit
 
