@@ -13,6 +13,7 @@ import {
   FIGURE_PAGES,
   FLOOR_PAGES,
   GEAR_PAGES,
+  HERO_FIGURES,
   HOLIDAY_PAGE,
   HOST_PAGE,
   KEEPER_PAGE,
@@ -29,6 +30,7 @@ import {
   floorPages,
   halvedPages,
   keptPages,
+  type HeroFigure,
 } from "../../../apps/game/src/pages";
 import { villageSize } from "../../../apps/game/src/village";
 import { SECRET_THINGS, namedFrame, secretFrame } from "../../../apps/game/src/secretLooks";
@@ -65,9 +67,26 @@ const MOST_ORIGINAL_MIB = 480;
 const CASTING_HALL = 13;
 const MOST_HALL_MIB = 640;
 const MOST_ORIGINAL_HALL_MIB = 330;
-const HEROES = ["warrior", "cleric", "ranger"];
-/** Always loaded: `atlas` holds the room, `living` its plants and critters. Heroes nobody plays are freed below floor 0. */
-const CORE = ["atlas", "living", ...HEROES, ...PLAIN_PAGES];
+/**
+ * Limits of their own for parties with a Battlemage or a Rogue (owner, 2027-01-01), counted in
+ * original pages where only compressed ones are held, a quarter of it: 150 MiB on a floor, 190 in the
+ * Casting Hall, and 65 for all weapons and armour at once. All five figures take 276.
+ */
+const MOST_PARTY_MIB = 600;
+const MOST_PARTY_HALL_MIB = 760;
+const MOST_PARTY_GEAR_MIB = 270;
+const MOST_PARTY_GEAR_MB = 12;
+/** Always loaded: `atlas` holds the room, `living` its plants and critters. */
+const CORE = ["atlas", "living"];
+/** The three classes there were first; no party of theirs takes more than it did then. */
+const FIRST: readonly HeroFigure[] = ["warrior", "cleric", "ranger"];
+/** Every party that is different to the graphics memory: who plays, not how many of each. */
+const PARTIES: HeroFigure[][] = Array.from({ length: 2 ** HERO_FIGURES.length - 1 }, (_, i) =>
+  HERO_FIGURES.filter((_hero, bit) => (i + 1) & (1 << bit)),
+);
+const isFirst = (party: readonly HeroFigure[]): boolean =>
+  party.every((figure) => FIRST.includes(figure));
+const named = (party: readonly HeroFigure[]): string => party.join(" ");
 const LEVELS = Array.from({ length: 11 }, (_, level) => level);
 /** One at a time, and only in its season. */
 const HOLIDAY_PAGES = HOLIDAYS.map((holiday) => `${HOLIDAY_PAGE}${holiday}`);
@@ -84,6 +103,8 @@ const MOST_GEAR_MIB = 160;
 const MOST_SECRETS_MIB = 3;
 const PAGES = [
   ...CORE,
+  ...HERO_FIGURES,
+  ...PLAIN_PAGES,
   ...GEAR,
   ...FLOOR_PAGES,
   ...HOLIDAY_PAGES,
@@ -159,9 +180,14 @@ describe("the atlas", () => {
     return 4 * (area(`${page}.webp`) + area(`${page}_n.webp`));
   };
   const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
+  const plain = (figure: HeroFigure): number => memory(figure) + memory(`${figure}_w0`);
+  /** What a party's figures and plain weapons take. */
+  const heroes = (party: readonly HeroFigure[]): number => sum(party.map(plain));
 
   it("downloads in under 10 MB at the start, and under 7 MB for what a floor adds", () => {
-    expect(sum([...CORE, "surface"].map(download))).toBeLessThan(10 * 2 ** 20);
+    expect(sum([...CORE, "surface", ...HERO_FIGURES, ...PLAIN_PAGES].map(download))).toBeLessThan(
+      10 * 2 ** 20,
+    );
     // The village comes after the start, under the loading screen.
     expect(download(VILLAGE_PAGE)).toBeLessThan(2 * 2 ** 20);
     for (const level of LEVELS.slice(1)) {
@@ -179,7 +205,7 @@ describe("the atlas", () => {
     for (const level of LEVELS) {
       const pages = [...CORE, ...keptPages(level, compressed)];
       const secrets = secretPageOf(level);
-      const named = namedPageOf(level);
+      const chest = namedPageOf(level);
       const staff = staffPageOf(level);
       const besides =
         holiday +
@@ -191,9 +217,14 @@ describe("the atlas", () => {
         (staff ? memory(staff) : 0) +
         (floorPages(level).includes("clapper") ? memory(BELL_PAGE) : 0) +
         (throws(level) ? memory(throws(level)!) : 0) +
-        (named ? memory(named) : 0) +
+        (chest ? memory(chest) : 0) +
         (secrets ? memory(secrets) : 0);
-      expect(sum(pages.map(memory)) + besides, `floor ${level}`).toBeLessThan(most * 2 ** 20);
+      const room = sum(pages.map(memory)) + besides;
+      for (const party of PARTIES) {
+        const held = room + heroes(party);
+        const limit = compressed && !isFirst(party) ? MOST_PARTY_MIB : most;
+        expect(held, `floor ${level}, ${named(party)}`).toBeLessThan(limit * 2 ** 20);
+      }
     }
   });
 
@@ -213,7 +244,11 @@ describe("the atlas", () => {
       [...pages, ...besides].map((page) => memory(page) / (half.includes(page) ? 4 : 1)),
     );
     const holiday = Math.max(...HOLIDAY_PAGES.map(memory));
-    expect((held + holiday) / 2 ** 20).toBeLessThan(most);
+    for (const party of PARTIES) {
+      const all = held + holiday + heroes(party);
+      const limit = compressed && !isFirst(party) ? MOST_PARTY_HALL_MIB : most;
+      expect(all / 2 ** 20, named(party)).toBeLessThan(limit);
+    }
     // Only there: nobody else's bosses are less sharp.
     for (const level of LEVELS) expect(halvedPages(level, compressed)).toEqual([]);
   });
@@ -226,7 +261,7 @@ describe("the atlas", () => {
 
   it("does not hold the last hall's pages before the party is there", () => {
     const most = (level: number): number =>
-      sum([...CORE, ...keptPages(level, true)].map(memory)) / 2 ** 20;
+      (sum([...CORE, ...keptPages(level, true)].map(memory)) + heroes(FIRST)) / 2 ** 20;
     // 594 each when the hall was loaded ahead.
     expect(Math.ceil(most(9))).toBe(462);
     expect(Math.ceil(most(10))).toBe(310);
@@ -354,9 +389,17 @@ describe("the atlas", () => {
     expect(missing).toEqual([]);
   });
 
-  it("adds little for better weapons and armour, even if all are worn at once", () => {
-    expect(sum(GEAR.map(memory))).toBeLessThan(MOST_GEAR_MIB * 2 ** 20);
-    expect(sum(GEAR.map(download))).toBeLessThan(8 * 2 ** 20);
+  it("adds little for better weapons and armour, even if a party wears all of them at once", () => {
+    const worn = (party: readonly HeroFigure[]): string[] =>
+      GEAR.filter((page) => party.some((figure) => page.startsWith(`${figure}_`)));
+    for (const party of PARTIES) {
+      const pages = worn(party);
+      const [most, mb] = isFirst(party)
+        ? [MOST_GEAR_MIB, 8]
+        : [MOST_PARTY_GEAR_MIB, MOST_PARTY_GEAR_MB];
+      expect(sum(pages.map(memory)), named(party)).toBeLessThan(most * 2 ** 20);
+      expect(sum(pages.map(download)), named(party)).toBeLessThan(mb * 2 ** 20);
+    }
   });
 
   it("holds every frame of a hero's weapons and armour", () => {

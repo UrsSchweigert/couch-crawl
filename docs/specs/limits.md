@@ -119,6 +119,17 @@ Weapons and armour of the heroes (`warrior_w1` and so on, #65): only the looks s
 
 All looks of all classes worn at once, the worst case, add 37 MiB compressed (39 to 76) and 9 MiB of download, Brotli-packed. With the original pages they add 148 MiB, so floor 9 can then reach 612 MiB. That needs a party of six or more in the best and second-best looks, seen on a computer without BC7 or with `?original`; online play on AWS otherwise uses the compressed pages, and one player alone adds at most 31 MiB.
 
+### Parties with a new class
+
+Limits of their own for parties with a Battlemage or a Rogue (#168; owner, 2027-01-01: "Raise them"), only for computers with compressed pages, where a quarter of each number is held. **The three older classes keep every number above**, and so does the graphics memory with original pages, whoever plays:
+
+| For a party with a new class, counted in original pages | Limit | For the older three |
+| --- | --- | --- |
+| The floors kept and the heroes played | 600 MiB, so 150 held | 480 |
+| The Casting Hall | 760 MiB, so 190 held | 640 |
+| Better weapons and armour, all looks worn at once | 270 MiB, so about 65 held | 160 |
+| Download of these | 12 MB | 8 |
+
 ## Original pages
 
 Since 2026-12-23 only the pages of the floor the party is on are kept where the originals are loaded: a computer without BC7, `?original`, or a build without the copies (GitHub Pages). The files of the next floor and the one before are fetched ahead into the browser's cache, one after the other at low priority while nothing else of the art is loading, and not decoded; a floor change stops it. The loading screen now covers these loads too.
