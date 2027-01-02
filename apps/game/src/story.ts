@@ -15,6 +15,8 @@ export interface StoryState {
   practising: boolean;
   /** Nothing can be read now, so no time runs: camp, end screen, help. */
   covered: boolean;
+  /** The intro has told how it began (prologueText.ts). */
+  told?: boolean;
   /** The own hero stands by the floorkeeper, whose panel is where captions are: only a boss's come. */
   atKeeper: boolean;
   enemies: readonly { type: number; state: number }[];
@@ -34,6 +36,9 @@ const PLACES: Partial<Record<number, StoryKey>> = {
   7: "placeIce",
   11: "placeFoundry",
 };
+
+/** How it began, in short: for who has skipped the intro, or joins further down. */
+const OPENING: readonly StoryKey[] = ["yard1", "yard2", "late"];
 
 const isPlace = (key?: StoryKey): boolean =>
   key !== undefined && Object.values(PLACES).includes(key);
@@ -122,6 +127,7 @@ export class Story {
   frame(state: StoryState, ms: number): Line | undefined {
     if (state.run !== this.run) this.begin(state);
     if (state.lobby) this.waited = true;
+    if (state.told) this.leaveOut(OPENING);
     if (state.level !== this.level) this.enter(state);
     const fight = this.fighting(state, ms);
     const hidden = (): boolean =>
@@ -148,6 +154,11 @@ export class Story {
   /** The reader is done with it. */
   close(): void {
     this.current = undefined;
+  }
+
+  private leaveOut(keys: readonly StoryKey[]): void {
+    for (const key of keys) this.shown.add(key);
+    if (this.current && keys.includes(this.current.key)) this.close();
   }
 
   /** Only for the caption of a place, which makes way; the others are about what is going on. */

@@ -136,7 +136,7 @@ Built with S1-09. The smallest screen is 568x320 points: an iPhone SE with "Larg
 
 ## Start
 
-- **The title** (`titleView.ts`): the painting of the last fight, the logo, "Continue" with class and floor if there is a saved run, "New run", "Settings", "How to play". Without a saved run "New run" is the gold one.
+- **The title** (`titleView.ts`): the painting of the last fight, the logo, "Continue" with class and floor if there is a saved run, "New run", "Settings", "How to play". Without a saved run "New run" is the gold one. Every new run begins with the intro (`onboarding.md`), which one tap skips and for which the game waits; a run that goes on does not.
 - **A new run**: three cards with the painted heroes, the healer bots, "Start". "Back" leads to the title.
 - The paintings are the files of the website (`apps/site/img/key-*`), taken in by `apps/solo/src/solo.css`, which also says where in each the face is (`--x`, `--y`): it comes to the upper middle of the card at any size, with name, role and abilities below it (five cards since #168, down to 568 x 320). On the title the menu lies over the Ranger and the Cleric. A new class needs a painting and a rule there; `e2e/solo.spec.ts` fails without.
 - **Licences** (from "Settings"): `apps/solo/src/instead/licences.ts` lists every library and font in the app with its own licence file, `apps/solo/licences/phaser-parts.txt` the notices inside Phaser's sources word for word. `apps/solo/test/licences.test.ts` compares the list with what the build really took in. What Phaser's files name without terms has them in a second file, see below; the test fails for a name that is neither there nor in the open list.

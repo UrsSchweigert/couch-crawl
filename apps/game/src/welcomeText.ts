@@ -5,7 +5,6 @@ import { inLanguage } from "./language";
 export const WELCOME = {
   title: "Bring the lights back.",
   lines: [
-    "Ten floors down waits the Lantern King.",
     "Stay together. Help up whoever has fallen: just stand beside them.",
     "Each floor hides a secret. Each one weakens the bosses and brings better gear.",
     "Better gear puts itself on. Spend your gold together at the merchant.",
@@ -16,7 +15,7 @@ export const WELCOME = {
 export const welcomeWords = inLanguage(WELCOME, WELCOME_DE);
 
 /**
- * It comes by itself where a run begins, until somebody has said "Got it" once in this browser, and
+ * It comes by itself where a run begins, after the intro (prologueText.ts), which says who waits below, until somebody has said "Got it" once in this browser, and
  * goes when the party goes down. From the help it can be had again on any floor.
  */
 export class Welcome {
@@ -31,12 +30,15 @@ export class Welcome {
     this.due = due;
   }
 
-  /** Once per drawn frame; `begins`: a run begins on this floor. */
-  frame(level: number | undefined, begins: boolean): boolean {
+  /**
+   * Once per drawn frame; `begins`: a run begins on this floor. `later`: the intro is there, and
+   * this waits for it. It is due until it has been seen.
+   */
+  frame(level: number | undefined, begins: boolean, later = false): boolean {
     if (level === undefined) return false;
-    if (this.due) {
+    if (this.due && begins && !later) {
       this.due = false;
-      if (begins) this.floor = level;
+      this.floor = level;
     }
     if (this.floor !== level) this.floor = undefined;
     return this.open;

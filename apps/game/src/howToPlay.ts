@@ -3,6 +3,7 @@ import type { HeroClassValue } from "@couch-crawl/protocol";
 import { classGuide } from "./classGuide";
 import { iconImage } from "./effectsIcons";
 import { LOOKS } from "./hudState";
+import { prologueParts } from "./prologueView";
 import { welcomeParts } from "./welcomeView";
 
 const TOUCHES: readonly (readonly [string, string])[] = [
@@ -68,12 +69,14 @@ export function howToPlay(heroClass?: HeroClassValue): HTMLElement[] {
     touches.append(term, text);
   }
   const goal = welcomeParts("h3");
-  if (heroClass === undefined) return [...goal, heading("Your fingers"), touches];
+  if (heroClass === undefined)
+    return [...goal, heading("Your fingers"), touches, ...prologueParts("h3")];
   return [
     ...goal,
     heading(`What a ${LOOKS[heroClass].name} can do`),
     abilities(heroClass),
     heading("Your fingers"),
     touches,
+    ...prologueParts("h3"),
   ];
 }

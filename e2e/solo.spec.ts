@@ -151,6 +151,12 @@ async function begin(page: Page, name: string): Promise<void> {
   await label.tap();
   await expect(label.locator("input")).toBeChecked();
   await page.getByRole("button", { name: "Start" }).tap();
+  // How it all began, before every run; the game waits for it.
+  const intro = page.locator("#prologue");
+  await expect(intro).toContainText("There was once a town that never got dark.");
+  await expect(intro).not.toHaveAttribute("data-fresh");
+  await intro.getByRole("button", { name: "Skip" }).tap();
+  await expect(intro).toBeHidden();
   // What to do, before the first run on this phone; the game waits for the answer.
   if (await page.evaluate(() => localStorage.getItem("cc.welcome") !== null)) return;
   const welcome = page.locator("#welcome");
@@ -990,6 +996,9 @@ test("a game controller goes through the menus and plays", async ({ page }) => {
   await page.locator("#phone-start [type=submit]").focus();
   await press(page, "a");
   await expect(page.locator("#loading")).toBeHidden();
+  await ready(page, "#prologue");
+  await press(page, "b");
+  await expect(page.locator("#prologue")).toBeHidden();
   await ready(page, "#welcome");
   await press(page, "a");
   await expect(page.locator("#welcome button")).toBeFocused();

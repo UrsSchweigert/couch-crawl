@@ -27,7 +27,7 @@ One run each. A brain that knows the map decided what to do, and only the hands 
 
 ## Less motion
 
-With "reduce motion" of the system the screen does not shake, the fires' light, shrines, plates, bowls, fireflies and halos do not pulse or flicker, a boss is introduced by a still picture, and where a Battlemage's moonlight falls only the circle on the floor is lit. Nobody sees that light, which covers much of the view, at full brightness or from one frame to the next: it swells and is violet, not white. What moves on: figures, the small flames, the tell of a fiend before it strikes, arrows to the next step, and the short flashes of hits. Not tested for people with photosensitive epilepsy.
+With "reduce motion" of the system the screen does not shake, the fires' light, shrines, plates, bowls, fireflies and halos do not pulse or flicker, the intro stands still and is scrolled by hand, a boss is introduced by a still picture, and where a Battlemage's moonlight falls only the circle on the floor is lit. Nobody sees that light, which covers much of the view, at full brightness or from one frame to the next: it swells and is violet, not white. What moves on: figures, the small flames, the tell of a fiend before it strikes, arrows to the next step, and the short flashes of hits. Not tested for people with photosensitive epilepsy.
 
 ## Pages
 

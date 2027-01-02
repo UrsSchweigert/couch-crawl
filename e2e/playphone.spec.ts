@@ -142,8 +142,18 @@ async function tapTooEarly(page: Page, panel: string, button: string): Promise<v
   await expect(fresh).toBeVisible();
 }
 
-/** The page that says what to do comes first, until it has been read once in this browser. */
+/** Every run begins with the intro. */
+async function skipIntro(page: Page): Promise<void> {
+  const intro = page.locator("#prologue");
+  await expect(intro).toContainText("There was once a town that never got dark.");
+  await ready(page, "#prologue");
+  await intro.getByRole("button", { name: "Skip" }).tap();
+  await expect(intro).toBeHidden();
+}
+
+/** The intro; then what to do, until that has been read once in this browser. */
 async function gotIt(page: Page): Promise<void> {
+  await skipIntro(page);
   if (await page.evaluate(() => localStorage.getItem("cc.welcome") !== null)) return;
   const welcome = page.locator("#welcome");
   await expect(welcome).toContainText("Bring the lights back.");
@@ -325,6 +335,33 @@ test("a button works while the stick is held, and the game waits while upright",
   expect(await world(page, (w) => w.tick)).toBe(tick);
   await page.setViewportSize({ width: 844, height: 390 });
   await expect.poll(() => world(page, (w) => w.tick)).toBeGreaterThan(tick);
+});
+
+test("the game waits for the intro, and the intro for a boss's film", async ({ page }) => {
+  await page.goto(`${GAME}/playphone.html?healers=0`);
+  await ready(page, "#phone-start");
+  await page.getByRole("button", { name: "Start" }).tap();
+  const intro = page.locator("#prologue");
+  await expect(intro).toBeVisible();
+  const tick = (): Promise<number> => world(page, (w) => w.tick);
+  const before = await tick();
+  await page.waitForTimeout(1000);
+  expect(await tick()).toBe(before);
+  // Whether there is a film is asked of the scene. It takes ticks, so the game has to go on.
+  await page.evaluate(() => {
+    const scene = (window as unknown as { couchScene: Record<string, unknown> }).couchScene;
+    scene.introState = () => ({ boss: 0, left: 1, paused: false });
+  });
+  await expect(intro).toBeHidden();
+  await expect.poll(tick).toBeGreaterThan(before);
+  await page.evaluate(() => {
+    const scene = (window as unknown as { couchScene: Record<string, unknown> }).couchScene;
+    delete scene.introState;
+  });
+  await expect(intro).toBeVisible();
+  const after = await tick();
+  await page.waitForTimeout(1000);
+  expect(await tick()).toBe(after);
 });
 
 test("a phone turned upright while the art loads has its map where it is tapped", async ({
@@ -1175,6 +1212,8 @@ for (const [width, height, heroClass] of [
     await again.tap();
     await expect(page.locator("#summary")).toBeHidden();
     expect(await world(page, (w) => w.room.level)).toBe(2);
+    // A new run, so the intro again.
+    await skipIntro(page);
     await page.locator("#help-hint").tap();
     await ready(page, "#help");
     await page.getByRole("button", { name: "Change class, healers or floor" }).tap();

@@ -747,7 +747,7 @@ body[data-around="none"] #purse {
 body:has(#help:not([hidden]))
   :is(#bar, #faces, #hints, #top, #plight, #deed, #map-open, #camp, #place),
 body:has(#camp:not([hidden])) :is(#bar, #faces, #hints, #top, #plight, #deed, #map-open, #place),
-body:has(#welcome:not([hidden]))
+body:has(:is(#prologue, #welcome):not([hidden]))
   :is(#bar, #faces, #hints, #top, #plight, #deed, #map-open, #place) {
   visibility: hidden;
 }
@@ -766,7 +766,32 @@ body[data-around="none"] #welcome {
   font-size: calc(16px * var(--device));
   pointer-events: auto;
 }
-#welcome button {
+/* The story before it, over the whole screen: the game waits for that too. */
+body[data-around="none"] #prologue:is(*, .still) {
+  inset: 0;
+  z-index: 4;
+  max-width: none;
+  max-height: none;
+  padding: 0 var(--side) max(var(--home), 10px);
+  font-size: calc(17px * var(--device));
+  background: #0c0a0dd9;
+  border: 0;
+  pointer-events: auto;
+}
+body[data-around="none"] #prologue.still {
+  padding-top: 8px;
+  /* All of it at once on most phones. */
+  font-size: calc(15px * var(--device));
+  background: #0c0a0df2;
+}
+#prologue.still .body {
+  flex: 1;
+  touch-action: pan-y;
+}
+#prologue .body > div {
+  max-width: calc(560px * var(--device));
+}
+:is(#prologue, #welcome) button {
   min-height: 44px;
 }
 #help {

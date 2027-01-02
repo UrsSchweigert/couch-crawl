@@ -1264,6 +1264,101 @@ body[data-around="none"]:has(#chat.open) {
 }
 
 /*
+ * The story from the beginning: a dark strip down the middle of the game, up which it scrolls. Only
+ * its button takes clicks: one can walk on behind it, and change the class beside it.
+ */
+#prologue {
+  position: fixed;
+  top: var(--y);
+  bottom: calc(100vh - var(--y) - var(--h));
+  left: calc(var(--x) + var(--card-from));
+  right: calc(100vw - var(--x) - var(--w) + var(--card-to));
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 min(80px, 9%) 12px;
+  font-size: 20px;
+  line-height: 1.35;
+  background: linear-gradient(90deg, transparent, #0c0a0de6 9%, #0c0a0de6 91%, transparent);
+  pointer-events: none;
+}
+#prologue[hidden] {
+  display: none;
+}
+#prologue .body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent 3%, #000 22%, #000 82%, transparent 97%);
+}
+#prologue .body > div {
+  position: relative;
+  max-width: 560px;
+  margin: 0 auto;
+  will-change: transform;
+}
+#prologue h2 {
+  margin: 0 0 0.7em;
+  font: var(--title);
+  font-size: 1.7em;
+  color: var(--gold);
+  text-align: center;
+}
+#prologue p {
+  margin: 0 0 1em;
+  text-wrap: pretty;
+}
+/* The mission. */
+#prologue p:last-child {
+  margin: 0;
+  font-size: 1.2em;
+  font-weight: 700;
+  color: var(--gold);
+  text-align: center;
+}
+#prologue button {
+  flex: none;
+  align-self: flex-end;
+  margin-top: 8px;
+  pointer-events: auto;
+}
+/* Without motion, and when it is asked for in the help: a page, scrolled by hand where it is long. */
+#prologue.still {
+  top: calc(var(--y) + 12px);
+  bottom: auto;
+  max-width: 600px;
+  max-height: calc(var(--h) - 24px);
+  padding: 12px 18px;
+  font-size: 18px;
+  background: #0c0a0df2;
+  border: 1px solid var(--gold);
+}
+#prologue.still .body {
+  flex: 0 1 auto;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  mask-image: none;
+  pointer-events: auto;
+}
+/* Who waits at the stairs, and whether a bot is about to take over, can be seen over it. */
+body:has(#prologue:not([hidden])) #top {
+  z-index: 2;
+}
+body[data-around="none"] #prologue {
+  /* Between the buttons and the skills, which lie on the game there. */
+  top: calc(var(--y) + 48px);
+  bottom: calc(100vh - var(--y) - var(--h) + 150px * var(--k));
+  font-size: clamp(14px, 20px * var(--k), 20px);
+}
+body[data-around="none"] #prologue.still {
+  bottom: auto;
+  max-height: calc(var(--h) - 52px);
+}
+
+/*
  * The short page on entering, where the captions stand, which wait for it. Only its button takes
  * clicks: one can walk on behind it.
  */
@@ -1987,6 +2082,14 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
     top: calc(var(--y) + var(--h) + 8px);
     bottom: auto;
   }
+  body[data-around="none"] #prologue:is(*, .still) {
+    left: 8px;
+    right: 8px;
+    top: calc(var(--y) + var(--h) + 8px);
+    bottom: 8px;
+    max-height: none;
+    font-size: 17px;
+  }
   body[data-around="none"] #story {
     position: fixed;
     left: 8px;
@@ -2010,7 +2113,7 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
     --card-from: 216px;
   }
   /* The help panel opens the class guide too. */
-  body:has(#practice:not([hidden])) #guide-open {
+  body:has(:is(#practice, #prologue):not([hidden])) #guide-open {
     display: none;
   }
   body[data-around="none"] #chat {

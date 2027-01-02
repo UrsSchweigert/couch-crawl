@@ -62,8 +62,8 @@ test("the lead ends a boss's introduction for everybody", async ({ browser }) =>
   await expect(player.locator("#intro")).toBeVisible();
   await lead.getByRole("button", { name: "Skip for everybody" }).click();
   for (const page of [lead, player]) await expect(page.locator("#intro")).toBeHidden();
-  expect(asked.filter((url) => /intro\/.*\.webp/.test(url))).toHaveLength(1);
-  expect(asked.filter((url) => /intro\/.*\.(webm|mp4)/.test(url))).toEqual([]);
+  expect(asked.filter((url) => /assets\/intro\/.*\.webp/.test(url))).toHaveLength(1);
+  expect(asked.filter((url) => /assets\/intro\/.*\.(webm|mp4)/.test(url))).toEqual([]);
   expect(errors).toEqual([]);
 });
 

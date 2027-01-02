@@ -45,11 +45,12 @@ Nobody is evil and nobody dies: a beaten boss goes off duty, as its lines alread
 
 ## How it reaches the players
 
-One line at a time, on the screen when it matters, in the places that exist. Nothing stops the game for a text, and all of it works without sound. The team lead has nothing to explain: the tracker line always says the next thing to do, and a click on it walks there.
+But for the intro, one line at a time, on the screen when it matters, in the places that exist. Nothing stops the game for a text, and all of it works without sound. The team lead has nothing to explain: the tracker line always says the next thing to do, and a click on it walks there.
 
 | Minute, about | Channel | What | State |
 | --- | --- | --- | --- |
-| 0 | Two captions in the yard | The lights are gone; what is below | built |
+| 0 | The intro, scrolling slowly for 40 s (#171, `onboarding.md`) | The town, who took its lights, who works for him, the mission | built |
+| 0 | Two captions in the yard, for who skips the intro | The lights are gone; what is below | built |
 | 0 | Six villagers, three lines each (`village.md`) | Who took the lamps, who the bosses were, what helps below | built |
 | At floors 1, 4 and 7 | One caption on arrival, once a run | What this place was (below) | built |
 | Every new floor | The line in the camp | Notes of the King, hints at the boss ahead | built |

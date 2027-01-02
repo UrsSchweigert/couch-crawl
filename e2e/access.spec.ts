@@ -27,8 +27,16 @@ interface Swinging {
 const keyOf = (page: Page, what: string) =>
   page.locator("#keys .list div", { hasText: what }).getByRole("button");
 
+/** The intro comes before everything else. One key is enough. */
+async function skipIntro(page: Page): Promise<void> {
+  await expect(page.locator("#prologue")).toBeVisible();
+  await page.keyboard.press("x");
+  await expect(page.locator("#prologue")).toBeHidden();
+}
+
 /** The page that says what to do comes before the practice card; with the keyboard alone. */
 async function gotIt(page: Page): Promise<void> {
+  if (await page.locator("#welcome").isHidden()) await skipIntro(page);
   const button = page.locator("#welcome").getByRole("button", { name: "Got it" });
   await expect(button).toBeVisible();
   for (let i = 0; i < 80 && !(await button.evaluate((e) => e === document.activeElement)); i++)
@@ -77,6 +85,8 @@ test("a key of one's own is taken, kept and named, and one used twice is refused
   await page.keyboard.press("p");
   await expect(page.locator("#help")).toBeHidden();
   await page.reload();
+  // Played alone, a reload begins a new run, so the intro comes again.
+  await skipIntro(page);
   await expect(page.locator("#help-hint")).toHaveText("Help (P)");
   await expect(card).toContainText("or use I J K O.");
   await expect(page.locator("#bar")).toContainText("C");
@@ -177,6 +187,9 @@ test("the game's pages can be read out, seen and reached", async ({ page }) => {
   await page.locator("#join input[name=name]").focus();
   await page.keyboard.type("Ada");
   await page.keyboard.press("Enter");
+  await expect(page.locator("#prologue")).toBeVisible();
+  await accessible(page, "intro");
+  await skipIntro(page);
   await expect(page.locator("#welcome")).toBeVisible();
   await accessible(page, "what to do");
   await gotIt(page);

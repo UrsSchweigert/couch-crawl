@@ -35,6 +35,10 @@ export class WelcomeView {
     };
   }
 
+  get shown(): boolean {
+    return !this.panel.hidden;
+  }
+
   /** Once per drawn frame. */
   show(yes: boolean): void {
     hide(this.panel, !yes);

@@ -83,6 +83,20 @@ describe("captions", () => {
     expect(story.frame(state({ run: 9 }), 16)).toBe(STORY.yard1);
   });
 
+  it("do not tell in short what the intro has told, and go on with the places", () => {
+    const story = new Story();
+    // It comes while the intro covers it, which then is read to its end.
+    expect(story.frame(state({ covered: true }), 16)).toBeUndefined();
+    const told = state({ told: true, practising: false });
+    expect(story.frame(told, 16)).toBeUndefined();
+    expect(long(story, told)).toBeUndefined();
+    expect(story.frame({ ...told, level: 1 }, 16)).toBe(STORY.placeCrypt);
+    // On a phone a run begins on floor 1.
+    expect(new Story().frame({ ...told, level: 1 }, 16)).toBeUndefined();
+    // The next run is another one.
+    expect(story.frame(state({ run: 8 }), 16)).toBe(STORY.yard1);
+  });
+
   it("welcome who joins further down, without the yard", () => {
     const story = new Story();
     const deep = state({ level: 4, practising: false });
