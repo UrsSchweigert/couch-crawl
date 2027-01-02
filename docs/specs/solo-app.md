@@ -137,7 +137,7 @@ Built with S1-09. The smallest screen is 568x320 points: an iPhone SE with "Larg
 ## Start
 
 - **The title** (`titleView.ts`): the painting of the last fight, the logo, "Continue" with class and floor if there is a saved run, "New run", "Settings", "How to play". Without a saved run "New run" is the gold one. Every new run begins with the intro (`onboarding.md`), which one tap skips and for which the game waits; a run that goes on does not.
-- **A new run**: three cards with the painted heroes, the healer bots, "Start". "Back" leads to the title.
+- **A new run**: a card for each class with its painted hero, "Normal" or "Hard", the healer bots, "Start". "Back" leads to the title.
 - The paintings are the files of the website (`apps/site/img/key-*`), taken in by `apps/solo/src/solo.css`, which also says where in each the face is (`--x`, `--y`): it comes to the upper middle of the card at any size, with name, role and abilities below it (five cards since #168, down to 568 x 320). On the title the menu lies over the Ranger and the Cleric. A new class needs a painting and a rule there; `e2e/solo.spec.ts` fails without.
 - **Licences** (from "Settings"): `apps/solo/src/instead/licences.ts` lists every library and font in the app with its own licence file, `apps/solo/licences/phaser-parts.txt` the notices inside Phaser's sources word for word. `apps/solo/test/licences.test.ts` compares the list with what the build really took in. What Phaser's files name without terms has them in a second file, see below; the test fails for a name that is neither there nor in the open list.
 
@@ -227,6 +227,22 @@ A run takes 90 to 120 minutes, which nobody plays in one go on a phone.
 - **The end:** when the last hero has fallen the save goes at once. When the King has fallen it stays while the player is asked about the Old Foundry and the Casting Hall (`foundry.md`): opened again, the app asks again. "End here" ends it; "Go down" goes on with it, and with the moment the party last went down below him for "Restart from floor 11", "floor 12" or "the Casting Hall", which can only be chosen on the end screen, not after leaving the app there. A new run that could never be saved leaves the older save where it is.
 - Tests: `apps/game/test/savedRun.test.ts`; `npm run e2e:solo` closes the page in the middle of a fight, opens the app again and compares the whole world, and tries leaving, asking, a damaged save and death.
 - **Not tried on an iPhone or iPad:** that iOS tells the page in time when the app is swiped away or a call comes in, and that the storage outlives that. Nor is it checked whether iOS clears a web view's storage when the device runs out of space. If S1-07 shows a loss, the save goes into a file through a plug-in of Capacitor; only `savedRun.ts` would change.
+
+## Balance for one player
+
+Built with S1-12 (#151). Numbers: `docs/playtests/m1-balance.md`, "One player: normal and hard".
+
+- **Difficulty** is chosen with the class, "Normal" unless one says otherwise, and holds for the whole run: saved, continued and "Play again". It changes no number of the game:
+
+| In the app | In `packages/sim` | Fiends and bosses | The potion |
+| --- | --- | --- | --- |
+| Normal | `Difficulty.Relaxed`, as in the team product | 75 percent of the damage in `enemies.md` | drinks itself at 35 percent of health |
+| Hard | `Difficulty.Normal`, until now only in the code | all of it, a third more | only when the flask is tapped |
+
+- The names differ from those in the code because everything is measured for "relaxed": it is the normal game, and nothing easy. The address has `&hard=1`, which `/play/` and `/playphone/` also take (without a choice on the page), and a session never.
+- The number of healers, 0 to 4, is the other choice that makes it easier or harder.
+- **The first minute by touch:** `onboarding.md`, "With the thumbs".
+- **Quests:** every one of them can be done by one player, with or without healers: healers do not count (`Hero.away`), so a winch, a lock or a held thing stays for ten seconds after one has let go of it, and the card at the end takes one signature. `apps/game/test/bots.test.ts` walks to all 34 things with 0, 2 and 4 healers.
 
 ## What Apple requires
 

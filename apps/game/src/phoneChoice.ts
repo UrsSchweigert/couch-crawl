@@ -17,9 +17,14 @@ export interface PhoneChoice {
   heroClass: PhoneClass;
   healers: number;
   floor: number;
+  /** The fiends hit harder and nobody drinks for the player (start.ts, `startDifficulty`). */
+  hard: boolean;
 }
 
-export const USUAL: PhoneChoice = { heroClass: "warrior", healers: 2, floor: 1 };
+export const USUAL: PhoneChoice = { heroClass: "warrior", healers: 2, floor: 1, hard: false };
+
+/** Only in the address when it is on. */
+const HARD = "hard";
 
 function whole(text: string | null, least: number, most: number, usual: number): number {
   const value = text ? Number(text) : NaN;
@@ -33,6 +38,7 @@ export function choiceIn(address: string): PhoneChoice {
     heroClass: PHONE_CLASSES.find((name) => name === named) ?? USUAL.heroClass,
     healers: whole(searchParams.get("healers"), 0, MOST_HEALERS, USUAL.healers),
     floor: whole(searchParams.get("floor"), 1, FLOORS, USUAL.floor),
+    hard: searchParams.get(HARD) === "1",
   };
 }
 
@@ -47,10 +53,15 @@ export function soloAddress(address: string): string {
   return url.href;
 }
 
-export function addressWith(address: string, { heroClass, healers, floor }: PhoneChoice): string {
+export function addressWith(
+  address: string,
+  { heroClass, healers, floor, hard }: PhoneChoice,
+): string {
   const url = new URL(soloAddress(address));
   url.searchParams.set("class", heroClass);
   url.searchParams.set("healers", String(healers));
   url.searchParams.set("floor", String(floor));
+  url.searchParams.delete(HARD);
+  if (hard) url.searchParams.set(HARD, "1");
   return url.href;
 }

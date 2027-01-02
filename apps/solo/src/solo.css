@@ -43,7 +43,7 @@ img {
   }
 }
 /* What is said below stays between the stick and the buttons, wherever these are. */
-body[data-around="none"] :is(#plight, #deed),
+body[data-around="none"] :is(#plight, #deed, #practice),
 #aim-hint {
   --stick-end: calc(var(--stick-x) + 58px * var(--c));
   --buttons-end: calc(var(--ax) + 134px * var(--c));
@@ -338,6 +338,21 @@ body:has(> :is(#title, #leaf, #phone-start, #unlock):not([hidden])) #right {
   float: left;
   padding: 0 14px 0 0;
   color: var(--bone);
+  font-size: calc(16px * var(--device));
+}
+/* Beside the title, as the row below is full on the smallest phone. */
+#phone-start fieldset:has(.hard) {
+  z-index: 1;
+  grid-area: 1 / 1 / 2 / -1;
+  justify-self: end;
+}
+#phone-start fieldset:has(.hard) legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+#phone-start .hard label {
+  min-width: calc(72px * var(--device));
+  min-height: 46px;
   font-size: calc(16px * var(--device));
 }
 #phone-start .healers label {

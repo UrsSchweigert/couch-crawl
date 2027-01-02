@@ -1,6 +1,7 @@
 /** The run the app for gamers keeps on the device (docs/specs/solo-app.md, "Saving"). */
 import { HeroClass } from "@couch-crawl/protocol";
 import {
+  Difficulty,
   EnemyType,
   FINAL_FLOOR,
   FOUNDRY_FIRST,
@@ -85,7 +86,7 @@ it("goes on in the middle of a fight as if it had never stopped", () => {
   expect(savedRun()).toBe("none");
   expect(new RunKeeper(2).save(world)).toBe(true);
   const run = found();
-  expect(run.choice).toEqual({ heroClass: "ranger", healers: 2, floor: 2 });
+  expect(run.choice).toEqual({ heroClass: "ranger", healers: 2, floor: 2, hard: false });
   expect(healersIn(run.world)).toEqual([1, 2]);
   expect(hashWorld(run.world)).toBe(hashWorld(world));
   play(world, 300);
@@ -198,13 +199,26 @@ it("ends the save of a run that goes on, also when the device takes no new one",
 it("hands the chosen run to the game once", () => {
   expect(takeChosen()).toBeUndefined();
   const run: SavedRun = {
-    choice: { heroClass: "ranger", healers: 2, floor: 1 },
+    choice: { heroClass: "ranger", healers: 2, floor: 1, hard: false },
     world: fight(),
     below: new Below(),
   };
   goOnWith(run);
   expect(takeChosen()).toBe(run);
   expect(takeChosen()).toBeUndefined();
+});
+
+it("goes on as hard as it began", () => {
+  for (const [difficulty, hard] of [
+    [Difficulty.Relaxed, false],
+    [Difficulty.Normal, true],
+  ] as const) {
+    const world = fight();
+    world.difficulty = difficulty;
+    new RunKeeper(1).save(world);
+    expect(found().choice.hard).toBe(hard);
+    expect(found().world.difficulty).toBe(difficulty);
+  }
 });
 
 it("hears that the app is left, and not that it comes back", () => {

@@ -5,6 +5,7 @@ import { fillWith } from "../src/frameSize";
 import { halfFrames } from "../src/halfPages";
 import { USUAL, addressWith, choiceIn, soloAddress } from "../src/phoneChoice";
 import { phoneScreen } from "../src/pixelScale";
+import { SKILL_TEXT, STEP_TOUCH, TIP_TEXT } from "../src/storyText";
 import { TOUCH, forFingers } from "../src/touch";
 
 const read = (file: string): string => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
@@ -12,15 +13,18 @@ const PAGE = "https://wickwardens.com/playphone/";
 
 describe("what is chosen before a game on a phone", () => {
   it("is a Warrior with two healers on the first floor unless said otherwise", () => {
-    expect(USUAL).toEqual({ heroClass: "warrior", healers: 2, floor: 1 });
+    expect(USUAL).toEqual({ heroClass: "warrior", healers: 2, floor: 1, hard: false });
     expect(choiceIn(PAGE)).toEqual(USUAL);
     expect(choiceIn(`${PAGE}?class=bard&healers=9&floor=0`)).toEqual(USUAL);
     expect(choiceIn(`${PAGE}?healers=&floor=2.5`)).toEqual(USUAL);
   });
 
   it("comes back from the address, no healers too", () => {
-    const choice = { heroClass: "ranger", healers: 0, floor: 10 } as const;
+    const choice = { heroClass: "ranger", healers: 0, floor: 10, hard: true } as const;
     expect(choiceIn(addressWith(PAGE, choice))).toEqual(choice);
+    // And goes from it again.
+    const easier = { ...choice, hard: false };
+    expect(choiceIn(addressWith(addressWith(PAGE, choice), easier))).toEqual(easier);
   });
 
   it("never joins a session, whatever the address says", () => {
@@ -75,6 +79,21 @@ describe("what texts say to fingers", () => {
       "{name}: {offer} ({nth} of {of}. tap: again)",
     );
     expect(forFingers("Close ({close})")).toBe("Close");
+  });
+});
+
+describe("the first minute for thumbs", () => {
+  it.each(Object.values(STEP_TOUCH))("%s: no key and no click", (text) => {
+    expect(text).not.toMatch(/\{(?!hand)|click|press /i);
+  });
+
+  it("says the same of every skill and of the potion, with the window for the key", () => {
+    for (const text of Object.values(SKILL_TEXT).flat()) {
+      const [, what] = text.split(": ");
+      expect(forFingers(text)).toBe(`Tap the glowing window: ${what}`);
+    }
+    expect(forFingers(TIP_TEXT.potion)).toBe("Hurt? Tap the flask to drink a potion.");
+    expect(forFingers(TIP_TEXT.revive)).toBe(TIP_TEXT.revive);
   });
 });
 

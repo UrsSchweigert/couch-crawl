@@ -1,6 +1,7 @@
 /**
- * The start screen for fingers: class and healers, on the phone page also the floor, and then the same
- * solo game as /play/, laid out for them (touch.ts). For the phone page (playphone.ts) and the app for gamers (apps/solo).
+ * The start screen for fingers: class and healers, in the app also how hard it is, on the phone page
+ * also the floor, and then the same solo game as /play/, laid out for them (touch.ts). For the phone
+ * page (playphone.ts) and the app for gamers (apps/solo).
  */
 import { HeroClass } from "@couch-crawl/protocol";
 import { guardFreshPanels } from "./freshPanels";
@@ -76,7 +77,7 @@ function play(choice: PhoneChoice, before: () => Promise<void>): void {
 
 /** `back`: only in the app, where another screen comes before this one. */
 function showStart(before: () => Promise<void>, back?: () => void): void {
-  const { heroClass, healers, floor } = choiceIn(window.location.href);
+  const { heroClass, healers, floor, hard } = choiceIn(window.location.href);
   choices("class", PHONE_CLASSES, heroClass, (name) => {
     const [title, text] = [document.createElement("b"), document.createElement("span")];
     title.textContent = LOOKS[CLASSES[name]].name;
@@ -88,6 +89,7 @@ function showStart(before: () => Promise<void>, back?: () => void): void {
     return [title, text, skills];
   });
   choices("healers", upTo(0, MOST_HEALERS), healers, (n) => [String(n)]);
+  if (SOLO_APP) choices("hard", [0, 1], hard ? 1 : 0, (is) => [is ? "Hard" : "Normal"]);
   // A run of the app begins at the top; the phone page is there to try things out.
   if (!SOLO_APP) choices("floor", upTo(1, FLOORS), floor, (n) => [String(n)]);
   loading.hide();

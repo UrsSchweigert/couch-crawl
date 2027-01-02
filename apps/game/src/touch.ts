@@ -22,6 +22,8 @@ const FOR_FINGERS: readonly (readonly [RegExp, string])[] = [
   [/Press \{use\} or click/g, "Tap it"],
   [/\{use\} or click: /g, "tap: "],
   [/walk up and press \{use\}/g, "tap it"],
+  [/^Press \{skill\d\}: /g, "Tap the glowing window: "],
+  [/Press \{potion\} to/g, "Tap the flask to"],
   [/, then click the stairs/g, ", then tap the stairs"],
   [/klickt sie an oder drückt \{use\}/g, "tippt sie an"],
   [/klick oder drück \{use\}/g, "tipp sie an"],

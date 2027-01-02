@@ -8,6 +8,25 @@ npx tsx tools/playtest/balance.ts --seeds 1,2,3,4,5,6,7,8
 
 Options: `--sizes`, `--profiles`, `--route full|rush`, `--split n`, `--difficulty relaxed|normal`, `--variant softhits|smallpacks|morebig`. Floor seeds are 1 to 8, the bot seeds follow from floor, party size and slot, so the same command prints the same numbers. The full table takes about 80 s.
 
+## One player: normal and hard (2027-01-02, #151)
+
+`npx tsx tools/playtest/runs.ts --healers --sizes 3 --party wcc,ccc,rcc,bcc,dcc --profiles casual --runs 8 --first 160001 --damage --shop --loot 40 --brief`, and the same with `--difficulty normal`, which the app calls "Hard". One casual bot and the two healers of the computer, floors 1 to 10, eight runs each: a class may be 30 points off, all five together about 15.
+
+| Player | Won, normal | Won, hard | Falls of the player in a run, normal and hard |
+| --- | --- | --- | --- |
+| Warrior | 6 of 8 | 4 of 8 | 10.1, 20.0 |
+| Cleric | 6 of 8 | 2 of 8 | |
+| Ranger | 5 of 8 | 4 of 8 | 14.6, 18.6 |
+| Battlemage | 8 of 8 | 7 of 8 | 21.5, 31.3 |
+| Rogue | **0 of 8** | 0 of 8 | 10.9, 6.9 |
+| All | 25 of 40 | 17 of 40 | |
+
+- **Hard is harder and can be won.** Without the Rogue 25 of 32 and 17 of 32.
+- **A Rogue with two healers hardly gets past floor 4.** On normal 5 of 8 runs ended there and 3 on floor 7, on hard all on floor 4. What does it is the extra damage for more healers than needed (`MORE_CLERICS`, 110 percent). In memory only, normal, 12 runs on the same seeds: with 50 in place of 110 she wins 4 of 12, with 0 all 12. A number of her own between the two, perhaps about 30, might bring her to where the others are; that is a guess, not measured. Nothing is changed: the two new classes are tuned with #174.
+- **Beginners** (they walk and hold the attack) through the two free floors, 12 runs each: Warrior 12 on normal and 12 on hard, Rogue 12 and 11.
+- **Every quest can be finished by one player:** a Warrior with two healers freed all fifty, opened all three doors and did 103 of 104 steps of the King's Staff in 8 of 8 runs (`--safe --quests fifty,doors,staff --seek`, where nobody can lose), median 107 minutes. The bots know which keys fit.
+- **Not measured:** no healer, one, three or four; hard below the King; practised bots; the quests without `--safe`. Bots see no card and have no thumbs: whether the first minute is clear, only people can tell.
+
 ## One player with healers below the King (2027-01-02, #162)
 
 `npx tsx tools/playtest/below.ts --parties parties.json --sizes 3 --party wcc,ccc,rcc,bcc,dcc --healers --runs 8 --first 150001`. One casual bot and the two healers of the computer, as the app is played; up to four tries a floor. The aim is the one of a team: about 1 in 8 at the first try, about half in the end.

@@ -23,6 +23,12 @@ const FLOOR_CHOICE = [
   "#phone-start > fieldset > legend",
   "#phone-start > fieldset > div.floor",
 ];
+/** And what only the app's has. */
+const HARD_CHOICE = [
+  "#phone-start > fieldset",
+  "#phone-start > fieldset > legend",
+  "#phone-start > fieldset > div.hard",
+];
 
 /** Every element as "place > in > the tree", by id, else by tag and class; without the `skipped`. */
 function outline(html: string, skipped: readonly string[]): string[] {
@@ -57,7 +63,7 @@ it("has every part of the game's page but those of a session", () => {
   expect(outline(read("index.html"), OF_THE_APP)).toEqual(plain);
 });
 
-it("has the phone page's start screen but for the choice of the floor", () => {
+it("has the phone page's start screen with the difficulty in place of the floor", () => {
   const start = (file: string): string[] =>
     outline(read(file), []).filter((part) => START.some((id) => part.startsWith(id)));
   const page = start("../game/playphone.html");
@@ -65,6 +71,8 @@ it("has the phone page's start screen but for the choice of the floor", () => {
   expect(page.splice(at, 3)).toEqual(FLOOR_CHOICE);
   const app = start("index.html");
   expect(app).not.toContain(FLOOR_CHOICE[2]);
+  expect(page).not.toContain(HARD_CHOICE[2]);
+  expect(app.splice(app.indexOf(HARD_CHOICE[2]!) - 2, 3)).toEqual(HARD_CHOICE);
   expect(app.filter((part) => part !== "#phone-start > button.leads-back")).toEqual(page);
   expect(app.length).toBeGreaterThan(8);
 });

@@ -27,6 +27,12 @@ export class PracticeView {
   /** Once per drawn frame. */
   show(card: Card | undefined): void {
     hide(this.panel, card === undefined);
+    // theme/playphone.css lets the control glow.
+    const { dataset } = document.body;
+    if (card?.wants !== dataset.wants) {
+      if (card?.wants) dataset.wants = card.wants;
+      else delete dataset.wants;
+    }
     if (!card) return;
     // Written on a change only: the panel is read out.
     write(this.text, card.text);

@@ -3,7 +3,8 @@
  * click of the first finger alone, so these take the press itself and not the click after it.
  */
 /** What is not under the thumbs (thumbView.ts) and shows during play, and the way out of the pause. */
-const BUTTONS = "#help-hint, #map-open, #help .close, #story, #deed button, #quests button";
+const BUTTONS =
+  "#help-hint, #map-open, #help .close, #story, #deed button, #practice button, #quests button";
 /** The quests stand in the pause as well, in a part that scrolls: there a press may begin a swipe. */
 const SCROLLS = "#help #quests button";
 /** A panel that has only just opened (freshPanels.ts). */

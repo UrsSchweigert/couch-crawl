@@ -151,6 +151,20 @@ export const STEP_TEXT = {
   done: "That is it. {skill4} and {skill5} are strong skills for hard fights, {potion} drinks a potion, {help} shows all controls. Down you go.",
 } as const;
 
+/**
+ * The same for thumbs, where the control that is meant glows; touch.ts changes the skills and the
+ * tips. `{hand}`: the one at the stick. There is no yard, so no stairs.
+ */
+export const STEP_TOUCH = {
+  walk: "Walk: put your {hand} thumb on the {hand} half of the screen and push the way you want to go.",
+  attack: "Attack: hold the large button. It takes the nearest fiend by itself.",
+  dodge:
+    "Dodge: tap the boot. In the leap nothing can hurt you, but it takes 20 of your coloured bar.",
+  friends:
+    "Your healers follow you by themselves. Their faces at the upper left show how they are.",
+  done: "That is it. The two windows you have not tried are for hard fights, and the flask heals you. All of it is under How to play in the pause.",
+} as const;
+
 export const SKILL_TEXT: Record<HeroClassValue, readonly [string, string, string]> = {
   [HeroClass.Warrior]: [
     "Press {skill1}: you spin and hit everything around you.",
@@ -180,6 +194,8 @@ export const SKILL_TEXT: Record<HeroClassValue, readonly [string, string, string
 };
 /** Small, under the first skill. */
 export const RIGHT_CLICK = "A right click uses it too; Help can give it another.";
+/** The same for thumbs. */
+export const HOLD_TO_AIM = "Held, it shows its reach. Slide to aim, let go to use it.";
 /** After the press of a skill, which may well have had no effect to be seen. */
 export const GOOD = "Good.";
 

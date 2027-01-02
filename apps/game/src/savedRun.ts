@@ -6,7 +6,7 @@
  * gone on below the King, how it stood when he fell.
  */
 import { HeroClass } from "@couch-crawl/protocol";
-import { RunResult, packWorld, unpackWorld, type World } from "@couch-crawl/sim";
+import { Difficulty, RunResult, packWorld, unpackWorld, type World } from "@couch-crawl/sim";
 import { Below } from "./below";
 import { FLOORS, PHONE_CLASSES, USUAL, type PhoneChoice } from "./phoneChoice";
 import { browser, forget, read } from "./profile";
@@ -44,6 +44,7 @@ export function savedRun(): SavedRun | "none" | "unreadable" {
       heroClass: PHONE_CLASSES[Object.values(HeroClass).indexOf(own.heroClass)]!,
       healers: healersIn(world).length,
       floor: known && begun >= 1 && begun <= FLOORS ? begun : USUAL.floor,
+      hard: world.difficulty === Difficulty.Normal,
     },
     world,
     below: Below.from(saved?.below),

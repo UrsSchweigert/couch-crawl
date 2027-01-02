@@ -106,6 +106,26 @@ Under `skill1`, small: "A right click uses it too; Help can give it another."
 - **If the party goes down** before the card is done, it carries on below, with `friends` in place of `stairs`.
 - **Remembered:** finished or skipped sets `cc.guide = "done"` in the browser, and the card does not come back. Help (H) gets the option "Practice again". `?watch` and `?stress` never show it.
 
+### With the thumbs
+
+On `/playphone/` and in the app (#151). The same card and rules, but for these:
+
+| Step | Text |
+| --- | --- |
+| `walk` | Walk: put your left thumb on the left half of the screen and push the way you want to go. ("right" with the left-handed setting) |
+| `attack` | Attack: hold the large button. It takes the nearest fiend by itself. |
+| `skill1` to `skill3` | The sentences below "Press 1:", with "Tap the glowing window:" in its place. Small, under the first: Held, it shows its reach. Slide to aim, let go to use it. |
+| `dodge` | Dodge: tap the boot. In the leap nothing can hurt you, but it takes 20 of your coloured bar. |
+| `friends`, left out without healers | Your healers follow you by themselves. Their faces at the upper left show how they are. |
+| `done` | That is it. The two windows you have not tried are for hard fights, and the flask heals you. All of it is under How to play in the pause. |
+| Tip `potion` | Hurt? Tap the flask to drink a potion. |
+
+- **The control that is meant glows** (`data-wants` on the page, `theme/playphone.css`) in place of the arrow: a far barrel would lead a beginner into a pack.
+- A run begins on floor 1, so there are no `stairs`. Packs wait for who comes near, so there is time to read.
+- The card stands below between the thumbs, where the box of a deed and the words for burrs and the like are; it waits while one of them is there, and while a skill is aimed.
+- "Next" and "Skip practice" work while the other thumb holds the stick. "Practice again" is not in the pause: "How to play" there says the same.
+- It comes once on a device, also in a run that goes on, if it has not been finished or skipped.
+
 ### Tips when it happens
 
 One line in the same card, once per browser (`cc.tips`), shown for 6 s even after a skip.

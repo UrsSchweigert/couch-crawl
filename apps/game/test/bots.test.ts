@@ -1,17 +1,24 @@
-import { HeroClass } from "@couch-crawl/protocol";
+import { ALL_QUESTS, HeroClass } from "@couch-crawl/protocol";
 import {
   BOSS_ALONE,
+  FIRST_KEY,
   HeroWays,
+  KEYS_PER_PLACE,
+  QUEST_RANGE,
   addHero,
   clericShare,
   createWorld,
   generateFloor,
+  isPair,
   maxHealth,
+  nodeOf,
   packWorld,
   partyPower,
+  questSpots,
   removeHero,
   step,
   unpackWorld,
+  type Point,
 } from "@couch-crawl/sim";
 import { describe, expect, it } from "vitest";
 import { addHealers, botInputs } from "../src/bots";
@@ -84,5 +91,73 @@ describe("bots of local play", () => {
       least = now;
     }
     expect(world.bosses[0]!.scaledFor).toBe(3 + healers);
+  });
+});
+
+describe("the quests for one player", () => {
+  /** Walks there, and the healers do what they always do. True once `until` holds. */
+  const walk = (
+    {
+      world,
+      slots,
+      ways,
+    }: { world: ReturnType<typeof createWorld>; slots: number[]; ways: HeroWays },
+    to: Point,
+    until: () => boolean,
+    ticks: number,
+  ): boolean => {
+    for (let tick = 0; tick < ticks && !until(); tick++) {
+      const hero = world.heroes[0]!;
+      const away = Math.hypot(to.x - hero.x, to.y - hero.y);
+      const go = away > QUEST_RANGE / 3 ? 1 / away : 0;
+      const stick = { stickX: (to.x - hero.x) * go, stickY: (to.y - hero.y) * go };
+      step(world, new Map([[0, { ...stick, buttons: 0 }], ...botInputs(world, slots, ways)]));
+    }
+    return until();
+  };
+
+  it.each([0, 2, 4])("can all be done on foot, with %i healers", (healers) => {
+    let did = 0;
+    for (let level = 1; level <= 9; level++) {
+      const world = createWorld(40, generateFloor(40 + level, level));
+      addHero(world, 0, HeroClass.Warrior);
+      const party = { world, slots: addHealers(world, healers), ways: new HeroWays() };
+      world.quests = ALL_QUESTS;
+      const spots = questSpots(world.room);
+      spots.forEach((spot, i) => {
+        const { quest, node, part } = spot;
+        const { kind, needs = 0 } = nodeOf(spot);
+        if (part > 0 || kind === "key") return;
+        // What comes before it, and the keys, are found on the way.
+        world.questDone[quest]! |= needs;
+        world.cageKeys = 1;
+        if (kind === "door")
+          for (const key of [0, 1]) world.keyHolder[node * KEYS_PER_PLACE + key] = 0;
+        // From beside it, as after the fight there.
+        for (const hero of world.heroes) if (hero) Object.assign(hero, { x: spot.x, y: spot.y });
+        const done = (): boolean => (world.questDone[quest]! & (1 << node)) !== 0;
+        const turned = (): boolean => (world.questLatch[i + 1] ?? 0) > 0;
+        const name = `floor ${level}, quest ${quest}, node ${node}`;
+        if (isPair(nodeOf(spot))) expect(walk(party, spots[i + 1]!, turned, 300), name).toBe(true);
+        expect(walk(party, spot, done, 600), name).toBe(true);
+        did++;
+      });
+    }
+    // 18 cages, 3 doors and the 13 steps of the King's Staff.
+    expect(did).toBe(34);
+  });
+
+  it("gives every key to the player, never to a healer", () => {
+    const world = createWorld(40, generateFloor(42, 2));
+    addHero(world, 0, HeroClass.Warrior);
+    const party = { world, slots: addHealers(world, 2), ways: new HeroWays() };
+    world.quests = ALL_QUESTS;
+    const keys = questSpots(world.room).filter((spot) => nodeOf(spot).kind === "key");
+    expect(keys.length).toBeGreaterThan(0);
+    for (const key of keys) {
+      for (const hero of world.heroes) if (hero) Object.assign(hero, { x: key.x, y: key.y });
+      expect(walk(party, key, () => world.keyHolder[key.node - FIRST_KEY] === 0, 120)).toBe(true);
+    }
+    expect(keys.every(({ node }) => world.keyHolder[node - FIRST_KEY] === 0)).toBe(true);
   });
 });

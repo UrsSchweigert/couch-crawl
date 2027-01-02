@@ -8,10 +8,20 @@ import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { TICK_RATE, type Point } from "@couch-crawl/sim";
 import { say } from "./keymap";
 import { STAIRS_NEAR } from "./stairs";
-import { GOOD, RIGHT_CLICK, SKILL_TEXT, STEP_TEXT, TIP_TEXT, type TipKey } from "./storyText";
+import {
+  GOOD,
+  HOLD_TO_AIM,
+  RIGHT_CLICK,
+  SKILL_TEXT,
+  STEP_TEXT,
+  STEP_TOUCH,
+  TIP_TEXT,
+  type TipKey,
+} from "./storyText";
 
 const SKILLS = ["skill1", "skill2", "skill3"] as const;
-type Step = "walk" | "attack" | (typeof SKILLS)[number] | "dodge" | "stairs" | "friends" | "done";
+export type Step =
+  "walk" | "attack" | (typeof SKILLS)[number] | "dodge" | "stairs" | "friends" | "done";
 
 const BY_BUTTON: readonly (readonly [Step, number])[] = [
   ["attack", Button.Attack],
@@ -44,6 +54,15 @@ export interface Card {
   text: string;
   small?: string;
   kind: "step" | "good" | "tip";
+  /** For thumbs: what is asked for, whose control glows meanwhile. */
+  wants?: Step;
+}
+
+/** Played with the thumbs, alone, and from the first floor on. */
+export interface ForThumbs {
+  /** The stick is under the right thumb, the buttons under the left one. */
+  left: () => boolean;
+  healers: number;
 }
 
 export class Practice {
@@ -62,6 +81,7 @@ export class Practice {
     done: boolean,
     /** Remembers whether it is done. */
     private readonly remember: (done: boolean) => void,
+    private readonly thumbs?: ForThumbs,
   ) {
     this.on = !done;
   }
@@ -73,8 +93,10 @@ export class Practice {
   /** What is asked for now; undefined when there is nothing left. */
   get step(): Step | undefined {
     if (!this.on) return undefined;
-    const last = this.below ? "friends" : "stairs";
+    const last = this.below || this.thumbs ? "friends" : "stairs";
     const steps: Step[] = ["walk", "attack", ...SKILLS, "dodge", last, "done"];
+    // Nobody is there to be told of.
+    if (this.thumbs?.healers === 0) steps.splice(steps.indexOf(last), 1);
     // Whoever has found the stairs may go down them in peace.
     const together = this.ticked.has("stairs") || this.ticked.has("friends");
     return steps.find((step) => !this.ticked.has(step) && !(step === last && together));
@@ -85,11 +107,19 @@ export class Practice {
     if (!step) return undefined;
     if (this.good > 0) return { text: GOOD, kind: "good" };
     const skill = SKILLS.indexOf(step as (typeof SKILLS)[number]);
+    const { thumbs } = this;
+    const wants = thumbs ? { wants: step } : {};
+    if (skill < 0 && thumbs) {
+      const hand = thumbs.left() ? "right" : "left";
+      const text = STEP_TOUCH[step as keyof typeof STEP_TOUCH].replaceAll("{hand}", hand);
+      return { text, kind: "step", ...wants };
+    }
     if (skill < 0) {
       return { text: say(STEP_TEXT[step as keyof typeof STEP_TEXT]), kind: "step" };
     }
     const text = say(SKILL_TEXT[this.heroClass][skill]!);
-    return { text, kind: "step", ...(skill === 0 ? { small: RIGHT_CLICK } : {}) };
+    const small = thumbs ? HOLD_TO_AIM : RIGHT_CLICK;
+    return { text, kind: "step", ...(skill === 0 ? { small } : {}), ...wants };
   }
 
   /** Once per simulation tick in which the hero can act. */

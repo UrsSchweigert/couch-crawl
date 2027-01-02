@@ -12,7 +12,7 @@ The same game as `/play/` without a session, in the same program: `apps/game/pla
 - **The run begins on a dungeon floor.** The stairs from floor 1 to the surface cannot be taken: the class is chosen already. A use beside them, meant for something else, does not count for them (`src/notUp.ts`).
 - **A panel that opens under a finger** takes no press in its first 0.6 seconds, nor one that began before (`src/freshPanels.ts`): the camp, also when a boon is picked and the merchant takes its place, the film of a boss, also when "Skip" has come, the end screen, the help, a deed for a quest and the start screen.
 - **The game waits** while the phone is upright (a note asks to turn it), while the intro and the page after it are there (`onboarding.md`) and while the pause is open. The map in large waits too. After a defeat it waits for "Play again" or "Change class, healers or floor".
-- **Left out:** the guided first minute and its tips, the class guide, the hero panel, keys and all that names them.
+- **Left out:** the class guide, the hero panel, keys and all that names them.
 
 ## Layout
 

@@ -10,7 +10,14 @@ import {
   cleanReward,
   type HeroClassValue,
 } from "@couch-crawl/protocol";
-import { FINAL_FLOOR, PUZZLES, isFloor, questMask } from "@couch-crawl/sim";
+import {
+  Difficulty,
+  FINAL_FLOOR,
+  PUZZLES,
+  isFloor,
+  questMask,
+  type DifficultyValue,
+} from "@couch-crawl/sim";
 import { SOLO_APP } from "./soloApp";
 
 /** True with `?online` or `?code=` in the address; otherwise the app runs in local mode. */
@@ -75,6 +82,13 @@ export function startHealers(): number {
   const count = Number(new URLSearchParams(window.location.search).get("healers"));
   return Number.isInteger(count) && count > 0 ? count : 0;
 }
+
+/**
+ * `&hard=1`, which the app's start screen sets. The app calls relaxed "Normal", because that is what
+ * everything is measured for, and the simulation's normal "Hard".
+ */
+export const startDifficulty = (): DifficultyValue =>
+  localParam("hard") === "1" ? Difficulty.Normal : Difficulty.Relaxed;
 
 export function startClass(): HeroClassValue {
   const name = localParam("class")?.toLowerCase();

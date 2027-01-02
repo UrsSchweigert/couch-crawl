@@ -1,19 +1,31 @@
 import { say } from "../src/keymap";
 import { describe, expect, it } from "vitest";
 import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
-import { Practice, TIP_TICKS, Tips, pointer, type PracticeTick } from "../src/practice";
-import { GOOD, SKILL_TEXT, STEP_TEXT, TIP_TEXT } from "../src/storyText";
+import {
+  Practice,
+  TIP_TICKS,
+  Tips,
+  pointer,
+  type ForThumbs,
+  type PracticeTick,
+} from "../src/practice";
+import { GOOD, HOLD_TO_AIM, SKILL_TEXT, STEP_TEXT, STEP_TOUCH, TIP_TEXT } from "../src/storyText";
 
 const STAIRS = { x: 1000, y: 0 };
 
-function setup(heroClass: HeroClassValue = HeroClass.Warrior, done = false) {
+function setup(
+  heroClass: HeroClassValue = HeroClass.Warrior,
+  done = false,
+  thumbs?: ForThumbs,
+  level = 0,
+) {
   const stored: boolean[] = [];
-  const practice = new Practice(done, (d) => stored.push(d));
+  const practice = new Practice(done, (d) => stored.push(d), thumbs);
   const now: PracticeTick = {
     buttons: 0,
     at: { x: 0, y: 0 },
     heroClass,
-    level: 0,
+    level,
     stairs: STAIRS,
     visible: true,
   };
@@ -151,6 +163,44 @@ describe("going down with the card still open", () => {
     expect(s.practice.step).toBe("done");
     s.tick();
     expect(s.practice.running).toBe(false);
+  });
+});
+
+describe("the first minute with thumbs, on the first floor", () => {
+  const begin = (healers: number, left = false, heroClass: HeroClassValue = HeroClass.Warrior) =>
+    setup(heroClass, false, { left: () => left, healers }, 1);
+  const SKILLS = ["skill1", "skill2", "skill3"];
+
+  it.each(Object.entries(HeroClass))("names what glows, step by step, for a %s", (_, heroClass) => {
+    const s = begin(2, false, heroClass);
+    for (const [step, deed] of DEEDS) {
+      if (step === "stairs") continue;
+      expect(s.practice.card).toMatchObject({ kind: "step", wants: step });
+      expect(s.practice.card?.small).toBe(step === "skill1" ? HOLD_TO_AIM : undefined);
+      deed(s);
+      if (!SKILLS.includes(step)) continue;
+      // Nothing glows while it says "Good."
+      expect(s.practice.card).toEqual({ text: GOOD, kind: "good" });
+      s.tick({}, 60);
+    }
+    expect(s.practice.card).toEqual({
+      ...{ text: STEP_TOUCH.friends, kind: "step", wants: "friends" },
+    });
+    s.tick({}, 8 * 60);
+    expect(s.practice.card?.text).toBe(STEP_TOUCH.done);
+    s.tick({}, 8 * 60);
+    expect(s.stored).toEqual([true]);
+  });
+
+  it("says nothing of healers to whoever has none", () => {
+    const s = begin(0);
+    for (const [step, deed] of DEEDS) if (step !== "stairs") deed(s);
+    expect(s.practice.step).toBe("done");
+  });
+
+  it("names the thumb that is at the stick", () => {
+    expect(begin(2).practice.card?.text).toContain("your left thumb on the left half");
+    expect(begin(2, true).practice.card?.text).toContain("your right thumb on the right half");
   });
 });
 

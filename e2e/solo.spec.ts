@@ -573,6 +573,94 @@ test("the camp waits without a clock, and a card is taken with the second tap", 
   await expect(camp).toBeHidden();
 });
 
+test("the first minute by touch: one thing at a time, whose control glows", async ({ page }) => {
+  const { errors } = await open(page);
+  await begin(page, "Warrior");
+  const card = page.locator("#practice");
+  await expect(card).toContainText("put your left thumb on the left half of the screen");
+  await page.screenshot({ path: test.info().outputPath("walk.png") });
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: string, touchPoints: object[]): Promise<unknown> =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints } as never);
+  const glows = (control: string): Promise<string> =>
+    page.locator(control).evaluate((e) => getComputedStyle(e).filter);
+  await touch("touchStart", [{ x: 170, y: 290, id: 0 }]);
+  await touch("touchMove", [{ x: 230, y: 290, id: 0 }]);
+  await expect(card).toContainText("Attack: hold the large button.");
+  await touch("touchEnd", []);
+  await cdp.detach();
+  await expect.poll(() => glows("#attack")).toContain("drop-shadow");
+  await page.screenshot({ path: test.info().outputPath("attack.png") });
+  await page.locator("#attack").tap();
+  for (const [nth, words] of [
+    [1, "you spin and hit everything around you"],
+    [2, "you shove fiends away"],
+    [3, "you shout, and fiends near you come for you"],
+  ] as const) {
+    const window = `#bar .slots button:nth-child(${nth})`;
+    await expect(card).toContainText(`Tap the glowing window: ${words}`);
+    await expect.poll(() => glows(window)).toContain("drop-shadow");
+    expect(await glows("#attack")).toBe("none");
+    await page.screenshot({ path: test.info().outputPath(`skill${nth}.png`) });
+    await page.locator(window).tap();
+  }
+  await expect(card).toContainText("Dodge: tap the boot.");
+  await page.locator("#bar .slots button").last().tap();
+  await expect(card).toContainText("Your healers follow you by themselves.");
+  await page.screenshot({ path: test.info().outputPath("healers.png") });
+  await card.getByRole("button", { name: "Next" }).tap();
+  await expect(card).toContainText("That is it.");
+  await page.screenshot({ path: test.info().outputPath("done.png") });
+  await card.getByRole("button", { name: "Next" }).tap();
+  await expect(card).toBeHidden();
+  // Once on this device.
+  await page.reload();
+  await goOn(page);
+  await tapIn(page, "#help", "Go on");
+  await expect(page.locator("#attack")).toBeVisible();
+  await page.waitForTimeout(1000);
+  await expect(card).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("the first minute can be skipped", async ({ page }) => {
+  await open(page);
+  await begin(page, "Cleric");
+  const card = page.locator("#practice");
+  await expect(card).toBeVisible();
+  await card.getByRole("button", { name: "Skip practice" }).tap();
+  await expect(card).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("cc.guide"))).toBe("done");
+});
+
+test("a run is normal or hard, as chosen before it, and stays so", async ({ page }) => {
+  await open(page);
+  const difficulty = async (): Promise<unknown> => (await saved(page))?.world.body.world.difficulty;
+  const start = page.locator("#phone-start");
+  await tapIn(page, "#title", "New run");
+  await expect(start.locator("input[name=hard]:checked")).toHaveValue("0");
+  await page.screenshot({ path: test.info().outputPath("new-run.png") });
+  await tapIn(page, "#phone-start", "Back");
+  await begin(page, "Ranger");
+  await expect.poll(difficulty).toBe("relaxed");
+  await page.locator("#help-hint").tap();
+  await tapIn(page, "#help", "Save and leave");
+
+  await tapIn(page, "#title", "New run");
+  await tapIn(page, "#title", "Replace it");
+  await expect(start).toBeVisible();
+  await expect(start).not.toHaveAttribute("data-fresh");
+  await start.locator(".hard label", { hasText: "Hard" }).tap();
+  await expect(start.locator("input[name=hard]:checked")).toHaveValue("1");
+  await page.screenshot({ path: test.info().outputPath("new-run-hard.png") });
+  await start.getByRole("button", { name: "Start" }).tap();
+  await expect.poll(difficulty).toBe("normal");
+  await page.reload();
+  await goOn(page);
+  expect(page.url()).toContain("hard=1");
+  expect(await difficulty()).toBe("normal");
+});
+
 test("a new run has no choice of the floor, and leads back to the title", async ({ page }) => {
   await open(page);
   // Not by the address either.
@@ -1359,7 +1447,7 @@ test("the camp and the end of a run are whole at every size", async ({ page }) =
 /** Whatever may be on the screen while one plays. */
 const PLAYED = [
   ...["#bar .health", "#bar .resource", "#faces", "#place", "#help-hint", "#map-open", "#stick"],
-  ...["#attack", "#use", "#plight", "#boss"],
+  ...["#attack", "#use", "#plight", "#practice", "#boss"],
   ...[1, 2, 3, 4, 5, 6, 7].map((nth) => `#bar .slots button:nth-child(${nth})`),
 ];
 /** What of it is off the screen, or over something else; the game not all over the window. */
@@ -1379,11 +1467,25 @@ const crowded = (page: Page, side: number): Promise<string[]> =>
       boss!.querySelector("b")!.textContent = "The Lantern King x3.25";
       boss!.querySelector("p")!.textContent =
         "Watch the plates light up, then step on them in the same order";
+      // The first minute with its longest words, and both of its buttons.
+      const practice = document.querySelector("#practice")!;
+      const card = [practice.querySelector("p")!, practice.querySelector("small")!] as const;
+      const said = card.map((e) => e.textContent);
+      const away = practice.hasAttribute("hidden");
+      const next = practice.querySelector(".next")!.hasAttribute("hidden");
+      card[0].textContent =
+        "Tap the glowing window: you shout, and fiends near you come for you instead of your friends.";
+      card[1].textContent = "Held, it shows its reach. Slide to aim, let go to use it.";
+      practice.querySelector(".next")!.toggleAttribute("hidden", false);
       const boxes: { name: string; box: DOMRect }[] = [];
-      for (const shown of [plight!, boss!]) {
+      for (const shown of [plight!, practice, boss!]) {
         shown.toggleAttribute("hidden", false);
         // The words about the floor make way for the boss.
-        for (const name of shown === boss ? ["#boss"] : all.filter((one) => one !== "#boss")) {
+        // The card of the first minute and what is wrong are never there together.
+        const other = shown === practice ? "#plight" : "#practice";
+        practice.toggleAttribute("hidden", shown !== practice);
+        const there = all.filter((one) => one !== "#boss" && one !== other);
+        for (const name of shown === boss ? ["#boss"] : there) {
           const e = document.querySelector(name)!;
           if (e.checkVisibility({ checkVisibilityCSS: true }))
             boxes.push({ name, box: e.getBoundingClientRect() });
@@ -1391,6 +1493,9 @@ const crowded = (page: Page, side: number): Promise<string[]> =>
         }
         shown.toggleAttribute("hidden", true);
       }
+      card.forEach((e, i) => (e.textContent = said[i]!));
+      practice.toggleAttribute("hidden", away);
+      practice.querySelector(".next")!.toggleAttribute("hidden", next);
       // All four at once: a row of small faces in place of the name and the bar.
       boss!.classList.add("several");
       boss!
@@ -1419,9 +1524,10 @@ const crowded = (page: Page, side: number): Promise<string[]> =>
         if (!inside) wrong.push(`${name} sticks out`);
         for (const other of boxes.slice(i + 1)) {
           if (name === other.name) continue;
+          if ([name, other.name].sort().join() === "#plight,#practice") continue;
           if (
             [name, other.name].includes("#boss") &&
-            [name, other.name].some((one) => /place|plight/.test(one))
+            [name, other.name].some((one) => /place|plight|practice/.test(one))
           )
             continue;
           const [a, b] = [box, other.box];

@@ -1,7 +1,7 @@
 /** Ties the story and the guided first minute to the page and to what the browser remembers. */
 import type { Point } from "@couch-crawl/sim";
 import { PracticeView, StoryView } from "./onboardingView";
-import { Practice, Tips, type Card, type PracticeTick } from "./practice";
+import { Practice, Tips, type Card, type ForThumbs, type PracticeTick } from "./practice";
 import { browser, forget, read, tab, write } from "./profile";
 import { Story, type StoryState } from "./story";
 import type { TipKey } from "./storyText";
@@ -15,9 +15,7 @@ export class Onboarding {
   private readonly story = new Story(read(tab, PLACES_STORE), (kept) =>
     write(tab, PLACES_STORE, kept),
   );
-  private readonly practice = new Practice(read(browser, GUIDE_STORE) === DONE, (done) =>
-    done ? write(browser, GUIDE_STORE, DONE) : forget(browser, GUIDE_STORE),
-  );
+  private readonly practice: Practice;
   private readonly tips = new Tips(read(browser, TIPS_STORE) ?? "", (seen) =>
     write(browser, TIPS_STORE, seen),
   );
@@ -29,12 +27,18 @@ export class Onboarding {
 
   /**
    * `playing`: false where nobody plays, such as `?watch`. Then there is no card. `goesOn`: this is a
-   * saved run (savedRun.ts).
+   * saved run (savedRun.ts). `thumbs`: on a phone or tablet.
    */
   constructor(
     private readonly playing: boolean,
     goesOn = false,
+    private readonly thumbs?: ForThumbs,
   ) {
+    this.practice = new Practice(
+      read(browser, GUIDE_STORE) === DONE,
+      (done) => (done ? write(browser, GUIDE_STORE, DONE) : forget(browser, GUIDE_STORE)),
+      thumbs,
+    );
     if (goesOn) this.story.resume();
   }
 
@@ -81,7 +85,8 @@ export class Onboarding {
     stairs: Point | undefined,
     own: Point,
   ): Point | undefined {
-    if (this.cardTop === undefined || this.shown?.kind !== "step") return undefined;
+    // For thumbs the control glows instead (`Card.wants`), and a far barrel would lead to a pack.
+    if (this.thumbs || this.cardTop === undefined || this.shown?.kind !== "step") return undefined;
     if (this.practice.step === "stairs") return stairs;
     if (this.practice.step !== "attack") return undefined;
     const away = (p: Point): number => Math.hypot(p.x - own.x, p.y - own.y);

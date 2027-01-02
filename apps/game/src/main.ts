@@ -187,6 +187,7 @@ import { switchLanguage } from "./languageChoice";
 import { HallRenderer, plateMarks } from "./hallView";
 import {
   startClass,
+  startDifficulty,
   startDay,
   startFloor,
   startHealers,
@@ -601,7 +602,7 @@ class GameScene extends Phaser.Scene {
     this.world =
       kept?.world ??
       watching?.newWorld(this.firstLevel, startPuzzle(), startQuests()) ??
-      createWorld(seed, generateFloor(seed, this.firstLevel));
+      createWorld(seed, generateFloor(seed, this.firstLevel), startDifficulty());
     this.online = wantsOnline();
     followKeys(this.online);
     followFocus();
@@ -790,7 +791,11 @@ class GameScene extends Phaser.Scene {
       if (watching) watching.follow(slot);
       else this.mendRow(this.friends().find((f) => f.id === slot));
     });
-    this.onboarding = new Onboarding(!watching && !this.stress && !TOUCH, !!kept);
+    this.onboarding = new Onboarding(
+      !watching && !this.stress,
+      !!kept,
+      TOUCH ? { left: () => !!this.hands?.leftHanded, healers: this.botSlots.length } : undefined,
+    );
     this.prologue = new Prologue(read(tab, PROLOGUE_STORE), (run) =>
       write(tab, PROLOGUE_STORE, run),
     );
@@ -2164,6 +2169,8 @@ class GameScene extends Phaser.Scene {
       !this.covered &&
       !this.over() &&
       this.quests.boxTop === undefined &&
+      // Between two thumbs there is room for one of them.
+      !(TOUCH && this.plightCard.top !== undefined) &&
       !this.reading
     );
   }
