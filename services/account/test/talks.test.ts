@@ -170,7 +170,8 @@ describe("mails to the public address in the panel", () => {
     const { mail } = sent()[0]!;
     expect(mail.subject).toBe("Re: Hello Bcc: victim@example.test");
     const head = rawMail(mail.from!, KIM, mail).split("\r\n\r\n")[0]!;
-    expect(head).not.toMatch(/victim|Bcc/i);
+    // Without the boundary: it is ours and random, and its hex digits can spell "bcc".
+    expect(head.replace(/boundary="part-[0-9a-f]{32}"/, "")).not.toMatch(/victim|Bcc/i);
     expect(head.match(/^[\w-]+:/gm)).toEqual([
       ...["From:", "To:", "Subject:", "MIME-Version:", "Content-Type:"],
     ]);
