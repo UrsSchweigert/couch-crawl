@@ -190,6 +190,13 @@ test("the game's pages can be read out, seen and reached", async ({ page }) => {
   await expect(page.locator("#prologue")).toBeVisible();
   await accessible(page, "intro");
   await skipIntro(page);
+  await expect(page.locator("#briefing")).toBeVisible();
+  await accessible(page, "your screen");
+  await reachable(page, "your screen");
+  await page.keyboard.press("x");
+  await accessible(page, "how the classes work together");
+  await page.keyboard.press("x");
+  await expect(page.locator("#briefing")).toBeHidden();
   await expect(page.locator("#welcome")).toBeVisible();
   await accessible(page, "what to do");
   await gotIt(page);

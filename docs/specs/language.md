@@ -6,7 +6,7 @@ Scope by the owner, 2026-12-27: elite and boss names stay English, the interface
 
 | German | English for everybody |
 | --- | --- |
-| The intro and the page after it, with their buttons; captions and camp lines of the story, how it ends, what bosses say as they wake and fall | Buttons, menus, help, the guided first minute and its tips, the class guide |
+| The intro and the pages after it, with their buttons (but not the names of what is on the screen); captions and camp lines of the story, how it ends, what bosses say as they wake and fall | Buttons, menus, help, the guided first minute and its tips, the class guide |
 | The quests: lines under the goal, news, lines by a thing, names over things and of key marks, the box after a step | The place and the goal, the panel of a boss fight, signs at stairs |
 | Names and lines of the villagers | Messages, errors, the end screen apart from its story, chat, everything the team lead sees |
 | Secrets: hints, news, the count, what is still missing before the last hall | Names of places, classes, elites and bosses; the films that introduce a boss |
@@ -33,8 +33,8 @@ Scope by the owner, 2026-12-27: elite and boss names stay English, the interface
 | --- | --- |
 | The language of now, `inLanguage(en, de)`, `fill(text, values)` | `language.ts` (no DOM) |
 | Browser, storage, the switches, `lang` in the page for screen readers | `languageChoice.ts` |
-| English words | `storyText.ts`, `prologueText.ts`, `welcomeText.ts`, `questWords.ts`, `villageText.ts`, `secretText.ts`, `boonCards.ts`, `shopText.ts`, `gearText.ts`, `shrineText.ts`, `stairs.ts` |
-| German words | `german/story.ts`, `german/prologue.ts`, `german/welcome.ts`, `german/quests.ts`, `german/village.ts`, `german/secrets.ts`, `german/boons.ts`, `german/shop.ts` (with the gear), `german/shrines.ts`, `german/stairs.ts` |
+| English words | `storyText.ts`, `prologueText.ts`, `briefingText.ts`, `welcomeText.ts`, `questWords.ts`, `villageText.ts`, `secretText.ts`, `boonCards.ts`, `shopText.ts`, `gearText.ts`, `shrineText.ts`, `stairs.ts` |
+| German words | `german/story.ts`, `german/prologue.ts`, `german/briefing.ts`, `german/welcome.ts`, `german/quests.ts`, `german/village.ts`, `german/secrets.ts`, `german/boons.ts`, `german/shop.ts` (with the gear), `german/shrines.ts`, `german/stairs.ts` |
 
 A text is a whole sentence with braces for what the game puts in, never glued from parts. `Words<T>` makes a missing key or line a type error; `test/language.test.ts` fails on empty texts, texts left in English, braces that differ, texts too long for their box, and numbers on cards, wares, shrines and gear that are not those of the simulation, in both languages. `e2e/language.spec.ts` has a German and an English player in one session.
 

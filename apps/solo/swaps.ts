@@ -33,6 +33,8 @@ const SWAPPED = [
   // The surface, where a team waits and chooses.
   "guideView",
   "heroPanel",
+  // What is on the screen of a team, and how its classes work together.
+  "briefingView",
   // Measuring, asked for in the address.
   "machine",
   "measureView",

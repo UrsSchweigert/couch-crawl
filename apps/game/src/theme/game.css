@@ -1359,6 +1359,154 @@ body[data-around="none"] #prologue.still {
 }
 
 /*
+ * The two pages after it: over the whole play area, as there is much on them. The hero panel and
+ * the name of the place make room meanwhile; one can walk on behind them.
+ */
+#briefing {
+  position: fixed;
+  top: calc(var(--y) + 8px);
+  left: calc(var(--x) + 8px);
+  right: calc(100vw - var(--x) - var(--w) + var(--card-to));
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  max-width: 1120px;
+  max-height: calc(var(--h) - 16px);
+  margin: 0 auto;
+  padding: 10px 18px 12px;
+  font-size: clamp(16px, 22px * var(--k), 21px);
+  line-height: 1.22;
+  background: #0c0a0dfa;
+  border: 1px solid var(--gold);
+  pointer-events: none;
+}
+body:has(#briefing:not([hidden])) :is(#hero, #place) {
+  visibility: hidden;
+}
+/* Who waits at the stairs can be seen over them, as over the intro. */
+body:has(#briefing:not([hidden])) #top {
+  z-index: 2;
+}
+#briefing .body {
+  flex: 0 1 auto;
+  min-height: 0;
+  /* Room for half a number at the edge of the picture. */
+  margin-left: -12px;
+  padding-left: 12px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+#briefing .body.long {
+  pointer-events: auto;
+}
+#briefing h2 {
+  margin: 0 0 8px;
+  font: var(--title);
+  font-size: 1.7em;
+  color: var(--gold);
+}
+#briefing :is(ol, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+}
+#briefing :is(li, dt) > b {
+  color: var(--gold);
+}
+#briefing[data-page="screen"] .body {
+  display: grid;
+  grid-template-columns: 57fr 43fr;
+  align-items: start;
+  column-gap: 18px;
+}
+#briefing[data-page="screen"] h2 {
+  grid-column: 1 / -1;
+}
+#briefing figure {
+  position: relative;
+  margin: 0 0 8px;
+}
+#briefing img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#briefing figure i {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--gold);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #0a080b;
+}
+#briefing figure b,
+#briefing ol li::before {
+  box-sizing: border-box;
+  width: 1.4em;
+  height: 1.4em;
+  font-size: 0.8em;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.4em;
+  text-align: center;
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 50%;
+}
+#briefing figure b {
+  position: absolute;
+  /* On the corner, where it hides the least of the words on a button. */
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 1px #0a080b;
+}
+#briefing ol {
+  list-style: none;
+  counter-reset: part;
+}
+#briefing ol li {
+  position: relative;
+  margin-bottom: 0.45em;
+  padding-left: 1.7em;
+  counter-increment: part;
+}
+#briefing ol li::before {
+  content: counter(part);
+  position: absolute;
+  top: 0.05em;
+  left: 0;
+}
+#briefing dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5em 1.2em;
+}
+#briefing ul {
+  margin-top: 0.8em;
+  padding: 0.7em 0 0 1.1em;
+  border-top: 1px solid #6e5430;
+}
+#briefing ul li {
+  margin-bottom: 0.25em;
+}
+#briefing .buttons {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+#briefing button {
+  pointer-events: auto;
+}
+#briefing .main {
+  margin-left: auto;
+}
+body[data-around="none"] #briefing {
+  top: calc(var(--y) + 44px);
+  max-height: calc(var(--h) - 52px);
+}
+
+/*
  * The short page on entering, where the captions stand, which wait for it. Only its button takes
  * clicks: one can walk on behind it.
  */
@@ -2089,6 +2237,15 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
     bottom: 8px;
     max-height: none;
     font-size: 17px;
+  }
+  body[data-around="none"] #briefing {
+    left: 8px;
+    right: 8px;
+    top: calc(var(--y) + var(--h) + 8px);
+    max-height: calc(100vh - var(--y) - var(--h) - 16px);
+  }
+  #briefing[data-page="screen"] .body {
+    grid-template-columns: 1fr;
   }
   body[data-around="none"] #story {
     position: fixed;

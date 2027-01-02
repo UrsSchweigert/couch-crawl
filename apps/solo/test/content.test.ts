@@ -126,14 +126,18 @@ describe("the app has everything of the shared game", () => {
 });
 
 describe("what the app leaves out of the shared files", () => {
-  it("is the ghost of a session's host, notes, and what is for computers", () => {
+  it("is the ghost of a session's host, the picture of its screen, notes, and what is for computers", () => {
     const out = all.filter((file) => !files.has(file));
     const known = /\.md$|\.gitkeep$|^able\.js$|^assets\/bc7\//;
     const pages = out.filter((file) => !known.test(file) && !file.startsWith("assets/etc2/"));
+    // And the picture of a team's screen, with its chat and its calls.
     expect(pages.sort()).toEqual(
-      SESSION_PAGES.flatMap((page) =>
-        [".json", ".webp", "_n.webp"].map((end) => `assets/atlas/${page}${end}`),
-      ).sort(),
+      [
+        "screen.webp",
+        ...SESSION_PAGES.flatMap((page) =>
+          [".json", ".webp", "_n.webp"].map((end) => `assets/atlas/${page}${end}`),
+        ),
+      ].sort(),
     );
   });
 });

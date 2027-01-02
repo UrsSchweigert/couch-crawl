@@ -13,6 +13,8 @@ export const SESSION_PAGES: readonly string[] = [HOST_PAGE];
 const LEFT_OUT: readonly RegExp[] = [
   // Tells old browsers so; an iPhone new enough for the app runs the game.
   /^able\.js$/,
+  // The screen of a team, with its chat and its calls.
+  /^screen\.webp$/,
   // Notes on where files come from.
   /\.md$/,
   /\.gitkeep$/,

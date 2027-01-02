@@ -131,6 +131,11 @@ export class Prologue {
     return this.now !== undefined;
   }
 
+  /** It has been there in this run, before a reload too, and is gone. */
+  get past(): boolean {
+    return this.seen && !this.open;
+  }
+
   /** It can be seen, and nothing covers it. */
   get shown(): boolean {
     return this.open && this.visible;

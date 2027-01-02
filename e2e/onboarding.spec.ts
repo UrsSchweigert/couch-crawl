@@ -1,6 +1,7 @@
 /// <reference types="node" />
 /** The guided first minute: there for a new browser, gone for good once skipped. */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { PICTURE } from "../apps/game/src/briefingText";
 
 const GAME = process.env.GAME_URL ?? "http://localhost:5173";
 
@@ -32,8 +33,20 @@ test("the card comes once, and the story is told", async ({ browser }) => {
   await expect(page.locator("#story")).toBeHidden();
   await intro.getByRole("button", { name: "Skip (X)" }).click();
   await expect(intro).toBeHidden();
-  // Then the page that says what to do.
+  // Then the two pages for a team, one after the other, and nothing else meanwhile.
+  const briefing = page.locator("#briefing");
   const welcome = page.locator("#welcome");
+  await expect(briefing.getByRole("heading")).toHaveText("Your screen");
+  await expect(briefing).toContainText("To me (G) Everybody sees on their map where you are.");
+  await expect(welcome).toBeHidden();
+  await expect(card).toBeHidden();
+  await expect(page.locator("#story")).toBeHidden();
+  await briefing.getByRole("button", { name: "Go on (X)" }).click();
+  await expect(briefing.getByRole("heading")).toHaveText("Nobody does this alone");
+  await expect(welcome).toBeHidden();
+  await page.keyboard.press("x");
+  await expect(briefing).toBeHidden();
+  // Then the page that says what to do.
   await expect(welcome).toContainText("Stay together.");
   await expect(card).toBeHidden();
   await expect(page.locator("#story")).toBeHidden();
@@ -63,6 +76,7 @@ test("the card comes once, and the story is told", async ({ browser }) => {
   await expect(card).toBeHidden();
   await expect(welcome).toBeHidden();
   await expect(intro).toBeHidden();
+  await expect(briefing).toBeHidden();
 
   // From the help all of it can be had again; the intro stands still then.
   await page.keyboard.press("h");
@@ -72,6 +86,14 @@ test("the card comes once, and the story is told", async ({ browser }) => {
   await expect(intro.getByText("Bring the lights home.")).toBeInViewport();
   await intro.getByRole("button", { name: "Go on (X)" }).click();
   await expect(intro).toBeHidden();
+  await page.keyboard.press("h");
+  await page.getByRole("button", { name: "Nobody does this alone" }).click();
+  await expect(page.locator("#help")).toBeHidden();
+  await expect(briefing).toContainText("Warrior, the tank");
+  await briefing.getByRole("button", { name: "Back" }).click();
+  await expect(briefing.getByRole("heading")).toHaveText("Your screen");
+  await briefing.getByRole("button", { name: "Skip" }).click();
+  await expect(briefing).toBeHidden();
   await page.keyboard.press("h");
   await page.getByRole("button", { name: "What to do" }).click();
   await expect(page.locator("#help")).toBeHidden();
@@ -124,6 +146,76 @@ test("without motion the intro stands still, is scrolled by hand, and speaks Ger
   await expect(mission).toBeInViewport();
   await intro.getByRole("button", { name: "Weiter (X)" }).click();
   await expect(intro).toBeHidden();
+});
+
+test("the two pages for a team hold nobody up, and wait for who writes their name", async ({
+  browser,
+}) => {
+  const open = async (link: string, name: string, locale = "en-GB"): Promise<Page> => {
+    const page = await (
+      await browser.newContext({ viewport: { width: 1280, height: 720 }, locale })
+    ).newPage();
+    await page.goto(link);
+    await page.locator("#join input[name=name]").fill(name);
+    await page.locator("#join input[name=name]").press("Enter");
+    await expect(page.locator("#prologue")).toBeVisible();
+    return page;
+  };
+  const lead = await open(`${GAME}/?online&lights=off`, "Ada");
+  const briefing = lead.locator("#briefing");
+  // Who writes their name is not disturbed.
+  const field = lead.locator("#hero input");
+  await field.focus();
+  await lead.locator("#prologue button").dispatchEvent("click");
+  await expect(lead.locator("#prologue")).toBeHidden();
+  await lead.waitForTimeout(500);
+  await expect(briefing).toBeHidden();
+  await expect(lead.locator("#welcome")).toBeHidden();
+  await field.press("Enter");
+  await field.blur();
+  await expect(briefing).toBeVisible();
+  // A reload in the middle of it brings them again, but not the intro.
+  await lead.reload();
+  await expect(briefing.getByRole("heading")).toHaveText("Your screen");
+  await expect(lead.locator("#prologue")).toBeHidden();
+  const picture = briefing.getByRole("img");
+  await expect
+    .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(PICTURE.width);
+  // Without a media server there is no microphone button, and no word of one.
+  await expect(briefing.getByRole("listitem")).toHaveCount(6);
+  await expect(briefing).not.toContainText("Microphone");
+  await lead.evaluate(() => {
+    const { couchScene } = window as unknown as { couchScene: { voice: object } };
+    Object.assign(couchScene.voice, { available: true });
+  });
+  await expect(briefing.getByRole("listitem")).toHaveCount(7);
+  await expect(briefing).toContainText("Microphone (V) Talk to the others.");
+  await expect(briefing.locator("figure i")).toHaveCount(7);
+  // One can walk while they are there, with the mouse too.
+  const at = (): Promise<number> =>
+    lead.evaluate(() => {
+      const { couchNet } = window as unknown as {
+        couchNet: { view(): { x: number; y: number } };
+      };
+      const { x, y } = couchNet.view();
+      return Math.hypot(x, y);
+    });
+  const before = await at();
+  const { x, y } = (await briefing.boundingBox())!;
+  await lead.mouse.click(x + 400, y + 15);
+  await expect.poll(async () => Math.abs((await at()) - before)).toBeGreaterThan(10);
+
+  // Somebody else has their own, in their language, while the first one still reads.
+  const other = await open(lead.url(), "Ben", "de-DE");
+  await other.keyboard.press("x");
+  const german = other.locator("#briefing");
+  await expect(german.getByRole("heading")).toHaveText("Dein Bildschirm");
+  await expect(german).toContainText("To me (G) Alle sehen auf ihrer Karte");
+  await german.getByRole("button", { name: "Überspringen" }).click();
+  await expect(german).toBeHidden();
+  await expect(other.locator("#welcome")).toBeVisible();
+  await expect(briefing.getByRole("heading")).toHaveText("Your screen");
 });
 
 // A test of its own: after 15 s the still page counts as read, and the walk above takes longer

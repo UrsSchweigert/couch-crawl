@@ -63,9 +63,44 @@ It says what the story quest is about (`story.md`: the bosses are not wicked, on
 - **Less motion:** it stands still as a page, is scrolled by hand where it does not fit, and stays until "Go on". Closed within 15 s it does not count as read.
 - **Again:** "How it all began" in the help panel, standing still; on a phone and in the app it is at the end of "How to play".
 
+## The two pages after the intro
+
+Feedback from players, passed on by the owner (2027-01-02, #175): after the story, new players need the screen explained and how the classes work together. Both pages come after the intro, in a session of a team only. The owner has approved the English words.
+
+| "Your screen" | "Dein Bildschirm" |
+| --- | --- |
+| List at the top: Your team: everybody's health and calls. | Liste oben: Dein Team: wie es allen geht und wer gerade ruft. |
+| Map: The coloured dots are your team. | Karte: Die farbigen Punkte sind dein Team. |
+| Chat (Enter): Write to the others. Esc takes you back to the game. | Schreib den anderen. Mit Esc bist du wieder im Spiel. |
+| Microphone (V): Talk to the others. Press again to go quiet. | Sprich mit den anderen. Drück noch einmal, und du bist stumm. |
+| To me (G): Everybody sees on their map where you are. Press again to stop. | Alle sehen auf ihrer Karte, wo du bist. Noch einmal drücken beendet es. |
+| Rescue needed (R): Calls the Clerics, or everybody if there is no Cleric. Press again to stop. | Ruft die Clerics, oder alle, wenn es keinen Cleric gibt. Noch einmal drücken beendet es. |
+| Help (H): All controls, and these two pages again. | Die ganze Steuerung, und noch einmal diese zwei Seiten. |
+
+| "Nobody does this alone" | "Allein schafft das niemand" |
+| --- | --- |
+| Warrior, the tank: Goes in first and shouts, so the fiends come for you and not for your friends. | der Tank: Geht zuerst hinein und brüllt, damit die Gegner auf dich losgehen und nicht auf deine Freunde. |
+| Cleric, the healer: Stays behind the Warrior and keeps everybody on their feet. | der Heiler: Bleibt hinter dem Warrior und hält alle auf den Beinen. |
+| Ranger, from far off: Shoots from behind, slows fiends with a net and can scout unseen. | aus der Ferne: Schießt von hinten, bremst Gegner mit einem Netz und kann ungesehen vorausgehen. |
+| Battlemage, against groups: Strikes whole groups and marks a boss so everybody hurts it more. Is fragile: stay back. | gegen Gruppen: Trifft ganze Gruppen und markiert einen Boss, damit alle ihm mehr schaden. Hält wenig aus: Bleib hinten. |
+| Rogue, close in: Hits harder while a fiend is busy with somebody else. | ganz nah dran: Trifft härter, solange ein Gegner mit jemand anderem beschäftigt ist. |
+| Let the Warrior go first, then strike. | Lasst den Warrior vorgehen, dann schlagt zu. |
+| Hurt? Stay near the Cleric and call "Rescue needed". | Verletzt? Bleib beim Cleric und ruf „Rescue needed“. |
+| A friend is down? Stand by them until they get up. Two of you are quicker. | Jemand liegt am Boden? Bleib daneben stehen, bis er wieder aufsteht. Zu zweit geht es schneller. |
+
+Words, places in the picture and rules in `apps/game/src/briefingText.ts`, German in `german/briefing.ts`, drawn by `briefingView.ts` (`#briefing`). The names of buttons and classes are English for everybody; the keys are those the player has chosen.
+
+- **When:** as soon as the intro has gone, read or skipped, once a run, as the intro itself. The tab remembers the run once they are closed (`cc.briefing`); a reload before that brings them again. What was read in the lobby counts for the run that begins there. Who joins further down gets them when the party comes up to the yard, after the intro. Not for the host, and not on `/playphone/` or in the app, whose build leaves them and the picture out.
+- **Nobody waits for them.** They lie over the play area and take no clicks but on their buttons (and where they have to be scrolled): one can walk on behind them, and the chat beside the game can be used. The name of the place and the hero panel make room, and they do not come while somebody writes, such as their name. They go when the floor is left.
+- **Buttons:** "Skip" closes both, "Go on" or the key that closes a caption (X) turns the page, "Back" goes back.
+- The page below, the practice card and the captions wait for them.
+- **The picture** (`apps/game/public/screen.webp`, under 50 KB, fetched while the intro is there) is the real game with made-up people, from `tools/guides/screen.ts`, which prints the places of the buttons. Numbers on it lead to the texts beside it, so the words can be in any language. Take a new one when the screen changes.
+- Where the server has no voice chat, the microphone is left out.
+- **Again:** "Your screen" and "Nobody does this alone" in the help panel, on any floor. Alone, in local play, nothing comes by itself and the help has the second only.
+
 ## The page on entering
 
-The owner's first players went down without asking anybody in the yard (#165). So a short page comes after the intro, over the game, and says what to do in four lines: staying together and helping up, the secrets, gear and gold, red on the floor. The words are in `apps/game/src/welcomeText.ts` and `german/welcome.ts`, the rules there too, drawn by `welcomeView.ts`.
+The owner's first players went down without asking anybody in the yard (#165). So a short page comes after the intro (in a session after the two pages above), over the game, and says what to do in four lines: staying together and helping up, the secrets, gear and gold, red on the floor. The words are in `apps/game/src/welcomeText.ts` and `german/welcome.ts`, the rules there too, drawn by `welcomeView.ts`.
 
 - It comes by itself where a run begins (the yard; where one plays alone with thumbs, the first floor of the run) and until "Got it" has been pressed once in this browser (`cc.welcome`). Whoever joins further down, or goes on with a saved run, does not get it in that run.
 - With mouse and keys the game goes on under it: one can walk, only the button takes a click, and the key that closes a caption closes it. It goes by itself when the party goes down. Whoever plays alone with thumbs reads it while the game waits.
@@ -161,7 +196,7 @@ A late joiner already drops in beside a teammate. They get `late` and the same c
 | --- | --- |
 | Client, stored | `cc.guide` ("done" or absent), `cc.tips` (keys seen) |
 | Client, guide | `step`, `ticked` (set of step ids), `travelled`, `lastPosition`, `stepTicks`, `heroClass` |
-| Client, stored in the tab | `cc.places` (run and the places told), `cc.prologue` (run, and whether its intro was read to the end) |
+| Client, stored in the tab | `cc.places` (run and the places told), `cc.prologue` (run, and whether its intro was read to the end), `cc.briefing` (run whose two pages after it were closed) |
 | Client, story | `runSeed`, `shown` (keys), `current {key, until}`, `exitWasOpen` |
 | Client reads (exists) | own input buttons and position, `room.level`, `floor.camp`, boss `type` and `state`, `exitOpen`, `summary.won`, own and others' health, containers and broken |
 | Server only | `settlingTicks` per player in `Session`; sets the existing `hero.away` |
@@ -181,7 +216,7 @@ The existing class panel (`GuideView`) stays as the reference; name the new file
 
 | What | File in `apps/game/src` |
 | --- | --- |
-| Every word | `storyText.ts`; of the intro `prologueText.ts` |
+| Every word | `storyText.ts`; of the intro `prologueText.ts`, of the two pages after it `briefingText.ts` |
 | Which caption is due | `story.ts` |
 | Steps, tips, place of the arrow | `practice.ts` |
 | Page and browser storage | `onboarding.ts`, `onboardingView.ts` |

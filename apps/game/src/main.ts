@@ -162,6 +162,7 @@ import {
 } from "./mouseButtons";
 import {
   AUTO_STORE,
+  BRIEFING_STORE,
   MARKS_STORE,
   NUMBERS_STORE,
   PROLOGUE_STORE,
@@ -171,6 +172,7 @@ import {
 import { isCalm } from "./calm";
 import { Numbers } from "./numbers";
 import { NumbersView } from "./numbersView";
+import { Briefing, BriefingView } from "./briefingView";
 import { Prologue } from "./prologueText";
 import { PrologueView } from "./prologueView";
 import { Welcome } from "./welcomeText";
@@ -502,9 +504,11 @@ class GameScene extends Phaser.Scene {
   private mic!: MicButton;
   /** At the names of those who are speaking. */
   private waves!: Phaser.GameObjects.Graphics;
-  /** The story from the beginning, and after it the short page on entering. */
+  /** The story from the beginning, after it the two pages for a team, then the short one on entering. */
   private prologue!: Prologue;
   private prologueView!: PrologueView;
+  private briefing!: Briefing;
+  private briefingView!: BriefingView;
   private welcome!: Welcome;
   private welcomeView!: WelcomeView;
   private onboarding!: Onboarding;
@@ -801,6 +805,15 @@ class GameScene extends Phaser.Scene {
     );
     if (kept) this.prologue.resume();
     this.prologueView = new PrologueView(() => this.prologue.close());
+    this.briefing = new Briefing(read(tab, BRIEFING_STORE), (run) =>
+      write(tab, BRIEFING_STORE, run),
+    );
+    this.briefingView = new BriefingView({
+      skip: () => this.briefing.skip(),
+      back: () => this.briefing.back(),
+      next: () => this.briefing.next(),
+    });
+    if (this.online && !TOUCH) this.briefingView.prepare();
     // Not over a film, nor in the middle of a run that goes on.
     const due = !watching && !this.stress && !kept && read(browser, WELCOME_STORE) !== "1";
     this.welcome = new Welcome(due, () => write(browser, WELCOME_STORE, "1"));
@@ -1189,6 +1202,17 @@ class GameScene extends Phaser.Scene {
           },
           shown: () => !watching && !this.stress && !this.net?.isHost,
         },
+        ...(["screen", "classes"] as const).map((page) => ({
+          name: { screen: "Your screen", classes: "Nobody does this alone" }[page],
+          state: () => "",
+          toggle: () => {
+            this.briefing.again(page);
+            this.help.toggle(false);
+          },
+          // Alone there is neither chat nor microphone.
+          shown: () =>
+            !watching && !this.stress && !this.net?.isHost && (this.online || page === "classes"),
+        })),
         {
           name: "Practice again",
           state: () => onOff(this.onboarding.practising),
@@ -1326,6 +1350,7 @@ class GameScene extends Phaser.Scene {
         case "close":
           // Only what can be seen: what waits behind the help or a film is not meant.
           if (this.prologue.close() || this.quests.closeBox()) return;
+          if (this.briefing.next()) return;
           if (!this.welcomeView.shown || !this.welcome.close()) this.onboarding.skip();
           return;
         case "lights":
@@ -2175,9 +2200,9 @@ class GameScene extends Phaser.Scene {
     );
   }
 
-  /** What is read where a run begins is there: the intro, or what to do. */
+  /** What is read where a run begins is there: the intro, the two pages for a team, or what to do. */
   private get reading(): boolean {
-    return this.prologue.open || this.welcome.open;
+    return this.prologue.open || this.briefing.open || this.welcome.open;
   }
 
   /** Something lies over the middle of the game. */
@@ -2231,8 +2256,22 @@ class GameScene extends Phaser.Scene {
       this.game.loop.rawDelta,
     );
     this.prologueView.show(prologue);
-    const first = this.welcome.frame(plays ? level : undefined, begins, this.prologue.open);
-    this.welcomeView.show(first && !this.prologue.open && !this.help.open && !this.over());
+    const page = this.briefing.frame(
+      plays && !watching && !TOUCH && run !== undefined
+        ? {
+            ...{ run, level: level!, lobby },
+            // Alone there is nobody to write to, to call or to go with.
+            due: this.online && begins && this.prologue.past,
+            covered: covered || this.prologue.open,
+            // Their own name, most likely.
+            busy: isTyping(document.activeElement),
+          }
+        : undefined,
+    );
+    this.briefingView.show(page, !!this.voice?.available);
+    const before = this.prologue.open || this.briefing.open;
+    const first = this.welcome.frame(plays ? level : undefined, begins, before);
+    this.welcomeView.show(first && !before && !this.help.open && !this.over());
     const own = this.ownPlace();
     const state =
       known && level !== undefined && run !== undefined

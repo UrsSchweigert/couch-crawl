@@ -11,7 +11,7 @@ import { at } from "./built";
 const OF_SESSIONS = [
   ...["#host", "#left", "#chat-open", "#mic", "#calls", "#guide", "#guide-open", "#chat"],
   ...["#stand-in", "#idle", "#mercy", "#pictures", "p.pictures", "#trouble", "#waiting"],
-  ...["#no-link", "#unable", "#join", "#phone"],
+  ...["#no-link", "#unable", "#join", "#phone", "#briefing"],
 ];
 /** The start screen, which the phone page has too. */
 const START = ["#phone-start", "#turn"];

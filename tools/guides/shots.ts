@@ -153,9 +153,10 @@ async function signIn(page: Page, url: string, email: string, picture = ""): Pro
 const status = (page: Page): Promise<unknown> =>
   page.waitForFunction("window.couchNet && window.couchNet.view() !== undefined");
 
-/** The intro and the page that says what to do, which lie over the game at first. */
+/** The intro, the two pages after it and the one that says what to do, which lie over the game at first. */
 const gotIt = async (page: Page): Promise<void> => {
   await page.locator("#prologue button").click();
+  await page.locator("#briefing").getByRole("button", { name: "Skip" }).click();
   await page.locator("#welcome").getByRole("button", { name: "Got it" }).click();
 };
 
