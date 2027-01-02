@@ -120,7 +120,7 @@ After a fall or a win in the hall nobody is asked again.
 | Six practised bots | 8 to 12 minutes, 50 to 70% win |
 | Casual bots | 10 to 25% win |
 | 200 seeded fights | Every rule above holds; in 99.5% of the warnings each standing hero has safe ground within reach as it begins; at least 45% of the hall is free of red at any tick |
-| One player with two healers | Set together with S1-12 |
+| One player with two healers, from the King's fall on | 1 of 8 at the first try, half in the end, as a team; see "One player with healers" |
 
 Before the Foundry was there, 34 fights each reached the length, the rules and the free ground; safe ground was in reach in 98.95 percent of the warnings, and practised bots won every fight. With the numbers of #164 casual parties that come through the Foundry win 8 of 10 with four heroes and 3 of 11 with six (`../playtests/m1-balance.md`, "The Old Foundry and the Casting Hall"). Numbers that beat practised bots leave casual ones no chance.
 
@@ -137,7 +137,16 @@ Bots are not people. Before a release at least one session with people.
 - **Light:** the last hall's stone with a tint of its own, which takes the violet out of it, and bright orange light (`places.ts`), also with the lights off.
 - **`?measure=hall`** measures it, apart from the three floors by which a computer is judged.
 
-**In the app** the saved run stays until the player has chosen, and goes on in the hall. The healers need to spread out there and to keep off patches.
+**In the app** the saved run stays until the player has chosen, and goes on in the hall.
+
+### One player with healers (#162)
+
+The same in the app, on `/playphone/` and on `/play/` without a session.
+
+- **The healers in the hall** (`standIn.ts`; a bot that stands in for a player of a team does the same there): whoever fights from afar keeps 110 units from everybody else, so that no circle thrown at one hits another, and stays within reach to heal. They step off Morel's patches and walk around them. Helping somebody up, the Supper bell and friends with an ailment go before keeping apart. On every other floor they do as before.
+- **Harder for one person with healers:** the two healers make hardly a mistake, so at the numbers of a team every class won the hall each time. `MORE_CLERICS_BELOW` (`enemies.md`) has the numbers, by class. They change nothing for a team, for a hero alone, or on floors 1 to 10.
+- **Measured with two healers only.** With one healer nothing is added (but for a Cleric, who makes two of them); three and four count as two do.
+- **What hits:** nearly every ring and circle fells a hero at full health there, a Warrior too. The rushes do no more than for a team. Whoever steps out of the red gets through: practised bots won the hall at the first try in 61 of 66 fights.
 
 ## Several bosses in the world
 
@@ -203,6 +212,6 @@ Several bosses on any other floor than 13 would each attack by its own clock and
 | M4-14 (#159) | The offer, the vote, the second summary, the restart (server, protocol, lead's controls, end screen, and the app's offer, saved run and gate). **Built** |
 | M4-15 (#160) | The page: four bars, warnings, sounds, loading, graphics memory |
 | M4-16 (#161) | Bots, readability tests and numbers for 4, 6 and 10. **Built**; two aims with practised bots and safe ground open, see above |
-| M4-17 (#162) | The app: healers (the faces came with #160), numbers for one player (with S1-12) |
+| M4-17 (#162) | The app: healers (the faces came with #160), numbers for one player. **Built**; the owner plays it, then tuning |
 | M4-18 (#163) | The owner plays it with people; tuning |
 | M4-19 (#164) | Step B: the two lava floors. **Built**; the owner plays it, then tuning |

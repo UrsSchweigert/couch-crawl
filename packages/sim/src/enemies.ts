@@ -367,6 +367,14 @@ export const NO_CLERIC_BOSS = [100, 20, 15, 20, 24, 25, 27, 30, 32, 35];
  * and the one would never lose. Two or more people may all be Clerics if they like.
  */
 export const MORE_CLERICS = [110, 110];
+/**
+ * The same below the King, by the class of that person (in the order of `HeroClass`): in the Foundry
+ * and in the Casting Hall. One number for all would let one class walk through and another never.
+ */
+export const MORE_CLERICS_BELOW = [
+  [145, 125, 145, 140, 110],
+  [350, 260, 250, 235, 255],
+];
 /** Per floor 1 to 12: percent of its pack's damage that the elite itself does. */
 export const ELITE_POWER = [100, 130, 200, 350, 300, 350, 350, 290, 350, 100, 310, 310];
 
@@ -381,17 +389,23 @@ const CLERIC_CURVE = 0.3;
 /**
  * Percent of the damage that is left for want of Clerics, by those in the run, down or away or
  * not: all of it with one for every three heroes, the number of `table` with none, and for one person
- * with helpers of the computer more than all of it with more of them (`MORE_CLERICS`). The first
- * Cleric counts for much more than the next (`CLERIC_CURVE`): healing one hero saves a fight. Whole
- * percent, so a rounding error of the power cannot show.
+ * with helpers of the computer more than all of it with more of them (`MORE_CLERICS`, and below the
+ * King `MORE_CLERICS_BELOW`). The first Cleric counts for much more than the next (`CLERIC_CURVE`):
+ * healing one hero saves a fight. Whole percent, so a rounding error of the power cannot show.
  */
 export function clericShare(world: World, table = NO_CLERIC_POWER): number {
   const run = world.heroes.filter((h): h is Hero => h !== undefined);
   const clerics = run.filter((h) => h.heroClass === HeroClass.Cleric).length;
   const wanted = Math.max(Math.round(run.length / 3), 1);
   if (clerics > wanted) {
-    if (run.filter((h) => !h.helper).length !== 1) return 100;
-    const more = MORE_CLERICS[table === NO_CLERIC_BOSS ? 1 : 0]!;
+    const [person, ...people] = run.filter((h) => !h.helper);
+    if (!person || people.length > 0) return 100;
+    const { level } = world.room;
+    const below = inFoundry(level) ? 0 : level === CASTING_HALL ? 1 : undefined;
+    const more =
+      below === undefined
+        ? MORE_CLERICS[table === NO_CLERIC_BOSS ? 1 : 0]!
+        : MORE_CLERICS_BELOW[below]![person.heroClass]!;
     return Math.round(100 + more * Math.min((clerics - wanted) / wanted, 1));
   }
   const least = table[Math.max(run.length, 1) - 1]!;

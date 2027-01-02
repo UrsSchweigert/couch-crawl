@@ -1,11 +1,15 @@
 import { Button, HeroClass, MAX_PLAYERS, type HeroClassValue } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import {
+  CASTING_HALL,
   ELITE_HEALTH,
   ELITE_PACK_POWER,
   ELITE_PARTY_POWER,
   ELITE_POWER,
+  FINAL_FLOOR,
   FLOOR_DAMAGE,
+  MORE_CLERICS,
+  MORE_CLERICS_BELOW,
   NO_CLERIC_BOSS,
   NO_CLERIC_POWER,
   PACK_POWER,
@@ -381,6 +385,27 @@ describe("packs", () => {
     expect([share(6, 3, 5), share(10, 4, 9)]).toEqual([155, 137]);
     // Too few Clerics count as they do for a team.
     for (const n of [0, 1]) expect(share(6, n, 5)).toBe(share(6, n));
+  });
+
+  it("do more below the King by the class of the one person, there only, and never to a team", () => {
+    for (const heroClass of Object.values(HeroClass)) {
+      for (let level = 1; level <= CASTING_HALL; level++) {
+        const world = pack([heroClass, Cleric, Cleric], level);
+        const shares = (): number[] => [clericShare(world), clericShare(world, NO_CLERIC_BOSS)];
+        const team = shares();
+        expect(team).toEqual([100, 100]);
+        for (const slot of [1, 2]) world.heroes[slot]!.helper = true;
+        const row = level === CASTING_HALL ? 1 : level > FINAL_FLOOR ? 0 : undefined;
+        const more =
+          row === undefined
+            ? MORE_CLERICS
+            : [MORE_CLERICS_BELOW[row]![heroClass]!, MORE_CLERICS_BELOW[row]![heroClass]!];
+        expect(shares()).toEqual(more.map((n) => 100 + n));
+        // With a single healer it is as it was.
+        world.heroes.splice(2, 1);
+        expect(shares()).toEqual(heroClass === Cleric ? more.map((n) => 100 + n) : [100, 100]);
+      }
+    }
   });
 
   it("do no more to a team while bots stand in for all but one of it", () => {

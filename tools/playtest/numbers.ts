@@ -11,6 +11,7 @@ import {
   HALL_DAMAGE,
   HALL_HEALTH,
   MORE_CLERICS,
+  MORE_CLERICS_BELOW,
   NO_CLERIC_BOSS,
   NO_CLERIC_POWER,
   PACK_POWER,
@@ -28,6 +29,7 @@ const TABLES: Record<string, readonly (number | number[])[]> = {
   HALL_DAMAGE,
   HALL_HEALTH,
   MORE_CLERICS,
+  MORE_CLERICS_BELOW,
   NO_CLERIC_BOSS,
   NO_CLERIC_POWER,
   PACK_POWER,
@@ -35,7 +37,8 @@ const TABLES: Record<string, readonly (number | number[])[]> = {
 };
 
 /**
- * A list replaces the numbers of that name from the first on, in BOSS_ALONE whole rows. BOSS_DAMAGE and BOSS_HEALTH are percent
+ * A list replaces the numbers of that name from the first on, in BOSS_ALONE and
+ * MORE_CLERICS_BELOW whole rows. BOSS_DAMAGE and BOSS_HEALTH are percent
  * of what the four bosses have, and BOSS_HEALS what they get back a second. Every worker does it for
  * itself.
  */
