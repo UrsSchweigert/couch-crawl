@@ -127,7 +127,7 @@ describe("the website", () => {
     const html = read("index.html");
     const from = html.indexOf("<dt>Browser</dt>");
     const said = html.slice(from, html.indexOf("</dd>", from));
-    expect(said.replace(/\s+/g, " ")).toContain("Safari 26 on a Mac (our speed test)");
+    expect(said.replace(/\s+/g, " ")).toContain("Safari 26 on a Mac");
     // Firefox is named only to say that it is not supported (the owner, 2026-12-27).
     const not = /Firefox\s+is\s+not\s+supported\./g;
     expect(said).toMatch(not);
@@ -135,11 +135,29 @@ describe("the website", () => {
     // Safari only with what was tried in it.
     for (const page of pages) {
       const text = words(page)
-        .replace("Safari 26 on a Mac (our speed test)", "")
-        .replace("Safari 26 auf einem Mac (unser Geschwindigkeitstest)", "")
+        .replace("Safari 26 on a Mac", "")
+        .replace("Safari 26 auf einem Mac", "")
         .replace(/Firefox wird nicht unterstützt\./g, "")
         .replace(not, "");
       expect(text).not.toMatch(/\b(Safari|Firefox|Opera|iPad|Android)\b/);
+    }
+  });
+
+  it.each(["index.html", "de/index.html"])(
+    "has a longer text in each pane of %s, open without the script",
+    (page) => {
+      const html = read(page);
+      expect(all(html, /<details class="fold" (open)>\s*<summary aria-label/g)).toHaveLength(6);
+      // The script closes a pane on a phone, and never the fold inside it with the same stroke.
+      expect(html).toContain('".bills details, .panes > details"');
+    },
+  );
+
+  it("does not call a test of a browser our own (the owner, 2027-01-02)", () => {
+    for (const page of pages) {
+      expect(words(page)).not.toMatch(
+        /speed test|automatic tests|Geschwindigkeitstest|automatischen Tests/,
+      );
     }
   });
 

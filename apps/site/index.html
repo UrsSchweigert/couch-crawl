@@ -593,28 +593,97 @@
               <details open>
                 <summary><h3>Communication</h3></summary>
                 <p>One sees what another needs to know, so people talk.</p>
+                <details class="fold" open>
+                  <summary aria-label="More on communication">More</summary>
+                  <p>
+                    Keys, signs and dangers are spread over the team. Nobody can assume that the
+                    others know what they know, so people learn to say it clearly and to ask again.
+                  </p>
+                  <p>
+                    <b>For example:</b> Priya carries the key to a sealed door. Only Jonas has seen
+                    the sign it wants. “The fish, I think.” “Think, or saw?” Jonas goes back to
+                    check.
+                  </p>
+                </details>
               </details>
               <details open>
                 <summary><h3>Collaboration</h3></summary>
                 <p>A winch here, a cage there: many things want several pairs of hands.</p>
+                <details class="fold" open>
+                  <summary aria-label="More on collaboration">More</summary>
+                  <p>
+                    Two keys turn at the same moment, and the stairs down only work when the party
+                    stands together. Running ahead does not help, and nor does hanging back.
+                  </p>
+                  <p>
+                    <b>For example:</b> Anna wants to press on while two colleagues are still in a
+                    side room. The stairs do not respond, so somebody goes back for them.
+                  </p>
+                </details>
               </details>
               <details open>
                 <summary><h3>Strategic thinking</h3></summary>
                 <p>Spend the gold or save it? Move on, or go back for the puzzle you missed?</p>
+                <details class="fold" open>
+                  <summary aria-label="More on strategic thinking">More</summary>
+                  <p>
+                    The team votes in camp and lives with the result. Every boss fights in its own
+                    way, so a plan that fails has to be talked through and changed.
+                  </p>
+                  <p>
+                    <b>For example:</b> The walking bell’s first big swing knocks half the party
+                    down. While they are helped up, somebody says, “When you hear the big DONG, step
+                    back.” At the next one, everybody knows what to listen for.
+                  </p>
+                </details>
               </details>
               <details open>
                 <summary><h3>Leadership</h3></summary>
                 <p>Somebody calls the next move. In the next room it can be somebody else.</p>
+                <details class="fold" open>
+                  <summary aria-label="More on leadership">More</summary>
+                  <p>
+                    Nobody is appointed. Whoever sees the way through says so, and people who rarely
+                    run a meeting get to try.
+                  </p>
+                  <p>
+                    <b>For example:</b> At the lamps, the newest colleague says, “Three of us, one
+                    lamp each, and light them on my count.” The department head takes the far lamp
+                    and waits.
+                  </p>
+                </details>
               </details>
               <details open>
                 <summary><h3>Trust</h3></summary>
                 <p>
                   The Cleric counts on the Warrior in front, and the Warrior on the Cleric behind.
                 </p>
+                <details class="fold" open>
+                  <summary aria-label="More on trust">More</summary>
+                  <p>
+                    Each class does what the others cannot. Asking for help is one button, “Rescue
+                    needed”, and calling early is simply the sensible thing to do.
+                  </p>
+                  <p>
+                    <b>For example:</b> Marek stays quiet, hoping to manage, and goes down. The next
+                    time Marek calls at once, and Sofia is there in seconds.
+                  </p>
+                </details>
               </details>
               <details open>
                 <summary><h3>Collective achievement</h3></summary>
                 <p>When the last boss falls, everybody had a hand in it.</p>
+                <details class="fold" open>
+                  <summary aria-label="More on collective achievement">More</summary>
+                  <p>
+                    Somebody who never plays games can be the one who spots the hollow wall or keeps
+                    everybody healed. At the end each player gets a friendly award, not a rank.
+                  </p>
+                  <p>
+                    <b>For example:</b> A week later somebody says in a planning meeting, “Do not
+                    open that door until we are all here,” and half the room laughs.
+                  </p>
+                </details>
               </details>
             </div>
           </div>
@@ -793,7 +862,6 @@
               <li>We confirm it before anything is paid.</li>
               <li>A host can be booked with it, for the kick-off or the whole session.</li>
               <li>More than ten people? Book two sessions.</li>
-              <li>We are still tuning how hard the dungeon is for each group size.</li>
             </ul>
             <p>
               Your contract is with us. If we send you to Stripe to pay, Stripe takes the payment
@@ -864,7 +932,7 @@
       <section id="it" class="wrap it">
         <div class="intro">
           <h2>What your IT will ask</h2>
-          <p>This describes the game as it is today. Forward it as it stands.</p>
+          <p>Forward it as it stands.</p>
           <p>
             As one page to attach: <a href="./wickwardens-it.pdf">PDF in English</a> or
             <a href="./de/wickwardens-it.pdf" hreflang="de">in German</a>, with every address and
@@ -887,10 +955,10 @@
             <div>
               <dt>Browser</dt>
               <dd>
-                <p>A current one with WebGL. Tried so far:</p>
+                <p>A current one with WebGL. Tested:</p>
                 <ul class="points" role="list">
-                  <li>Chrome 159 and Safari 26 on a Mac (our speed test)</li>
-                  <li>Chromium, on which Chrome and Edge are built (our automatic tests)</li>
+                  <li>Chrome 159 and Safari 26 on a Mac</li>
+                  <li>Chromium, on which Chrome and Edge are built</li>
                 </ul>
                 <p>
                   For any other browser, the <a href="admin/check.html">connection test</a> says
@@ -1369,7 +1437,7 @@
               <b>Recorded from the running game:</b> the first picture, the screenshots and places
               of the five steps, and the video, cut together from several runs.
             </li>
-            <li><b>In them:</b> heroes played by our test bots, with made-up names.</li>
+            <li><b>In them:</b> heroes played by the computer, with made-up names.</li>
             <li><b>Rendered with the game’s own figures:</b> the small single heroes.</li>
           </ul>
         </div>
@@ -1377,10 +1445,20 @@
     </footer>
     <script>
       // On a phone the notices and the window show their titles first.
-      if (matchMedia("(max-width: 560px)").matches) {
-        for (const pane of document.querySelectorAll(".bills details, .panes details"))
+      const narrow = matchMedia("(max-width: 560px)");
+      if (narrow.matches) {
+        for (const pane of document.querySelectorAll(".bills details, .panes > details"))
           pane.open = false;
       }
+      // In a pane of the window the longer text is folded away, except on a phone and on paper: there
+      // the pane itself is the fold, and shows all of it. Nothing closes what a reader has open.
+      const folds = document.querySelectorAll(".panes .fold");
+      const unfold = () => {
+        for (const fold of folds) fold.open = true;
+      };
+      if (!narrow.matches) for (const fold of folds) fold.open = false;
+      narrow.addEventListener("change", () => narrow.matches && unfold());
+      addEventListener("beforeprint", unfold);
       // The mail as plain text, with a dash before each fact.
       document.querySelector(".mail button").onclick = async () => {
         const text = [...document.querySelectorAll(".mail :is(p, li)")]

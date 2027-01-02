@@ -979,7 +979,8 @@ h4 {
 }
 .panes > details {
   display: grid;
-  align-content: end;
+  /* Opened text grows downwards. */
+  align-content: start;
   min-height: 13.5rem;
   padding: var(--space-3);
   background:
@@ -993,6 +994,31 @@ h4 {
 }
 .panes h3 {
   font: 600 2rem / 1.1 var(--font-display);
+}
+.panes p + p {
+  margin-top: 0.75em;
+}
+.panes .fold > summary {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.panes .fold > summary + p {
+  margin-top: var(--space-1);
+}
+@media (min-width: 561px) {
+  /* The upper row stands below the arch, so that what opens never reaches into it. */
+  .why .panes > details:nth-child(-n + 3) {
+    padding-top: calc(var(--rise) + 0.5rem);
+  }
+}
+@media (max-width: 560px) {
+  .panes .fold > summary {
+    display: none;
+  }
+  .panes .fold > summary + p {
+    margin-top: 0.75em;
+  }
 }
 .panes > :nth-child(1) {
   --pane: #1d4468;
