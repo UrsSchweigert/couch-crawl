@@ -23,7 +23,8 @@ permissions:
 jobs:
   offline:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # 45 tests with one worker took 20 to 26 minutes, and more since the Old Foundry.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with:
