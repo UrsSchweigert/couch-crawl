@@ -1363,6 +1363,7 @@ body[data-around="none"] #prologue.still {
  * the name of the place make room meanwhile; one can walk on behind them.
  */
 #briefing {
+  --lead: 0px;
   position: fixed;
   top: calc(var(--y) + 8px);
   left: calc(var(--x) + 8px);
@@ -1384,27 +1385,41 @@ body[data-around="none"] #prologue.still {
 body:has(#briefing:not([hidden])) :is(#hero, #place) {
   visibility: hidden;
 }
-/* Who waits at the stairs can be seen over them, as over the intro. */
-body:has(#briefing:not([hidden])) #top {
+/* Who waits at the stairs can be seen over them, as over the intro; and the lead has to lead. */
+body:has(#briefing:not([hidden])) :is(#top, #host) {
   z-index: 2;
 }
 #briefing .body {
   flex: 0 1 auto;
   min-height: 0;
-  /* Room for half a number at the edge of the picture. */
-  margin-left: -12px;
-  padding-left: 12px;
+  /* Room for half a number at the edges of the picture. */
+  margin: -12px 0 0 -12px;
+  padding: 12px 0 0 12px;
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
 #briefing .body.long {
   pointer-events: auto;
 }
+#briefing .head {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 24px;
+  margin-bottom: 8px;
+}
 #briefing h2 {
-  margin: 0 0 8px;
+  margin: 0;
   font: var(--title);
   font-size: 1.7em;
   color: var(--gold);
+}
+/* What stands in the corner that they cover, such as that the lead has paused the run. */
+#briefing .notice {
+  font-weight: 700;
+  text-align: right;
+  text-wrap: balance;
 }
 #briefing :is(ol, ul, dl, dd) {
   margin: 0;
@@ -1418,9 +1433,6 @@ body:has(#briefing:not([hidden])) #top {
   grid-template-columns: 57fr 43fr;
   align-items: start;
   column-gap: 18px;
-}
-#briefing[data-page="screen"] h2 {
-  grid-column: 1 / -1;
 }
 #briefing figure {
   position: relative;
@@ -1503,7 +1515,11 @@ body:has(#briefing:not([hidden])) #top {
 }
 body[data-around="none"] #briefing {
   top: calc(var(--y) + 44px);
-  max-height: calc(var(--h) - 52px);
+  max-height: calc(var(--h) - 52px - var(--lead));
+}
+/* There the button of the host controls is in the same corner as their last one. */
+body:has(#host:not([hidden])) #briefing {
+  --lead: 48px;
 }
 
 /*
@@ -2242,7 +2258,7 @@ body:not([data-around="both"]):has(#camp:not([hidden])) #right:has(#chat.open) {
     left: 8px;
     right: 8px;
     top: calc(var(--y) + var(--h) + 8px);
-    max-height: calc(100vh - var(--y) - var(--h) - 16px);
+    max-height: calc(100vh - var(--y) - var(--h) - 16px - var(--lead));
   }
   #briefing[data-page="screen"] .body {
     grid-template-columns: 1fr;

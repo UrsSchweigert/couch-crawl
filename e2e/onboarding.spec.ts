@@ -148,7 +148,7 @@ test("without motion the intro stands still, is scrolled by hand, and speaks Ger
   await expect(intro).toBeHidden();
 });
 
-test("the two pages for a team hold nobody up, and wait for who writes their name", async ({
+test("the two pages for a team hold nobody up, and wait for who chooses name and class", async ({
   browser,
 }) => {
   const open = async (link: string, name: string, locale = "en-GB"): Promise<Page> => {
@@ -172,8 +172,12 @@ test("the two pages for a team hold nobody up, and wait for who writes their nam
   await expect(briefing).toBeHidden();
   await expect(lead.locator("#welcome")).toBeHidden();
   await field.press("Enter");
-  await field.blur();
-  await expect(briefing).toBeVisible();
+  // Nor who goes on to choose a class: the panel stays for a while after the last touch.
+  await lead.locator("#hero .classes button", { hasText: "Ranger" }).click();
+  await lead.waitForTimeout(3000);
+  await expect(briefing).toBeHidden();
+  await expect(lead.locator("#hero")).toBeVisible();
+  await expect(briefing).toBeVisible({ timeout: 30_000 });
   // A reload in the middle of it brings them again, but not the intro.
   await lead.reload();
   await expect(briefing.getByRole("heading")).toHaveText("Your screen");
@@ -205,6 +209,26 @@ test("the two pages for a team hold nobody up, and wait for who writes their nam
   const { x, y } = (await briefing.boundingBox())!;
   await lead.mouse.click(x + 400, y + 15);
   await expect.poll(async () => Math.abs((await at()) - before)).toBeGreaterThan(10);
+
+  // What the corner under them says stands on them, and the lead's controls are over them, also where
+  // the window is too small for a frame.
+  const notice = briefing.locator(".notice");
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveText("Waiting for the team lead to start.");
+  await lead.setViewportSize({ width: 1280, height: 560 });
+  await lead.locator("#host summary").click();
+  await lead.locator("#host").getByRole("button", { name: "Start", exact: true }).click();
+  await expect(notice).toBeHidden();
+  await lead.locator("#host").getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveText("Paused by the team lead.");
+  await lead.locator("#host").getByRole("button", { name: "Resume", exact: true }).click();
+  await expect(notice).toBeHidden();
+  await lead.locator("#host summary").click();
+  // And their own buttons are free of it.
+  await briefing.getByRole("button", { name: "Go on (X)" }).click();
+  await briefing.getByRole("button", { name: "Back" }).click();
+  await lead.setViewportSize({ width: 1280, height: 720 });
 
   // Somebody else has their own, in their language, while the first one still reads.
   const other = await open(lead.url(), "Ben", "de-DE");

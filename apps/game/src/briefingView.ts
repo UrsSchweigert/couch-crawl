@@ -45,7 +45,7 @@ function screenPage(parts: readonly Part[]): HTMLElement[] {
       element("li", element("b", names[part] ?? say(BUTTONS[part]!)), " ", screen.parts[part]),
     ),
   );
-  return [element("h2", screen.title), element("figure", picture, ...marks), list];
+  return [element("figure", picture, ...marks), list];
 }
 
 function classesPage(): HTMLElement[] {
@@ -58,12 +58,14 @@ function classesPage(): HTMLElement[] {
     }),
   );
   const below = element("ul", ...classes.below.map((line) => element("li", line)));
-  return [element("h2", classes.title), roles, below];
+  return [roles, below];
 }
 
 export class BriefingView {
   private readonly panel = document.querySelector<HTMLElement>("#briefing")!;
   private readonly body = this.panel.querySelector<HTMLElement>(".body")!;
+  private readonly title = this.panel.querySelector("h2")!;
+  private readonly notice = this.panel.querySelector<HTMLElement>(".notice")!;
   private readonly skip = this.panel.querySelector<HTMLButtonElement>(".skips-both")!;
   private readonly back = this.panel.querySelector<HTMLButtonElement>(".turns-back")!;
   private readonly next = this.panel.querySelector<HTMLButtonElement>(".main")!;
@@ -87,8 +89,11 @@ export class BriefingView {
     new Image().src = `./${PICTURE.file}`;
   }
 
-  /** Once per drawn frame. `voice`: there is a microphone button. */
-  show(page: BriefingPage | undefined, voice: boolean): void {
+  /**
+   * Once per drawn frame. `voice`: there is a microphone button. `notice`: what else stands in the
+   * corner that the page lies over, such as that the lead has paused the run.
+   */
+  show(page: BriefingPage | undefined, voice: boolean, notice: string): void {
     if (!page) return hide(this.panel, true);
     hide(this.panel, false);
     const words = briefingWords();
@@ -104,6 +109,9 @@ export class BriefingView {
       this.body.scrollTop = 0;
       this.measure();
     }
+    write(this.title, words[page].title);
+    write(this.notice, notice);
+    hide(this.notice, notice === "");
     write(this.skip, words.skip);
     write(this.back, words.back);
     write(this.next, words.on + key);

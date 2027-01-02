@@ -2263,12 +2263,12 @@ class GameScene extends Phaser.Scene {
             // Alone there is nobody to write to, to call or to go with.
             due: this.online && begins && this.prologue.past,
             covered: covered || this.prologue.open,
-            // Their own name, most likely.
-            busy: isTyping(document.activeElement),
+            // To the others, or they still choose their class.
+            busy: isTyping(document.activeElement) || this.heroPanel.inUse,
           }
         : undefined,
     );
-    this.briefingView.show(page, !!this.voice?.available);
+    this.briefingView.show(page, !!this.voice?.available, this.notice());
     const before = this.prologue.open || this.briefing.open;
     const first = this.welcome.frame(plays ? level : undefined, begins, before);
     this.welcomeView.show(first && !before && !this.help.open && !this.over());
@@ -2928,6 +2928,15 @@ class GameScene extends Phaser.Scene {
     return this.online ? (this.net?.secrets?.found ?? 0) : this.world.found;
   }
 
+  /** What the player has to know of the session or the saved run, in the corner. */
+  private notice(): string {
+    const { net } = this;
+    if (!this.online) return this.keeper?.notice ?? "";
+    // Nothing to say while the join screen is up.
+    const status = this.unreachable ? "unreachable" : (net?.status ?? "playing");
+    return notice(status, net?.phase, net?.secondsLeft(), net?.begins);
+  }
+
   private showPlace(): void {
     const { net } = this;
     const known = !this.online || net?.slot !== undefined;
@@ -2944,15 +2953,11 @@ class GameScene extends Phaser.Scene {
       host: this.net?.isHost,
       resting: !!this.net?.floor?.camp,
     });
-    // Nothing to say while the join screen is up.
-    const status = this.unreachable ? "unreachable" : (net?.status ?? "playing");
     this.place.show(
       {
         name: known ? placeName(level) : "",
         goal: known ? words + perf : "",
-        notice: this.online
-          ? notice(status, net?.phase, net?.secondsLeft(), net?.begins)
-          : (this.keeper?.notice ?? ""),
+        notice: this.notice(),
       },
       // Above ground there is nothing to be found.
       known && level > 0 && !net?.isHost

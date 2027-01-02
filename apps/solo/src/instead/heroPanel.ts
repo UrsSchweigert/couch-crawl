@@ -2,5 +2,6 @@
 import type * as Game from "../../../game/src/heroPanel";
 
 export class HeroPanel implements Pick<Game.HeroPanel, keyof Game.HeroPanel> {
+  readonly inUse = false;
   show(): void {}
 }

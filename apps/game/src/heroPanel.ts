@@ -11,6 +11,8 @@ import { colorName, cssColor } from "./playerColors";
 import { hide } from "./onPage";
 
 const ALL = Object.values(HeroClass);
+/** Whoever has just chosen a class or moved over the colours has not finished yet. */
+export const CHOOSING_MS = 10_000;
 
 export interface Self {
   name: string;
@@ -24,12 +26,15 @@ export class HeroPanel {
   private readonly classes: HTMLButtonElement[];
   private readonly colors: HTMLButtonElement[];
   private shown = "";
+  private used = -Infinity;
 
   constructor(
     rename: (name: string) => void,
     chooseClass: (heroClass: HeroClassValue) => void,
     chooseColor: (color: number) => void,
   ) {
+    for (const kind of ["pointermove", "pointerdown", "focusin", "focusout", "keydown"])
+      this.panel.addEventListener(kind, () => (this.used = performance.now()));
     this.input.maxLength = MAX_NAME_LENGTH;
     this.input.onkeydown = (event) => {
       if (event.key === "Enter") this.input.blur();
@@ -59,6 +64,13 @@ export class HeroPanel {
     });
     this.panel.querySelector(".classes")!.replaceChildren(...this.classes);
     this.panel.querySelector(".colors")!.replaceChildren(...this.colors);
+  }
+
+  /** Somebody chooses or writes in it now, or did a moment ago: nothing should be laid over it. */
+  get inUse(): boolean {
+    if (this.panel.hidden) return false;
+    const now = performance.now();
+    return this.panel.contains(document.activeElement) || now - this.used < CHOOSING_MS;
   }
 
   /** Once per drawn frame; undefined below the surface. `taken`: whose each other colour is. */

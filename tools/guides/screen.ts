@@ -1,13 +1,14 @@
 /**
  * Takes the picture of the page "Your screen" (docs/specs/onboarding.md) from the running game, with
- * made-up people, and prints where its parts are, for apps/game/src/briefingText.ts:
+ * made-up people, and compares where its parts are with `PLACES` in apps/game/src/briefingText.ts:
  *
- *   npx tsx tools/guides/screen.ts
+ *   npx tsx tools/guides/screen.ts           takes the picture and compares
+ *   npx tsx tools/guides/screen.ts --check   only compares, and leaves the picture alone
  *
+ * Where a place is off it prints both and ends with an error.
  * It starts a game server and the web app itself, on ports of their own. CHROMIUM names a browser of
  * your own. There is no media server here, so the page is told that it is connected to one. The floor
- * is another one each time: look at the picture before it is committed. The map is part of the game's
- * own picture, so its place is not printed.
+ * is another one each time: look at the picture before it is committed.
  */
 import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -21,6 +22,7 @@ import {
 } from "@couch-crawl/protocol";
 import { EnemyType, addEnemy } from "@couch-crawl/sim";
 import WebSocket from "ws";
+import { PARTS, PICTURE, PLACES, type Part } from "../../apps/game/src/briefingText";
 import { ClientNet } from "../../apps/game/src/netcode";
 import { toWorld } from "../../apps/game/src/view";
 import { startGameServer } from "../../services/game/src/server";
@@ -31,7 +33,7 @@ const [SERVER, GAME] = [8877, 5283];
 /** Hardly larger than what the frame around the game needs: so the buttons are large in the picture. */
 const VIEW = { width: 1088, height: 604 };
 /** Without the empty edge over the party: `PICTURE` and `PLACES` in briefingText.ts go by this. */
-const CLIP = { x: 0, y: 36, width: 1088, height: 568 };
+const CLIP = { x: 0, y: 36, width: PICTURE.width, height: PICTURE.height };
 const QUALITY = 0.72;
 /** The number of the pack where they fight. */
 const PLACE = 2;
@@ -48,9 +50,11 @@ const FIENDS = [
   [EnemyType.Mudling, 50, -70],
   [EnemyType.Boulderback, 230, 0],
 ] as const;
-/** What the page explains, as it is called there. */
-const PARTS = {
-  party: "#party",
+/** How far a place may be off, in percent of the picture. */
+const OFF = 1;
+/** What the page explains, as it is called there; the map is in the game's own picture. */
+const SELECTORS: Record<Exclude<Part, "map">, string> = {
+  party: "#party li",
   chat: "#chat",
   mic: "#mic",
   here: "#signal-here",
@@ -147,34 +151,70 @@ try {
   await wait(6000);
   await page.addStyleTag({ content: "#host, #story, #news { display: none !important }" });
   const png = await page.screenshot({ clip: CLIP });
-  const shares = (box: { x: number; y: number; width: number; height: number }): number[] =>
-    [
-      (box.x - CLIP.x) / CLIP.width,
-      (box.y - CLIP.y) / CLIP.height,
-      box.width / CLIP.width,
-      box.height / CLIP.height,
+  for (const part of PARTS) {
+    // Left, top, right and lower edge, around all that it matches.
+    const [left, top, right, bottom] = await page.evaluate(
+      (selector) => {
+        const boxes = [...document.querySelectorAll(selector ?? "canvas")].map((element) =>
+          element.getBoundingClientRect(),
+        );
+        if (!selector) {
+          type Scene = {
+            minimap: { image: { x: number; y: number; width: number; height: number } };
+            scale: { width: number };
+            cameras: { main: { zoom: number } };
+          };
+          const { minimap, scale, cameras } = (window as unknown as { couchScene: Scene })
+            .couchScene;
+          const { x, y, width, height } = minimap.image;
+          const canvas = boxes[0]!;
+          const k = (canvas.width / scale.width) * cameras.main.zoom;
+          boxes[0] = new DOMRect(canvas.x + x * k, canvas.y + y * k, width * k, height * k);
+        }
+        return [
+          Math.min(...boxes.map((box) => box.left)),
+          Math.min(...boxes.map((box) => box.top)),
+          Math.max(...boxes.map((box) => box.right)),
+          Math.max(...boxes.map((box) => box.bottom)),
+        ] as const;
+      },
+      part === "map" ? undefined : SELECTORS[part],
+    );
+    const measured = [
+      (left - CLIP.x) / CLIP.width,
+      (top - CLIP.y) / CLIP.height,
+      (right - left) / CLIP.width,
+      (bottom - top) / CLIP.height,
     ].map((share) => Math.round(share * 1000) / 10);
-  for (const [part, selector] of Object.entries(PARTS))
-    console.log(part, shares((await page.locator(selector).boundingBox())!));
+    const fits = measured.every((share, i) => Math.abs(share - PLACES[part][i]!) <= OFF);
+    console.log(
+      part,
+      measured,
+      fits ? "as in PLACES" : `but PLACES has ${PLACES[part].join(", ")}`,
+    );
+    if (!fits) process.exitCode = 1;
+  }
   clearInterval(still);
   clearInterval(hold);
-  const webp = await page.evaluate(
-    async ([url, width, quality]) => {
-      const picture = new Image();
-      picture.src = url;
-      await picture.decode();
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = Math.round((picture.height * width) / picture.width);
-      const pen = canvas.getContext("2d")!;
-      pen.imageSmoothingQuality = "high";
-      pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL("image/webp", quality).split(",")[1]!;
-    },
-    [`data:image/png;base64,${png.toString("base64")}`, CLIP.width, QUALITY] as const,
-  );
-  writeFileSync(OUT, Buffer.from(webp, "base64"));
-  console.log(OUT, Math.round((webp.length * 3) / 4 / 1024), "KB");
+  if (!process.argv.includes("--check")) {
+    const webp = await page.evaluate(
+      async ([url, width, quality]) => {
+        const picture = new Image();
+        picture.src = url;
+        await picture.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = Math.round((picture.height * width) / picture.width);
+        const pen = canvas.getContext("2d")!;
+        pen.imageSmoothingQuality = "high";
+        pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL("image/webp", quality).split(",")[1]!;
+      },
+      [`data:image/png;base64,${png.toString("base64")}`, CLIP.width, QUALITY] as const,
+    );
+    writeFileSync(OUT, Buffer.from(webp, "base64"));
+    console.log(OUT, Math.round((webp.length * 3) / 4 / 1024), "KB");
+  }
 } finally {
   for (const socket of sockets) socket.terminate();
   await browser.close();

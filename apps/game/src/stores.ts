@@ -8,7 +8,7 @@ export const AUTO_STORE = "cc.auto";
 export const WELCOME_STORE = "cc.welcome";
 /** In the tab: the run whose intro has been there, and whether it was read to its end. */
 export const PROLOGUE_STORE = "cc.prologue";
-/** In the tab: the run whose two pages after the intro have been closed. */
+/** In the tab: that the two pages after the intro have been closed, or the run that left them open. */
 export const BRIEFING_STORE = "cc.briefing";
 /** What the own blows and heals do, in numbers. */
 export const NUMBERS_STORE = "cc.numbers";

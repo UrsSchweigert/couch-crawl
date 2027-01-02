@@ -99,11 +99,14 @@ export interface BriefingState {
   due: boolean;
   /** They cannot be read now. */
   covered: boolean;
-  /** The player writes something that they would lie over, so they wait with coming. */
+  /** The player writes, or chooses a class under them, so they wait with coming. */
   busy: boolean;
 }
 
-/** After the story, once a run; from the help on any floor. */
+/** Kept once the player has closed them: in this tab they do not come by themselves any more. */
+const CLOSED = "closed";
+
+/** After the story, until the player has closed them once; from the help on any floor. */
 export class Briefing {
   private run: number | undefined;
   private level: number | undefined;
@@ -113,7 +116,10 @@ export class Briefing {
   /** They were there in the last frame. */
   private visible = false;
 
-  /** `kept`: what `keep` was last given in this tab: a reload brings them again only if they were not closed. */
+  /**
+   * `kept`: what `keep` was last given in this tab: that they were closed, or the run in which the
+   * party went down while they were there. Else a reload brings them again.
+   */
   constructor(
     private kept = "",
     private readonly keep: (kept: string) => void = () => {},
@@ -126,13 +132,15 @@ export class Briefing {
     const { run, level, lobby, due, covered, busy } = state;
     if (run !== this.run) {
       if (!this.waited) this.now = undefined;
-      else if (this.done) this.remember(run);
       this.waited = false;
       this.run = run;
     }
     if (lobby) this.waited = true;
-    // Whoever goes down has gone on without them.
-    if (level !== this.level) this.end();
+    // Whoever goes down has gone on without them, but may not have read them: the next run has them.
+    if (level !== this.level && this.now) {
+      if (!this.done) this.remember(String(run));
+      this.now = undefined;
+    }
     this.level = level;
     if (due && !this.done) this.now ??= { page: 0, seen: false };
     if (!this.now || covered || (busy && !this.now.seen)) return undefined;
@@ -154,7 +162,7 @@ export class Briefing {
   next(): boolean {
     if (!this.now || !this.visible) return false;
     if (this.now.page < PAGES.length - 1) this.now.page++;
-    else this.end();
+    else this.skip();
     return true;
   }
 
@@ -164,20 +172,17 @@ export class Briefing {
 
   /** Both at once. */
   skip(): void {
-    this.end();
-  }
-
-  private get done(): boolean {
-    return this.kept === String(this.run);
-  }
-
-  private end(): void {
-    if (this.now && this.run !== undefined) this.remember(this.run);
+    if (!this.now) return;
+    this.remember(CLOSED);
     this.now = undefined;
   }
 
-  private remember(run: number): void {
-    this.kept = String(run);
-    this.keep(this.kept);
+  private get done(): boolean {
+    return this.kept === CLOSED || this.kept === String(this.run);
+  }
+
+  private remember(kept: string): void {
+    this.kept = kept;
+    this.keep(kept);
   }
 }

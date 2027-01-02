@@ -90,11 +90,12 @@ Feedback from players, passed on by the owner (2027-01-02, #175): after the stor
 
 Words, places in the picture and rules in `apps/game/src/briefingText.ts`, German in `german/briefing.ts`, drawn by `briefingView.ts` (`#briefing`). The names of buttons and classes are English for everybody; the keys are those the player has chosen.
 
-- **When:** as soon as the intro has gone, read or skipped, once a run, as the intro itself. The tab remembers the run once they are closed (`cc.briefing`); a reload before that brings them again. What was read in the lobby counts for the run that begins there. Who joins further down gets them when the party comes up to the yard, after the intro. Not for the host, and not on `/playphone/` or in the app, whose build leaves them and the picture out.
-- **Nobody waits for them.** They lie over the play area and take no clicks but on their buttons (and where they have to be scrolled): one can walk on behind them, and the chat beside the game can be used. The name of the place and the hero panel make room, and they do not come while somebody writes, such as their name. They go when the floor is left.
+- **When:** as soon as the intro has gone, read or skipped, until the player has closed them once in this tab (`cc.briefing`): later runs tell the intro again, but not these. A reload before that brings them again. The start of a run leaves the open page as it is. Who goes down with one open has not closed it: they come again in the next run. Who joins further down gets them when the party comes up to the yard, after the intro. Not for the host, and not on `/playphone/` or in the app, whose build leaves them and the picture out.
+- **Nobody waits for them.** They lie over the play area and take no clicks but on their buttons (and where they have to be scrolled): one can walk on behind them, and the chat beside the game can be used. The name of the place and the hero panel make room. They do not come while somebody writes, nor while the hero panel is used (name, class, colour) and for 10 s after that (`CHOOSING_MS` in `heroPanel.ts`). They go when the floor is left.
+- **What has to be seen all the same:** the notice of the corner (the lead has paused or has yet to start, too early, the session ends soon) stands in the head of the page, beside its title. "Host controls" lies over the page.
 - **Buttons:** "Skip" closes both, "Go on" or the key that closes a caption (X) turns the page, "Back" goes back.
 - The page below, the practice card and the captions wait for them.
-- **The picture** (`apps/game/public/screen.webp`, under 50 KB, fetched while the intro is there) is the real game with made-up people, from `tools/guides/screen.ts`, which prints the places of the buttons. Numbers on it lead to the texts beside it, so the words can be in any language. Take a new one when the screen changes.
+- **The picture** (`apps/game/public/screen.webp`, under 50 KB, fetched while the intro is there) is the real game with made-up people, from `tools/guides/screen.ts`, which compares the places of its parts with `PLACES` in `briefingText.ts` (`--check`: without a new picture). Numbers on it lead to the texts beside it, so the words can be in any language. Take a new one when the screen changes.
 - Where the server has no voice chat, the microphone is left out.
 - **Again:** "Your screen" and "Nobody does this alone" in the help panel, on any floor. Alone, in local play, nothing comes by itself and the help has the second only.
 
@@ -196,7 +197,7 @@ A late joiner already drops in beside a teammate. They get `late` and the same c
 | --- | --- |
 | Client, stored | `cc.guide` ("done" or absent), `cc.tips` (keys seen) |
 | Client, guide | `step`, `ticked` (set of step ids), `travelled`, `lastPosition`, `stepTicks`, `heroClass` |
-| Client, stored in the tab | `cc.places` (run and the places told), `cc.prologue` (run, and whether its intro was read to the end), `cc.briefing` (run whose two pages after it were closed) |
+| Client, stored in the tab | `cc.places` (run and the places told), `cc.prologue` (run, and whether its intro was read to the end), `cc.briefing` (that the two pages after it were closed, or the run that went down with them open) |
 | Client, story | `runSeed`, `shown` (keys), `current {key, until}`, `exitWasOpen` |
 | Client reads (exists) | own input buttons and position, `room.level`, `floor.camp`, boss `type` and `state`, `exitOpen`, `summary.won`, own and others' health, containers and broken |
 | Server only | `settlingTicks` per player in `Session`; sets the existing `hero.away` |

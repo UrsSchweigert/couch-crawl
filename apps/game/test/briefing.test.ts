@@ -13,8 +13,11 @@ import {
   type BriefingState,
 } from "../src/briefingText";
 import { LOOKS } from "../src/hudState";
+import { say } from "../src/keymap";
 import { speak } from "../src/language";
 import { Prologue, type PrologueState } from "../src/prologueText";
+import { Voice } from "../src/voice";
+import { micLabel } from "../src/voiceView";
 
 afterEach(() => speak("en"));
 
@@ -35,7 +38,7 @@ function pages(kept = "") {
 }
 
 describe("the two pages after the story", () => {
-  it("come after it, one after the other, once a run", () => {
+  it("come after it, one after the other, until they are closed", () => {
     const { briefing } = pages();
     expect(briefing.frame(undefined)).toBeUndefined();
     expect([briefing.frame(story), briefing.open]).toEqual([undefined, false]);
@@ -50,8 +53,10 @@ describe("the two pages after the story", () => {
     expect([briefing.frame(yard), briefing.open]).toEqual([undefined, false]);
     // The key that closes them is for others then.
     expect(briefing.next()).toBe(false);
-    // The next run tells the story again, and they follow it.
+    // The next run tells the story again, but who has closed them knows where they are.
     expect(briefing.frame({ ...story, run: 8 })).toBeUndefined();
+    expect([briefing.frame({ ...yard, run: 8 }), briefing.open]).toEqual([undefined, false]);
+    briefing.again("screen");
     expect(briefing.frame({ ...yard, run: 8 })).toBe("screen");
   });
 
@@ -63,8 +68,18 @@ describe("the two pages after the story", () => {
     const left = pages().briefing;
     left.frame(yard);
     expect([left.frame(below), left.open]).toEqual([undefined, false]);
-    // Nor when they come up again.
+    // Nor when they come up again, but in the next run: nobody has closed them.
     expect(left.frame(yard)).toBeUndefined();
+    expect(left.frame({ ...yard, run: 8 })).toBe("screen");
+  });
+
+  it("stay closed for good when somebody leaves a floor with one from the help", () => {
+    const { briefing, store } = pages("closed");
+    briefing.frame(yard);
+    briefing.again("classes");
+    expect(briefing.frame(yard)).toBe("classes");
+    briefing.frame(below);
+    expect([store.kept, briefing.open]).toEqual(["closed", false]);
   });
 
   it("do not come to who joins further down, but after the story when they come up", () => {
@@ -79,7 +94,7 @@ describe("the two pages after the story", () => {
     read.briefing.frame(lobby);
     read.briefing.skip();
     expect(read.briefing.frame({ ...yard, run: 8 })).toBeUndefined();
-    expect(read.store.kept).toBe("8");
+    expect(read.store.kept).toBe("closed");
     // The start does not turn the page either.
     const reading = pages().briefing;
     reading.frame(lobby);
@@ -112,7 +127,7 @@ describe("the two pages after the story", () => {
   });
 
   it("can be had again on any floor, each of them, until it is left", () => {
-    const { briefing } = pages("7");
+    const { briefing } = pages("closed");
     briefing.frame(below);
     briefing.again("classes");
     expect(briefing.frame({ ...below, busy: true })).toBe("classes");
@@ -154,10 +169,18 @@ describe("what they say", () => {
     }
   });
 
-  it("calls the buttons what stands on them", () => {
+  it("calls the buttons what stands on them, with their keys", () => {
     const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
     for (const part of ["here", "rescue", "help"] as const)
       expect(html).toContain(`data-keys="${BUTTONS[part]}"`);
+    // The chat has its name on the button and over the panel, and its key in the field.
+    expect(BUTTONS.chat).toBe("Chat ({write})");
+    expect(html).toMatch(/<button id="chat-open"[^>]*>Chat<\/button>/);
+    expect(html).toContain('data-keys="Press {write} to write"');
+    // The microphone's says whether it is on as well.
+    const voice = new Voice({ connect: () => new Promise(() => {}), request: () => {} });
+    voice.connected = true;
+    expect(micLabel(voice)).toBe(say(BUTTONS.mic!).replace("Microphone", "Microphone off"));
   });
 
   it("calls the classes what the game calls them, in both languages", () => {

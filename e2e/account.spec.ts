@@ -327,8 +327,15 @@ for (const [size, viewport] of [
       )
       .toBe(true);
 
-    await expect(player.locator("#place .notice")).toContainText("You are early");
-    await expect(player.locator("#place .notice")).toContainText("begins at 14:15");
+    // In the corner, or on the page that lies over it: one of the two can be seen.
+    const notice = player.locator(":is(#place, #briefing) .notice").filter({ visible: true });
+    await expect(notice).toContainText("You are early");
+    await expect(notice).toContainText("begins at 14:15");
+    // The story ends, and the page after it covers the corner.
+    await player.locator("#prologue button").click();
+    await expect(player.locator("#briefing")).toBeVisible();
+    await expect(player.locator("#briefing .notice")).toBeVisible();
+    await expect(notice).toContainText("You are early");
 
     await home(lead);
     await lead.reload();
@@ -354,7 +361,7 @@ for (const [size, viewport] of [
     const session = games.sessions.get(new URL(link).searchParams.get("code")!)!;
     session.holdUntil(0, new Date(start).toISOString());
     await expect(go).toBeEnabled();
-    await expect(player.locator("#place .notice")).toContainText("Waiting for the team lead");
+    await expect(notice).toContainText("Waiting for the team lead");
     ahead = start - Date.now() + 60_000;
 
     await lead.goto(`http://localhost:${ports.admin}/account.html`);
