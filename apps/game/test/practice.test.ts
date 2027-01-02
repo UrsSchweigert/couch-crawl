@@ -9,7 +9,7 @@ import {
   type ForThumbs,
   type PracticeTick,
 } from "../src/practice";
-import { GOOD, HOLD_TO_AIM, SKILL_TEXT, STEP_TEXT, STEP_TOUCH, TIP_TEXT } from "../src/storyText";
+import { GOOD, HOLD_TO, SKILL_TEXT, STEP_TEXT, STEP_TOUCH, TIP_TEXT } from "../src/storyText";
 
 const STAIRS = { x: 1000, y: 0 };
 
@@ -170,26 +170,48 @@ describe("the first minute with thumbs, on the first floor", () => {
   const begin = (healers: number, left = false, heroClass: HeroClassValue = HeroClass.Warrior) =>
     setup(heroClass, false, { left: () => left, healers }, 1);
   const SKILLS = ["skill1", "skill2", "skill3"];
+  const { way, friend } = HOLD_TO;
+  type Named = keyof typeof HeroClass;
+  /** What may be slid is said with the first skill of its kind; nothing where there is nothing to slide. */
+  const SMALL: Record<Named, readonly (string | undefined)[]> = {
+    Warrior: [undefined, way, undefined],
+    Cleric: [friend, undefined, undefined],
+    Ranger: [way, undefined, undefined],
+    Battlemage: [way, undefined, undefined],
+    Rogue: [way, undefined, undefined],
+  };
 
-  it.each(Object.entries(HeroClass))("names what glows, step by step, for a %s", (_, heroClass) => {
-    const s = begin(2, false, heroClass);
-    for (const [step, deed] of DEEDS) {
-      if (step === "stairs") continue;
-      expect(s.practice.card).toMatchObject({ kind: "step", wants: step });
-      expect(s.practice.card?.small).toBe(step === "skill1" ? HOLD_TO_AIM : undefined);
-      deed(s);
-      if (!SKILLS.includes(step)) continue;
-      // Nothing glows while it says "Good."
-      expect(s.practice.card).toEqual({ text: GOOD, kind: "good" });
-      s.tick({}, 60);
-    }
-    expect(s.practice.card).toEqual({
-      ...{ text: STEP_TOUCH.friends, kind: "step", wants: "friends" },
-    });
-    s.tick({}, 8 * 60);
-    expect(s.practice.card?.text).toBe(STEP_TOUCH.done);
-    s.tick({}, 8 * 60);
-    expect(s.stored).toEqual([true]);
+  it.each(Object.entries(HeroClass))(
+    "names what glows, step by step, for a %s",
+    (name, heroClass) => {
+      const s = begin(2, false, heroClass);
+      for (const [step, deed] of DEEDS) {
+        if (step === "stairs") continue;
+        expect(s.practice.card).toMatchObject({ kind: "step", wants: step });
+        const nth = SKILLS.indexOf(step);
+        expect(s.practice.card?.small).toBe(nth < 0 ? undefined : SMALL[name as Named][nth]);
+        deed(s);
+        if (!SKILLS.includes(step)) continue;
+        // Nothing glows while it says "Good."
+        expect(s.practice.card).toEqual({ text: GOOD, kind: "good" });
+        s.tick({}, 60);
+      }
+      expect(s.practice.card).toEqual({
+        ...{ text: STEP_TOUCH.friends, kind: "step", wants: "friends" },
+      });
+      s.tick({}, 8 * 60);
+      expect(s.practice.card?.text).toBe(STEP_TOUCH.done);
+      s.tick({}, 8 * 60);
+      expect(s.stored).toEqual([true]);
+    },
+  );
+
+  it("has no face to slide to for a Cleric without healers", () => {
+    const s = begin(0, false, HeroClass.Cleric);
+    s.walk();
+    s.tick({ buttons: Button.Attack });
+    expect(s.practice.card).toMatchObject({ wants: "skill1" });
+    expect(s.practice.card?.small).toBeUndefined();
   });
 
   it("says nothing of healers to whoever has none", () => {

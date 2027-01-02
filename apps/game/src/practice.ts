@@ -10,7 +10,7 @@ import { say } from "./keymap";
 import { STAIRS_NEAR } from "./stairs";
 import {
   GOOD,
-  HOLD_TO_AIM,
+  HOLD_TO,
   RIGHT_CLICK,
   SKILL_TEXT,
   STEP_TEXT,
@@ -18,6 +18,7 @@ import {
   TIP_TEXT,
   type TipKey,
 } from "./storyText";
+import { useOf } from "./thumbs";
 
 const SKILLS = ["skill1", "skill2", "skill3"] as const;
 export type Step =
@@ -118,8 +119,14 @@ export class Practice {
       return { text: say(STEP_TEXT[step as keyof typeof STEP_TEXT]), kind: "step" };
     }
     const text = say(SKILL_TEXT[this.heroClass][skill]!);
-    const small = thumbs ? HOLD_TO_AIM : RIGHT_CLICK;
-    return { text, kind: "step", ...(skill === 0 ? { small } : {}), ...wants };
+    const small = thumbs ? this.holding(skill, thumbs.healers) : skill === 0 && RIGHT_CLICK;
+    return { text, kind: "step", ...(small ? { small } : {}), ...wants };
+  }
+
+  /** What a finger that stays on it can do, with the first skill of each kind. */
+  private holding(skill: number, healers: number): string | undefined {
+    const kinds = SKILLS.map((_, i) => useOf(this.heroClass, i, healers));
+    return kinds.indexOf(kinds[skill]!) === skill ? HOLD_TO[kinds[skill]!] : undefined;
   }
 
   /** Once per simulation tick in which the hero can act. */

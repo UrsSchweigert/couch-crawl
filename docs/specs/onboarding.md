@@ -114,16 +114,18 @@ On `/playphone/` and in the app (#151). The same card and rules, but for these:
 | --- | --- |
 | `walk` | Walk: put your left thumb on the left half of the screen and push the way you want to go. ("right" with the left-handed setting) |
 | `attack` | Attack: hold the large button. It takes the nearest fiend by itself. |
-| `skill1` to `skill3` | The sentences below "Press 1:", with "Tap the glowing window:" in its place. Small, under the first: Held, it shows its reach. Slide to aim, let go to use it. |
+| `skill1` to `skill3` | The sentences below "Press 1:", with "Tap the glowing window:" in its place. Small, under the first skill of its kind (`useOf`): one that goes one way: Held, it shows its reach. Slide to aim, let go to use it. One for a friend, if there are healers: Or hold it, and slide to their face. One all round the hero: nothing |
 | `dodge` | Dodge: tap the boot. In the leap nothing can hurt you, but it takes 20 of your coloured bar. |
 | `friends`, left out without healers | Your healers follow you by themselves. Their faces at the upper left show how they are. |
-| `done` | That is it. The two windows you have not tried are for hard fights, and the flask heals you. All of it is under How to play in the pause. |
+| `done` | That is it. The other two windows are for hard fights, and the flask heals you. The pause explains it all. |
 | Tip `potion` | Hurt? Tap the flask to drink a potion. |
 
 - **The control that is meant glows** (`data-wants` on the page, `theme/playphone.css`) in place of the arrow: a far barrel would lead a beginner into a pack.
 - A run begins on floor 1, so there are no `stairs`. Packs wait for who comes near, so there is time to read.
 - The card stands below between the thumbs, where the box of a deed and the words for burrs and the like are; it waits while one of them is there, and while a skill is aimed.
 - "Next" and "Skip practice" work while the other thumb holds the stick. "Practice again" is not in the pause: "How to play" there says the same.
+- **No button of it takes a press in its first 0.6 seconds** (`src/freshPanels.ts`), nor when others come under the finger: as "Good." takes "Next" away, as a tip comes or goes. An impatient second tap would else end the guide for good.
+- **Not done (#151):** the words are those for thumbs with the usual settings. With a game controller the steps are ticked as well, but the card names and lights the windows on the glass, and its two buttons need a finger. With automatic aim off, "It takes the nearest fiend by itself" is not true. Who has changed these has played before, as the settings are not asked for at the start. "How to play" names the buttons of a controller.
 - It comes once on a device, also in a run that goes on, if it has not been finished or skipped.
 
 ### Tips when it happens

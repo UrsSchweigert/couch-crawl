@@ -4,7 +4,14 @@ import { classGuide } from "./classGuide";
 import { iconImage } from "./effectsIcons";
 import { LOOKS } from "./hudState";
 import { prologueParts } from "./prologueView";
+import { SOLO_APP } from "./soloApp";
 import { welcomeParts } from "./welcomeView";
+
+/** What the choice before a run means (`startDifficulty`); only the app has it. */
+const DIFFICULTY = [
+  "Normal or Hard",
+  "chosen before a run, for all of it. On Normal a potion drinks itself when your health is low. On Hard none does, and fiends hit a third harder",
+] as const;
 
 const TOUCHES: readonly (readonly [string, string])[] = [
   ["Your thumb anywhere on the side of the stick", "walk: the stick stands where the thumb lands"],
@@ -20,6 +27,7 @@ const TOUCHES: readonly (readonly [string, string])[] = [
     "dodge the way the stick points; it costs 20 of your coloured bar, with less it is only a hop",
   ],
   ["The flask", "drink a potion; its number says how many you have, and every camp fills them up"],
+  ...(SOLO_APP ? [DIFFICULTY] : []),
   [
     "The button with words",
     "stairs, shrines and doors, when you stand at one; a tap on them works too",

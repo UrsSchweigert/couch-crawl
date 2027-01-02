@@ -11,7 +11,10 @@ function inside(...names: string[]) {
   };
   return { target, clicks: () => clicks };
 }
-const ALL = ["#help-hint", "#map-open", "#help .close", "#story", "#deed button", "#quests button"];
+const ALL = [
+  ...["#help-hint", "#map-open", "#help .close", "#story"],
+  ...["#deed button", "#practice button", "#quests button"],
+];
 
 describe("a button that works beside a held stick", () => {
   it.each(ALL)("%s: with the press, and not once more with the click after it", (name) => {
@@ -23,8 +26,8 @@ describe("a button that works beside a held stick", () => {
     expect(isEcho(target, 0)).toBe(false);
   });
 
-  it("waits in a panel that has only just opened", () => {
-    const { target, clicks } = inside("#deed button", "[data-fresh]");
+  it.each(["#deed button", "#practice button"])("%s waits in a panel just opened", (name) => {
+    const { target, clicks } = inside(name, "[data-fresh]");
     press(target);
     expect(clicks()).toBe(0);
   });

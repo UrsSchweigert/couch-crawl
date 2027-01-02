@@ -12,9 +12,12 @@ const MARK = "data-fresh";
  * to be in the page before `guardFreshPanels` runs, which looks for them once.
  */
 export const PANELS =
-  "#camp, #intro, #summary, #help, #deed, #title, #leaf, #phone-start, #unlock, #prologue, #welcome";
-/** Classes with which a panel puts other buttons under the finger: the camp's; the title's, the film's. */
-const TURNS = ["chosen", "asking"];
+  "#camp, #intro, #summary, #help, #deed, #practice, #title, #leaf, #phone-start, #unlock, #prologue, #welcome";
+/**
+ * Classes with which a panel puts other buttons under the finger: the camp's; the title's, the film's;
+ * those of the first minute, whose "Skip practice" comes to where "Next" was and becomes "Close".
+ */
+const TURNS = ["chosen", "asking", "good", "tip"];
 
 /** Which panels are ready, and which were as the last press began. */
 export class FreshPanels<Panel> {

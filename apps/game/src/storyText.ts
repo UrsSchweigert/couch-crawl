@@ -162,7 +162,7 @@ export const STEP_TOUCH = {
     "Dodge: tap the boot. In the leap nothing can hurt you, but it takes 20 of your coloured bar.",
   friends:
     "Your healers follow you by themselves. Their faces at the upper left show how they are.",
-  done: "That is it. The two windows you have not tried are for hard fights, and the flask heals you. All of it is under How to play in the pause.",
+  done: "That is it. The other two windows are for hard fights, and the flask heals you. The pause explains it all.",
 } as const;
 
 export const SKILL_TEXT: Record<HeroClassValue, readonly [string, string, string]> = {
@@ -194,8 +194,12 @@ export const SKILL_TEXT: Record<HeroClassValue, readonly [string, string, string
 };
 /** Small, under the first skill. */
 export const RIGHT_CLICK = "A right click uses it too; Help can give it another.";
-/** The same for thumbs. */
-export const HOLD_TO_AIM = "Held, it shows its reach. Slide to aim, let go to use it.";
+/** The same for thumbs, by what the skill is for (`useOf`); one all round the hero has nothing to slide. */
+export const HOLD_TO = {
+  way: "Held, it shows its reach. Slide to aim, let go to use it.",
+  friend: "Or hold it, and slide to their face.",
+  round: undefined,
+} as const;
 /** After the press of a skill, which may well have had no effect to be seen. */
 export const GOOD = "Good.";
 

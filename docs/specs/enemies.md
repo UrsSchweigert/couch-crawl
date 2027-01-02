@@ -6,7 +6,7 @@ Units: ticks (60 per second) and world units. Health and damage are integers. "D
 
 ## Difficulty
 
-A world is created `relaxed` (the default, for players who are not gamers) or `normal` (`createWorld(seed, room, difficulty)`, fixed for the world's life; no control for it in the UI yet). The damage and health numbers in this spec are normal's.
+A world is created `relaxed` (the default, for players who are not gamers) or `normal` (`createWorld(seed, room, difficulty)`, fixed for the world's life). The app for gamers offers them as "Normal" and "Hard" before a run (`solo-app.md`, "Balance for one player"); in a session and on `/play/` and `/playphone/` there is no choice, and it is relaxed. The damage and health numbers in this spec are normal's.
 
 | | relaxed | normal |
 | --- | --- | --- |

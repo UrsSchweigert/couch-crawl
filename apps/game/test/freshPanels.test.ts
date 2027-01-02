@@ -61,13 +61,16 @@ describe("a panel that opens under a finger", () => {
   });
 });
 
-describe("the intro and the page that says what to do", () => {
+describe("the intro, the page that says what to do and the first minute", () => {
   it("are there from the start: a panel made later would never take a press", () => {
-    expect(PANELS.split(", ")).toEqual(expect.arrayContaining(["#prologue", "#welcome"]));
+    expect(PANELS.split(", ")).toEqual(
+      expect.arrayContaining(["#prologue", "#welcome", "#practice"]),
+    );
     for (const app of ["game", "solo"]) {
       const html = readFileSync(new URL(`../../${app}/index.html`, import.meta.url), "utf8");
       expect(html, app).toContain('id="welcome"');
       expect(html, app).toContain('id="prologue"');
+      expect(html, app).toContain('id="practice"');
     }
   });
 });

@@ -39,6 +39,8 @@ export class PracticeView {
     write(this.small, card.small ?? "");
     write(this.skip, say(card.kind === "tip" ? "Close ({close})" : "Skip practice ({close})"));
     hide(this.next, card.kind !== "step");
+    // Other buttons under the finger, which freshPanels.ts has to know.
+    for (const kind of ["good", "tip"]) this.panel.classList.toggle(kind, card.kind === kind);
   }
 
   /** Its upper edge in the window, while it is there. */

@@ -227,6 +227,7 @@ test("the pause says nothing of keys and sessions, and leads back to the start",
     await expect(page.locator("#help h2")).toHaveText(tab);
     expect(await page.locator("#help").innerText()).not.toMatch(/microphone|session|\bkey|click/i);
   }
+  await expect(page.locator("#help dt", { hasText: "Normal or Hard" })).toHaveCount(1);
   await tapIn(page, "#help", "Back");
   await expect(page.locator("#help .where")).toContainText("The Crypt, floor 1");
   await tapIn(page, "#help", "Save and leave");
@@ -599,6 +600,8 @@ test("the first minute by touch: one thing at a time, whose control glows", asyn
   ] as const) {
     const window = `#bar .slots button:nth-child(${nth})`;
     await expect(card).toContainText(`Tap the glowing window: ${words}`);
+    // Only the shove goes one way.
+    await expect(card.locator("small")).toHaveText(nth === 2 ? /^Held, it shows/ : "");
     await expect.poll(() => glows(window)).toContain("drop-shadow");
     expect(await glows("#attack")).toBe("none");
     await page.screenshot({ path: test.info().outputPath(`skill${nth}.png`) });
@@ -608,10 +611,10 @@ test("the first minute by touch: one thing at a time, whose control glows", asyn
   await page.locator("#bar .slots button").last().tap();
   await expect(card).toContainText("Your healers follow you by themselves.");
   await page.screenshot({ path: test.info().outputPath("healers.png") });
-  await card.getByRole("button", { name: "Next" }).tap();
+  await tapIn(page, "#practice", "Next");
   await expect(card).toContainText("That is it.");
   await page.screenshot({ path: test.info().outputPath("done.png") });
-  await card.getByRole("button", { name: "Next" }).tap();
+  await tapIn(page, "#practice", "Next");
   await expect(card).toBeHidden();
   // Once on this device.
   await page.reload();
@@ -627,8 +630,7 @@ test("the first minute can be skipped", async ({ page }) => {
   await open(page);
   await begin(page, "Cleric");
   const card = page.locator("#practice");
-  await expect(card).toBeVisible();
-  await card.getByRole("button", { name: "Skip practice" }).tap();
+  await tapIn(page, "#practice", "Skip practice");
   await expect(card).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem("cc.guide"))).toBe("done");
 });

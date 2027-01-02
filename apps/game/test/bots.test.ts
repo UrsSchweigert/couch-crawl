@@ -95,7 +95,7 @@ describe("bots of local play", () => {
 });
 
 describe("the quests for one player", () => {
-  /** Walks there, and the healers do what they always do. True once `until` holds. */
+  /** Takes the last steps there, and the healers do what they always do. True once `until` holds. */
   const walk = (
     {
       world,
@@ -116,36 +116,40 @@ describe("the quests for one player", () => {
     return until();
   };
 
-  it.each([0, 2, 4])("can all be done on foot, with %i healers", (healers) => {
-    let did = 0;
-    for (let level = 1; level <= 9; level++) {
-      const world = createWorld(40, generateFloor(40 + level, level));
-      addHero(world, 0, HeroClass.Warrior);
-      const party = { world, slots: addHealers(world, healers), ways: new HeroWays() };
-      world.quests = ALL_QUESTS;
-      const spots = questSpots(world.room);
-      spots.forEach((spot, i) => {
-        const { quest, node, part } = spot;
-        const { kind, needs = 0 } = nodeOf(spot);
-        if (part > 0 || kind === "key") return;
-        // What comes before it, and the keys, are found on the way.
-        world.questDone[quest]! |= needs;
-        world.cageKeys = 1;
-        if (kind === "door")
-          for (const key of [0, 1]) world.keyHolder[node * KEYS_PER_PLACE + key] = 0;
-        // From beside it, as after the fight there.
-        for (const hero of world.heroes) if (hero) Object.assign(hero, { x: spot.x, y: spot.y });
-        const done = (): boolean => (world.questDone[quest]! & (1 << node)) !== 0;
-        const turned = (): boolean => (world.questLatch[i + 1] ?? 0) > 0;
-        const name = `floor ${level}, quest ${quest}, node ${node}`;
-        if (isPair(nodeOf(spot))) expect(walk(party, spots[i + 1]!, turned, 300), name).toBe(true);
-        expect(walk(party, spot, done, 600), name).toBe(true);
-        did++;
-      });
-    }
-    // 18 cages, 3 doors and the 13 steps of the King's Staff.
-    expect(did).toBe(34);
-  });
+  it.each([0, 2, 4])(
+    "can all be triggered by one player who stands beside them, with %i healers",
+    (healers) => {
+      let did = 0;
+      for (let level = 1; level <= 9; level++) {
+        const world = createWorld(40, generateFloor(40 + level, level));
+        addHero(world, 0, HeroClass.Warrior);
+        const party = { world, slots: addHealers(world, healers), ways: new HeroWays() };
+        world.quests = ALL_QUESTS;
+        const spots = questSpots(world.room);
+        spots.forEach((spot, i) => {
+          const { quest, node, part } = spot;
+          const { kind, needs = 0 } = nodeOf(spot);
+          if (part > 0 || kind === "key") return;
+          // What comes before it, and the keys, are found on the way.
+          world.questDone[quest]! |= needs;
+          world.cageKeys = 1;
+          if (kind === "door")
+            for (const key of [0, 1]) world.keyHolder[node * KEYS_PER_PLACE + key] = 0;
+          // From beside it, as after the fight there.
+          for (const hero of world.heroes) if (hero) Object.assign(hero, { x: spot.x, y: spot.y });
+          const done = (): boolean => (world.questDone[quest]! & (1 << node)) !== 0;
+          const turned = (): boolean => (world.questLatch[i + 1] ?? 0) > 0;
+          const name = `floor ${level}, quest ${quest}, node ${node}`;
+          if (isPair(nodeOf(spot)))
+            expect(walk(party, spots[i + 1]!, turned, 300), name).toBe(true);
+          expect(walk(party, spot, done, 600), name).toBe(true);
+          did++;
+        });
+      }
+      // 18 cages, 3 doors and the 13 steps of the King's Staff.
+      expect(did).toBe(34);
+    },
+  );
 
   it("gives every key to the player, never to a healer", () => {
     const world = createWorld(40, generateFloor(42, 2));

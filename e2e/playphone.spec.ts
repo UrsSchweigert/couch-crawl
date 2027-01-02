@@ -309,6 +309,43 @@ test("a phone chooses, walks, attacks and uses a skill by touch", async ({ page,
   expect(errors).toEqual([]);
 });
 
+test("no second tap ends the first minute: its card waits like every panel", async ({ page }) => {
+  await holdFresh(page);
+  await begin(page, "?healers=0");
+  const [card, skip, next] = ["#practice", "#practice .skip", "#practice .next"];
+  const guide = (): Promise<string | null> => page.evaluate(() => localStorage.getItem("cc.guide"));
+  // It has come where "Got it" was tapped.
+  await tapTooEarly(page, card, ".skip");
+  await ready(page, card);
+  for (const words of ["Attack:", "Tap the glowing window:"]) {
+    await page.locator(next).tap();
+    await expect(page.locator(card)).toContainText(words);
+  }
+  // "Good." for a second, without "Next": "Skip practice" is in the middle then.
+  await page.locator(slot(1)).tap();
+  await tapTooEarly(page, card, ".skip");
+  await expect(page.locator(next)).toBeVisible();
+  await tapTooEarly(page, card, ".skip");
+  await ready(page, card);
+
+  // A tip, whose button says "Close" for as long as it is there.
+  await world(page, (w) => void (w.heroes[0]!.health = 80));
+  await expect(page.locator(card)).toContainText("Tap the flask to drink a potion.");
+  await expect(page.locator(skip)).toHaveText("Close");
+  await tapTooEarly(page, card, ".skip");
+  await expect(page.locator(skip)).toHaveText("Close");
+  await ready(page, card);
+  await page.locator(skip).tap();
+  await expect(page.locator(skip)).toHaveText("Skip practice");
+  await tapTooEarly(page, card, ".skip");
+  expect(await guide()).toBeNull();
+
+  await ready(page, card);
+  await page.locator(skip).tap();
+  await expect(page.locator(card)).toBeHidden();
+  expect(await guide()).toBe("done");
+});
+
 test("a button works while the stick is held, and the game waits while upright", async ({
   page,
   context,

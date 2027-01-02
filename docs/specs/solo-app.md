@@ -240,9 +240,10 @@ Built with S1-12 (#151). Numbers: `docs/playtests/m1-balance.md`, "One player: n
 | Hard | `Difficulty.Normal`, until now only in the code | all of it, a third more | only when the flask is tapped |
 
 - The names differ from those in the code because everything is measured for "relaxed": it is the normal game, and nothing easy. The address has `&hard=1`, which `/play/` and `/playphone/` also take (without a choice on the page), and a session never.
+- "How to play" says what the two mean: that on Normal a potion drinks itself when health is low, on Hard none does, and that fiends hit a third harder. Traps hurt the same on both.
 - The number of healers, 0 to 4, is the other choice that makes it easier or harder.
 - **The first minute by touch:** `onboarding.md`, "With the thumbs".
-- **Quests:** every one of them can be done by one player, with or without healers: healers do not count (`Hero.away`), so a winch, a lock or a held thing stays for ten seconds after one has let go of it, and the card at the end takes one signature. `apps/game/test/bots.test.ts` walks to all 34 things with 0, 2 and 4 healers.
+- **Quests:** every one of them can be done by one player, with or without healers: healers do not count (`Hero.away`), so a winch, a lock or a held thing stays for ten seconds after one has let go of it, and the card at the end takes one signature. `apps/game/test/bots.test.ts` puts the player beside each of the 34 cages, doors and steps and triggers it, with 0, 2 and 4 healers. That one can walk there is not its subject: `quests.md` and `story.md` have tests of their own for it, and the bots of `m1-balance.md` did whole runs.
 
 ## What Apple requires
 
