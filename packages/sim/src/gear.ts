@@ -3,7 +3,7 @@
  * at once, anything else turns into gold. A drop belongs to one hero. Design: docs/specs/run.md.
  */
 import { PICKUP_RANGE } from "./constants";
-import { placeOf } from "./run";
+import { FINAL_FLOOR, FOUNDRY, placeOf } from "./run";
 import { maxHealth } from "./strength";
 import { DropKind, type Drop } from "./loot";
 import type { Rng } from "./rng";
@@ -118,7 +118,9 @@ export function stepGear(world: World, drop: Drop, leaving = false): boolean {
 /** For a hero who starts further down: a piece in every slot, as the floor has them. */
 export function outfit(world: World, hero: Hero): void {
   if (world.deepest < 2 || hero.gear.some((rarity) => rarity > 0)) return;
+  // The Casting Hall lies below the Foundry, whatever its stone.
+  const place = world.deepest > FINAL_FLOOR ? FOUNDRY : placeOf(world.deepest);
   for (let slot = 0; slot < 3; slot++) {
-    takeGear(world, hero, slot, rollRarity(placeOf(world.deepest), world.rng));
+    takeGear(world, hero, slot, rollRarity(place, world.rng));
   }
 }

@@ -2,7 +2,14 @@
  * The slag of the Old Foundry as it is drawn: cells of melt, kerbs of basalt round them, and iron
  * plates to walk over (docs/specs/foundry-art.md, "Frames"). All of it lies on the floor. No Phaser.
  */
-import type { Point, Room } from "@couch-crawl/sim";
+import {
+  BURST_RADIUS,
+  Marked,
+  blocksSight,
+  inFoundry,
+  type Point,
+  type Room,
+} from "@couch-crawl/sim";
 import { chance, far, type Fire } from "./decor";
 import { landmarkCells } from "./wallShape";
 
@@ -101,3 +108,18 @@ export function slagLights(room: Room, others: readonly Point[]): Fire[] {
   }
   return found;
 }
+
+/** What stops the pictures of whatever flies: walls and shut doors, and no slag. */
+export const stopsFlight =
+  (room: Room) =>
+  (x: number, y: number): boolean =>
+    blocksSight(room, x, y);
+
+/** The rings of fallen elites among all that lies on the floor. Shaken burrs fly as far. */
+export const burstsAmong = <T extends { radius?: number | undefined; kind?: number | undefined }>(
+  level: number | undefined,
+  shots: readonly T[],
+): T[] =>
+  inFoundry(level)
+    ? shots.filter(({ radius, kind }) => radius === BURST_RADIUS && kind !== Marked.Burrs)
+    : [];

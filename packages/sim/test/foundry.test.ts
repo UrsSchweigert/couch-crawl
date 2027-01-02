@@ -16,6 +16,7 @@ import {
   STAIR_TICKS,
   addEnemy,
   addHero,
+  catchUp,
   blocksSight,
   collide,
   createWorld,
@@ -231,6 +232,18 @@ describe("its fiends", () => {
       expect(Math.hypot(at.x - x, at.y - y)).toBeLessThan(0.01);
     }
     expect([crossed, walker.heroes[0]!.health < 180]).toEqual([true, true]);
+  });
+});
+
+describe("who comes late below the King", () => {
+  it("has gear as the Foundry gives it, in the Casting Hall too: nothing under rare", () => {
+    for (const level of [11, 12, 13]) {
+      const world = createWorld(5, generateFloor(5, level));
+      for (let slot = 0; slot < 10; slot++) addHero(world, slot);
+      for (const hero of world.heroes) catchUp(world, hero!);
+      const rarities = world.heroes.flatMap((hero) => hero!.gear);
+      expect(Math.min(...rarities)).toBe(3);
+    }
   });
 });
 

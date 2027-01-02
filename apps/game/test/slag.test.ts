@@ -1,5 +1,7 @@
 import {
+  BURST_RADIUS,
   EXPLORE_CELL,
+  Marked,
   blocksSight,
   exploreColumns,
   generateFloor,
@@ -9,11 +11,37 @@ import {
 import { describe, expect, it } from "vitest";
 import { fires } from "../src/decor";
 import { openCells } from "../src/minimap";
-import { meltCells, slagLights, slagPieces } from "../src/slag";
+import { burstsAmong, meltCells, slagLights, slagPieces, stopsFlight } from "../src/slag";
 
 const FLOORS = [11, 12].flatMap((level) => [7, 15, 99].map((seed) => generateFloor(seed, level)));
 const cellOf = (room: Room, x: number, y: number): number =>
   Math.floor(y / room.tile) * room.columns + Math.floor(x / room.tile);
+
+describe("what flies", () => {
+  it("is stopped by walls and shut doors, and by neither open floor nor slag", () => {
+    for (const room of [generateFloor(7, 1), ...FLOORS]) {
+      const stops = stopsFlight(room);
+      const middle = (cell: number): [number, number] => [
+        ((cell % room.columns) + 0.5) * room.tile,
+        (Math.floor(cell / room.columns) + 0.5) * room.tile,
+      ];
+      room.solid.forEach((solid, cell) => {
+        expect(stops(...middle(cell))).toBe(solid && !room.slag?.[cell]);
+      });
+      expect(stops(room.spawn.x, room.spawn.y)).toBe(false);
+    }
+  });
+});
+
+describe("a fallen elite's ring", () => {
+  it("is told from burrs, which fly as far, and from anything above the Foundry", () => {
+    const ring = { radius: BURST_RADIUS, kind: 0 };
+    const shots = [ring, { radius: BURST_RADIUS, kind: Marked.Burrs }, { radius: 40, kind: 0 }];
+    expect(burstsAmong(11, shots)).toEqual([ring]);
+    expect(burstsAmong(12, shots)).toEqual([ring]);
+    for (const level of [9, 13, undefined]) expect(burstsAmong(level, shots)).toEqual([]);
+  });
+});
 
 describe("the slag of the Old Foundry", () => {
   it("is drawn on every cell that stops feet and not eyes, and under the plates", () => {

@@ -30,7 +30,7 @@ describe("what the lead is told of the party", () => {
 
   it.each([
     { level: 14 },
-    { level: 14 },
+    { level: -1 },
     { gold: -1 },
     { bossHealth: 101 },
     { delay: -2 },

@@ -33,8 +33,6 @@ import {
   EnemyType,
   ALL_SECRETS,
   LAST_FLOOR,
-  BURST_RADIUS,
-  inFoundry,
   leadsToHall,
   loadsOnArrival,
   inCastingHall,
@@ -44,7 +42,6 @@ import {
   CASTING_HALL,
   inArena,
   loneBoss,
-  blocksSight,
   lineOfSight,
   CONTAINER_RADIUS,
   doorLeaf,
@@ -108,6 +105,7 @@ import {
   PACK_TRIGGER_RANGE,
   eliteName,
 } from "@couch-crawl/sim";
+import { burstsAmong, stopsFlight } from "./slag";
 import { addHealers, botInputs } from "./bots";
 import { Leaps } from "./afterImages";
 import { AidView } from "./aidView";
@@ -2544,7 +2542,7 @@ class GameScene extends Phaser.Scene {
       over: this.over(),
       bell: this.bell,
       moons: missiles.filter((m) => m.kind === Missile.Pillar),
-      bursts: inFoundry(room.level) ? shots.filter((s) => s.radius === BURST_RADIUS) : [],
+      bursts: burstsAmong(room.level, shots),
     });
     const blows = this.effects.frame(
       {
@@ -2561,7 +2559,7 @@ class GameScene extends Phaser.Scene {
         traps: room.traps.map(({ x, y }, i) => ({ x, y, phase: traps.get(i) ?? TrapPhase.Armed })),
         containers: room.containers,
         broken,
-        solid: (x, y) => !blocksSight(room, x, y),
+        solid: stopsFlight(room),
       },
       this.online ? (this.net?.timerTick() ?? 0) : this.world.tick,
       time,

@@ -106,6 +106,7 @@ import {
   hallNews,
   isBoss,
   loneBoss,
+  openWay,
   paceOf,
   SHOT_RADIUS,
   shotKind,
@@ -114,7 +115,6 @@ import {
   windLeft,
   summarise,
   REVIVE_RANGE,
-  lineOfSight,
   type Room,
   removeHero,
   setClass,
@@ -1870,10 +1870,10 @@ export class Session {
       const stop = fallen ? REVIVE_RANGE / 2 : FOLLOW_DISTANCE;
       if (rank < best.rank) best = { dx, dy, distance, rank, stop };
     }
-    // Round the walls, not into them; doors open for the hero on the way.
+    // Round walls and slag, not into them; doors open for the hero on the way.
     const { room } = this.world;
     const to = { x: own.x + best.dx, y: own.y + best.dy };
-    if (best.distance < Infinity && room.columns > 0 && !lineOfSight(room, own, to)) {
+    if (best.distance < Infinity && room.columns > 0 && !openWay(room, own, to)) {
       const step = this.ways.next(room, own, to);
       if (step) {
         const length = Math.hypot(step.x - own.x, step.y - own.y) || 1;

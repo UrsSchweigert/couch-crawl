@@ -64,7 +64,7 @@ Everybody sees who wants to go ("4 of 6, 4 needed"), without who has said no. Th
 | To the server | `deeper` with `yes`: the last word counts. It also counts as being back at the controls |
 | To players and host | `offer`: until which tick, the slots of those who want to go, how many it takes, how many vote, and one's own word. Who has said no is told to nobody, the lead included |
 | To the lead | `vote` in the message `lead`, once a second: how many, of how many, how many it takes, seconds left. Missing without a vote, so an older page or server goes on as before |
-| Down | `goDeeper`, the phase `running` again, and the checkpoint at once: "Restart from the Casting Hall" leads to the moment the King fell |
+| Down | `goDeeper`, the phase `running` again, and the checkpoint at once: "Restart from floor 11" leads to the moment the King fell, "floor 12" and "the Casting Hall" to the stairs taken last |
 | The win stands | The summary, the reward and the farewell of a session go by the King. A session that ends in the middle of the fight shows floor 10 and the win; the reward can no longer be changed down there |
 | Restart of the game server | In the hall the run goes on there, as on any floor. **During the vote** it is as after any win: the session is in the lobby, and the vote is gone |
 | Counts | A win counts once for a run. The Casting Hall is floor 13 in "deepest floor" and "party fell"; whether all four were beaten is a figure of its own (`allHands`, `reports.md`) |

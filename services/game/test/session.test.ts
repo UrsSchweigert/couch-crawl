@@ -41,6 +41,8 @@ import {
   addHero,
   createWorld,
   generateFloor,
+  lineOfSight,
+  openWay,
   Ware,
   goDeeper,
   keeperSpot,
@@ -290,6 +292,32 @@ describe("join and leave", () => {
     run(s, network, 1);
     expect(s.world.heroes[1]).toBeUndefined();
     expect(roster(a.messages)).toHaveLength(1);
+  });
+
+  it("goes round slag on autopilot, over which one sees the party", () => {
+    const network = new MemoryNetwork();
+    const room = generateFloor(7, 11);
+    const s = new Session("TEST", network.server, 1, makeToken, "key", room);
+    joined(network);
+    const b = joined(network, "Bo");
+    const [leader, gone] = [s.world.heroes[0]!, s.world.heroes[1]!];
+    s.world.spawnPacks = false;
+    Object.assign(s.world.room, { traps: [] });
+    // On either side of a runnel, away from the plate over it.
+    const plate = room.bridges!.find((p) => {
+      const sides = [-40, 40].map((dx) => ({ x: p.x + dx, y: p.y + 50 }));
+      return (
+        p.along === "x" &&
+        lineOfSight(room, sides[0]!, sides[1]!) &&
+        !openWay(room, sides[0]!, sides[1]!)
+      );
+    })!;
+    Object.assign(leader, { x: plate.x + 120, y: plate.y + 50 });
+    Object.assign(gone, { x: plate.x - 40, y: plate.y + 50 });
+    b.client.close();
+    network.advance(1);
+    run(s, network, 300);
+    expect(Math.hypot(gone.x - leader.x, gone.y - leader.y)).toBeLessThan(65);
   });
 
   it("restores the hero on rejoin, during autopilot and after having left", () => {
