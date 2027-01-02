@@ -17,7 +17,7 @@ Environment=RUN_FOLDER=/var/lib/crawl-game/runs
 EnvironmentFile=/etc/crawl/server.env
 # Where there is voice chat (voice.sh).
 EnvironmentFile=-/etc/crawl/voice-game.env
-# setup.sh installs it, and writes node-22 here if it cannot.
+# setup.sh installs it, and writes node-22 here as long as it is missing or the game does not answer on it.
 ExecStart=/usr/bin/env node-24 /opt/crawl/current/server.mjs
 Restart=always
 RestartSec=2

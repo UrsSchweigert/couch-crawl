@@ -113,8 +113,9 @@ RestartSec=20
 WantedBy=multi-user.target
 CRAWL
 
-# 24 runs the programs; 22 is for going back to a release from before #156.
-dnf install -y nodejs24 nodejs22 amazon-cloudwatch-agent
+dnf install -y nodejs24 amazon-cloudwatch-agent
+# Only for going back to a release from before #156, and if the game does not answer on 24.
+timeout -k 15 120 dnf install -y nodejs22 || echo "WITHOUT NODE.JS 22: no way back to releases from before #156"
 cat > /etc/crawl/cloudwatch.json <<'CRAWL'
 {
   "logs": {

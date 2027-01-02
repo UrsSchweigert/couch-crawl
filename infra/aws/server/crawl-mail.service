@@ -19,7 +19,7 @@ Environment=SITE_URL=https://couchcrawl.derschweigert.de/play/ MAIL_REGION=eu-ce
 Environment="MAIL_FROM=Wickwardens <invite@couchcrawl.derschweigert.de>"
 # The second address, once there is one (setup.sh).
 EnvironmentFile=-/etc/crawl/mail.env
-# setup.sh installs it, and writes node-22 here if it cannot.
+# setup.sh installs it, and writes node-22 here as long as it is missing or the game does not answer on it.
 ExecStart=/usr/bin/env node-24 /opt/crawl/current/mail.mjs
 Restart=always
 RestartSec=5

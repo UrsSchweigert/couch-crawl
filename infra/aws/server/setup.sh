@@ -39,14 +39,27 @@ if [ ! -x "$caddy" ]; then
 fi
 ln -sfn "$caddy" /usr/local/bin/caddy
 
-# Node.js 24 runs the game and the mail program (#156). A machine made before that has only 22, so 24
-# is fetched here, from Amazon's signed repository, while a game that is running still runs. Without
-# it both go on with 22, which stays installed, and the next start tries again. With neither this
-# stops here, before the game is touched, and is tried again every 20 seconds.
-node=node-24
+# Node.js 24 runs the game and the mail program (#156), from Amazon's signed repository. A machine
+# made before that has only 22, which stays installed. If a game is running, 24 is fetched here, while
+# that one goes on. If none is, somebody may be waiting: then the game starts on 22 and 24 is fetched
+# at the very end, for the next start. Without 24 both programs run on 22. With neither this stops
+# here, before the game is touched, and is tried again every 20 seconds.
+get_node() {
+  # The second limit is for a dnf that does not heed the first. Other limits only in the test.
+  timeout -k "${CRAWL_NODE_GRACE:-15}" "${CRAWL_NODE_WAIT:-120}" dnf install -y nodejs24 ||
+    echo "Node.js 24 could not be installed"
+  node-24 --version
+}
+use_node_22() {
+  node=node-22
+  sed -i "s| node-24 | node-22 |" /etc/systemd/system/crawl-{game,mail}.service
+}
+node=node-24 node_later=no
 if ! node-24 --version; then
-  timeout 120 dnf install -y nodejs24 || echo "Node.js 24 could not be installed"
-  if ! node-24 --version; then
+  if node-22 --version && ! curl -fsS -m 5 http://127.0.0.1:8787/health >/dev/null; then
+    echo "starting on Node.js 22, Node.js 24 is fetched afterwards"
+    node=node-22 node_later=yes
+  elif ! get_node; then
     echo "NODE.JS 24 IS MISSING: the game goes on with Node.js 22"
     node=node-22
     node-22 --version
@@ -71,9 +84,7 @@ if [ -n "$MAIL_SITE" ]; then
     > /etc/crawl/mail.env
 fi
 install -m 644 "$here"/{crawl-game,crawl-mail,caddy}.service /etc/systemd/system/
-if [ $node != node-24 ]; then
-  sed -i "s| node-24 | $node |" /etc/systemd/system/crawl-{game,mail}.service
-fi
+if [ $node = node-22 ]; then use_node_22; fi
 
 # The create key. Kept readable by root only; systemd hands it to the server.
 (umask 077 && aws s3 cp "s3://$BUCKET/secrets/server.env" /etc/crawl/server.env) ||
@@ -188,17 +199,31 @@ last_busy() { # in seconds since this script began
   idle=$(curl -fsS -m 5 http://127.0.0.1:8787/health | grep -o '"idleSeconds":[0-9]*' | cut -d: -f2)
   [ -n "$idle" ] && echo $((SECONDS - idle))
 }
+answers() { # waits for the game, and notes at once when somebody was last there
+  local end=$((SECONDS + ${CRAWL_GAME_WAIT:-30}))
+  until before=$(last_busy 2>/dev/null); do
+    if [ $SECONDS -ge $end ]; then return 1; fi
+    sleep 0.2
+  done
+}
 installed=no before=''
 if [ $voice = yes ] && bash "$here/voice.sh" installed; then installed=yes; fi
 if [ $installed = yes ] && prepare_voice; then
   start_with_voice
 else
   systemctl restart crawl-game caddy
-  # At once: a session that is opened from now on must be noticed below.
-  for ((i = 0; i < 100; i++)); do
-    before=$(last_busy 2>/dev/null) && break
-    sleep 0.2
-  done
+fi
+# At once: a session that is opened from now on must be noticed below.
+if ! answers; then
+  echo "the game does not answer"
+  # Once, and without knowing whether that is the reason. The next start tries 24 again.
+  if [ $node = node-24 ] && node-22 --version; then
+    echo "THE GAME DOES NOT ANSWER ON NODE.JS 24: started again on Node.js 22"
+    use_node_22
+    systemctl daemon-reload
+    systemctl restart crawl-game
+    answers || echo "THE GAME DOES NOT ANSWER ON NODE.JS 22 EITHER"
+  fi
 fi
 # Last: the game runs without it.
 systemctl restart crawl-mail || echo "the mail program did not start"
@@ -219,5 +244,15 @@ if [ $voice = yes ] && [ $installed = no ]; then
       rm -f /etc/crawl/voice-game.env
       echo "VOICE COMES WITH THE NEXT START: somebody is here already"
     fi
+  fi
+fi
+
+# For the next start. Nothing is started again for it, and it is never a reason to fail: then all of
+# this would run again, beside a game that somebody plays.
+if [ $node_later = yes ]; then
+  if get_node; then
+    echo "Node.js 24 is here, for the next start"
+  else
+    echo "NODE.JS 24 IS MISSING: the next start runs on Node.js 22 too"
   fi
 fi
