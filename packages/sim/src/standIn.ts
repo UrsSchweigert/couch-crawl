@@ -2,7 +2,8 @@
  * The bot that plays a hero while their player is away, switched on by the team lead
  * (docs/03-system-design.md, "A bot stands in"). It stays with those who are steered, helps the
  * fallen and whoever has burrs or no light, stands under the Supper bell with the others, fights what
- * is near and steps out of red shapes. It never uses anything (stairs, shrines,
+ * is near and steps out of red shapes. Where all four bosses fight at once it also keeps its distance
+ * from the others and off patches. It never uses anything (stairs, shrines,
  * doors by hand), so it decides nothing for the party. It keeps no memory and rolls no dice: the
  * same world gets the same input.
  */
@@ -29,6 +30,8 @@ import {
   type EnemyKind,
   type FiendType,
 } from "./enemies";
+import { Missile } from "./bolts";
+import { inCastingHall } from "./conductor";
 import { hallOf, plateAt } from "./king";
 import { TrapPhase } from "./loot";
 import { collide, lineOfSight, openWay, type Point, type Room } from "./room";
@@ -38,6 +41,12 @@ import type { Hero, HeroInput, World } from "./world";
 
 /** It stops so close to whom it follows. */
 const FOLLOW = 60;
+/**
+ * In the Casting Hall: no circle thrown at one hero reaches another who is this far away, and the
+ * one it follows is still close enough for everything a healer does.
+ */
+const SPREAD = 110;
+const FOLLOW_SPREAD = 150;
 /** Further away than this it drops a fight and catches up. */
 const LEASH = 320;
 /** It goes for fiends this near to itself, and to whom it follows. */
@@ -110,11 +119,35 @@ function dangers(world: World): Danger[] {
   return found;
 }
 
-/** The nearest place outside every red shape that can be walked to in a straight line. */
-function shelter(room: Room, hero: Point, all: readonly Danger[]): Point | undefined {
+/** Where nobody has to be hurt, and had still better not stand. */
+type Shape = Pick<Danger, "hits">;
+
+const around = (at: Point, radius: number): Shape => ({ hits: (p) => apart(p, at) <= radius });
+const patchesIn = ({ zones }: World): Shape[] =>
+  zones.filter((z) => z.kind === Missile.Patch).map((z) => around(z, z.radius + 4));
+
+/** To either side of the way ahead, the least first. */
+const TURNS = [0, 1, -1, 2, -2, 3, -3, 4, -4].map((n) => (n * Math.PI) / 8);
+
+/** The direction nearest to this one whose next step is in none of these; undefined if there is none. */
+function past(hero: Point, [x, y]: readonly [number, number], all: readonly Shape[]) {
+  for (const turn of TURNS) {
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    const way = [x * cos - y * sin, x * sin + y * cos] as const;
+    const next = { x: hero.x + way[0] * HERO_RADIUS, y: hero.y + way[1] * HERO_RADIUS };
+    if (!all.some(({ hits }) => hits(next))) return way;
+  }
+  return undefined;
+}
+
+/**
+ * The nearest place outside all of these shapes that can be walked to in a straight line. `first`:
+ * which of sixteen directions is tried first, of several as near.
+ */
+function shelter(room: Room, hero: Point, all: readonly Shape[], first = 0): Point | undefined {
   for (let far = 24; far <= 216; far += 24) {
     for (let i = 0; i < 16; i++) {
-      const angle = (i * Math.PI) / 8;
+      const angle = ((first + i) * Math.PI) / 8;
       const at = { x: hero.x + Math.cos(angle) * far, y: hero.y + Math.sin(angle) * far };
       const free = apart(collide(room, at.x, at.y, HERO_RADIUS), at) < 0.01;
       if (free && !all.some(({ hits }) => hits(at)) && openWay(room, hero, at)) return at;
@@ -258,6 +291,18 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
   const threats = red.filter(({ hits }) => hits(hero));
   const hall = hallOf(world);
   const bell = world.shots.find((s) => s.bell && apart(s, hero) <= HELP_RANGE);
+  const spread = inCastingHall(world);
+  const patches = spread ? patchesIn(world) : [];
+  // Who strikes with a blade has to go where the boss and the others are.
+  const crowd =
+    spread && ranged ? others.filter((h) => h.health > 0).map((h) => around(h, SPREAD)) : [];
+  const unwanted = [...patches, ...crowd];
+  const keepOff = foe ? [around(foe, KEEP_AWAY)] : [];
+  // By the slot, or two who stand on one spot would go the same way for ever.
+  const aside =
+    ranged && unwanted.some(({ hits }) => hits(hero))
+      ? shelter(room, hero, [...red, ...unwanted, ...keepOff], hero.slot * 5)
+      : undefined;
   const well = hero.ailment === Ailment.None;
   /** Whom to stand beside: a friend who can help, or one who needs it and has nobody yet. */
   const beside = nearest(
@@ -274,8 +319,10 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
 
   let buttons = 0;
   let to: Point | undefined;
+  /** Nobody waits for it: it can go around the others, or stay where it is. */
+  let leisure = false;
   if (threats.length > 0) {
-    to = shelter(room, hero, red);
+    to = shelter(room, hero, [...red, ...patches]) ?? shelter(room, hero, red);
     // A hop would protect from nothing.
     const dodges = hero.dodgeCooldown === 0 && hero.resource >= DODGE_COST;
     if (to && dodges && threats.some(({ left }) => left <= DODGE_AT)) {
@@ -300,19 +347,32 @@ export function standIn(world: World, hero: Hero, ways: HeroWays): HeroInput {
     if (!there) to = towards(room, ways, hero, beside);
   } else if (friend && apart(hero, friend) > LEASH) {
     to = towards(room, ways, hero, friend);
+  } else if (aside) {
+    to = aside;
   } else if (foe && (ranged || lyingLow(hero)) && apart(hero, foe) < KEEP_AWAY) {
     to = { x: 2 * hero.x - foe.x, y: 2 * hero.y - foe.y };
   } else if (foe && (!friend || apart(foe, friend) <= FIGHT_RANGE)) {
     const reach = ranged ? attack.range - 60 : 30 + foe.radius;
     if (apart(hero, foe) > reach) to = towards(room, ways, hero, foe);
-  } else if (friend && (apart(hero, friend) > FOLLOW || !lineOfSight(room, hero, friend))) {
+    leisure = true;
+  } else if (
+    friend &&
+    (apart(hero, friend) > (crowd.length > 0 ? FOLLOW_SPREAD : FOLLOW) ||
+      !lineOfSight(room, hero, friend))
+  ) {
     to = towards(room, ways, hero, friend);
+    leisure = true;
   }
 
   let [stickX, stickY] = [0, 0];
   const length = to ? apart(hero, to) : 0;
   if (to && length > 1) {
     [stickX, stickY] = [(to.x - hero.x) / length, (to.y - hero.y) / length];
+    if (spread && threats.length === 0) {
+      const way = past(hero, [stickX, stickY], [...red, ...(leisure ? unwanted : patches)]);
+      if (way) [stickX, stickY] = way;
+      else if (leisure) [stickX, stickY] = [0, 0];
+    }
     const next = { x: hero.x + stickX * HERO_RADIUS, y: hero.y + stickY * HERO_RADIUS };
     // Not into a red shape from outside: it waits until that is over.
     if (threats.length === 0 && red.some(({ hits }) => hits(next))) [stickX, stickY] = [0, 0];

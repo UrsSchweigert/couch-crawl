@@ -2,6 +2,7 @@
 import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import {
+  CASTING_HALL,
   CAMP_TICKS,
   DEPART_TICKS,
   EnemyState,
@@ -9,6 +10,7 @@ import {
   HeroWays,
   LAST_FLOOR,
   MEND_HEAL,
+  Missile,
   Puzzle,
   STAIR_TICKS,
   hallOf,
@@ -29,7 +31,7 @@ import {
   type HeroInput,
   type World,
 } from "../src/index";
-import { finalWorld } from "./bossBots";
+import { bossWorld, finalWorld, withHealers } from "./bossBots";
 
 const { Warrior, Cleric, Ranger } = HeroClass;
 
@@ -288,4 +290,102 @@ describe("a bot in the last hall", () => {
     stand(300, () => hall.order[2]!);
     expect(hall.done).toBe(0);
   });
+});
+
+describe("bots where all four bosses fight at once", () => {
+  /** The hall with nobody in it but a player who stands still, and two healers with them. */
+  const hall = (level: number = CASTING_HALL): World => {
+    const world = party(createWorld(1, generateFloor(7, level)), [Cleric, Cleric]);
+    for (const hero of world.heroes) if (hero) Object.assign(hero, { x: 480, y: 600 });
+    return world;
+  };
+  const patch = (world: World, x: number, y: number, ticks = 1000): void =>
+    void world.zones.push({
+      ...{ id: 900 + world.zones.length, kind: Missile.Patch, x, y, ticks, total: ticks },
+      ...{ radius: 50, might: 0, owner: -1 },
+    });
+  const gaps = (world: World): number[] => [
+    apart(world, 0, 1),
+    apart(world, 0, 2),
+    apart(world, 1, 2),
+  ];
+
+  it("keep so far apart that no circle hits two, and close enough to heal", () => {
+    const world = hall();
+    play(world, 180);
+    expect(Math.min(...gaps(world))).toBeGreaterThan(105);
+    expect(Math.max(...gaps(world))).toBeLessThan(320);
+    // And rest there.
+    const before = world.heroes.map((h) => h && [h.x, h.y]);
+    play(world, 60);
+    expect(world.heroes.map((h) => h && [h.x, h.y])).toEqual(before);
+    world.heroes[0]!.health = 60;
+    play(world, 30);
+    expect(world.heroes[0]!.health).toBeGreaterThan(60);
+  });
+
+  it("stay together everywhere else, and as they were on a patch", () => {
+    const world = hall(FINAL_FLOOR);
+    patch(world, 480, 600);
+    play(world, 120);
+    expect(gaps(world)).toEqual([0, 0, 0]);
+  });
+
+  it("leave a patch, and come back to nobody who stands in one", () => {
+    const world = hall();
+    patch(world, 480, 600);
+    play(world, 120);
+    for (let t = 0; t < 300; t++) {
+      play(world, 1);
+      for (const slot of [1, 2]) {
+        const { x, y } = world.heroes[slot]!;
+        expect(Math.hypot(x - 480, y - 600)).toBeGreaterThan(50);
+      }
+    }
+  });
+
+  it("go around a patch to whoever has fallen, also to one who lies in it", () => {
+    for (const inside of [false, true]) {
+      const world = hall();
+      Object.assign(world.heroes[0]!, { x: 480, y: 800, health: 0 });
+      Object.assign(world.heroes[1]!, { x: 480, y: 560 });
+      Object.assign(world.heroes[2]!, { x: 200, y: 800 });
+      patch(world, 480, inside ? 800 : 690);
+      let slowed = 0;
+      for (let t = 0; t < 900 && world.heroes[0]!.health === 0; t++) {
+        play(world, 1);
+        slowed = Math.max(slowed, world.heroes[1]!.slowTicks, world.heroes[2]!.slowTicks);
+      }
+      expect(world.heroes[0]!.health).toBeGreaterThan(0);
+      if (!inside) expect(slowed).toBe(0);
+    }
+  });
+
+  it("still gather under the Supper bell", () => {
+    const world = hall();
+    play(world, 180);
+    const { x, y } = world.heroes[0]!;
+    world.shots.push({
+      ...{ id: 901, x, y, fuse: 180, targetSlot: 0, power: 0, radius: 60, bell: true },
+    });
+    play(world, 120);
+    expect(Math.max(apart(world, 0, 1), apart(world, 0, 2))).toBeLessThan(60);
+  });
+
+  it("do so through whole fights, as the app's healers", () => {
+    let [ticks, close, slowed] = [0, 0, 0];
+    for (let seed = 1; seed <= 4; seed++) {
+      const world = withHealers(bossWorld(CASTING_HALL, 3, seed), Warrior);
+      for (let t = 0; t < 3600; t++) {
+        for (const hero of world.heroes) if (hero) hero.invulnTicks = 2;
+        play(world, 1, t % 2 ? { buttons: Button.Attack, stickY: -1 } : {});
+        if (t < 180 || world.shots.some((s) => s.bell)) continue;
+        ticks++;
+        if (apart(world, 1, 2) < 100) close++;
+        if (world.heroes[1]!.slowTicks > 0) slowed++;
+      }
+    }
+    expect(close / ticks).toBeLessThan(0.1);
+    expect(slowed / ticks).toBeLessThan(0.02);
+  }, 60_000);
 });
