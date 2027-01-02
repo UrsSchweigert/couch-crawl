@@ -479,3 +479,6 @@ Decisions made by the agent (or during setup). Newest first. One or two lines ea
 - 2027-01-01 (#164): Bramblets that the bosses call in the Casting Hall wear the foundry coat: their page is there already, and the plain one is not.
 - 2027-01-01 (#164): the lines about quests and secrets are not shown below the King. Nothing of them can be done there, and the fight needs the room.
 - 2027-01-01 (#164): the Foundry has a music track, a quiet sound of the place, bubbles now and then, and a hiss and a burst for fallen elites. The fiends keep their voices.
+- 2027-01-02 (#164): "very hard" is taken to mean that casual bots rarely get through floors 11, 12 and the hall at the first try (2 of 16) and about half of the parties do with up to four tries a floor. Damage 235 and 245 percent, elites at 310; the Casting Hall a quarter more health and 17 percent more damage than before, since parties now arrive stronger. Tuned further after people have played it.
+- 2027-01-02 (#164): the offer stays at "About 50 minutes" and 75 minutes left. Bots need 31 minutes with the camps, 43 with tries again, and people are slower.
+- 2027-01-02 (#164): no two things in a Foundry chamber stand one cell apart. Ways are found cell by cell and a hero is wider than a cell, so bots stood still for ever in such gaps, and the app's healers find their ways by the same rule.

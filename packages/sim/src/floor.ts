@@ -83,7 +83,8 @@ const FOUR = pillars([4, 4], [12, 4], [4, 12], [12, 12]);
 
 /**
  * By place. The seven cells across in the middle stay free: packs, stairs and winches are there.
- * So does what is up to five cells below it, where a party arrives (`spawnPoint` in world.ts).
+ * So does what is up to five cells below it, where a party arrives (`spawnPoint` in world.ts). Nothing
+ * stands one cell from anything else: ways are found cell by cell, and a hero is wider than one.
  */
 const FURNISHINGS: ReadonlyArray<readonly Furnishing[]> = [
   // The Crypt, a cellar: casks in the corners, and nooks.
@@ -189,7 +190,7 @@ const FURNISHINGS: ReadonlyArray<readonly Furnishing[]> = [
         ["x", 4, 7],
         ["x", 4, 12],
       ],
-      landmarks: [["castingBed", 12, 3]],
+      landmarks: [["castingBed", 13, 3]],
     },
     // The same along the far wall.
     {
@@ -206,27 +207,32 @@ const FURNISHINGS: ReadonlyArray<readonly Furnishing[]> = [
         ["y", 7, 4],
         ["y", 12, 4],
       ],
-      landmarks: [["castingBed", 2, 12]],
+      landmarks: [["castingBed", 1, 12]],
     },
     // A long one on each side of the door to the left.
     {
-      walls: pillars([12, 4], [12, 12]),
+      walls: pillars([12, 12]),
       slag: [
         [1, 1, 3, 5],
         [4, 1, 1, 3],
         [1, 11, 3, 5],
         [4, 13, 1, 3],
-        [14, 12, 2, 4],
+        [13, 12, 3, 1],
+        [14, 13, 2, 3],
       ],
-      landmarks: [["castingBed", 11, 2]],
+      landmarks: [["castingBed", 13, 1]],
     },
-    // Behind the pillars.
+    // Up to the pillars.
     {
       walls: FOUR,
       slag: [
         [11, 1, 5, 2],
-        [14, 3, 2, 3],
-        [1, 11, 2, 3],
+        [12, 3, 4, 1],
+        [13, 4, 3, 1],
+        [14, 5, 2, 1],
+        [1, 11, 2, 1],
+        [1, 12, 3, 1],
+        [1, 13, 4, 1],
         [1, 14, 5, 2],
       ],
     },

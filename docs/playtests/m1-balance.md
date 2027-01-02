@@ -8,6 +8,31 @@ npx tsx tools/playtest/balance.ts --seeds 1,2,3,4,5,6,7,8
 
 Options: `--sizes`, `--profiles`, `--route full|rush`, `--split n`, `--difficulty relaxed|normal`, `--variant softhits|smallpacks|morebig`. Floor seeds are 1 to 8, the bot seeds follow from floor, party size and slot, so the same command prints the same numbers. The full table takes about 80 s.
 
+## The Old Foundry and the Casting Hall (2027-01-02, #164)
+
+`npx tsx tools/playtest/below.ts --parties parties.json --sizes 4,6 --runs 16 --first 130001 --profiles casual,practised`; for the app `--sizes 3 --party wcc,ccc,rcc --healers`. Parties of bots that have beaten the King, with all their gear legendary, go on through floors 11 and 12 into the hall. Where all are down they try that floor again, four times at most, as the lead can let them. The owner asked for "very hard"; the aim taken from that: few get through at the first try, and about half in the end.
+
+| Party, casual | All three at the first try | In the end | Floor 11, 12, hall at the first try, of those who came there | Minutes of those who won, at the first try and with tries again |
+| --- | --- | --- | --- | --- |
+| 4 heroes | 2 of 16 | 10 of 16 | 5 of 16, 6 of 13, 8 of 10 | 28, 38 |
+| 6 heroes | 2 of 16 | 7 of 16 | 8 of 16, 3 of 12, 3 of 11 | 28, 40 |
+| 10 heroes, nearly these numbers | 2 of 16 | 9 of 16 | 5 of 16, 7 of 12, 6 of 10 | 27, 37 |
+| Warrior and two healers of the computer (app) | 12 of 16 | 15 of 16 | | 31, 31 |
+| Cleric and two healers | 5 of 16 | 13 of 16 | | 38, 51 |
+| Ranger and two healers | 11 of 16 | 16 of 16 | | 30, 31 |
+
+- **Practised bots win all of it at the first try:** 16 of 16 with four and with six heroes. As above: no numbers give both.
+- **Seeds:** 130001 to 130016, not used for choosing the numbers. Ten heroes were measured on 120001 to 120016, which were, with damage 240 on floor 11 in place of 235 and a hall 6 percent softer.
+- **What changed:** with the first guess (damage 270 and 290, elites as on floor 9) nobody got through at the first try, and of 47 parties 3 in the end. Now damage is 235 and 245 percent, `ELITE_POWER` 310 and `ELITE_PACK_POWER` 155. It is steep: with 255 on floor 12 three of nine parties of six got through it in the end, with 245 eight of nine.
+- **The hall is harder than before** (`../specs/foundry.md`). Whoever comes through the Foundry has two boons more and gold for lamp oil.
+- **Time:** 28 minutes of play, 38 to 40 with tries again, and about 3 more for the camps. People are slower than bots, so the offer says "About 50 minutes" and asks for 75 left in the session.
+
+**Open for tuning after people have played it:**
+
+- One player with healers in the app finds it much easier than a team (#162).
+- Four heroes find the hall easy (8 of 10).
+- Not measured: 1, 2, 3, 5, 7, 8 and 9 players, a hero alone, ten heroes with the final numbers, the Battlemage and the Rogue, normal difficulty, and the rules of the hall (`bosses.ts --floor 13`) with its new numbers.
+
 ## Battlemage and Rogue (2027-01-01, #168)
 
 Casual bots, whole runs, settings as in the pass below: `npx tsx tools/playtest/runs.ts --damage --shop --loot 40 --brief --profiles casual --runs 32 --first 90001 --sizes 3 --party wcb,wcd`. One letter for each hero: `b` Battlemage, `d` Rogue. The fiends and the three old classes are as before. **32 runs for each party, on the seeds that the values were chosen with,** where the spec asks for 96: each percentage may be 15 to 20 points off.

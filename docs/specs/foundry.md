@@ -26,10 +26,10 @@ Everything else here is the agent's default and open to correction, the names ab
 - The King falls: the run is won, with the reward, the summary and the end of the story as they are (`run.md`). **The win is never taken back.**
 - **In a team session** the offer comes when the King falls, if at least **75 minutes** of the session are left then: one constant on the game server. A trial lasts an hour and never sees it. There is no extra price: all content is included (D15).
 - **In the app and in local play** there is no clock, so it always comes. It lies behind the full game, like everything from floor 3 on.
-- It stands on the end screen, under the reward: "One more shift? All four of them, together, in the Casting Hall. Very hard: almost nobody beats it. About 15 minutes." In a team session also how much time is left. Buttons: "Go down" and "Not today".
-- **Going down** takes the party to the Casting Hall as it stood when the King fell: classes, boons, gear, gold, favours. It waits there for everybody to load, as in the last hall. There is no way back up.
-- **At the end** a second summary: "All Hands: beaten", or "You fell in the Casting Hall. Your win stands."
-- **If all are down,** the lead can restart from the Casting Hall, with all four back at full health. The app offers the same.
+- It stands on the end screen, under the reward: "One more shift? Two floors through the Old Foundry, then all four of them at once in the Casting Hall. Very hard: almost nobody beats it. About 50 minutes." In a team session also how much time is left. Buttons: "Go down" and "Not today".
+- **Going down** takes the party to floor 11 as it stood when the King fell: classes, boons, gear, gold, favours. It waits there for everybody to load, as in the last hall. There is no way back up to him.
+- **At the end** a second summary: "All Hands: beaten", or "You fell in the Old Foundry." (or "in the Casting Hall") "Your win stands."
+- **If all are down,** the lead can restart from the floor where it happened, with what everybody had as they came down to it. The app offers the same.
 - The end of the session comes when it comes, also in the middle of the fight. The end screen then shows the win over the King.
 
 ### The vote
@@ -103,15 +103,14 @@ After a fall or a win in the hall nobody is asked again.
 | The bell | Waits until no circle hangs and nobody rushes. The Hog holds his next rush back for it |
 | The Hog | His second and third rush follow each other without a beat; the others have theirs meanwhile. With his ribbon he rushes twice and then looks at it for 2.5 s |
 | The last one | By its own clock, always at the angry pace, first after 1.5 s or when what it threw has landed |
-| The way there | `goDeeper(world)`: only in the last hall and only once the King is beaten. Then as on any stairs: a camp with a card and the merchant, the wait until everybody has loaded, and a checkpoint that leads there. `beyond` says that 13 follows 10; the seed is that of the run and the level, so floors 11 and 12 will change nothing |
+| The way there | `goDeeper(world)`: only in the last hall and only once the King is beaten. Then as on any stairs: a camp with a card and the merchant, the wait until everybody has loaded, and a checkpoint that leads there. With step B the same call leads to floor 11, and `beyond` is plus or minus one everywhere |
 | The win | `kingBeaten`: four bosses beaten. `summarise` says "won" from then on, also when the party falls in the Casting Hall. All four beaten counts as a fifth |
-| Floors 11 and 12 | `isFloor` refuses them until they are built, in a save and in an address too |
 
-**Numbers,** set with bots (#161, 2026-12-31; `../playtests/m1-balance.md`):
+**Numbers,** set with bots (#161, and again with the Foundry before it, #164, 2027-01-02; `../playtests/m1-balance.md`):
 
-- Health 88% of each boss's base, the King all of his, times the usual factor for the party. Secrets do not count here: nobody is tougher.
+- Health 110% of each boss's base, the King 125% of his, times the usual factor for the party. Secrets do not count here: nobody is tougher.
 - What they get back stays (10, 15, 20 and 3 a second), so that it pays to go for one at a time. For one to three heroes less: 25, 50 and 75%.
-- Damage (`HALL_DAMAGE`) 200, 143, 218 and 368 percent for Clapper, Morel, Hog and King, times the party's factor as always: near each one's own floor, but the Clapper hits twice as hard, or nobody would mind him. Called Bramblets are as strong as the last hall's fiends.
+- Damage (`HALL_DAMAGE`) 235, 170, 255 and 435 percent for Clapper, Morel, Hog and King, times the party's factor as always: near each one's own floor, but the Clapper hits twice as hard, or nobody would mind him. Until #164 it was 200, 143, 218 and 368 percent with 88% health (the King 100): who comes through the Foundry has two boons more and gold for lamp oil, and won nearly every time. Called Bramblets are as strong as the last hall's fiends.
 - Favours done in this run still make each of them kinder.
 - Divine intervention weakens all four by a quarter, twice at most, and is counted apart from those on the way.
 - No introduction for each; one for the four may come later.
@@ -123,7 +122,7 @@ After a fall or a win in the hall nobody is asked again.
 | 200 seeded fights | Every rule above holds; in 99.5% of the warnings each standing hero has safe ground within reach as it begins; at least 45% of the hall is free of red at any tick |
 | One player with two healers | Set together with S1-12 |
 
-Reached with 34 fights each (`../playtests/m1-balance.md`, "The Casting Hall"): the length, the rules, the free ground, and 10 to 25 percent for ten casual heroes (12). **Not reached:** four casual heroes win more (32 percent) and six a little less (9); practised bots win every fight, and safe ground is in reach in 98.95 percent of the warnings. Numbers that beat practised bots leave casual ones no chance.
+Before the Foundry was there, 34 fights each reached the length, the rules and the free ground; safe ground was in reach in 98.95 percent of the warnings, and practised bots won every fight. With the numbers of #164 casual parties that come through the Foundry win 8 of 10 with four heroes and 3 of 11 with six (`../playtests/m1-balance.md`, "The Old Foundry and the Casting Hall"). Numbers that beat practised bots leave casual ones no chance.
 
 Bots are not people. Before a release at least one session with people.
 
@@ -192,6 +191,7 @@ Several bosses on any other floor than 13 would each attack by its own clock and
 | A fallen elite | A ring of radius 90 lies where it fell and bursts after 90 ticks (`BURST_*` in `enemies.ts`). It is drawn and announced like every other throw, and hisses before it bursts |
 | A woken elite pack | Brings the nearest ordinary pack within 1200 units that can walk to the hero without opening a door (`broughtAlong`). Those at the stairs bring nobody |
 | Names | 60 of their own, so that none comes twice in two runs of a session |
+| Nothing too narrow | Two open cells side by side are always part of a square of four, as on every floor: ways are found cell by cell, and a hero is wider than one cell. Bots stood still for ever in the first layouts, where a lake came within a cell of a pillar; the computer's healers and the fiends find their ways by the same rule |
 | Not here | Secrets, quests, cage keys, the floorkeeper, the lead's divine intervention (only bosses are its aim). Shrines, chests, camps and the merchant are as above. The lines about quests and secrets beside the map are gone |
 | Older saves | A run saved when the King had just fallen leads to floor 11 now. One saved in the Casting Hall goes on there. Both are proved with saves written by the version before (`fixtures/before-foundry.json`); the format is the same |
 
@@ -205,4 +205,4 @@ Several bosses on any other floor than 13 would each attack by its own clock and
 | M4-16 (#161) | Bots, readability tests and numbers for 4, 6 and 10. **Built**; two aims with practised bots and safe ground open, see above |
 | M4-17 (#162) | The app: healers (the faces came with #160), numbers for one player (with S1-12) |
 | M4-18 (#163) | The owner plays it with people; tuning |
-| M4-19 (#164) | Step B: the two lava floors |
+| M4-19 (#164) | Step B: the two lava floors. **Built**; the owner plays it, then tuning |

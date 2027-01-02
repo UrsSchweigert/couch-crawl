@@ -48,7 +48,7 @@ The game server counts each booked session (`services/game/src/tally.ts`), for a
 | --- | --- |
 | Players | The most connected at the same time, against the seats booked |
 | Minutes | With the game running and somebody connected; no lobby, no pauses |
-| Floors | The deepest floor; on which floor the whole party fell; runs begun from the start (a retry from a checkpoint is not counted, and the page says so) and won, also after a retry. The Casting Hall (`foundry.md`) is floor 13, and there is nothing between 10 and it yet. Winning there is no second win |
+| Floors | The deepest floor; on which floor the whole party fell; runs begun from the start (a retry from a checkpoint is not counted, and the page says so) and won, also after a retry. Below the King come the Old Foundry, floors 11 and 12, and the Casting Hall, floor 13 (`foundry.md`). Winning there is no second win |
 | Bosses, quests, secrets | The most of each in one run. For the team lead only ("What the team lead sees"): in no report and no sum. Quests only if a run had any |
 | All four at once | Only of parties that went down to the Casting Hall: beaten or not. For the team lead only, like the bosses |
 | Came back | A lost connection, or the page loaded again |

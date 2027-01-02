@@ -364,7 +364,7 @@ describe("the four in the Casting Hall", () => {
       watch(world, 2);
       for (const { type, maxHealth } of up(world)) {
         expect(maxHealth).toBe(
-          Math.round(BOSSES[type]!.health * (type === King ? 1 : 0.88) * bossFactor(6)),
+          Math.round(BOSSES[type]!.health * (type === King ? 1.25 : 1.1) * bossFactor(6)),
         );
       }
     }

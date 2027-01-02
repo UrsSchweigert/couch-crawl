@@ -45,6 +45,10 @@ Many runs at once: the workflow `balance.yml` plays them on GitHub's runners, se
 
 `npx tsx tools/playtest/bosses.ts --parties w,c,r,wc --profiles practised,casual` puts a party of bots, one letter each, before a boss with the boons and gear of that floor (`--floor 3`, 6, 9 or 10). `--secrets none` makes it tougher, `--heals 0,0` tries other rates of recovery in memory, `--damage`, `--lead`, `--healers` and `--set` are as in `runs.ts`. `--floor 13` is the Casting Hall with all four, for a party in legendary gear; it also counts how often a rule of the hall was broken and whether everybody had safe ground in reach (`hallRules.ts`). Numbers: `docs/playtests/m1-balance.md`.
 
+## Below the King
+
+`npx tsx tools/playtest/below.ts --parties parties.json --sizes 4,6,10 --runs 16` sends parties that have beaten the King through the Old Foundry (floors 11 and 12) into the Casting Hall. Where everybody is down they try that floor again, up to `--tries` times, as the lead can let them. The way to the King takes the longest and does not depend on the numbers below him, so each party plays it once and waits in the file, which is not for the repository. `--from 13` sends them straight to the hall with that gear, `--healers` and `--set` are as in `runs.ts`. Numbers: `docs/playtests/m1-balance.md`.
+
 ## Secrets and shrines
 
 `runs.ts --hazards none`, `all` or some of `burrs,snuffed,bell,poison,confuse` leaves burrs, dark lamps, the Supper bell, poison and confusion out or in, to measure the share of each (`docs/specs/ailments.md`).

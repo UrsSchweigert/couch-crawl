@@ -165,7 +165,7 @@ export interface Run {
 }
 
 /** Gold is counted where it comes in; what is swept up on the stairs belongs to the floor left. */
-function watchGold(world: World, current: () => Run): void {
+export function watchGold(world: World, current: () => Run): void {
   let gold = world.gold;
   Object.defineProperty(world, "gold", {
     enumerable: true,
@@ -237,7 +237,7 @@ function sortFiends(world: World, run: Run, before: readonly boolean[]): void {
 }
 
 /** A fall counts to the pack of the nearest fiend, and to the boss while it is awake. */
-function countFall(world: World, hero: Hero, run: Run): void {
+export function countFall(world: World, hero: Hero, run: Run): void {
   if (bossAwake(world)) {
     run.fallsTo.boss++;
     return;
@@ -290,9 +290,9 @@ export interface Options extends PlanOptions {
   hazards?: number;
 }
 
-type RunOptions = Omit<Options, "level">;
+export type RunOptions = Omit<Options, "level">;
 
-const newRun = (room: Room, players: number): Run => ({
+export const newRun = (room: Room, players: number): Run => ({
   outcome: "timeout",
   seconds: 0,
   fighting: 0,
@@ -352,8 +352,25 @@ export function play(options: Options): Run {
   return playFloor(world, bots, run, options);
 }
 
-/** All floors one after another with one party: what they win and pick goes down with them. */
-export function playRun(options: RunOptions): Run[] {
+/** In the camp: a boon for everybody, what the merchant has, and on. What was bought is given back. */
+export function camp(world: World, bots: Bot[], { damage, shop }: RunOptions): number[] {
+  // No plan in it: one of the three cards, unless they go for damage.
+  for (const [slot, bot] of bots.entries()) {
+    const any = bot.rng.int(0, 2);
+    pickBoon(world, slot, botPicks(world.heroes[slot]!, any, !!damage));
+  }
+  if (shop) while (botShops(world, damage));
+  const bought = world.campTicks > 0 ? world.bought.map(({ ware }) => ware) : [];
+  for (const bot of bots) doneShopping(world, bots.indexOf(bot));
+  while (world.campTicks > 0) step(world, new Map());
+  return bought;
+}
+
+/**
+ * All floors one after another with one party: what they win and pick goes down with them. `ended` gets
+ * the world as it is when the run is over.
+ */
+export function playRun(options: RunOptions, ended?: (world: World) => void): Run[] {
   const { players, party = MIXED, floor, difficulty } = options;
   const world = createWorld(floor * 1000 + players, generateFloor(floor * 100, 1), difficulty);
   world.spawnPacks = true;
@@ -381,24 +398,17 @@ export function playRun(options: RunOptions): Run[] {
     if (!run) floors.push((run = newRun(world.room, players)));
     last = run;
     playFloor(world, bots, run, options);
-    if (run.outcome !== "cleared" || world.result !== RunResult.None) return floors;
-    if (level === options.floors) return floors;
+    if (run.outcome !== "cleared" || world.result !== RunResult.None || level === options.floors) {
+      ended?.(world);
+      return floors;
+    }
     run = undefined;
     while (world.clearedTicks > 0) step(world, new Map());
-    // No plan in it: one of the three cards.
-    // Unless they go for damage.
-    for (const [slot, bot] of bots.entries()) {
-      const any = bot.rng.int(0, 2);
-      pickBoon(world, slot, botPicks(world.heroes[slot]!, any, !!options.damage));
-    }
-    if (options.shop) while (botShops(world, options.damage));
-    if (world.campTicks > 0) last.bought.push(...world.bought.map(({ ware }) => ware));
-    for (const bot of bots) doneShopping(world, bots.indexOf(bot));
-    while (world.campTicks > 0) step(world, new Map());
+    last.bought.push(...camp(world, bots, options));
   }
 }
 
-function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
+export function playFloor(world: World, bots: Bot[], run: Run, options: Options): Run {
   const { players, limit = 3600 } = options;
   const plan = new FloorPlan(world, bots, options);
   const ways = new HeroWays();

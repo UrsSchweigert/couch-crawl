@@ -368,10 +368,10 @@ export const NO_CLERIC_BOSS = [100, 20, 15, 20, 24, 25, 27, 30, 32, 35];
  */
 export const MORE_CLERICS = [110, 110];
 /** Per floor 1 to 12: percent of its pack's damage that the elite itself does. */
-export const ELITE_POWER = [100, 130, 200, 350, 300, 350, 350, 290, 350, 100, 350, 350];
+export const ELITE_POWER = [100, 130, 200, 350, 300, 350, 350, 290, 350, 100, 310, 310];
 
 /** And that everybody else in its pack does: they fight harder with it at their head. */
-export const ELITE_PACK_POWER = [100, 100, 125, 170, 155, 170, 170, 150, 170, 100, 170, 170];
+export const ELITE_PACK_POWER = [100, 100, 125, 170, 155, 170, 170, 150, 170, 100, 155, 155];
 /** On top of both, per pack size: large parties have more healers, and somebody left to help. */
 export const ELITE_PARTY_POWER = [60, 60, 94, 104, 102, 100, 108, 114, 118, 124];
 

@@ -167,8 +167,8 @@ export const BOSS_ALONE = [
  * All four at once. Percent of the health each has alone, and of the damage on its own floor: every
  * one hits harder here, for a party that has come this far.
  */
-export const HALL_HEALTH = [88, 88, 88, 100];
-export const HALL_DAMAGE = [200, 143, 218, 368];
+export const HALL_HEALTH = [110, 110, 110, 125];
+export const HALL_DAMAGE = [235, 170, 255, 435];
 /** Percent of what they get back, by the number of heroes: a few cannot outdo all of it. */
 const HALL_HEALS = [25, 25, 50, 75];
 

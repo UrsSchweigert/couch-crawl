@@ -44,7 +44,7 @@ const FLOORS_PER_PLACE = 3;
 
 /** Percent of the enemies' health and damage, floors 1 to 12; in the Casting Hall as on floor 10. */
 export const FLOOR_HEALTH = [100, 115, 125, 165, 165, 165, 190, 215, 215, 320, 260, 280] as const;
-export const FLOOR_DAMAGE = [90, 95, 100, 225, 213, 165, 201, 214, 256, 360, 270, 290] as const;
+export const FLOOR_DAMAGE = [90, 95, 100, 225, 213, 165, 201, 214, 256, 360, 235, 245] as const;
 
 /** The row of a floor in the tables by floor. */
 export const floorRow = (level: number | undefined): number =>

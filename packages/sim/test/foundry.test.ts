@@ -115,6 +115,24 @@ describe("a floor of the Foundry", () => {
     }
   });
 
+  it("has no gap that is open to a way and too narrow for a hero", () => {
+    for (const level of [1, 4, 7, ...FLOORS]) {
+      for (const seed of SEEDS) {
+        const { columns, walls } = generateFloor(seed, level);
+        // Two open cells side by side are part of a square of four.
+        const square = (cell: number): boolean =>
+          [0, 1, columns, columns + 1].every((more) => walls[cell + more] === false);
+        const tight = [...walls.keys()].filter((cell) => {
+          if (walls[cell]) return false;
+          const across = walls[cell + 1] === false && !square(cell) && !square(cell - columns);
+          const down = walls[cell + columns] === false && !square(cell) && !square(cell - 1);
+          return across || down;
+        });
+        expect(tight).toEqual([]);
+      }
+    }
+  });
+
   it("is open to eyes and arrows across the slag, and not to feet", () => {
     const room = generateFloor(5 + 11, 11);
     const cell = room.slag!.findIndex(
@@ -220,6 +238,8 @@ describe("its elites", () => {
   it("burst once they have fallen, all around where they lie", () => {
     const world = foundry(12, 2);
     world.spawnPacks = false;
+    // A vent there would hurt as well.
+    Object.assign(world.room, { traps: [] });
     const spot = world.room.packs[0]!;
     const elite = addEnemy(world, Frostling, spot.x, spot.y, 100, true, 100, 2)!;
     const other = addEnemy(world, Frostling, spot.x + 200, spot.y)!;
