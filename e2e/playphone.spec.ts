@@ -970,6 +970,39 @@ test("the floorkeeper says what is left, and sells both of his maps once", async
   expect(await world(page, (w) => w.gold)).toBe(32);
 });
 
+for (const name of ["the phone page", "the page of a computer"]) {
+  test(`after the King one press goes down, and nothing runs out, on ${name}`, async ({
+    page: phone,
+    browser,
+  }) => {
+    let page = phone;
+    if (name === "the phone page") await begin(page, "?healers=2&floor=10");
+    else {
+      const computer = { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 720 } };
+      page = await (await browser.newContext(computer)).newPage();
+      await page.goto(`${GAME}/?healers=2&floor=10`);
+      await expect(page.locator("#party li")).toHaveCount(3);
+    }
+    await expect(page.locator("#loading")).toBeHidden();
+    const summary = page.locator("#summary");
+    // As it is when he falls.
+    await world(
+      page,
+      (w) => void Object.assign(w, { result: 1, bossesBeaten: 4, deepest: 10, enemies: [] }),
+    );
+    await expect(summary).toContainText("One more shift?");
+    await expect(summary.locator("button:visible")).toHaveText(["Go down", "End here"]);
+    // Longer than it takes until a run that is over begins anew.
+    await page.waitForTimeout(25_000);
+    await expect(summary).toContainText("One more shift?");
+    await summary.getByRole("button", { name: "Go down" }).click();
+    await expect(summary).toBeHidden();
+    await expect.poll(() => world(page, (w) => w.room.level)).toBe(11);
+    // The healers come along.
+    expect(await world(page, (w) => w.heroes.filter(Boolean).length)).toBe(3);
+  });
+}
+
 test("nothing used beside the stairs up on floor 1 ends the run", async ({ page }) => {
   await begin(page, "?healers=0");
   await world(page, (w) => void Object.assign(w.heroes[0]!, { x: w.room.up.x, y: w.room.up.y }));

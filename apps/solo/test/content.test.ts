@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HeroClass } from "@couch-crawl/protocol";
-import { BOSSES, ENEMY_KINDS, FINAL_FLOOR, Shrine } from "@couch-crawl/sim";
+import { BOSSES, CASTING_HALL, ENEMY_KINDS, FINAL_FLOOR, Shrine } from "@couch-crawl/sim";
 import type { Plugin } from "vite";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { compressedArt } from "../../game/art.vite";
@@ -39,7 +39,8 @@ const all = readdirSync(SHARED, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
   .map((entry) => join(entry.parentPath, entry.name).slice(SHARED.length + 1));
 const atlas = readdirSync(join(SHARED, "assets/atlas"));
-const PLAYED = Array.from({ length: FINAL_FLOOR }, (_, i) => i + 1);
+/** The two of the Foundry and the Casting Hall below the last one too. */
+const PLAYED = Array.from({ length: CASTING_HALL }, (_, i) => i + 1);
 
 /** Pages of the atlas that are not in the app, or not whole. */
 const lacking = (pages: readonly (string | undefined)[]): string[] =>
@@ -80,6 +81,15 @@ describe("the app has everything of the shared game", () => {
       const bed = bedFor(level);
       if (bed) expect(files).toContain(`assets/sfx/${bed}.mp3`);
     }
+  });
+
+  it("the fight with all four bosses: the way there, its name, and a word of it before one buys", () => {
+    const offer = app.texts.find((text) => text.includes("all four of them at once"));
+    expect(offer).toContain("in the Casting Hall");
+    for (const button of ["Go down", "End here"]) expect(app.texts).toContain(button);
+    expect(app.texts).toContain("The Casting Hall");
+    const sold = app.texts.find((text) => text.includes("end of the story, then"));
+    expect(sold).toContain("the Old Foundry and all four bosses at once.");
   });
 
   it("every fiend and boss, with its film", () => {
