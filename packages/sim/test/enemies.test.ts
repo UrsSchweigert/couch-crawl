@@ -401,10 +401,25 @@ describe("packs", () => {
             ? MORE_CLERICS
             : [MORE_CLERICS_BELOW[row]![heroClass]!, MORE_CLERICS_BELOW[row]![heroClass]!];
         expect(shares()).toEqual(more.map((n) => 100 + n));
-        // With a single healer it is as it was.
+        // With a single healer it is as it is above, and no more for one who is a Cleric too.
         world.heroes.splice(2, 1);
-        expect(shares()).toEqual(heroClass === Cleric ? more.map((n) => 100 + n) : [100, 100]);
+        const plain = MORE_CLERICS.map((n) => 100 + n);
+        expect(shares()).toEqual(heroClass === Cleric ? plain : [100, 100]);
       }
+    }
+  });
+
+  it("do as much below the King as above with any helpers but two healers", () => {
+    for (const level of [11, 12, CASTING_HALL]) {
+      const shares = (classes: HeroClassValue[]): number[] => {
+        const world = pack(classes, level);
+        for (const hero of world.heroes) if (hero) hero.helper = hero.slot > 0;
+        return [clericShare(world), clericShare(world, NO_CLERIC_BOSS)];
+      };
+      const plain = MORE_CLERICS.map((n) => 100 + n);
+      expect(shares([Warrior, Cleric, Cleric, Cleric])).toEqual(plain);
+      expect(shares([Warrior, Cleric, Cleric, Cleric, Cleric])).toEqual(plain);
+      expect(shares([Cleric, Cleric, Warrior])).toEqual(plain);
     }
   });
 

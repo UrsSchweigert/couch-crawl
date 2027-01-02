@@ -143,10 +143,10 @@ Bots are not people. Before a release at least one session with people.
 
 The same in the app, on `/playphone/` and on `/play/` without a session.
 
-- **The healers in the hall** (`standIn.ts`; a bot that stands in for a player of a team does the same there): whoever fights from afar keeps 110 units from everybody else, so that no circle thrown at one hits another, and stays within reach to heal. They step off Morel's patches and walk around them. Helping somebody up, the Supper bell and friends with an ailment go before keeping apart. On every other floor they do as before.
+- **The healers in the hall** (`standIn.ts`; a bot that stands in for a player of a team does the same there): whoever fights from afar keeps 110 units from everybody else, so that a circle thrown at one does not hit another, and stays within reach to heal. The circles Morel adds land 110 units from a hero and can still hit the next. They step off Morel's patches and walk around them, but into one for whoever has fallen in it or right beside it, for the bell and for a friend with an ailment. Helping somebody up, the Supper bell and friends with an ailment go before keeping apart. On every other floor they do as before.
 - **Harder for one person with healers:** the two healers make hardly a mistake, so at the numbers of a team every class won the hall each time. `MORE_CLERICS_BELOW` (`enemies.md`) has the numbers, by class. They change nothing for a team, for a hero alone, or on floors 1 to 10.
-- **Measured with two healers only.** With one healer nothing is added (but for a Cleric, who makes two of them); three and four count as two do.
-- **What hits:** nearly every ring and circle fells a hero at full health there, a Warrior too. The rushes do no more than for a team. Whoever steps out of the red gets through: practised bots won the hall at the first try in 61 of 66 fights.
+- **Measured with two healers only.** So these numbers count for exactly two. With one, three or four healers it is as above the King (`MORE_CLERICS`): nothing more with one, 110 percent more with three or four, and for a Cleric with one.
+- **What hits:** nearly every ring and circle fells a hero at full health there, a Warrior too. The rushes do no more than for a team. Whoever steps out of the red gets through: practised bots won the hall at the first try in 92 of 93 fights.
 
 ## Several bosses in the world
 
@@ -192,7 +192,7 @@ Several bosses on any other floor than 13 would each attack by its own clock and
 | Down to the Casting Hall | As from floor 9 to 10: one player at the stairs starts the countdown of 30 seconds, and the whole party goes, whole and on their feet |
 | Restart | Every stairs down from floor 9 on is a place to restart from: floor 10, 11, 12, the Casting Hall. In the app too (`apps/game/src/below.ts`) |
 | How much of it | 14 to 15 of 100 cells that are not wall: a lake of 15 to 21 cells in two corners of most chambers, or a runnel down one side with a lake at its ends. The middle and the ways from the doors stay free |
-| Slag | Cells of `Room.slag`, the two casting beds among them. Nobody walks over them, and touching them never hurts. Eyes, arrows, bolts and throws go across (`blocksSight`, `openWay` in `room.ts`); fiends that throw do so over it |
+| Slag | Cells of `Room.slag`, the two casting beds among them. Nobody walks over them, and touching them never hurts. Eyes, arrows, bolts and throws go across (`blocksSight`, `openWay` in `room.ts`); fiends that throw do so over it, but not past the edge of a corner, where no bolt would come back: they walk on until the line is as wide as they are |
 | Plates | Where a runnel crosses a chamber, two iron plates lie over it (`Room.bridges`), each wide enough for a hero and every fiend |
 | The trap | A slag vent: 30 damage, no slowing |
 | Fiends | Floor 11: Bramblet, Bogbelly, Frostling. Floor 12: also Rime Spitter and Snowroller. Their types and ways of fighting are those of floors 4 to 9 (`FOUNDRY_ROSTER`) |

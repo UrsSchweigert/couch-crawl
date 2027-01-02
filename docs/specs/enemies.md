@@ -99,12 +99,12 @@ The client draws it 25 percent larger, with a health bar once hurt, and with a c
 
 **More Clerics than that make it harder only for one person whose other heroes are all the computer's** (`MORE_CLERICS`, owner, 2026-12-31): 110 percent more with twice as many as wanted, and no more beyond that, so 210 with the two healers of the app. They keep each other up, and one player with two of them hardly ever lost anybody. Beginners alone with two of them still get through floors 1 to 3 every time. Two or more people may all be Clerics if they like, at 100 percent. The computer's own heroes are marked (`Hero.helper`, by the bots of local play: the app, the phone page and the page without a server). A bot that stands in for a player of a session is not one of them, so a team never gets the penalty, even while bots play all of it but one.
 
-**Below the King it goes by the class of that person** (`MORE_CLERICS_BELOW`, #162), since with one number one class walked through and another stood no chance. Percent more, with the same rule for when it counts:
+**Below the King it goes by the class of that person** (`MORE_CLERICS_BELOW`, #162), since with one number one class walked through and another stood no chance. Percent more, only with exactly two healers of the computer, as it was measured; with any other number `MORE_CLERICS` counts there too:
 
 | | Warrior | Cleric | Ranger | Battlemage | Rogue |
 | --- | --- | --- | --- | --- | --- |
 | The Old Foundry | 145 | 125 | 145 | 140 | 110 |
-| The Casting Hall | 350 | 260 | 250 | 235 | 255 |
+| The Casting Hall | 325 | 225 | 265 | 240 | 205 |
 
 The charge of a boss takes the share for missing Clerics too, but never does more than usual. Until 2026-12-31 it took none, and Mother Morel ended most parties of three without a Cleric.
 

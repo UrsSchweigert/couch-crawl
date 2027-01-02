@@ -368,12 +368,13 @@ export const NO_CLERIC_BOSS = [100, 20, 15, 20, 24, 25, 27, 30, 32, 35];
  */
 export const MORE_CLERICS = [110, 110];
 /**
- * The same below the King, by the class of that person (in the order of `HeroClass`): in the Foundry
- * and in the Casting Hall. One number for all would let one class walk through and another never.
+ * The same below the King with exactly two such healers, which is what was measured, by the class of
+ * that person (in the order of `HeroClass`): in the Foundry and in the Casting Hall. One number for
+ * all would let one class walk through and another never.
  */
 export const MORE_CLERICS_BELOW = [
   [145, 125, 145, 140, 110],
-  [350, 260, 250, 235, 255],
+  [325, 225, 265, 240, 205],
 ];
 /** Per floor 1 to 12: percent of its pack's damage that the elite itself does. */
 export const ELITE_POWER = [100, 130, 200, 350, 300, 350, 350, 290, 350, 100, 310, 310];
@@ -401,7 +402,10 @@ export function clericShare(world: World, table = NO_CLERIC_POWER): number {
     const [person, ...people] = run.filter((h) => !h.helper);
     if (!person || people.length > 0) return 100;
     const { level } = world.room;
-    const below = inFoundry(level) ? 0 : level === CASTING_HALL ? 1 : undefined;
+    // Measured with two healers; a Cleric with one of them is no stronger than above.
+    const pair =
+      run.length === 3 && run.every((h) => h === person || h.heroClass === HeroClass.Cleric);
+    const below = !pair ? undefined : inFoundry(level) ? 0 : level === CASTING_HALL ? 1 : undefined;
     const more =
       below === undefined
         ? MORE_CLERICS[table === NO_CLERIC_BOSS ? 1 : 0]!
@@ -709,8 +713,8 @@ function stepEnemy(
   walk(world, enemy, attackers, ways, routing);
 }
 
-/** Whether the enemy's body, not just its eyes, gets straight to the target. */
-function fits(room: Room, enemy: Enemy, target: Point): boolean {
+/** Whether the enemy's body, not just its eyes, gets straight to the target (`open`: past what). */
+function fits(room: Room, enemy: Enemy, target: Point, open = openWay): boolean {
   const length = Math.hypot(target.x - enemy.x, target.y - enemy.y) || 1;
   const half = Math.min(enemy.radius, ENEMY_WALL_RADIUS) - 1;
   const [sx, sy] = [
@@ -718,7 +722,7 @@ function fits(room: Room, enemy: Enemy, target: Point): boolean {
     ((target.x - enemy.x) / length) * half,
   ];
   return [-1, 0, 1].every((side) =>
-    openWay(
+    open(
       room,
       { x: enemy.x + side * sx, y: enemy.y + side * sy },
       { x: target.x + side * sx, y: target.y + side * sy },
@@ -726,12 +730,15 @@ function fits(room: Room, enemy: Enemy, target: Point): boolean {
   );
 }
 
-/** Near enough to stand and throw, with nothing but slag in between. */
+/**
+ * Near enough to stand and throw, with nothing but slag in between. As wide as its body: past the
+ * edge of a corner no bolt would come back, and both would stand there for ever.
+ */
 const throwsAcross = (room: Room, enemy: Enemy, target: Point, kind: EnemyKind): boolean =>
   !!room.slag &&
   kind.behaviour === "lob" &&
   Math.hypot(target.x - enemy.x, target.y - enemy.y) <= kind.stopAt &&
-  lineOfSight(room, enemy, target);
+  fits(room, enemy, target, lineOfSight);
 
 /** Where to head for a target behind a wall: the next tile on the way there. */
 function around(world: World, enemy: Enemy, target: Hero, ways: Ways): Point {

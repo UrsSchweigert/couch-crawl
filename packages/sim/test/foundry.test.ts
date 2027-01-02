@@ -41,6 +41,7 @@ import {
   type FiendType,
   type HeroInput,
   type Point,
+  type Room,
   type World,
 } from "../src/index";
 import { ENEMY_WALL_RADIUS } from "../src/constants";
@@ -232,6 +233,51 @@ describe("its fiends", () => {
       expect(Math.hypot(at.x - x, at.y - y)).toBeLessThan(0.01);
     }
     expect([crossed, walker.heroes[0]!.health < 180]).toEqual([true, true]);
+  });
+
+  it("do not stop to throw past the edge of a corner, where no bolt would come back", () => {
+    /** As an arrow flies: in steps of six. */
+    const flies = (room: Room, from: Point, to: Point): boolean => {
+      const length = Math.hypot(to.x - from.x, to.y - from.y);
+      for (let far = 6; far < length; far += 6) {
+        const t = far / length;
+        if (blocksSight(room, from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t)) {
+          return false;
+        }
+      }
+      return true;
+    };
+    let corners = 0;
+    for (const seed of SEEDS.slice(0, 4)) {
+      const { room } = createWorld(seed, generateFloor(seed, 11));
+      const open = ({ x, y }: Point): boolean => {
+        const at = collide(room, x, y, ENEMY_WALL_RADIUS);
+        return !isSolidAt(room, x, y) && Math.hypot(at.x - x, at.y - y) < 0.01;
+      };
+      let found = 0;
+      for (let i = 0; found < 8 && i < 400_000; i++) {
+        // Spread over the floor without a pattern of its own.
+        const hero = { x: (i * 73.3) % room.width, y: (i * 41.7) % room.height };
+        const way = i * 2.4;
+        const far = { x: hero.x + Math.cos(way) * 200, y: hero.y + Math.sin(way) * 200 };
+        if (!open(hero) || !open(far)) continue;
+        if (!lineOfSight(room, far, hero) || flies(room, hero, far)) continue;
+        found++;
+        const world = createWorld(seed, structuredClone(room));
+        world.spawnPacks = false;
+        addHero(world, 0);
+        const fiend = addEnemy(world, Bogbelly, far.x, far.y)!;
+        fiend.state = EnemyState.Walk;
+        for (let t = 0; t < 1800 && world.shots.length === 0; t++) {
+          Object.assign(world.heroes[0]!, hero, { health: 180 });
+          run(world, 1);
+        }
+        expect(world.shots).toHaveLength(1);
+        expect(flies(room, hero, fiend)).toBe(true);
+      }
+      corners += found;
+    }
+    expect(corners).toBeGreaterThan(8);
   });
 });
 

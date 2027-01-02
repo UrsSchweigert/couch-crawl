@@ -2,6 +2,7 @@
 import { Button, HeroClass, type HeroClassValue } from "@couch-crawl/protocol";
 import { describe, expect, it } from "vitest";
 import {
+  Ailment,
   CASTING_HALL,
   CAMP_TICKS,
   DEPART_TICKS,
@@ -344,21 +345,88 @@ describe("bots where all four bosses fight at once", () => {
     }
   });
 
-  it("go around a patch to whoever has fallen, also to one who lies in it", () => {
-    for (const inside of [false, true]) {
-      const world = hall();
-      Object.assign(world.heroes[0]!, { x: 480, y: 800, health: 0 });
-      Object.assign(world.heroes[1]!, { x: 480, y: 560 });
-      Object.assign(world.heroes[2]!, { x: 200, y: 800 });
-      patch(world, 480, inside ? 800 : 690);
-      let slowed = 0;
-      for (let t = 0; t < 900 && world.heroes[0]!.health === 0; t++) {
-        play(world, 1);
-        slowed = Math.max(slowed, world.heroes[1]!.slowTicks, world.heroes[2]!.slowTicks);
-      }
-      expect(world.heroes[0]!.health).toBeGreaterThan(0);
-      if (!inside) expect(slowed).toBe(0);
+  /** One has fallen at (480, 800), the healers are some way off, and New Dawn is not ready. */
+  const fallenHall = (far: number): World => {
+    const world = hall();
+    Object.assign(world.heroes[0]!, { x: 480, y: 800, health: 0 });
+    Object.assign(world.heroes[1]!, { x: 480, y: 800 - far });
+    Object.assign(world.heroes[2]!, { x: 460 - far, y: 800 });
+    for (const slot of [1, 2]) world.heroes[slot]!.skillCooldown[4] = 5400;
+    return world;
+  };
+  /** Ticks until somebody helps, and how often a healer turned back on the way. */
+  const untilHelp = (world: World, until: () => boolean): [ticks: number, turns: number] => {
+    let turns = 0;
+    const last = [1, 2].map(() => [0, 0]);
+    for (let t = 1; t <= 400; t++) {
+      const before = [1, 2].map((slot) => ({ ...world.heroes[slot]! }));
+      play(world, 1);
+      [1, 2].forEach((slot, i) => {
+        const { x, y } = world.heroes[slot]!;
+        const way = [x - before[i]!.x, y - before[i]!.y];
+        if (way[0]! * last[i]![0]! + way[1]! * last[i]![1]! < 0) turns++;
+        last[i] = way;
+      });
+      if (until()) return [t, turns];
     }
+    return [Infinity, turns];
+  };
+
+  it("walk into a patch for whoever lies in it or right beside it", () => {
+    for (const off of [0, 25, 50, 90]) {
+      for (const [dx, dy] of [
+        [off, 0],
+        [0, -off],
+        [-off, 0],
+      ] as const) {
+        const world = fallenHall(130);
+        patch(world, 480 + dx, 800 + dy, 240);
+        const [ticks, turns] = untilHelp(world, () => world.heroes[0]!.reviveTicks > 0);
+        expect(ticks).toBeLessThan(100);
+        expect(turns).toBeLessThan(3);
+      }
+    }
+  });
+
+  it("go around a patch that only lies on the way to whoever has fallen", () => {
+    const world = fallenHall(240);
+    patch(world, 480, 690);
+    let slowed = 0;
+    const [ticks] = untilHelp(world, () => {
+      slowed = Math.max(slowed, world.heroes[1]!.slowTicks);
+      return apart(world, 0, 1) < 30;
+    });
+    expect(ticks).toBeLessThan(220);
+    expect(slowed).toBe(0);
+  });
+
+  it("go around a patch on the side where no wall is", () => {
+    const world = fallenHall(240);
+    const [down, near, far] = world.heroes;
+    Object.assign(down!, { x: 34, y: 400 });
+    Object.assign(near!, { x: 34, y: 640 });
+    Object.assign(far!, { x: 800, y: 800 });
+    patch(world, 64, 520);
+    const [ticks] = untilHelp(world, () => down!.reviveTicks > 0);
+    expect(ticks).toBeLessThan(300);
+  });
+
+  it("walk through a patch to a friend with an ailment, and to the Supper bell", () => {
+    const world = fallenHall(130);
+    Object.assign(world.heroes[0]!, { health: 100, ailment: Ailment.Snuffed, ailmentTicks: 900 });
+    // Their Mend would do it from afar.
+    for (const slot of [1, 2]) world.heroes[slot]!.skillCooldown.fill(5400);
+    patch(world, 480, 800, 240);
+    expect(untilHelp(world, () => apart(world, 0, 1) < 30)[0]).toBeLessThan(150);
+
+    const rung = fallenHall(130);
+    const { x, y } = Object.assign(rung.heroes[0]!, { health: 100 });
+    patch(rung, x, y, 240);
+    rung.shots.push({
+      ...{ id: 901, x, y, fuse: 240, targetSlot: 0, power: 0, radius: 60, bell: true },
+    });
+    const gathered = (): boolean => Math.max(apart(rung, 0, 1), apart(rung, 0, 2)) < 40;
+    expect(untilHelp(rung, gathered)[0]).toBeLessThan(150);
   });
 
   it("still gather under the Supper bell", () => {

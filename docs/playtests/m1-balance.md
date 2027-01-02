@@ -10,23 +10,24 @@ Options: `--sizes`, `--profiles`, `--route full|rush`, `--split n`, `--difficult
 
 ## One player with healers below the King (2027-01-02, #162)
 
-`npx tsx tools/playtest/below.ts --parties parties.json --sizes 3 --party wcc,ccc,rcc,bcc,dcc --healers --runs 16 --first 130001`, and once more with `--runs 8 --first 140001`. One casual bot and the two healers of the computer, as the app is played; up to four tries a floor. The aim is the one of a team: about 1 in 8 at the first try, about half in the end.
+`npx tsx tools/playtest/below.ts --parties parties.json --sizes 3 --party wcc,ccc,rcc,bcc,dcc --healers --runs 8 --first 150001`. One casual bot and the two healers of the computer, as the app is played; up to four tries a floor. The aim is the one of a team: about 1 in 8 at the first try, about half in the end.
 
-| Player | Before: first try, in the end | Now, the same parties | Now, seeds 140001 to 140008 |
+| Player | Before: first try, in the end | Now, seeds not looked at before | Now, the seeds of the choice, in the end |
 | --- | --- | --- | --- |
-| Warrior | 12 and 15 of 16 | 1 and 10 of 16 | 1 and 1 of 8 |
-| Cleric | 5 and 13 of 16 | 2 and 9 of 16 | 0 and 2 of 8 |
-| Ranger | 11 and 16 of 16 | 3 and 7 of 16 | 1 and 6 of 8 |
-| Battlemage | 8 and 16 of 16 | 1 and 12 of 16 | 2 and 6 of 8 |
-| Rogue | 5 and 11 of 16 | 1 and 8 of 16 | 0 and 6 of 8 |
+| Warrior | 12 and 15 of 16 | 0 and 5 of 8 | 17 of 24 |
+| Cleric | 5 and 13 of 16 | 0 and 4 of 8 | 10 of 24 |
+| Ranger | 11 and 16 of 16 | 0 and 2 of 8 | 12 of 24 |
+| Battlemage | 8 and 16 of 16 | 4 and 7 of 8 | 14 of 24 |
+| Rogue | 5 and 11 of 16 | 0 and 5 of 8 | 13 of 24 |
+| All | 41 and 71 of 80 | 4 and 23 of 40 | 66 of 120 |
 
-- **Seeds:** the numbers were chosen on 130001 to 130016. On the others, which were not looked at before, 4 of 40 parties got through at the first try and 21 of 40 in the end. Eight parties say little about one class: the Warrior may be too hard now.
-- **What changed:** more damage below the King for one person with the computer's healers, by class (`MORE_CLERICS_BELOW`, `../specs/enemies.md`). Nothing for teams or for floors 1 to 10.
-- **The hall decides.** With the damage of before, all 71 parties that came to it won it at the first try. On floors 11 and 12 more damage does little: with 180 in place of 145 (Warrior, Ranger; the Battlemage 170 in place of 140) as many got through. The healers hardly ever make a mistake, and get the player up again.
-- **The healers keep apart in the hall.** In four fights of a minute, with heroes who cannot be hurt, the two stood within 100 units of each other 4 percent of the time (before: 64), and one of them was slowed by a patch 0.8 percent of it (before: 3.6).
-- **Practised bots** win the hall at the first try in 61 of 66 fights (Warrior 13 of 14, Cleric 13 of 13, Ranger and Battlemage 12 of 14, Rogue 11 of 11). Floors 11 and 12 were not measured with them.
-- **Parties that stand still:** on floors 11 and 12 6 of 154 tries of a Cleric or a Ranger never ended. The bot stands still with one Bogbelly left that it sees and does not hurt, in two cases looked at past a corner, which probably stops its bolts; the healers stay with it. Each counts as a lost try. A person would take a step.
-- **Not measured:** one, three or four healers, normal difficulty.
+- **Seeds:** before: 130001 to 130016. The numbers were chosen on those and 140001 to 140008, and looked at on 150001 to 150008. Eight parties say little about one class: the Ranger came out low and the Battlemage high there, and both near half on the 24 others. A first choice (350, 260, 250, 235, 255 in the hall) let 1 Warrior and 2 Clerics of 8 through on fresh seeds.
+- **What changed:** more damage below the King for one person with the computer's two healers, by class (`MORE_CLERICS_BELOW`, `../specs/enemies.md`). Nothing for teams or for floors 1 to 10.
+- **Where they lose:** the Warrior, the Ranger and the Battlemage nearly all get to the hall (67 of 72 on the seeds of the choice) and lose there. Of the Clerics and the Rogues about half (22 of 48) never get there, so the hall is kinder to them.
+- **The healers keep apart in the hall**, and go into a patch only for whoever needs them in it. In four fights of a minute, with heroes who cannot be hurt, the two stood within 100 units of each other less than a tenth of the time (before: 64 percent).
+- **Practised bots** win the hall at the first try in 92 of 93 fights. Floors 11 and 12 were not measured with them.
+- **Nobody stands still for ever any more:** 0 of 513 tries on floors 11 and 12 (before: 6 of 154 of a Cleric or a Ranger). A Bogbelly stood and threw past the edge of a corner that stopped the bot's bolts; now it walks on.
+- **Not measured:** one, three or four healers, normal difficulty; teams of players again with the Bogbellies that walk on.
 
 ## The Old Foundry and the Casting Hall (2027-01-02, #164)
 
