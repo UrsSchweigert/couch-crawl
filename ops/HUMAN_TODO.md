@@ -6,7 +6,7 @@ The agent keeps this list current. Nothing here blocks M0 except the first group
 
 ## Needed now: running the agent on your computer
 
-- [ ] Install Node 22, the GitHub CLI (log in with `gh auth login`), Claude Code (`claude`, logged in with your Claude account) and Blender
+- [ ] Install Node.js 24, the GitHub CLI (log in with `gh auth login`), Claude Code (`claude`, logged in with your Claude account) and Blender
 - [ ] Clone the repository into its own folder, used only by the agent
 - [ ] Create `~/.config/couch-crawl/env` with `PIXELLAB_API_KEY`, `FAL_KEY` and, if `blender` is not on the path, `BLENDER_PATH` (see `README.md`)
 - [ ] Enable GitHub Pages: Settings, Pages, Source: GitHub Actions (the deploy has failed since 2026-12-08 without it)

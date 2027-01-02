@@ -62,7 +62,7 @@ mkdir -p /opt/crawl/current /etc/crawl /etc/caddy /var/log/crawl
 curl -fsS --retry 10 --retry-all-errors -o /opt/crawl/in.tgz '{link}'
 tar -xzf /opt/crawl/in.tgz -C /opt/crawl/current
 say "bundle here"
-dnf install -y -q nodejs22
+dnf install -y -q nodejs24
 say "node here"
 cd /opt/crawl/current
 useradd --system --no-create-home --shell /sbin/nologin crawl

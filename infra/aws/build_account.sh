@@ -13,7 +13,7 @@ trap 'rm -rf "$work"' EXIT
 # Which program this is, for release.mjs.
 release=${RELEASE:-$(git rev-parse HEAD)}
 node_modules/.bin/esbuild index=services/account/src/lambda.ts \
-  --bundle --platform=node --format=esm --target=node22 \
+  --bundle --platform=node --format=esm --target=node24 \
   "--define:process.env.RELEASE=\"$release\"" \
   --outdir="$work" --out-extension:.js=.mjs '--external:@aws-sdk/*'
 cp node_modules/dejavu-fonts-ttf/ttf/{DejaVuSans,DejaVuSans-Bold}.ttf "$work/"

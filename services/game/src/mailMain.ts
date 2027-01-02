@@ -32,4 +32,4 @@ await startMailer(
   },
   need("MAIL_SOCKET"),
 );
-console.log("mail: ready");
+console.log(`mail: ready, Node.js ${process.versions.node}`);

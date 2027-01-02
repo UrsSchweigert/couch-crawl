@@ -39,6 +39,20 @@ if [ ! -x "$caddy" ]; then
 fi
 ln -sfn "$caddy" /usr/local/bin/caddy
 
+# Node.js 24 runs the game and the mail program (#156). A machine made before that has only 22, so 24
+# is fetched here, from Amazon's signed repository, while a game that is running still runs. Without
+# it both go on with 22, which stays installed, and the next start tries again. With neither this
+# stops here, before the game is touched, and is tried again every 20 seconds.
+node=node-24
+if ! node-24 --version; then
+  timeout 120 dnf install -y nodejs24 || echo "Node.js 24 could not be installed"
+  if ! node-24 --version; then
+    echo "NODE.JS 24 IS MISSING: the game goes on with Node.js 22"
+    node=node-22
+    node-22 --version
+  fi
+fi
+
 id crawl >/dev/null 2>&1 || useradd --system --no-create-home --shell /sbin/nologin crawl
 id crawl-mail >/dev/null 2>&1 ||
   useradd --system --no-create-home --shell /sbin/nologin --gid crawl crawl-mail ||
@@ -57,6 +71,9 @@ if [ -n "$MAIL_SITE" ]; then
     > /etc/crawl/mail.env
 fi
 install -m 644 "$here"/{crawl-game,crawl-mail,caddy}.service /etc/systemd/system/
+if [ $node != node-24 ]; then
+  sed -i "s| node-24 | $node |" /etc/systemd/system/crawl-{game,mail}.service
+fi
 
 # The create key. Kept readable by root only; systemd hands it to the server.
 (umask 077 && aws s3 cp "s3://$BUCKET/secrets/server.env" /etc/crawl/server.env) ||

@@ -87,6 +87,7 @@ else
 fi
 
 # The server and the mail program as one file each: nothing to install on the machine. esbuild comes with vite and tsx.
+# They run on Node.js 24. The target stays node22 as long as setup.sh may fall back to that.
 mkdir -p "$out/server"
 node_modules/.bin/esbuild server=services/game/src/main.ts mail=services/game/src/mailMain.ts \
   --bundle --platform=node --format=esm --target=node22 \

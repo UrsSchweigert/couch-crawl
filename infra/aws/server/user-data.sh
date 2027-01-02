@@ -113,7 +113,8 @@ RestartSec=20
 WantedBy=multi-user.target
 CRAWL
 
-dnf install -y nodejs22 amazon-cloudwatch-agent
+# 24 runs the programs; 22 is for going back to a release from before #156.
+dnf install -y nodejs24 nodejs22 amazon-cloudwatch-agent
 cat > /etc/crawl/cloudwatch.json <<'CRAWL'
 {
   "logs": {

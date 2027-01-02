@@ -56,7 +56,7 @@ The agent decides everything reversible on its own and logs it. It stops for the
 
 One-time set-up, see [`ops/HUMAN_TODO.md`](ops/HUMAN_TODO.md):
 
-1. Install Node 22, the GitHub CLI (`gh auth login`), Claude Code (`claude`, logged in with your Claude account) and Blender.
+1. Install Node.js 24, the GitHub CLI (`gh auth login`), Claude Code (`claude`, logged in with your Claude account) and Blender.
 2. Clone this repository into its own folder, used only by the agent.
 3. Create `~/.config/couch-crawl/env` with your keys:
 
@@ -75,7 +75,7 @@ Stop with Esc (interrupt) or by closing the session. Commits not yet shipped sta
 
 ## Local development (optional)
 
-Requires Node 22.
+Requires Node.js 24, which CI and the game server run on.
 
 ```
 npm ci

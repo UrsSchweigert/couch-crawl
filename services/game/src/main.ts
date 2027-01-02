@@ -36,4 +36,4 @@ const server = await startGameServer({
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => void server.close().finally(() => process.exit(0)));
 }
-console.log(`game server listening on port ${server.port}`);
+console.log(`game server listening on port ${server.port}, Node.js ${process.versions.node}`);
