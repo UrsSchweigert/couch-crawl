@@ -131,7 +131,7 @@ jobs:
           sparse-checkout: infra/aws
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       # A test (M1-33): compressed copies of the art, which `/play/?compressed` loads. Before the
